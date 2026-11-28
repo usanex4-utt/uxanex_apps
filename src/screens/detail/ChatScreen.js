@@ -770,6 +770,9 @@ if (file) {
 
         <ChatComposer
           text={text}
+          replyingTo={replyingTo}
+          inputRef={inputRef}
+          onCancelReply={() => setReplyingTo(null)}
           onChange={onChange}
           onSend={() => send()}
           canSend={canSend}
