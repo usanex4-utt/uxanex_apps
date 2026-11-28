@@ -282,7 +282,6 @@ const Message = memo(
   className="w-full"
 >
           <Pressable
-        {...swipeResponder.panHandlers}
         onLongPress={() => onDelete?.(m)}
         delayLongPress={400}
         className={`max-w-[80%] rounded-[18px] overflow-hidden ${
@@ -436,6 +435,7 @@ const Message = memo(
                   : "#ffffff99"
               }
             />
+          </View>
           ) : null}
 
         </View>
