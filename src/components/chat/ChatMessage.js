@@ -435,7 +435,6 @@ const Message = memo(
                   : "#ffffff99"
               }
             />
-          </View>
           ) : null}
 
         </View>
