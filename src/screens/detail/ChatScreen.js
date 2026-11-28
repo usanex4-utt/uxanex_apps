@@ -748,6 +748,9 @@ if (file) {
               ) : (
                 <ChatMessage
                  message={m}
+                 replyMessage={messages.find(
+  (x) => String(x.id) === String(m.reply_to_message_id)
+)}
                  me={user}
                  onDelete={del}
                  onReply={(message) => {
