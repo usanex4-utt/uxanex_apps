@@ -251,6 +251,7 @@ const Message = memo(
     };
 
     return (
+      <>
       {replyMessage ? (
   <View className="mb-2 px-2 py-1.5 rounded-lg bg-black/25 border-l-4 border-[#8bb8ff]">
     <Text className="text-[#8bb8ff] text-xs font-semibold">
@@ -265,6 +266,7 @@ const Message = memo(
     </Text>
   </View>
 ) : null}
+      <Pressable
       <Pressable
         {...swipeResponder.panHandlers}
         onLongPress={() => onDelete?.(m)}
