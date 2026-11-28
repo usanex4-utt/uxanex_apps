@@ -277,6 +277,10 @@ const Message = memo(
     </Text>
   </View>
 ) : null}
+      <View
+  {...swipeResponder.panHandlers}
+  className="w-full"
+>
           <Pressable
         {...swipeResponder.panHandlers}
         onLongPress={() => onDelete?.(m)}
