@@ -7,6 +7,7 @@ import {
   Image,
   Linking,
   Modal,
+  PanResponder,
 } from "react-native";
 
 import { Ionicons } from "@expo/vector-icons";
@@ -213,7 +214,20 @@ const AudioPlayer = ({ uri }) => {
 // =====================================================
 
 const Message = memo(
-  function Message({ message: m, me, onDelete }) {
+  function Message({ message: m, me, onDelete, onReply }) {
+        const swipeResponder = React.useMemo(
+      () =>
+        PanResponder.create({
+          onMoveShouldSetPanResponder: (_, g) =>
+            g.dx > 18 && Math.abs(g.dx) > Math.abs(g.dy) * 1.2,
+          onPanResponderRelease: (_, g) => {
+            if (g.dx > 65 && Math.abs(g.dx) > Math.abs(g.dy)) {
+              onReply?.(m);
+            }
+          },
+        }),
+      [m, onReply]
+    );
     const [imageViewerOpen, setImageViewerOpen] = useState(false);
 
     if (!m) return null;
@@ -238,6 +252,7 @@ const Message = memo(
 
     return (
       <Pressable
+        {...swipeResponder.panHandlers}
         onLongPress={() => onDelete?.(m)}
         delayLongPress={400}
         className={`max-w-[80%] rounded-[18px] overflow-hidden ${
