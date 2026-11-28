@@ -215,6 +215,7 @@ const AudioPlayer = ({ uri }) => {
 
 const Message = memo(
   function Message({ message: m, me, onDelete, onReply }) {
+  function Message({ message: m, replyMessage, me, onDelete, onReply }) {
         const swipeResponder = React.useMemo(
       () =>
         PanResponder.create({
