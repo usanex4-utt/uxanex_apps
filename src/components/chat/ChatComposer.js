@@ -20,19 +20,19 @@ export default function ChatComposer({
 }) {
   return (
     <View className="px-3 pt-2 pb-1 bg-[#080c16]">
-            {replyingTo ? (
-        <View className="flex-row items-center bg-[#121b2d] rounded-xl px-3 py-2 mb-2 border-l-4 border-[#8bb8ff]">
+          {replyingTo ? (
+        <View className="flex-row items-center bg-[#121b2d] rounded-lg px-3 py-1.5 mb-1 border-l-[3px] border-[#8bb8ff]">
           <View className="flex-1 min-w-0">
-            <Text className="text-[#8bb8ff] text-xs font-bold mb-1">
+            <Text className="text-[#8bb8ff] text-xs font-bold mb-0.5">
               {replyingToName ||
-               replyingTo.sender_name ||
+                replyingTo.sender_name ||
                 replyingTo.sender?.name ||
                 (replyingTo.sender_id ? "Reply" : "Message")}
             </Text>
 
             <Text
-              className="text-white text-sm"
-              numberOfLines={3}
+              className="text-white text-xs"
+              numberOfLines={2}
               ellipsizeMode="tail"
             >
               {replyingTo.content ||
@@ -43,8 +43,8 @@ export default function ChatComposer({
             </Text>
           </View>
 
-          <Pressable onPress={onCancelReply} hitSlop={10} className="ml-3">
-            <Ionicons name="close-circle" size={23} color="#c4d2ea" />
+          <Pressable onPress={onCancelReply} hitSlop={10} className="ml-2">
+            <Ionicons name="close-circle" size={21} color="#c4d2ea" />
           </Pressable>
         </View>
       ) : null}
