@@ -31,6 +31,8 @@
     "expo-media-library": "~16.0.5",
     "expo-secure-store": "~13.0.2",
     "expo-sharing": "~12.0.1",
+    "expo-speech": "~12.0.2",
+    "expo-speech-recognition": "^58.0.1",
     "expo-status-bar": "~1.12.1",
     "expo-system-ui": "~3.0.7",
     "expo-updates": "~0.25.28",

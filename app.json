@@ -13,15 +13,22 @@
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#05070b",
+
     "splash": {
       "image": "./assets/utanexa-logo.png",
       "resizeMode": "contain",
       "backgroundColor": "#05070b"
     },
+
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.utanexa.app"
+      "bundleIdentifier": "com.utanexa.app",
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "UtaNexa needs microphone access for NEXA voice input.",
+        "NSSpeechRecognitionUsageDescription": "UtaNexa uses speech recognition to convert your voice into text."
+      }
     },
+
     "android": {
       "package": "com.utanexa.app",
       "permissions": [
@@ -32,6 +39,7 @@
         "backgroundColor": "#05070b"
       }
     },
+
     "plugins": [
       [
         "expo-image-picker",
@@ -39,18 +47,31 @@
           "photosPermission": "UtaNexa needs photo access to upload media."
         }
       ],
-      "expo-system-ui"
+      "expo-system-ui",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Allow UtaNexa to use the microphone for NEXA voice input.",
+          "speechRecognitionPermission": "Allow UtaNexa to recognize your voice for NEXA.",
+          "androidSpeechServicePackages": [
+            "com.google.android.googlequicksearchbox"
+          ]
+        }
+      ]
     ],
+
     "platforms": [
       "ios",
       "android",
       "web"
     ],
+
     "web": {
       "bundler": "metro",
       "output": "single",
       "favicon": "./assets/utanexa-logo.png"
     },
+
     "extra": {
       "eas": {
         "projectId": "cacc6b62-ec7f-4ed3-ab2c-db7bc6e567aa"

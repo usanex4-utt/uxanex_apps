@@ -119,6 +119,7 @@ export const EP = {
   // ── NEXA AI (backend/routes/ai_assistant.py) ──────────────
   nexaChat:                  "/api/ai-assistant/chat",             // POST { message }
   nexaStatus:                "/api/ai-assistant/status",           // GET
+  nexaChat: "/api/ai-assistant/chat",
 };
 
 export default EP;
