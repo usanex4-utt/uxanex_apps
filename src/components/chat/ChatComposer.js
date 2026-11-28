@@ -24,7 +24,8 @@ export default function ChatComposer({
         <View className="flex-row items-center bg-[#121b2d] rounded-xl px-3 py-2 mb-2 border-l-4 border-[#8bb8ff]">
           <View className="flex-1 min-w-0">
             <Text className="text-[#8bb8ff] text-xs font-bold mb-1">
-              {replyingTo.sender_name ||
+              {replyingToName ||
+               replyingTo.sender_name ||
                 replyingTo.sender?.name ||
                 (replyingTo.sender_id ? "Reply" : "Message")}
             </Text>
