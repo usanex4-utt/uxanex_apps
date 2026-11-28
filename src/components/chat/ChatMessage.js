@@ -438,6 +438,7 @@ const Message = memo(
     prev.message === next.message &&
     prev.me?.id === next.me?.id &&
     prev.onDelete === next.onDelete
+    && prev.replyMessage === next.replyMessage
 );
 
 // =====================================================
