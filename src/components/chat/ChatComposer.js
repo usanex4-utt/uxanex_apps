@@ -20,32 +20,36 @@ export default function ChatComposer({
 }) {
   return (
     <View className="px-3 pt-2 pb-1 bg-[#080c16]">
-          {replyingTo ? (
-        <View className="flex-row items-center bg-[#121b2d] rounded-lg px-3 py-1.5 mb-1 border-l-[3px] border-[#8bb8ff]">
-          <View className="flex-1 min-w-0">
-            <Text className="text-[#8bb8ff] text-xs font-bold mb-0.5">
-              {replyingToName ||
-                replyingTo.sender_name ||
-                replyingTo.sender?.name ||
-                (replyingTo.sender_id ? "Reply" : "Message")}
-            </Text>
+                {replyingTo ? (
+        <View className="flex-row items-center gap-2 mb-1">
+          <View className="flex-1 flex-row items-center bg-[#121b2d] rounded-lg px-3 py-1.5 border-l-[3px] border-[#8bb8ff]">
+            <View className="flex-1 min-w-0">
+              <Text className="text-[#8bb8ff] text-xs font-bold mb-0.5">
+                {replyingToName ||
+                  replyingTo.sender_name ||
+                  replyingTo.sender?.name ||
+                  (replyingTo.sender_id ? "Reply" : "Message")}
+              </Text>
 
-            <Text
-              className="text-white text-xs"
-              numberOfLines={2}
-              ellipsizeMode="tail"
-            >
-              {replyingTo.content ||
-                (replyingTo.media_type === "image" ? "📷 Photo" :
-                replyingTo.media_type === "video" ? "🎥 Video" :
-                replyingTo.media_type === "audio" ? "🎤 Voice message" :
-                "📎 File")}
-            </Text>
+              <Text
+                className="text-white text-xs"
+                numberOfLines={2}
+                ellipsizeMode="tail"
+              >
+                {replyingTo.content ||
+                  (replyingTo.media_type === "image" ? "📷 Photo" :
+                  replyingTo.media_type === "video" ? "🎥 Video" :
+                  replyingTo.media_type === "audio" ? "🎤 Voice message" :
+                  "📎 File")}
+              </Text>
+            </View>
+
+            <Pressable onPress={onCancelReply} hitSlop={10} className="ml-2">
+              <Ionicons name="close-circle" size={21} color="#c4d2ea" />
+            </Pressable>
           </View>
 
-          <Pressable onPress={onCancelReply} hitSlop={10} className="ml-2">
-            <Ionicons name="close-circle" size={21} color="#c4d2ea" />
-          </Pressable>
+          <View className="w-12" />
         </View>
       ) : null}
       {recording ? (
