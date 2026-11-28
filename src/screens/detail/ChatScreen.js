@@ -748,6 +748,8 @@ if (file) {
                  onDelete={del}
                  onReply={(message) => {
                    setReplyingTo(message);
+                   setEmojiOpen(false);
+                   inputRef.current?.focus();
                  }}
                />
               )
