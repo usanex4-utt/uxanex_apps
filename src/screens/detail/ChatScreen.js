@@ -742,10 +742,13 @@ if (file) {
                 <ChatMessage.DateSeparator label={m.label} />
               ) : (
                 <ChatMessage
-                  message={m}
-                  me={user}
-                  onDelete={del}
-                />
+                 message={m}
+                 me={user}
+                 onDelete={del}
+                 onReply={(message) => {
+                   setReplyingTo(message);
+                 }}
+               />
               )
             }
           />
