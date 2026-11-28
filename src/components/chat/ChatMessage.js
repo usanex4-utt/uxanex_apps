@@ -216,24 +216,29 @@ const AudioPlayer = ({ uri }) => {
 const Message = memo(
   function Message({ message: m, replyMessage, me, onDelete, onReply }) {
         const swipeResponder = React.useMemo(
-      () =>
-        PanResponder.create({
-  onMoveShouldSetPanResponderCapture: (_, g) =>
-    g.dx > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.2,
+  () =>
+    PanResponder.create({
+      onMoveShouldSetPanResponderCapture: (_, gesture) =>
+        gesture.dx > 8 &&
+        Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.15,
 
-  onMoveShouldSetPanResponder: (_, g) =>
-    g.dx > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.2,
+      onMoveShouldSetPanResponder: (_, gesture) =>
+        gesture.dx > 8 &&
+        Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.15,
 
-  onPanResponderTerminationRequest: () => false,
+      onPanResponderTerminationRequest: () => false,
 
-  onPanResponderRelease: (_, g) => {
-    if (g.dx > 55 && Math.abs(g.dx) > Math.abs(g.dy)) {
-      onReply?.(m);
-    }
-  },
-}),
-      [m, onReply]
-    );
+      onPanResponderRelease: (_, gesture) => {
+        if (
+          gesture.dx >= 45 &&
+          Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.15
+        ) {
+          onReply?.(m);
+        }
+      },
+    }),
+  [m, onReply]
+);
     const [imageViewerOpen, setImageViewerOpen] = useState(false);
 
     if (!m) return null;
