@@ -344,6 +344,9 @@ export default function ChatScreen({ navigation, route }) {
 
 fd.append("receiver_id", peer.user_id);
 fd.append("content", body);
+if (replyingTo?.id && !String(replyingTo.id).startsWith("tmp")) {
+  fd.append("reply_to_message_id", String(replyingTo.id));
+}
 
 if (file) {
   if (Platform.OS === "web") {
