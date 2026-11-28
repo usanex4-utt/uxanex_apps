@@ -268,20 +268,6 @@ const Message = memo(
   className="w-full"
 >
           <Pressable
-        {replyMessage ? (
-  <View className="mb-2 px-2 py-1.5 rounded-lg bg-black/25 border-l-4 border-[#8bb8ff]">
-    <Text className="text-[#8bb8ff] text-xs font-semibold">
-      {replyMessage.sender_id === me?.id ? "You" : "Reply"}
-    </Text>
-    <Text className="text-white/80 text-xs" numberOfLines={2}>
-      {replyMessage.content ||
-        (replyMessage.media_type === "image" ? "📷 Photo" :
-        replyMessage.media_type === "video" ? "🎥 Video" :
-        replyMessage.media_type === "audio" ? "🎤 Voice message" :
-        "📎 File")}
-    </Text>
-  </View>
-) : null}
         onLongPress={() => onDelete?.(m)}
         delayLongPress={400}
         className={`max-w-[80%] rounded-[18px] overflow-hidden ${
@@ -296,6 +282,19 @@ const Message = memo(
           m.pending ? "opacity-60" : ""
         }`}
       >
+        {replyMessage ? (
+        <View className="mb-2 px-2 py-1.5 rounded-lg bg-black/25 border-l-4 border-[#8bb8ff]">
+          <Text className="text-[#8bb8ff] text-xs font-semibold">
+            {replyMessage.sender_id === me?.id ? "You" : "Reply"}
+          </Text>
+          <Text className="text-white/80 text-xs" numberOfLines={2}>
+            {replyMessage.content || "Message"}
+          </Text>
+        </View>
+      ) : null}
+
+      {/* IMAGE MESSAGE */}
+  
 
         {/* IMAGE MESSAGE */}
 
