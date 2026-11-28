@@ -218,14 +218,20 @@ const Message = memo(
         const swipeResponder = React.useMemo(
       () =>
         PanResponder.create({
-          onMoveShouldSetPanResponder: (_, g) =>
-            g.dx > 18 && Math.abs(g.dx) > Math.abs(g.dy) * 1.2,
-          onPanResponderRelease: (_, g) => {
-            if (g.dx > 65 && Math.abs(g.dx) > Math.abs(g.dy)) {
-              onReply?.(m);
-            }
-          },
-        }),
+  onMoveShouldSetPanResponderCapture: (_, g) =>
+    g.dx > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.2,
+
+  onMoveShouldSetPanResponder: (_, g) =>
+    g.dx > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.2,
+
+  onPanResponderTerminationRequest: () => false,
+
+  onPanResponderRelease: (_, g) => {
+    if (g.dx > 55 && Math.abs(g.dx) > Math.abs(g.dy)) {
+      onReply?.(m);
+    }
+  },
+}),
       [m, onReply]
     );
     const [imageViewerOpen, setImageViewerOpen] = useState(false);
