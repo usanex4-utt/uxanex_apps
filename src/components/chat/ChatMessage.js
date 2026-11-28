@@ -286,6 +286,12 @@ const Message = memo(
   {...swipeResponder.panHandlers}
   className="w-full"
 >
+           <Animated.View
+            style={{
+              transform: [{ translateX: swipeX }],
+            }}
+            className="self-stretch"
+          >
           <Pressable
         onLongPress={() => onDelete?.(m)}
         delayLongPress={400}
@@ -456,6 +462,7 @@ const Message = memo(
         </View>
 
       </Pressable>
+     </Animated.View>
      </View>
      </>
     );
