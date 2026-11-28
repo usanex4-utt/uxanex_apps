@@ -292,8 +292,6 @@ const Message = memo(
           </Text>
         </View>
       ) : null}
-
-      {/* IMAGE MESSAGE */}
   
 
         {/* IMAGE MESSAGE */}
