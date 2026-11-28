@@ -286,6 +286,26 @@ const Message = memo(
   {...swipeResponder.panHandlers}
   className="w-full"
 >
+            <Animated.View
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            left: mine ? undefined : 8,
+            right: mine ? 8 : undefined,
+            top: 10,
+            opacity: swipeX.interpolate({
+              inputRange: [0, 20, 50],
+              outputRange: [0, 0.5, 1],
+              extrapolate: "clamp",
+            }),
+          }}
+        >
+          <Ionicons
+            name="arrow-undo"
+            size={20}
+            color="#8bb8ff"
+          />
+        </Animated.View>
            <Animated.View
             style={{
               transform: [{ translateX: swipeX }],
