@@ -79,6 +79,7 @@ export default function ChatScreen({ navigation, route }) {
 
   const recRef = useRef(null);
   const listRef = useRef(null);
+  const inputRef = useRef(null);
   const wsRef = useRef(null);
   const typingTimer = useRef(null);
   const lastTypingSent = useRef(0);
