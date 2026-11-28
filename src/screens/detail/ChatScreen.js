@@ -101,20 +101,46 @@ export default function ChatScreen({ navigation, route }) {
       }
 
       setMessages((prev) => {
-        const backendMsgs = d.messages || [];
-        const pendingMsgs = prev.filter((m) => m.pending);
+  const backendMsgs = d.messages || [];
+  const now = Date.now();
 
-        const uniquePending = pendingMsgs.filter(
-          (p) =>
-            !backendMsgs.some(
-              (b) =>
-                b.content === p.content &&
-                b.sender_id === p.sender_id
-            )
-        );
+  const mergedMessages = backendMsgs.map((message) => {
+    const existing = prev.find((item) => item.id === message.id);
 
-        return [...backendMsgs, ...uniquePending];
-      });
+    if (!existing) {
+      return {
+        ...message,
+        _media_url_cached_at: message.media_url ? now : null,
+      };
+    }
+
+    const cachedAt = existing._media_url_cached_at || now;
+    const keepOldUrl =
+      !!existing.media_url &&
+      now - cachedAt < 50 * 60 * 1000;
+
+    return {
+      ...message,
+      media_url: keepOldUrl ? existing.media_url : message.media_url,
+      _media_url_cached_at: keepOldUrl
+        ? cachedAt
+        : (message.media_url ? now : null),
+    };
+  });
+
+  const pendingMsgs = prev.filter((m) => m.pending);
+
+  const uniquePending = pendingMsgs.filter(
+    (p) =>
+      !backendMsgs.some(
+        (b) =>
+          b.content === p.content &&
+          b.sender_id === p.sender_id
+      )
+  );
+
+  return [...mergedMessages, ...uniquePending];
+});
 
       setError("");
     } catch (e) {
