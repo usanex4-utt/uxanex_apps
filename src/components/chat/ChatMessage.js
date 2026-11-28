@@ -263,7 +263,12 @@ const Message = memo(
 
     return (
       <>
-      {replyMessage ? (
+      <View
+  {...swipeResponder.panHandlers}
+  className="w-full"
+>
+          <Pressable
+        {replyMessage ? (
   <View className="mb-2 px-2 py-1.5 rounded-lg bg-black/25 border-l-4 border-[#8bb8ff]">
     <Text className="text-[#8bb8ff] text-xs font-semibold">
       {replyMessage.sender_id === me?.id ? "You" : "Reply"}
@@ -277,11 +282,6 @@ const Message = memo(
     </Text>
   </View>
 ) : null}
-      <View
-  {...swipeResponder.panHandlers}
-  className="w-full"
->
-          <Pressable
         onLongPress={() => onDelete?.(m)}
         delayLongPress={400}
         className={`max-w-[80%] rounded-[18px] overflow-hidden ${
