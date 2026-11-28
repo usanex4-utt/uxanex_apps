@@ -441,6 +441,7 @@ const Message = memo(
         </View>
 
       </Pressable>
+     </View>
      </>
     );
   },
