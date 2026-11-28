@@ -16,7 +16,7 @@ const MenuRow = ({ icon, title, sub, onPress }) => (
 export default function ChatComposer({
   text, onChange, onSend, canSend, recording, recMs, emojiOpen, attachOpen,
   onToggleEmoji, onToggleAttach, onCamera, onStartRec, onStopRec,
-  onPickMedia, onPickDocument, onPickAudio,replyingTo,onCancelReply,inputRef,
+  onPickMedia, onPickDocument, onPickAudio, replyingTo, replyingToName, onCancelReply, inputRef,
 }) {
   return (
     <View className="px-3 pt-2 pb-1 bg-[#080c16]">
