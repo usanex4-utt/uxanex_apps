@@ -778,6 +778,13 @@ if (file) {
         <ChatComposer
           text={text}
           replyingTo={replyingTo}
+          replyingToName={
+  replyingTo
+    ? (String(replyingTo.sender_id) === String(user?.id)
+        ? "You"
+        : name)
+    : ""
+              }
           inputRef={inputRef}
           onCancelReply={() => setReplyingTo(null)}
           onChange={onChange}
