@@ -16,7 +16,7 @@ const MenuRow = ({ icon, title, sub, onPress }) => (
 export default function ChatComposer({
   text, onChange, onSend, canSend, recording, recMs, emojiOpen, attachOpen,
   onToggleEmoji, onToggleAttach, onCamera, onStartRec, onStopRec,
-  onPickMedia, onPickDocument, onPickAudio,
+  onPickMedia, onPickDocument, onPickAudio,replyingTo,onCancelReply,inputRef,
 }) {
   return (
     <View className="px-3 pt-2 pb-1 bg-[#080c16]">
@@ -40,7 +40,7 @@ export default function ChatComposer({
             <Pressable onPress={onToggleEmoji} hitSlop={6} className="w-9 h-9 items-center justify-center active:opacity-70">
               <Ionicons name={emojiOpen ? "keypad-outline" : "happy-outline"} size={23} color="#c4d2ea" />
             </Pressable>
-            <TextInput value={text} onChangeText={onChange} multiline maxLength={10000}
+            <TextInput ref={inputRef} value={text} onChangeText={onChange} multiline maxLength={10000}
               placeholder="Message…" placeholderTextColor="#71809a"
               className="flex-1 max-h-[120px] px-2 py-3 text-white text-[15px]" />
             <Pressable onPress={onCamera} hitSlop={6} className="w-9 h-9 items-center justify-center active:opacity-70">
