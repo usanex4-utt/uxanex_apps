@@ -8,6 +8,7 @@ import {
   Linking,
   Modal,
   PanResponder,
+  Animated,
 } from "react-native";
 
 import { Ionicons } from "@expo/vector-icons";
@@ -215,30 +216,48 @@ const AudioPlayer = ({ uri }) => {
 
 const Message = memo(
   function Message({ message: m, replyMessage, me, onDelete, onReply }) {
-        const swipeResponder = React.useMemo(
-  () =>
-    PanResponder.create({
-      onMoveShouldSetPanResponderCapture: (_, gesture) =>
-        gesture.dx > 8 &&
-        Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.15,
+            const swipeX = useRef(new Animated.Value(0)).current;
 
-      onMoveShouldSetPanResponder: (_, gesture) =>
-        gesture.dx > 8 &&
-        Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.15,
+    const resetSwipe = () => {
+      Animated.spring(swipeX, {
+        toValue: 0,
+        useNativeDriver: true,
+        speed: 20,
+        bounciness: 6,
+      }).start();
+    };
 
-      onPanResponderTerminationRequest: () => false,
+    const swipeResponder = React.useMemo(
+      () =>
+        PanResponder.create({
+          onMoveShouldSetPanResponderCapture: (_, gesture) =>
+            gesture.dx > 8 &&
+            Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.15,
 
-      onPanResponderRelease: (_, gesture) => {
-        if (
-          gesture.dx >= 45 &&
-          Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.15
-        ) {
-          onReply?.(m);
-        }
-      },
-    }),
-  [m, onReply]
-);
+          onMoveShouldSetPanResponder: (_, gesture) =>
+            gesture.dx > 8 &&
+            Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.15,
+
+          onPanResponderTerminationRequest: () => false,
+
+          onPanResponderMove: (_, gesture) => {
+            swipeX.setValue(Math.max(0, Math.min(gesture.dx, 80)));
+          },
+
+          onPanResponderRelease: (_, gesture) => {
+            if (
+              gesture.dx >= 45 &&
+              Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.15
+            ) {
+              onReply?.(m);
+            }
+            resetSwipe();
+          },
+
+          onPanResponderTerminate: () => resetSwipe(),
+        }),
+      [m, onReply, swipeX]
+    );
     const [imageViewerOpen, setImageViewerOpen] = useState(false);
 
     if (!m) return null;
