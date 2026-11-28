@@ -372,6 +372,7 @@ if (file) {
       setMessages((m) =>
         m.map((x) => (x.id === tmp.id ? d.message : x))
       );
+      setReplyingTo(null);
     } catch (e) {
       Alert.alert("Not sent", e.message);
 
