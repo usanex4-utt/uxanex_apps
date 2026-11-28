@@ -266,8 +266,7 @@ const Message = memo(
     </Text>
   </View>
 ) : null}
-      <Pressable
-      <Pressable
+          <Pressable
         {...swipeResponder.panHandlers}
         onLongPress={() => onDelete?.(m)}
         delayLongPress={400}
