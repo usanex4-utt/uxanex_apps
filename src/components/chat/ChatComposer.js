@@ -20,6 +20,25 @@ export default function ChatComposer({
 }) {
   return (
     <View className="px-3 pt-2 pb-1 bg-[#080c16]">
+      {replyingTo ? (
+  <View className="flex-row items-center bg-[#121b2d] border-l-4 border-[#8bb8ff] rounded-lg px-3 py-2 mb-2">
+    <View className="flex-1">
+      <Text className="text-[#8bb8ff] text-xs font-semibold">
+        Replying to message
+      </Text>
+      <Text className="text-white text-sm" numberOfLines={1}>
+        {replyingTo.content ||
+          (replyingTo.media_type === "image" ? "Photo" :
+          replyingTo.media_type === "video" ? "Video" :
+          replyingTo.media_type === "audio" ? "Voice message" :
+          "Message")}
+      </Text>
+    </View>
+    <Pressable onPress={onCancelReply} hitSlop={10}>
+      <Ionicons name="close-circle" size={23} color="#c4d2ea" />
+    </Pressable>
+  </View>
+) : null}
       {recording ? (
         <View className="flex-row items-center gap-2">
           <Pressable onPress={() => onStopRec(false)} className="w-11 h-11 rounded-full bg-white/8 items-center justify-center active:opacity-70">
