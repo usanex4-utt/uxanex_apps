@@ -6,6 +6,7 @@ import {
   Pressable,
   Image,
   Linking,
+  Modal,
 } from "react-native";
 
 import { Ionicons } from "@expo/vector-icons";
@@ -213,6 +214,7 @@ const AudioPlayer = ({ uri }) => {
 
 const Message = memo(
   function Message({ message: m, me, onDelete }) {
+    const [imageViewerOpen, setImageViewerOpen] = useState(false);
 
     if (!m) return null;
 
