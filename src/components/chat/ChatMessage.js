@@ -255,13 +255,40 @@ const Message = memo(
 
         {/* IMAGE MESSAGE */}
 
-        {m.media_url && m.media_type === "image" ? (
-            <Image
-              source={{ uri: url }}
-              className="w-[230px] h-[230px] rounded-2xl mb-1"
-              resizeMode="cover"
-            />
-        ) : null}
+{m.media_url && m.media_type === "image" ? (
+  <>
+    <Pressable onPress={() => setImageViewerOpen(true)}>
+      <Image
+        source={{ uri: url }}
+        className="w-[230px] h-[230px] rounded-2xl mb-1"
+        resizeMode="cover"
+      />
+    </Pressable>
+
+    <Modal
+      visible={imageViewerOpen}
+      transparent
+      animationType="fade"
+      onRequestClose={() => setImageViewerOpen(false)}
+    >
+      <Pressable
+        onPress={() => setImageViewerOpen(false)}
+        style={{
+          flex: 1,
+          backgroundColor: "#000",
+          justifyContent: "center",
+          alignItems: "center",
+        }}
+      >
+        <Image
+          source={{ uri: url }}
+          style={{ width: "100%", height: "85%" }}
+          resizeMode="contain"
+        />
+      </Pressable>
+    </Modal>
+  </>
+) : null}
 
         {/* VIDEO MESSAGE */}
 
