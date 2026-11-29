@@ -215,8 +215,31 @@ const AudioPlayer = ({ uri }) => {
 // =====================================================
 
 const Message = memo(
-  function Message({ message: m, replyMessage, me, onDelete, onReply,onJumpToMessage }) {
+  function Message({ message: m, replyMessage, me, onDelete, onReply, onJumpToMessage, highlighted }) {
             const swipeX = useRef(new Animated.Value(0)).current;
+    const highlightX = useRef(new Animated.Value(0)).current;
+
+useEffect(() => {
+  if (!highlighted) return;
+
+  Animated.sequence([
+    Animated.timing(highlightX, {
+      toValue: 5,
+      duration: 100,
+      useNativeDriver: true,
+    }),
+    Animated.timing(highlightX, {
+      toValue: -5,
+      duration: 100,
+      useNativeDriver: true,
+    }),
+    Animated.timing(highlightX, {
+      toValue: 0,
+      duration: 100,
+      useNativeDriver: true,
+    }),
+  ]).start();
+}, [highlighted]);
 
     const resetSwipe = () => {
       Animated.spring(swipeX, {
