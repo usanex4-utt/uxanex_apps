@@ -793,6 +793,7 @@ if (file) {
                    inputRef.current?.focus();
                  }}
                  onJumpToMessage={jumpToMessage}
+                 highlighted={String(m.id) === String(highlightedMessageId)}
                />
               )
             }
