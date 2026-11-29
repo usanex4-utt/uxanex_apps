@@ -635,6 +635,24 @@ if (file) {
 
     return out;
   }, [filtered]);
+    const jumpToMessage = useCallback(
+    (targetMessage) => {
+      const index = displayMessages.findIndex(
+        (item) =>
+          !item._dateSeparator &&
+          String(item.id) === String(targetMessage.id)
+      );
+
+      if (index < 0) return;
+
+      listRef.current?.scrollToIndex({
+        index,
+        animated: true,
+        viewPosition: 0.5,
+      });
+    },
+    [displayMessages]
+  );
 
   const name = peer.name || peer.username || "Chat";
 
