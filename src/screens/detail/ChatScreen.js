@@ -776,6 +776,7 @@ if (file) {
                    setEmojiOpen(false);
                    inputRef.current?.focus();
                  }}
+                 onJumpToMessage={jumpToMessage}
                />
               )
             }
