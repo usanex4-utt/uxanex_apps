@@ -215,7 +215,7 @@ const AudioPlayer = ({ uri }) => {
 // =====================================================
 
 const Message = memo(
-  function Message({ message: m, replyMessage, me, onDelete, onReply, onJumpToMessage, highlighted }) {
+  function Message({ message: m, replyMessage, me, onDelete, onReply, onJumpToMessage, highlighted, onSelect,isSelected,}) {
             const swipeX = useRef(new Animated.Value(0)).current;
     const highlightX = useRef(new Animated.Value(0)).current;
 
