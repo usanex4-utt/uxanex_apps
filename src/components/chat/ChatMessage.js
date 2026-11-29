@@ -339,7 +339,7 @@ useEffect(() => {
             className="self-stretch"
           >
           <Pressable
-        onLongPress={() => onDelete?.(m)}
+        onLongPress={() => onSelect?.(m)}
         delayLongPress={400}
         className={`max-w-[80%] rounded-[18px] overflow-hidden ${
           hasMedia && !m.content
