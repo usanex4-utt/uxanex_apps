@@ -749,6 +749,15 @@ if (file) {
               closeAll();
               Keyboard.dismiss();
             }}
+              onScrollToIndexFailed={(info) => {
+              setTimeout(() => {
+                listRef.current?.scrollToIndex({
+                  index: info.index,
+                  animated: true,
+                  viewPosition: 0.5,
+                });
+              }, 500);
+            }}
             contentContainerClassName="px-3.5 pb-3 gap-1.5"
             ListHeaderComponent={
               <ChatMessage.Header peer={peer} name={name} />
