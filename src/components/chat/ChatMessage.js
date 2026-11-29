@@ -528,6 +528,8 @@ useEffect(() => {
     && prev.replyMessage === next.replyMessage
     && prev.onReply === next.onReply
     && prev.highlighted === next.highlighted
+    && prev.onSelect === next.onSelect
+    && prev.isSelected === next.isSelected
 );
 
 // =====================================================
