@@ -79,6 +79,7 @@ export default function ChatScreen({ navigation, route }) {
 
   const recRef = useRef(null);
   const listRef = useRef(null);
+  const [highlightedMessageId, setHighlightedMessageId] = useState(null);
   const inputRef = useRef(null);
   const wsRef = useRef(null);
   const typingTimer = useRef(null);
@@ -636,23 +637,29 @@ if (file) {
     return out;
   }, [filtered]);
     const jumpToMessage = useCallback(
-    (targetMessage) => {
-      const index = displayMessages.findIndex(
-        (item) =>
-          !item._dateSeparator &&
-          String(item.id) === String(targetMessage.id)
-      );
+  (targetMessage) => {
+    const index = displayMessages.findIndex(
+      (item) =>
+        !item._dateSeparator &&
+        String(item.id) === String(targetMessage.id)
+    );
 
-      if (index < 0) return;
+    if (index < 0) return;
 
-      listRef.current?.scrollToIndex({
-        index,
-        animated: true,
-        viewPosition: 0.5,
-      });
-    },
-    [displayMessages]
-  );
+    setHighlightedMessageId(String(targetMessage.id));
+
+    listRef.current?.scrollToIndex({
+      index,
+      animated: true,
+      viewPosition: 0.5,
+    });
+
+    setTimeout(() => {
+      setHighlightedMessageId(null);
+    }, 1200);
+  },
+  [displayMessages]
+);
 
   const name = peer.name || peer.username || "Chat";
 
