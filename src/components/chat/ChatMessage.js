@@ -307,7 +307,7 @@ useEffect(() => {
       <>
       <View
   {...swipeResponder.panHandlers}
-  className="w-full"
+  className={`w-full ${isSelected ? "bg-white/10" : ""}`}
 >
             <Animated.View
           pointerEvents="none"
