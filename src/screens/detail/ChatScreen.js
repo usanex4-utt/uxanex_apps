@@ -749,7 +749,7 @@ if (file) {
             initialNumToRender={15}
             maxToRenderPerBatch={10}
             windowSize={7}
-            removeClippedSubviews
+            removeClippedSubviews={false}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
             onScrollBeginDrag={() => {
