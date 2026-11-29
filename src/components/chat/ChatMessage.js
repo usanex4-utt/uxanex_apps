@@ -331,7 +331,10 @@ useEffect(() => {
         </Animated.View>
            <Animated.View
             style={{
-              transform: [{ translateX: swipeX }],
+              transform: [
+               { translateX: swipeX },
+               { translateX: highlightX },
+              ],
             }}
             className="self-stretch"
           >
@@ -524,6 +527,7 @@ useEffect(() => {
     prev.onDelete === next.onDelete
     && prev.replyMessage === next.replyMessage
     && prev.onReply === next.onReply
+    && prev.highlighted === next.highlighted
 );
 
 // =====================================================
