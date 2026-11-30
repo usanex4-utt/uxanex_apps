@@ -1,7 +1,9 @@
+
 import {
   createSlice,
   createAsyncThunk,
   createEntityAdapter,
+  createSelector,
 } from "@reduxjs/toolkit";
 
 import { api } from "../../api/client";
@@ -29,39 +31,144 @@ const getReelId = (id) => {
 };
 
 const normalizeReel = (reel) => {
-  if (!reel || reel.id === undefined || reel.id === null) return null;
+  if (!reel || reel.id === undefined || reel.id === null) {
+    return null;
+  }
+
   return reel;
 };
 
+const getCreatorId = (creator) =>
+  creator?.user_id ?? creator?.id ?? null;
+
+/* ─────────────────────────────────────
+   HYDRATE REEL UI STATE
+───────────────────────────────────── */
+
 /**
- * Hydrate per-reel UI state (liked / saved / follow) from the live API payload.
- * Supports both `is_liked` (current API) and `liked` (legacy) shapes.
+ * Initialize UI state only for new reels.
+ *
+ * Existing reels are skipped so background feed
+ * refreshes cannot overwrite optimistic state.
  */
 const hydrateReelState = (state, reels) => {
-  reels.forEach((r) => {
-    if (!r || r.id === undefined || r.id === null) return;
+  reels.forEach((reel) => {
+    if (!reel || reel.id === undefined || reel.id === null) {
+      return;
+    }
 
-    const liked = r.is_liked ?? r.liked;
+    const id = reel.id;
+
+    const isNew = !state.entities[id];
+
+    if (!isNew) return;
+
+    const liked = reel.is_liked ?? reel.liked;
+
     if (typeof liked !== "undefined") {
-      state.likedById[r.id] = Boolean(liked);
+      state.likedById[id] = Boolean(liked);
     }
 
-    const saved = r.is_saved ?? r.saved;
+    const saved = reel.is_saved ?? reel.saved;
+
     if (typeof saved !== "undefined") {
-      state.savedById[r.id] = Boolean(saved);
+      state.savedById[id] = Boolean(saved);
     }
 
-    const creator = r.creator;
-    const uid = creator?.user_id ?? creator?.id;
-    if (uid !== undefined && uid !== null) {
-      const following = creator.is_following ?? creator.following;
+    const creator = reel.creator;
+    const userId = getCreatorId(creator);
+
+    if (userId !== null) {
+      const following =
+        creator.is_following ?? creator.following;
+
       if (
-       typeof following !== "undefined" &&
-       typeof state.followStates[uid] === "undefined"
-     ) {
-       state.followStates[uid] = following ? "following" : "none";
+        typeof following !== "undefined" &&
+        typeof state.followStates[userId] === "undefined"
+      ) {
+        state.followStates[userId] = following
+          ? "following"
+          : "none";
       }
     }
+  });
+};
+
+/* ─────────────────────────────────────
+   MERGE FEED REELS
+───────────────────────────────────── */
+
+/**
+ * Preserve local optimistic state while merging
+ * incoming server data with existing entities.
+ */
+const mergeIncomingReels = (state, reels) => {
+  return reels.map((incoming) => {
+    const id = incoming.id;
+    const existing = state.entities[id];
+
+    if (!existing) {
+      return incoming;
+    }
+
+    const likePending = Boolean(state.likePendingById[id]);
+    const savePending = Boolean(state.savePendingById[id]);
+
+    const creatorId = getCreatorId(
+      incoming.creator ?? existing.creator
+    );
+
+    const localFollowState =
+      creatorId !== null
+        ? state.followStates[creatorId]
+        : undefined;
+
+    const incomingCreator = incoming.creator ?? {};
+    const existingCreator = existing.creator ?? {};
+
+    const mergedCreator = {
+      ...existingCreator,
+      ...incomingCreator,
+    };
+
+    if (localFollowState !== undefined) {
+      mergedCreator.is_following =
+        localFollowState === "following";
+    }
+
+    return {
+      ...existing,
+      ...incoming,
+
+      // Preserve local like state.
+      is_liked:
+        likePending
+          ? existing.is_liked
+          : state.likedById[id] ?? incoming.is_liked,
+
+      like_count:
+        likePending
+          ? existing.like_count
+          : incoming.like_count ?? existing.like_count,
+
+      likes_count:
+        likePending
+          ? existing.likes_count
+          : incoming.likes_count ?? existing.likes_count,
+
+      // Preserve local save state.
+      is_saved:
+        savePending
+          ? existing.is_saved
+          : state.savedById[id] ?? incoming.is_saved,
+
+      save_count:
+        savePending
+          ? existing.save_count
+          : incoming.save_count ?? existing.save_count,
+
+      creator: mergedCreator,
+    };
   });
 };
 
@@ -71,30 +178,50 @@ const hydrateReelState = (state, reels) => {
 
 export const fetchReelsFeed = createAsyncThunk(
   "reels/fetchFeed",
+
   async ({ reset = false } = {}, { getState }) => {
     const feed = getState().reels.feed;
 
     const cursor = reset ? null : feed.cursor;
-    const repostOffset = reset ? 0 : (feed.repostOffset || 0);
+
+    const repostOffset = reset
+      ? 0
+      : feed.repostOffset || 0;
 
     const params = new URLSearchParams();
+
     params.append("limit", String(PAGE));
 
-    if (!reset && cursor !== null && cursor !== undefined) {
+    if (
+      !reset &&
+      cursor !== null &&
+      cursor !== undefined
+    ) {
       params.append("cursor", String(cursor));
     }
 
-    const normalPromise =
-      reset || cursor !== null && cursor !== undefined
-        ? api(`${EP.reelsFeed}?${params.toString()}`)
-        : Promise.resolve({ reels: [], next_cursor: null });
+    const shouldFetchNormal =
+      reset || (cursor !== null && cursor !== undefined);
 
-    const repostPromise =
-      reset || feed.repostMore !== false
-        ? api(
-            `${EP.reelsFeedReposts}?limit=${PAGE}&offset=${repostOffset}`
-          ).catch(() => ({ reposts: [] }))
-        : Promise.resolve({ reposts: [] });
+    const shouldFetchReposts =
+      reset || feed.repostMore !== false;
+
+    const normalPromise = shouldFetchNormal
+      ? api(`${EP.reelsFeed}?${params.toString()}`)
+      : Promise.resolve({
+          reels: [],
+          next_cursor: null,
+        });
+
+    const repostPromise = shouldFetchReposts
+      ? api(
+          `${EP.reelsFeedReposts}?limit=${PAGE}&offset=${repostOffset}`
+        ).catch(() => ({
+          reposts: [],
+        }))
+      : Promise.resolve({
+          reposts: [],
+        });
 
     const [normalData, repostData] = await Promise.all([
       normalPromise,
@@ -113,6 +240,7 @@ export const fetchReelsFeed = createAsyncThunk(
         is_repost: true,
       }));
 
+    // Interleave normal reels and reposts.
     const merged = [];
     const seen = new Map();
 
@@ -121,11 +249,13 @@ export const fetchReelsFeed = createAsyncThunk(
 
       if (seen.has(key)) {
         const index = seen.get(key);
+
         merged[index] = {
           ...merged[index],
           ...reel,
           is_repost: true,
         };
+
         return;
       }
 
@@ -138,36 +268,49 @@ export const fetchReelsFeed = createAsyncThunk(
       i < Math.max(normalList.length, repostList.length);
       i++
     ) {
-      if (normalList[i]) addReel(normalList[i]);
-      if (repostList[i]) addReel(repostList[i]);
+      if (normalList[i]) {
+        addReel(normalList[i]);
+      }
+
+      if (repostList[i]) {
+        addReel(repostList[i]);
+      }
     }
 
     const nextCursor = normalData.next_cursor ?? null;
+
+    const repostItems = repostData.reposts || [];
+
     const nextRepostOffset =
-      repostOffset + (repostData.reposts || []).length;
+      repostOffset + repostItems.length;
 
     return {
       list: merged,
       cursor: nextCursor,
       normalMore: nextCursor !== null,
       repostOffset: nextRepostOffset,
-      repostMore: (repostData.reposts || []).length >= PAGE,
+      repostMore: repostItems.length >= PAGE,
       reset,
     };
   },
+
   {
     condition: ({ reset = false } = {}, { getState }) => {
       const feed = getState().reels.feed;
 
-      if (feed.status === "loading") return false;
-      if (!reset && !feed.more) return false;
+      // Prevent duplicate simultaneous requests.
+      if (feed.status === "loading") {
+        return false;
+      }
+
+      if (!reset && !feed.more) {
+        return false;
+      }
 
       return true;
     },
   }
 );
-
-
 
 /* ─────────────────────────────────────
    FETCH SAVED REELS
@@ -175,9 +318,11 @@ export const fetchReelsFeed = createAsyncThunk(
 
 export const fetchSavedReels = createAsyncThunk(
   "reels/fetchSaved",
+
   async () => {
-    const d = await api(EP.reelsSaved);
-    return (d.reels || [])
+    const data = await api(EP.reelsSaved);
+
+    return (data.reels || [])
       .map((reel) => reel.id)
       .filter((id) => id !== undefined && id !== null);
   }
@@ -189,31 +334,45 @@ export const fetchSavedReels = createAsyncThunk(
 
 export const toggleReelLike = createAsyncThunk(
   "reels/toggleLike",
-  async ({ reel, on } = {}, { dispatch, getState, rejectWithValue }) => {
+
+  async (
+    { reel, on } = {},
+    { dispatch, getState, rejectWithValue }
+  ) => {
     const id = getReelId(reel?.id);
-    if (id === null) return rejectWithValue("Invalid reel ID");
+
+    if (id === null) {
+      return rejectWithValue("Invalid reel ID");
+    }
 
     const state = getState().reels;
+
     const entity = state.entities[id];
+
     const source = entity ?? reel ?? {};
 
     const currentlyLiked = Boolean(state.likedById[id]);
-    const nextOn = typeof on === "boolean" ? on : !currentlyLiked;
+
+    const nextOn =
+      typeof on === "boolean"
+        ? on
+        : !currentlyLiked;
 
     const previous = {
       liked: currentlyLiked,
       likeCount: source.like_count,
       likesCount: source.likes_count,
-      rating: source.rating,
     };
 
-    // ── Optimistic update ──
+    // Optimistic UI update.
     dispatch(setLiked({ id, on: nextOn }));
+
     dispatch(
       patchReel({
         id,
         fields: {
           is_liked: nextOn,
+
           ...(typeof source.like_count === "number"
             ? {
                 like_count: Math.max(
@@ -222,6 +381,7 @@ export const toggleReelLike = createAsyncThunk(
                 ),
               }
             : {}),
+
           ...(typeof source.likes_count === "number"
             ? {
                 likes_count: Math.max(
@@ -235,32 +395,44 @@ export const toggleReelLike = createAsyncThunk(
     );
 
     try {
-      const d = nextOn
-        ? await api(EP.reelLike(id), { method: "POST" })
-        : await api(EP.reelLike(id), { method: "DELETE" });
+      const data = await api(EP.reelLike(id), {
+        method: nextOn ? "POST" : "DELETE",
+      });
 
-      return { id, counts: d, on: nextOn };
+      return {
+        id,
+        counts: data,
+        on: nextOn,
+      };
     } catch (error) {
-      // ── Rollback ──
-      dispatch(setLiked({ id, on: previous.liked }));
+      // Rollback optimistic update.
+      dispatch(
+        setLiked({
+          id,
+          on: previous.liked,
+        })
+      );
+
       dispatch(
         patchReel({
           id,
           fields: {
             is_liked: previous.liked,
+
             ...(previous.likeCount !== undefined
               ? { like_count: previous.likeCount }
               : {}),
+
             ...(previous.likesCount !== undefined
               ? { likes_count: previous.likesCount }
-              : {}),
-            ...(previous.rating !== undefined
-              ? { rating: previous.rating }
               : {}),
           },
         })
       );
-      return rejectWithValue(error.message || "Could not update like");
+
+      return rejectWithValue(
+        error.message || "Could not update like"
+      );
     }
   }
 );
@@ -271,53 +443,93 @@ export const toggleReelLike = createAsyncThunk(
 
 export const toggleReelSave = createAsyncThunk(
   "reels/toggleSave",
-  async ({ reel, save } = {}, { dispatch, getState, rejectWithValue }) => {
+
+  async (
+    { reel, save } = {},
+    { dispatch, getState, rejectWithValue }
+  ) => {
     const id = getReelId(reel?.id);
-    if (id === null) return rejectWithValue("Invalid reel ID");
+
+    if (id === null) {
+      return rejectWithValue("Invalid reel ID");
+    }
 
     const state = getState().reels;
+
     const entity = state.entities[id];
+
     const source = entity ?? reel ?? {};
 
     const currentlySaved = Boolean(state.savedById[id]);
-    const nextSave = typeof save === "boolean" ? save : !currentlySaved;
 
-    const previousSaveCount = source.save_count;
+    const nextSave =
+      typeof save === "boolean"
+        ? save
+        : !currentlySaved;
 
-    // ── Optimistic update ──
-    dispatch(setSaved({ id, save: nextSave }));
+    const previous = {
+      saved: currentlySaved,
+      saveCount: source.save_count,
+    };
 
-    if (typeof previousSaveCount === "number") {
+    // Optimistic UI update.
+    dispatch(
+      setSaved({
+        id,
+        save: nextSave,
+      })
+    );
+
+    dispatch(
+      patchReel({
+        id,
+        fields: {
+          is_saved: nextSave,
+
+          ...(typeof source.save_count === "number"
+            ? {
+                save_count: Math.max(
+                  0,
+                  source.save_count + (nextSave ? 1 : -1)
+                ),
+              }
+            : {}),
+        },
+      })
+    );
+
+    try {
+      const data = await api(EP.reelSave(id), {
+        method: nextSave ? "POST" : "DELETE",
+      });
+
+      return {
+        id,
+        save: nextSave,
+        save_count: data.save_count,
+      };
+    } catch (error) {
+      // Rollback optimistic update.
+      dispatch(
+        setSaved({
+          id,
+          save: previous.saved,
+        })
+      );
+
       dispatch(
         patchReel({
           id,
           fields: {
-            save_count: Math.max(
-              0,
-              previousSaveCount + (nextSave ? 1 : -1)
-            ),
+            is_saved: previous.saved,
+
+            ...(previous.saveCount !== undefined
+              ? { save_count: previous.saveCount }
+              : {}),
           },
         })
       );
-    }
 
-    try {
-      const d = await api(EP.reelSave(id), {
-        method: nextSave ? "POST" : "DELETE",
-      });
-
-      return { id, save: nextSave, save_count: d.save_count };
-    } catch (error) {
-      // ── Rollback ──
-      dispatch(setSaved({ id, save: !nextSave }));
-      if (typeof previousSaveCount === "number") {
-        dispatch(
-          patchReel({
-            id,
-            fields: { save_count: previousSaveCount },
-          })
-        );
-      }
       return rejectWithValue(
         error.message || "Could not update saved reel"
       );
@@ -326,38 +538,81 @@ export const toggleReelSave = createAsyncThunk(
 );
 
 /* ─────────────────────────────────────
-   TOGGLE FOLLOW (CREATOR)
+   TOGGLE FOLLOW
 ───────────────────────────────────── */
 
 export const toggleReelFollow = createAsyncThunk(
   "reels/toggleFollow",
-  async ({ userId, on } = {}, { dispatch, getState, rejectWithValue }) => {
+
+  async (
+    { userId, on } = {},
+    { dispatch, getState, rejectWithValue }
+  ) => {
     if (userId === undefined || userId === null) {
       return rejectWithValue("Invalid user ID");
     }
 
     const state = getState().reels;
-    const prev = state.followStates[userId] ?? "none";
-    const currentlyFollowing = prev === "following";
-    const nextOn = typeof on === "boolean" ? on : !currentlyFollowing;
-    const nextState = nextOn ? "following" : "none";
 
-    // ── Optimistic update ──
-    dispatch(setFollowState({ userId, state: nextState }));
-    dispatch(patchCreatorFollow({ userId, isFollowing: nextOn }));
+    const previous =
+      state.followStates[userId] ?? "none";
+
+    const currentlyFollowing =
+      previous === "following";
+
+    const nextOn =
+      typeof on === "boolean"
+        ? on
+        : !currentlyFollowing;
+
+    const nextState = nextOn
+      ? "following"
+      : "none";
+
+    // Optimistic UI update.
+    dispatch(
+      setFollowState({
+        userId,
+        state: nextState,
+      })
+    );
+
+    dispatch(
+      patchCreatorFollow({
+        userId,
+        isFollowing: nextOn,
+      })
+    );
 
     try {
-      // TODO: swap for EP.userFollow(userId) if available
-      const d = await api(`/api/users/${userId}/follow`, {
-        method: nextOn ? "POST" : "DELETE",
-      });
-      return { userId, state: nextState, data: d };
-    } catch (error) {
-      // ── Rollback ──
-      dispatch(setFollowState({ userId, state: prev }));
-      dispatch(
-        patchCreatorFollow({ userId, isFollowing: currentlyFollowing })
+      const data = await api(
+        `/api/users/${userId}/follow`,
+        {
+          method: nextOn ? "POST" : "DELETE",
+        }
       );
+
+      return {
+        userId,
+        state: nextState,
+        data,
+      };
+    } catch (error) {
+      // Rollback optimistic update.
+      dispatch(
+        setFollowState({
+          userId,
+          state: previous,
+        })
+      );
+
+      dispatch(
+        patchCreatorFollow({
+          userId,
+          isFollowing: currentlyFollowing,
+        })
+      );
+
       return rejectWithValue(
         error.message || "Could not update follow"
       );
@@ -388,6 +643,11 @@ const initialState = {
   savedById: {},
 
   followStates: {},
+
+  // Track mutations while API requests are running.
+  likePendingById: {},
+
+  savePendingById: {},
 };
 
 /* ─────────────────────────────────────
@@ -400,77 +660,95 @@ const slice = createSlice({
   initialState,
 
   reducers: {
-    /* ───────── LIKE STATE ───────── */
-
+    // LIKE STATE
     setLiked(state, action) {
       const { id, on } = action.payload;
+
       if (id === undefined || id === null) return;
+
       state.likedById[id] = Boolean(on);
+
+      const reel = state.entities[id];
+
+      if (reel) {
+        reel.is_liked = Boolean(on);
+      }
     },
 
-    /* ───────── SAVE STATE ───────── */
-
+    // SAVE STATE
     setSaved(state, action) {
       const { id, save } = action.payload;
+
       if (id === undefined || id === null) return;
+
       state.savedById[id] = Boolean(save);
+
+      const reel = state.entities[id];
+
+      if (reel) {
+        reel.is_saved = Boolean(save);
+      }
     },
 
-    /* ───────── FOLLOW STATE ───────── */
-
+    // FOLLOW STATE
     setFollowState(state, action) {
       const { userId, state: followState } = action.payload;
+
       if (userId === undefined || userId === null) return;
+
       state.followStates[userId] = followState;
     },
 
-    /**
-     * Sync `creator.is_following` on every reel from that creator
-     * so UI driven by entity data stays in sync with `followStates`.
-     */
+    // PATCH CREATOR FOLLOW
     patchCreatorFollow(state, action) {
       const { userId, isFollowing } = action.payload;
+
       if (userId === undefined || userId === null) return;
 
       Object.values(state.entities).forEach((reel) => {
-        if (reel?.creator && reel.creator.user_id === userId) {
+        const creatorId = getCreatorId(reel?.creator);
+
+        if (String(creatorId) === String(userId)) {
           reel.creator.is_following = Boolean(isFollowing);
         }
       });
     },
 
-    /* ───────── PATCH REEL ───────── */
-
+    // PATCH REEL
     patchReel(state, action) {
       const { id, fields } = action.payload;
+
       if (id === undefined || id === null) return;
 
       const reel = state.entities[id];
+
       if (reel && fields) {
         Object.assign(reel, fields);
       }
     },
 
-    /* ───────── REMOVE REEL ───────── */
-
+    // REMOVE REEL
     removeFeedItem(state, action) {
       const id = action.payload;
 
-      state.feed.ids = state.feed.ids.filter((itemId) => itemId !== id);
+      state.feed.ids = state.feed.ids.filter(
+        (itemId) => itemId !== id
+      );
+
       adapter.removeOne(state, id);
 
       delete state.likedById[id];
       delete state.savedById[id];
+      delete state.likePendingById[id];
+      delete state.savePendingById[id];
     },
 
-    /* ───────── INVALIDATE FEED ───────── */
-
+    // INVALIDATE FEED
     invalidateFeed(state) {
       state.feed.lastFetchedAt = 0;
     },
 
-    /* ───────── RESET FEED ───────── */
-
+    // RESET FEED
     resetReelsFeed(state) {
       state.feed.ids = [];
       state.feed.cursor = null;
@@ -482,30 +760,38 @@ const slice = createSlice({
       state.feed.lastFetchedAt = 0;
     },
 
-    /* ───────── INSERT NEW REEL ───────── */
-
+    // INSERT NEW REEL
     prependReelToFeed(state, action) {
       const reel = normalizeReel(action.payload);
+
       if (!reel) return;
 
+      hydrateReelState(state, [reel]);
+
       adapter.upsertOne(state, reel);
-      state.feed.ids = uniqueIds([reel.id, ...state.feed.ids]);
+
+      state.feed.ids = uniqueIds([
+        reel.id,
+        ...state.feed.ids,
+      ]);
     },
 
-    /* ───────── APPEND REEL ───────── */
-
+    // APPEND REEL
     appendReelToFeed(state, action) {
       const reel = normalizeReel(action.payload);
+
       if (!reel) return;
 
+      hydrateReelState(state, [reel]);
+
       adapter.upsertOne(state, reel);
+
       if (!state.feed.ids.includes(reel.id)) {
         state.feed.ids.push(reel.id);
       }
     },
 
-    /* ───────── CLEAR REELS ───────── */
-
+    // CLEAR REELS
     clearReels(state) {
       adapter.removeAll(state);
 
@@ -523,6 +809,8 @@ const slice = createSlice({
       state.likedById = {};
       state.savedById = {};
       state.followStates = {};
+      state.likePendingById = {};
+      state.savePendingById = {};
     },
   },
 
@@ -531,125 +819,244 @@ const slice = createSlice({
   ───────────────────────────────── */
 
   extraReducers: (builder) => {
-    /* ───────── FETCH FEED PENDING ───────── */
+    // ───────────────────────────────
+    // FETCH FEED PENDING
+    // ───────────────────────────────
 
-    builder.addCase(fetchReelsFeed.pending, (state) => {
-      state.feed.status = "loading";
-      state.feed.error = null;
-    });
-
-    /* ───────── FETCH FEED SUCCESS ───────── */
-
-    builder.addCase(fetchReelsFeed.fulfilled, (state, action) => {
-      const {
-       list,
-       cursor,
-       normalMore,
-       repostOffset,
-       repostMore,
-       reset,
-      } = action.payload;
-
-      adapter.upsertMany(state, list);
-
-      const incomingIds = list.map((reel) => reel.id);
-
-      if (reset) {
-        state.feed.ids = uniqueIds(incomingIds);
-      } else {
-        state.feed.ids = uniqueIds([
-          ...state.feed.ids,
-          ...incomingIds,
-        ]);
+    builder.addCase(
+      fetchReelsFeed.pending,
+      (state) => {
+        state.feed.status = "loading";
+        state.feed.error = null;
       }
+    );
 
-      // 👇 Hydrate like / save / follow maps from live API state
-      hydrateReelState(state, list);
+    // ───────────────────────────────
+    // FETCH FEED SUCCESS
+    // ───────────────────────────────
 
-      state.feed.cursor = cursor;
-      state.feed.repostOffset = repostOffset;
-      state.feed.repostMore = repostMore;
-      state.feed.more = normalMore || repostMore;
-      state.feed.status = "idle";
-      state.feed.error = null;
-      state.feed.lastFetchedAt = Date.now();
-    });
+    builder.addCase(
+      fetchReelsFeed.fulfilled,
+      (state, action) => {
+        const {
+          list,
+          cursor,
+          normalMore,
+          repostOffset,
+          repostMore,
+          reset,
+        } = action.payload;
 
-    /* ───────── FETCH FEED FAILED ───────── */
+        // Hydrate new reels before merging.
+        hydrateReelState(state, list);
 
-    builder.addCase(fetchReelsFeed.rejected, (state, action) => {
-      // A condition rejection means another request is already in
-      // flight — don't clobber its loading state.
-      if (action.meta.condition) return;
+        // Preserve optimistic state during refresh.
+        const safeList = mergeIncomingReels(
+          state,
+          list
+        );
 
-      state.feed.status = "idle";
-      state.feed.error =
-        action.error.message || "Failed to load reels";
-    });
+        adapter.upsertMany(state, safeList);
 
-    /* ───────── FETCH SAVED SUCCESS ───────── */
+        const incomingIds = safeList.map(
+          (reel) => reel.id
+        );
 
-    builder.addCase(fetchSavedReels.fulfilled, (state, action) => {
-      const saved = {};
-      action.payload.forEach((id) => {
-        saved[id] = true;
-      });
-      state.savedById = saved;
-    });
+        if (reset) {
+          state.feed.ids = uniqueIds(incomingIds);
+        } else {
+          state.feed.ids = uniqueIds([
+            ...state.feed.ids,
+            ...incomingIds,
+          ]);
+        }
 
-    /* ───────── LIKE SUCCESS ───────── */
+        state.feed.cursor = cursor;
+        state.feed.repostOffset = repostOffset;
+        state.feed.repostMore = repostMore;
 
-    builder.addCase(toggleReelLike.fulfilled, (state, action) => {
-      const { id, counts, on } = action.payload;
+        state.feed.more =
+          normalMore || repostMore;
 
-      if (counts && typeof counts === "object") {
+        state.feed.status = "idle";
+        state.feed.error = null;
+        state.feed.lastFetchedAt = Date.now();
+      }
+    );
+
+    // ───────────────────────────────
+    // FETCH FEED FAILED
+    // ───────────────────────────────
+
+    builder.addCase(
+      fetchReelsFeed.rejected,
+      (state, action) => {
+        if (action.meta.condition) return;
+
+        state.feed.status = "idle";
+
+        state.feed.error =
+          action.error.message || "Failed to load reels";
+      }
+    );
+
+    // ───────────────────────────────
+    // FETCH SAVED REELS SUCCESS
+    // ───────────────────────────────
+
+    builder.addCase(
+      fetchSavedReels.fulfilled,
+      (state, action) => {
+        // Merge instead of replacing the map.
+        // This protects optimistic save changes.
+
+        action.payload.forEach((id) => {
+          state.savedById[id] = true;
+
+          const reel = state.entities[id];
+
+          if (reel && !state.savePendingById[id]) {
+            reel.is_saved = true;
+          }
+        });
+      }
+    );
+
+    // ───────────────────────────────
+    // LIKE REQUEST PENDING
+    // ───────────────────────────────
+
+    builder.addCase(
+      toggleReelLike.pending,
+      (state, action) => {
+        const id = action.meta.arg?.reel?.id;
+
+        if (id === undefined || id === null) return;
+
+        state.likePendingById[id] = true;
+      }
+    );
+
+    // ───────────────────────────────
+    // LIKE SUCCESS
+    // ───────────────────────────────
+
+    builder.addCase(
+      toggleReelLike.fulfilled,
+      (state, action) => {
+        const { id, counts, on } = action.payload;
+
         const reel = state.entities[id];
-        if (reel) Object.assign(reel, counts);
+
+        state.likedById[id] = on;
+
+        if (reel) {
+          if (counts && typeof counts === "object") {
+            Object.assign(reel, counts);
+          }
+
+          // Keep the confirmed local state.
+          reel.is_liked = on;
+        }
+
+        delete state.likePendingById[id];
       }
+    );
 
-      state.likedById[id] = on;
-    });
+    // ───────────────────────────────
+    // LIKE FAILED
+    // ───────────────────────────────
 
-    /* ───────── LIKE FAILED ───────── */
+    builder.addCase(
+      toggleReelLike.rejected,
+      (state, action) => {
+        if (action.meta.condition) return;
 
-    builder.addCase(toggleReelLike.rejected, (state, action) => {
-      // Optimistic rollback is handled inside the thunk.
-      if (action.meta.condition) return;
-    });
+        const id = action.meta.arg?.reel?.id;
 
-    /* ───────── SAVE SUCCESS ───────── */
+        if (id === undefined || id === null) return;
 
-    builder.addCase(toggleReelSave.fulfilled, (state, action) => {
-      const { id, save, save_count } = action.payload;
-
-      state.savedById[id] = save;
-
-      const reel = state.entities[id];
-      if (reel && typeof save_count === "number") {
-        reel.save_count = save_count;
+        delete state.likePendingById[id];
       }
-    });
+    );
 
-    /* ───────── SAVE FAILED ───────── */
+    // ───────────────────────────────
+    // SAVE REQUEST PENDING
+    // ───────────────────────────────
 
-    builder.addCase(toggleReelSave.rejected, (state, action) => {
-      // Optimistic rollback is handled inside the thunk.
-      if (action.meta.condition) return;
-    });
+    builder.addCase(
+      toggleReelSave.pending,
+      (state, action) => {
+        const id = action.meta.arg?.reel?.id;
 
-    /* ───────── FOLLOW SUCCESS ───────── */
+        if (id === undefined || id === null) return;
 
-    builder.addCase(toggleReelFollow.fulfilled, (state, action) => {
-      const { userId, state: followState } = action.payload;
-      state.followStates[userId] = followState;
-    });
+        state.savePendingById[id] = true;
+      }
+    );
 
-    /* ───────── FOLLOW FAILED ───────── */
+    // ───────────────────────────────
+    // SAVE SUCCESS
+    // ───────────────────────────────
 
-    builder.addCase(toggleReelFollow.rejected, (state, action) => {
-      // Optimistic rollback is handled inside the thunk.
-      if (action.meta.condition) return;
-    });
+    builder.addCase(
+      toggleReelSave.fulfilled,
+      (state, action) => {
+        const { id, save, save_count } = action.payload;
+
+        state.savedById[id] = save;
+
+        const reel = state.entities[id];
+
+        if (reel) {
+          reel.is_saved = save;
+
+          if (typeof save_count === "number") {
+            reel.save_count = save_count;
+          }
+        }
+
+        delete state.savePendingById[id];
+      }
+    );
+
+    // ───────────────────────────────
+    // SAVE FAILED
+    // ───────────────────────────────
+
+    builder.addCase(
+      toggleReelSave.rejected,
+      (state, action) => {
+        if (action.meta.condition) return;
+
+        const id = action.meta.arg?.reel?.id;
+
+        if (id === undefined || id === null) return;
+
+        delete state.savePendingById[id];
+      }
+    );
+
+    // ───────────────────────────────
+    // FOLLOW SUCCESS
+    // ───────────────────────────────
+
+    builder.addCase(
+      toggleReelFollow.fulfilled,
+      (state, action) => {
+        const { userId, state: followState } =
+          action.payload;
+
+        state.followStates[userId] = followState;
+      }
+    );
+
+    // FOLLOW FAILED
+    // Rollback is handled inside the thunk.
+    builder.addCase(
+      toggleReelFollow.rejected,
+      () => {}
+    );
   },
 });
 
@@ -672,7 +1079,7 @@ export const {
 } = slice.actions;
 
 /* ─────────────────────────────────────
-   SELECTORS
+   ADAPTER EXPORTS
 ───────────────────────────────────── */
 
 export const reelsAdapter = adapter;
@@ -681,32 +1088,66 @@ export const reelsSelectors = adapter.getSelectors(
   (state) => state.reels
 );
 
+/* ─────────────────────────────────────
+   MEMOIZED SELECTORS
+───────────────────────────────────── */
+
+// Individual reel.
 export const selectReelById = (state, id) =>
   state.reels.entities[id];
 
-export const selectFeedReels = (state) =>
-  state.reels.feed.ids
-    .map((id) => state.reels.entities[id])
-    .filter(Boolean);
+// Narrow memoization inputs.
+const selectReelsFeedIds = (state) =>
+  state.reels.feed.ids;
 
-export const selectFeedIds = (state) => state.reels.feed.ids;
+const selectReelsEntities = (state) =>
+  state.reels.entities;
 
-export const selectFeedStatus = (state) => state.reels.feed.status;
+// IMPORTANT:
+// Recalculates only when feed IDs or entities change.
+export const selectFeedReels = createSelector(
+  [selectReelsFeedIds, selectReelsEntities],
+  (ids, entities) =>
+    ids.map((id) => entities[id]).filter(Boolean)
+);
 
-export const selectFeedHasMore = (state) => state.reels.feed.more;
+// Feed IDs.
+export const selectFeedIds = (state) =>
+  state.reels.feed.ids;
 
-export const selectFeedCursor = (state) => state.reels.feed.cursor;
+// Feed status.
+export const selectFeedStatus = (state) =>
+  state.reels.feed.status;
 
-export const selectFeedError = (state) => state.reels.feed.error;
+// Pagination.
+export const selectFeedHasMore = (state) =>
+  state.reels.feed.more;
 
+export const selectFeedCursor = (state) =>
+  state.reels.feed.cursor;
+
+// Feed errors.
+export const selectFeedError = (state) =>
+  state.reels.feed.error;
+
+// Like state.
 export const selectLiked = (state, id) =>
   Boolean(state.reels.likedById[id]);
 
+// Save state.
 export const selectSaved = (state, id) =>
   Boolean(state.reels.savedById[id]);
 
+// Follow state.
 export const selectFollowing = (state, userId) =>
   state.reels.followStates[userId] === "following";
+
+// Pending states.
+export const selectLikePending = (state, id) =>
+  Boolean(state.reels.likePendingById[id]);
+
+export const selectSavePending = (state, id) =>
+  Boolean(state.reels.savePendingById[id]);
 
 /* ─────────────────────────────────────
    REDUCER

@@ -47,13 +47,19 @@ const RequestCard = memo(function RequestCard({
   const [expanded, setExpanded] = useState(false);
   const [now, setNow] = useState(Date.now());
 
+  // Timer runs only while the card is expanded.
   useEffect(() => {
+    if (!expanded) return;
+
+    // Refresh timestamp immediately when opening.
+    setNow(Date.now());
+
     const timer = setInterval(() => {
       setNow(Date.now());
     }, 1000);
 
     return () => clearInterval(timer);
-  }, []);
+  }, [expanded]);
 
   const name = r?.sender_name || "UtaNexa User";
   const username = r?.sender_username || "user";

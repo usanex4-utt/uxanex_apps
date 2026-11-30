@@ -1,5 +1,7 @@
-import React, { useEffect, useRef } from "react";
+// src/components/moments/MomentSkeleton.js
+import React from "react";
 import { View, Animated, ScrollView } from "react-native";
+import { usePulse } from "../../hooks/usePulse";
 
 const SkeletonBox = ({ w, h, style, animatedValue, br = 6 }) => (
   <Animated.View
@@ -17,26 +19,7 @@ const SkeletonBox = ({ w, h, style, animatedValue, br = 6 }) => (
 );
 
 export default function MomentSkeleton() {
-  const pulse = useRef(new Animated.Value(0.4)).current;
-
-  useEffect(() => {
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulse, {
-          toValue: 1,
-          duration: 700,
-          useNativeDriver: true,
-        }),
-        Animated.timing(pulse, {
-          toValue: 0.4,
-          duration: 700,
-          useNativeDriver: true,
-        }),
-      ])
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [pulse]);
+  const pulse = usePulse(0.4, 1.0, 700);
 
   return (
     <View className="py-2">
@@ -44,7 +27,12 @@ export default function MomentSkeleton() {
       <View className="flex-row items-center justify-between px-4 mb-3">
         <View className="flex-row items-center">
           <SkeletonBox w={13} h={13} br={6.5} animatedValue={pulse} />
-          <SkeletonBox w={60} h={13} style={{ marginLeft: 8 }} animatedValue={pulse} />
+          <SkeletonBox
+            w={60}
+            h={13}
+            style={{ marginLeft: 8 }}
+            animatedValue={pulse}
+          />
         </View>
         <SkeletonBox w={20} h={11} animatedValue={pulse} />
       </View>
@@ -54,18 +42,16 @@ export default function MomentSkeleton() {
         horizontal
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: 16, gap: 16 }}
-        scrollEnabled={false} // Scroll disable rakha hai taaki user skeleton pe swipe na kare
+        scrollEnabled={false}
       >
         {[...Array(5)].map((_, i) => (
           <View key={i} className="items-center">
             {/* Ring + Avatar */}
-            <View style={{ width: 74, height: 74 }} className="items-center justify-center">
-              <SkeletonBox
-                w={70}
-                h={70}
-                br={35}
-                animatedValue={pulse}
-              />
+            <View
+              style={{ width: 74, height: 74 }}
+              className="items-center justify-center"
+            >
+              <SkeletonBox w={70} h={70} br={35} animatedValue={pulse} />
             </View>
             {/* Username text below */}
             <SkeletonBox

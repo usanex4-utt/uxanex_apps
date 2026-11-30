@@ -431,7 +431,7 @@ import { useAuth } from "../../context/AuthContext";
 // Platform-specific speech recognition setup
 // ─────────────────────────────────────────────────────────────
 let ExpoSpeechRecognitionModule = null;
-let useSpeechRecognitionEvent = () => {};
+let useSpeechRecognitionEvent = () => { };
 
 if (Platform.OS !== "web") {
   const mod = require("expo-speech-recognition");
@@ -513,10 +513,10 @@ const Bubble = ({ item, onRetry }) => {
           <Text selectable className={`text-[15px] leading-6 ${item.error ? "text-danger" : "text-[#f3f6ff]"}`}>
             {text}
           </Text>
-          
+
           {/* ✅ Retry Button for server errors */}
           {item.error && item.canRetry && (
-            <Pressable 
+            <Pressable
               onPress={onRetry}
               className="mt-3 bg-[#2a58c4] rounded-xl py-2 px-4 self-start active:opacity-70 shadow-sm"
             >
@@ -616,7 +616,7 @@ export default function NexaScreen({ navigation }) {
     try {
       const perm = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
       if (!perm.granted) return Alert.alert("Permission needed", "Allow microphone access for NEXA voice input.");
-      
+
       Speech.stop();
       setRecording(true);
       ExpoSpeechRecognitionModule.start({
@@ -633,10 +633,10 @@ export default function NexaScreen({ navigation }) {
 
   const stopRecording = () => {
     if (Platform.OS === "web") {
-      try { webRecRef.current?.stop(); } catch {}
+      try { webRecRef.current?.stop(); } catch { }
       webRecRef.current = null;
     } else {
-      try { ExpoSpeechRecognitionModule.stop(); } catch {}
+      try { ExpoSpeechRecognitionModule.stop(); } catch { }
     }
     setRecording(false);
   };
@@ -681,11 +681,11 @@ export default function NexaScreen({ navigation }) {
       }
     } catch (e) {
       const msg = e.message || "Could not reach NEXA";
-      
+
       // Check if it's a temporary server error (503, unavailable, etc.)
-      const canRetry = 
-        msg.toLowerCase().includes("unavailable") || 
-        msg.includes("503") || 
+      const canRetry =
+        msg.toLowerCase().includes("unavailable") ||
+        msg.includes("503") ||
         msg.toLowerCase().includes("traffic");
 
       setMessages((m) => [

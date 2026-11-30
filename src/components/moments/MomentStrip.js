@@ -32,7 +32,14 @@ export default function MomentStrip({ onCreate, refreshKey }) {
   // LOCAL STATE
   // =========================================
   const [viewer, setViewer] = useState(null);
+  const lastFetchedAt = useSelector((s) => s.moments.lastFetchedAt);
 
+  useFocusEffect(
+  useCallback(() => {
+    if (Date.now() - lastFetchedAt < 30_000) return;
+    dispatch(fetchStoryRow());
+  }, [dispatch, lastFetchedAt])
+);
   // =========================================
   // FETCH MOMENTS
   // =========================================

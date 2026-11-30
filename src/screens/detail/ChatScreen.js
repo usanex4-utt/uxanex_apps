@@ -1,3 +1,4 @@
+
 import React, {
   useCallback,
   useEffect,
@@ -39,7 +40,7 @@ import {
 import ChatHeader from "../../components/chat/ChatHeader";
 import ChatMessage from "../../components/chat/ChatMessage";
 import ChatComposer from "../../components/chat/ChatComposer";
-import ChatSkeleton from "../../components/chat/ChatSkeleton"; // <-- Import Added
+import ChatSkeleton from "../../components/chat/ChatSkeleton";
 
 import {
   CallSheet,
@@ -53,7 +54,7 @@ export default function ChatScreen({ navigation, route }) {
   const { user } = useAuth();
 
   const [messages, setMessages] = useState([]);
-  const [loading, setLoading] = useState(true); // <-- State Added
+  const [loading, setLoading] = useState(true);
   const [text, setText] = useState("");
   const [replyingTo, setReplyingTo] = useState(null);
   const [error, setError] = useState("");
@@ -61,6 +62,8 @@ export default function ChatScreen({ navigation, route }) {
   const [lastSeen, setLastSeen] = useState(null);
   const [typing, setTyping] = useState(false);
   const [sending, setSending] = useState(false);
+
+  const [wsConnected, setWsConnected] = useState(false);
 
   const [attachOpen, setAttachOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -79,23 +82,30 @@ export default function ChatScreen({ navigation, route }) {
 
   const recRef = useRef(null);
   const listRef = useRef(null);
-  const [highlightedMessageId, setHighlightedMessageId] = useState(null);
   const inputRef = useRef(null);
   const wsRef = useRef(null);
+
   const typingTimer = useRef(null);
   const lastTypingSent = useRef(0);
-
   const shareTypingRef = useRef(true);
+  const highlightTimer = useRef(null);
+
+  const [highlightedMessageId, setHighlightedMessageId] =
+    useState(null);
+
   shareTypingRef.current = shareTyping;
 
-  const closeAll = () => {
+  // CLOSE MENUS
+  const closeAll = useCallback(() => {
     setAttachOpen(false);
     setMenuOpen(false);
     setMoreOpen(false);
-  };
+  }, []);
 
   // LOAD CHAT HISTORY
   const load = useCallback(async () => {
+    if (!peer.user_id) return;
+
     try {
       const d = await api(EP.chatHistory(peer.user_id));
 
@@ -104,64 +114,90 @@ export default function ChatScreen({ navigation, route }) {
       }
 
       setMessages((prev) => {
-  const backendMsgs = d.messages || [];
-  const now = Date.now();
+        const backendMsgs = d.messages || [];
+        const now = Date.now();
 
-  const mergedMessages = backendMsgs.map((message) => {
-    const existing = prev.find((item) => item.id === message.id);
+        const mergedMessages = backendMsgs.map((message) => {
+          const existing = prev.find(
+            (item) => item.id === message.id
+          );
 
-    if (!existing) {
-      return {
-        ...message,
-        _media_url_cached_at: message.media_url ? now : null,
-      };
-    }
+          if (!existing) {
+            return {
+              ...message,
+              _media_url_cached_at: message.media_url ? now : null,
+            };
+          }
 
-    const cachedAt = existing._media_url_cached_at || now;
-    const keepOldUrl =
-      !!existing.media_url &&
-      now - cachedAt < 50 * 60 * 1000;
+          const cachedAt =
+            existing._media_url_cached_at || now;
 
-    return {
-      ...message,
-      media_url: keepOldUrl ? existing.media_url : message.media_url,
-      _media_url_cached_at: keepOldUrl
-        ? cachedAt
-        : (message.media_url ? now : null),
-    };
-  });
+          const keepOldUrl =
+            !!existing.media_url &&
+            now - cachedAt < 50 * 60 * 1000;
 
-  const pendingMsgs = prev.filter((m) => m.pending);
+          return {
+            ...message,
+            media_url: keepOldUrl
+              ? existing.media_url
+              : message.media_url,
+            _media_url_cached_at: keepOldUrl
+              ? cachedAt
+              : message.media_url
+              ? now
+              : null,
+          };
+        });
 
-  const uniquePending = pendingMsgs.filter(
-    (p) =>
-      !backendMsgs.some(
-        (b) =>
-          b.content === p.content &&
-          b.sender_id === p.sender_id
-      )
-  );
+        const pendingMsgs = prev.filter((m) => m.pending);
 
-  return [...mergedMessages, ...uniquePending];
-});
+        const uniquePending = pendingMsgs.filter(
+          (p) =>
+            !backendMsgs.some(
+              (b) =>
+                b.content === p.content &&
+                b.sender_id === p.sender_id
+            )
+        );
+
+        return [...mergedMessages, ...uniquePending];
+      });
 
       setError("");
     } catch (e) {
       setError(e.message || "Unable to load messages.");
     } finally {
-      setLoading(false); // <-- Set false on success or fail
+      setLoading(false);
     }
   }, [peer.user_id]);
 
-  // FIXED: Load messages when screen becomes active
+  // LOAD ON FOCUS + FALLBACK POLLING
   useFocusEffect(
     useCallback(() => {
+      let active = true;
+
+      // Always load once when screen becomes active.
       load();
 
-      const t = setInterval(load, 5000);
+      // WebSocket connected: no polling required.
+      if (wsConnected) {
+        return () => {
+          active = false;
+        };
+      }
 
-      return () => clearInterval(t);
-    }, [load])
+      // WebSocket disconnected: fallback polling.
+      const timer = setInterval(() => {
+        if (active) {
+          load();
+        }
+      }, 5000);
+
+      return () => {
+        active = false;
+        clearInterval(timer);
+      };
+    }, [load, wsConnected])
   );
 
   // AUTO SCROLL
@@ -178,24 +214,50 @@ export default function ChatScreen({ navigation, route }) {
   // WEBSOCKET CONNECTION
   useEffect(() => {
     let closed = false;
-    let retry;
-    let hide;
+    let retry = null;
+    let hide = null;
 
     const connect = () => {
+      if (closed) return;
+
       let ws;
 
       try {
         ws = openSocket(EP.chatWs(peer.user_id));
-      } catch {
+      } catch (e) {
+        setWsConnected(false);
+
+        if (!closed) {
+          retry = setTimeout(connect, 4000);
+        }
+
         return;
       }
 
       wsRef.current = ws;
 
+      // CONNECTED
+      ws.onopen = () => {
+        if (closed) {
+          ws.close();
+          return;
+        }
+
+        setWsConnected(true);
+      };
+
+      // HANDLE ALREADY OPEN SOCKET
+      if (ws.readyState === WebSocket.OPEN) {
+        setWsConnected(true);
+      } else {
+        setWsConnected(false);
+      }
+
       ws.onmessage = (e) => {
         try {
           const m = JSON.parse(e.data);
 
+          // PRESENCE
           if (m.type === "presence") {
             setOnline(!!m.online);
             setLastSeen(m.last_seen || null);
@@ -203,15 +265,23 @@ export default function ChatScreen({ navigation, route }) {
             if (!m.online) {
               setTyping(false);
             }
-          } else if (m.type === "typing") {
+          }
+
+          // TYPING
+          else if (m.type === "typing") {
             setTyping(!!m.typing);
 
             clearTimeout(hide);
 
             if (m.typing) {
-              hide = setTimeout(() => setTyping(false), 6000);
+              hide = setTimeout(() => {
+                setTyping(false);
+              }, 6000);
             }
-          } else if (m.type === "message" && m.message) {
+          }
+
+          // NEW MESSAGE
+          else if (m.type === "message" && m.message) {
             const incoming = m.message;
 
             setMessages((prev) => {
@@ -224,18 +294,25 @@ export default function ChatScreen({ navigation, route }) {
               return [...prev, incoming];
             });
 
-             if (ws.readyState === WebSocket.OPEN) {
-              ws.send(JSON.stringify({
-                type: "delivered",
-                message_id: incoming.id,
-              }));
+            if (ws.readyState === WebSocket.OPEN) {
+              ws.send(
+                JSON.stringify({
+                  type: "delivered",
+                  message_id: incoming.id,
+                })
+              );
 
-              ws.send(JSON.stringify({
-                type: "read",
-                message_id: incoming.id,
-              }));
-                        }
-          } else if (m.type === "delivered") {
+              ws.send(
+                JSON.stringify({
+                  type: "read",
+                  message_id: incoming.id,
+                })
+              );
+            }
+          }
+
+          // DELIVERED
+          else if (m.type === "delivered") {
             setMessages((prev) =>
               prev.map((item) =>
                 item.id === m.message_id
@@ -243,7 +320,10 @@ export default function ChatScreen({ navigation, route }) {
                   : item
               )
             );
-          } else if (m.type === "read") {
+          }
+
+          // READ
+          else if (m.type === "read") {
             setMessages((prev) =>
               prev.map((item) =>
                 item.id === m.message_id
@@ -252,19 +332,35 @@ export default function ChatScreen({ navigation, route }) {
               )
             );
           }
-        } catch {}
+        } catch (e) {
+          console.warn("WebSocket message error:", e);
+        }
       };
 
-      ws.onerror = () => {};
+      ws.onerror = () => {
+        // Reconnection is handled by onclose.
+      };
 
+      // DISCONNECTED
       ws.onclose = (e) => {
-        if (!closed && ![4401, 4403, 4404].includes(e.code)) {
+        if (wsRef.current === ws) {
+          wsRef.current = null;
+        }
+
+        setWsConnected(false);
+
+        if (
+          !closed &&
+          ![4401, 4403, 4404].includes(e.code)
+        ) {
           retry = setTimeout(connect, 4000);
         }
       };
     };
 
-    connect();
+    if (peer.user_id) {
+      connect();
+    }
 
     return () => {
       closed = true;
@@ -272,8 +368,13 @@ export default function ChatScreen({ navigation, route }) {
       clearTimeout(retry);
       clearTimeout(hide);
 
+      setWsConnected(false);
+
+      const ws = wsRef.current;
+      wsRef.current = null;
+
       try {
-        wsRef.current?.close();
+        ws?.close();
       } catch {}
     };
   }, [peer.user_id]);
@@ -282,17 +383,19 @@ export default function ChatScreen({ navigation, route }) {
   useEffect(() => {
     return () => {
       clearTimeout(typingTimer.current);
+      clearTimeout(highlightTimer.current);
+
       recRef.current?.stopAndUnloadAsync?.().catch(() => {});
     };
   }, []);
 
   // SEND TYPING STATUS
-  const sendTyping = (on) => {
+  const sendTyping = useCallback((on) => {
     if (!shareTypingRef.current) return;
 
     const ws = wsRef.current;
 
-    if (ws && ws.readyState === 1) {
+    if (ws && ws.readyState === WebSocket.OPEN) {
       ws.send(
         JSON.stringify({
           type: "typing",
@@ -300,7 +403,7 @@ export default function ChatScreen({ navigation, route }) {
         })
       );
     }
-  };
+  }, []);
 
   const onChange = (v) => {
     setText(v);
@@ -328,7 +431,7 @@ export default function ChatScreen({ navigation, route }) {
 
     const tmp = {
       id: `tmp${Date.now()}`,
-      sender_id: user.id,
+      sender_id: user?.id,
       content: body,
       pending: true,
       created_at: new Date().toISOString(),
@@ -343,27 +446,41 @@ export default function ChatScreen({ navigation, route }) {
     try {
       const fd = new FormData();
 
-fd.append("receiver_id", peer.user_id);
-fd.append("content", body);
-if (replyingTo?.id && !String(replyingTo.id).startsWith("tmp")) {
-  fd.append("reply_to_message_id", String(replyingTo.id));
-}
+      fd.append("receiver_id", String(peer.user_id));
+      fd.append("content", body);
 
-if (file) {
-  if (Platform.OS === "web") {
-    const response = await fetch(file.uri);
-    const blob = await response.blob();
+      if (
+        replyingTo?.id &&
+        !String(replyingTo.id).startsWith("tmp")
+      ) {
+        fd.append(
+          "reply_to_message_id",
+          String(replyingTo.id)
+        );
+      }
 
-    fd.append(
-      "file",
-      new File([blob], file.name || "upload.bin", {
-        type: file.type || blob.type || "application/octet-stream",
-      })
-    );
-  } else {
-    fd.append("file", file);
-  }
-}
+      if (file) {
+        if (Platform.OS === "web") {
+          const response = await fetch(file.uri);
+          const blob = await response.blob();
+
+          fd.append(
+            "file",
+            new File(
+              [blob],
+              file.name || "upload.bin",
+              {
+                type:
+                  file.type ||
+                  blob.type ||
+                  "application/octet-stream",
+              }
+            )
+          );
+        } else {
+          fd.append("file", file);
+        }
+      }
 
       const d = await api(EP.chatSend, {
         method: "POST",
@@ -373,6 +490,7 @@ if (file) {
       setMessages((m) =>
         m.map((x) => (x.id === tmp.id ? d.message : x))
       );
+
       setReplyingTo(null);
     } catch (e) {
       Alert.alert("Not sent", e.message);
@@ -392,7 +510,7 @@ if (file) {
   // DELETE MESSAGE
   const del = useCallback(
     (m) => {
-      if (m.sender_id !== user.id || m.pending) return;
+      if (m.sender_id !== user?.id || m.pending) return;
 
       Alert.alert(
         "Delete message",
@@ -422,117 +540,141 @@ if (file) {
         ]
       );
     },
-    [user.id]
+    [user?.id]
   );
 
   // PICK MEDIA
   const pickMedia = async () => {
     setAttachOpen(false);
 
-    const p =
-      await ImagePicker.requestMediaLibraryPermissionsAsync();
+    try {
+      const p =
+        await ImagePicker.requestMediaLibraryPermissionsAsync();
 
-    if (!p.granted) {
-      return Alert.alert(
-        "Permission needed",
-        "Allow photo library access."
-      );
+      if (!p.granted) {
+        return Alert.alert(
+          "Permission needed",
+          "Allow photo library access."
+        );
+      }
+
+      const r = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.All,
+        quality: 0.85,
+      });
+
+      if (r.canceled) return;
+
+      const a = r.assets[0];
+      const vid = a.type === "video";
+
+      send({
+        uri: a.uri,
+        name: a.fileName || (vid ? "video.mp4" : "photo.jpg"),
+        type:
+          a.mimeType ||
+          (vid ? "video/mp4" : "image/jpeg"),
+      });
+    } catch (e) {
+      Alert.alert("Unable to select media", e.message);
     }
-
-    const r = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.All,
-      quality: 0.85,
-    });
-
-    if (r.canceled) return;
-
-    const a = r.assets[0];
-    const vid = a.type === "video";
-
-    send({
-      uri: a.uri,
-      name: a.fileName || (vid ? "video.mp4" : "photo.jpg"),
-      type:
-        a.mimeType ||
-        (vid ? "video/mp4" : "image/jpeg"),
-    });
   };
 
   // PICK DOCUMENT
   const pickDocument = async () => {
     setAttachOpen(false);
 
-    const r = await DocumentPicker.getDocumentAsync({
-      copyToCacheDirectory: true,
-    });
+    try {
+      const r = await DocumentPicker.getDocumentAsync({
+        copyToCacheDirectory: true,
+      });
 
-    if (r.canceled) return;
+      if (r.canceled) return;
 
-    const a = r.assets[0];
-    if (!a.name) {
-      return Alert.alert("Invalid file", "File name is missing. Please select another file.");
+      const a = r.assets[0];
+
+      if (!a.name) {
+        return Alert.alert(
+          "Invalid file",
+          "File name is missing. Please select another file."
+        );
+      }
+
+      send({
+        uri: a.uri,
+        name: a.name,
+        type: a.mimeType || "application/octet-stream",
+      });
+    } catch (e) {
+      Alert.alert("Unable to select file", e.message);
     }
-
-    send({
-      uri: a.uri,
-      name: a.name,
-      type: a.mimeType || "application/octet-stream",
-    });
   };
 
   // PICK AUDIO
   const pickAudio = async () => {
     setAttachOpen(false);
 
-    const r = await DocumentPicker.getDocumentAsync({
-      type: "audio/*",
-      copyToCacheDirectory: true,
-    });
+    try {
+      const r = await DocumentPicker.getDocumentAsync({
+        type: "audio/*",
+        copyToCacheDirectory: true,
+      });
 
-    if (r.canceled) return;
+      if (r.canceled) return;
 
-    const a = r.assets[0];
-    if (!a.name) {
-      return Alert.alert("Invalid audio", "Audio file name is missing. Please select another file.");
+      const a = r.assets[0];
+
+      if (!a.name) {
+        return Alert.alert(
+          "Invalid audio",
+          "Audio file name is missing. Please select another file."
+        );
+      }
+
+      send({
+        uri: a.uri,
+        name: a.name,
+        type: a.mimeType || "audio/mpeg",
+      });
+    } catch (e) {
+      Alert.alert("Unable to select audio", e.message);
     }
-
-    send({
-      uri: a.uri,
-      name: a.name,
-      type: a.mimeType || "audio/mpeg",
-    });
   };
 
   // OPEN CAMERA
   const openCamera = async () => {
     closeAll();
 
-    const p = await ImagePicker.requestCameraPermissionsAsync();
+    try {
+      const p = await ImagePicker.requestCameraPermissionsAsync();
 
-    if (!p.granted) {
-      return Alert.alert(
-        "Permission needed",
-        "Allow camera access."
-      );
+      if (!p.granted) {
+        return Alert.alert(
+          "Permission needed",
+          "Allow camera access."
+        );
+      }
+
+      const r = await ImagePicker.launchCameraAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.All,
+        quality: 0.85,
+      });
+
+      if (r.canceled) return;
+
+      const a = r.assets[0];
+      const vid = a.type === "video";
+
+      send({
+        uri: a.uri,
+        name: a.fileName || (vid ? "video.mp4" : "photo.jpg"),
+        type:
+          a.mimeType ||
+          (vid ? "video/mp4" : "image/jpeg"),
+      });
+    } catch (e) {
+      Alert.alert("Camera error", e.message);
     }
-
-    const r = await ImagePicker.launchCameraAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.All,
-      quality: 0.85,
-    });
-
-    if (r.canceled) return;
-
-    const a = r.assets[0];
-    const vid = a.type === "video";
-
-    send({
-      uri: a.uri,
-      name: a.fileName || (vid ? "video.mp4" : "photo.jpg"),
-      type:
-        a.mimeType ||
-        (vid ? "video/mp4" : "image/jpeg"),
-    });
   };
 
   // START VOICE RECORDING
@@ -595,7 +737,9 @@ if (file) {
           type: "audio/m4a",
         });
       }
-    } catch {}
+    } catch (e) {
+      console.warn("Recording stop error:", e);
+    }
   };
 
   // FILTER MESSAGES
@@ -636,30 +780,34 @@ if (file) {
 
     return out;
   }, [filtered]);
-    const jumpToMessage = useCallback(
-  (targetMessage) => {
-    const index = displayMessages.findIndex(
-      (item) =>
-        !item._dateSeparator &&
-        String(item.id) === String(targetMessage.id)
-    );
 
-    if (index < 0) return;
+  // JUMP TO MESSAGE
+  const jumpToMessage = useCallback(
+    (targetMessage) => {
+      const index = displayMessages.findIndex(
+        (item) =>
+          !item._dateSeparator &&
+          String(item.id) === String(targetMessage.id)
+      );
 
-    setHighlightedMessageId(String(targetMessage.id));
+      if (index < 0) return;
 
-    listRef.current?.scrollToIndex({
-      index,
-      animated: true,
-      viewPosition: 0.5,
-    });
+      setHighlightedMessageId(String(targetMessage.id));
 
-    setTimeout(() => {
-      setHighlightedMessageId(null);
-    }, 1200);
-  },
-  [displayMessages]
-);
+      listRef.current?.scrollToIndex({
+        index,
+        animated: true,
+        viewPosition: 0.5,
+      });
+
+      clearTimeout(highlightTimer.current);
+
+      highlightTimer.current = setTimeout(() => {
+        setHighlightedMessageId(null);
+      }, 1200);
+    },
+    [displayMessages]
+  );
 
   const name = peer.name || peer.username || "Chat";
 
@@ -738,7 +886,6 @@ if (file) {
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         className="flex-1"
       >
-        {/* SKELETON LOGIC */}
         {loading && messages.length === 0 ? (
           <ChatSkeleton isCouple={false} />
         ) : (
@@ -756,7 +903,7 @@ if (file) {
               closeAll();
               Keyboard.dismiss();
             }}
-              onScrollToIndexFailed={(info) => {
+            onScrollToIndexFailed={(info) => {
               setTimeout(() => {
                 listRef.current?.scrollToIndex({
                   index: info.index,
@@ -781,20 +928,24 @@ if (file) {
                 <ChatMessage.DateSeparator label={m.label} />
               ) : (
                 <ChatMessage
-                 message={m}
-                 replyMessage={messages.find(
-  (x) => String(x.id) === String(m.reply_to_message_id)
-)}
-                 me={user}
-                 onDelete={del}
-                 onReply={(message) => {
-                   setReplyingTo(message);
-                   setEmojiOpen(false);
-                   inputRef.current?.focus();
-                 }}
-                 onJumpToMessage={jumpToMessage}
-                 highlighted={String(m.id) === String(highlightedMessageId)}
-               />
+                  message={m}
+                  replyMessage={messages.find(
+                    (x) =>
+                      String(x.id) ===
+                      String(m.reply_to_message_id)
+                  )}
+                  me={user}
+                  onDelete={del}
+                  onReply={(message) => {
+                    setReplyingTo(message);
+                    setEmojiOpen(false);
+                    inputRef.current?.focus();
+                  }}
+                  onJumpToMessage={jumpToMessage}
+                  highlighted={
+                    String(m.id) === String(highlightedMessageId)
+                  }
+                />
               )
             }
           />
@@ -815,12 +966,12 @@ if (file) {
           text={text}
           replyingTo={replyingTo}
           replyingToName={
-  replyingTo
-    ? (String(replyingTo.sender_id) === String(user?.id)
-        ? "You"
-        : name)
-    : ""
-              }
+            replyingTo
+              ? String(replyingTo.sender_id) === String(user?.id)
+                ? "You"
+                : name
+              : ""
+          }
           inputRef={inputRef}
           onCancelReply={() => setReplyingTo(null)}
           onChange={onChange}

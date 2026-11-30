@@ -1,13 +1,38 @@
 
 import React, { memo, useEffect, useState } from "react";
 import { View, Text, Pressable } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { Avatar } from "../ui";
 import { api } from "../../api/client";
 import { EP } from "../../api/endpoints";
 
+// Normalize IDs to avoid number/string mismatch
+const normalizeId = (id) => {
+  if (id === null || id === undefined) return null;
+  return String(id).trim();
+};
+
 const ConnectionRow = ({ item, user, navigation, onLongPress }) => {
-    const getLastMessageTime = (dateValue) => {
+  const [isFollowing, setIsFollowing] = useState(false);
+  const [followLoading, setFollowLoading] = useState(false);
+
+  // Support both user_id and id
+  const currentUserId = normalizeId(
+    user?.user_id ?? user?.id
+  );
+
+  const targetUserId = normalizeId(
+    item?.user_id ?? item?.id
+  );
+
+  // True when this row belongs to the logged-in user
+  const isOwnProfile =
+    currentUserId !== null &&
+    targetUserId !== null &&
+    currentUserId === targetUserId;
+
+  const fam = item?.category === "family";
+
+  const getLastMessageTime = (dateValue) => {
     if (!dateValue) return "";
 
     const date = new Date(dateValue);
@@ -43,19 +68,23 @@ const ConnectionRow = ({ item, user, navigation, onLongPress }) => {
       month: "short",
     });
   };
-  const fam = item.category === "family";
 
-  const [isFollowing, setIsFollowing] = useState(false);
-  const [followLoading, setFollowLoading] = useState(false);
-
+  // Fetch follow status only for other users
   useEffect(() => {
     let active = true;
 
-    if (!item.user_id || item.user_id === user?.user_id) return;
+    if (!targetUserId || isOwnProfile) {
+      setIsFollowing(false);
+      return () => {
+        active = false;
+      };
+    }
 
-    api(EP.followStatus(encodeURIComponent(item.user_id)))
+    api(EP.followStatus(encodeURIComponent(targetUserId)))
       .then((data) => {
-        if (active) setIsFollowing(Boolean(data?.is_following));
+        if (active) {
+          setIsFollowing(Boolean(data?.is_following));
+        }
       })
       .catch((error) => {
         console.warn("Follow status error:", error?.message);
@@ -64,22 +93,23 @@ const ConnectionRow = ({ item, user, navigation, onLongPress }) => {
     return () => {
       active = false;
     };
-  }, [item.user_id, user?.user_id]);
+  }, [targetUserId, isOwnProfile]);
 
-  const handleFollowToggle = async (event) => {
-    event?.stopPropagation?.();
-
-    if (followLoading) return;
+  const handleFollowToggle = async () => {
+    if (isOwnProfile || !targetUserId || followLoading) return;
 
     setFollowLoading(true);
 
     try {
-      await api(isFollowing ? EP.unfollow : EP.follow, {
-        method: "POST",
-        body: { user_id: item.user_id },
-      });
+      await api(
+        isFollowing ? EP.unfollow : EP.follow,
+        {
+          method: "POST",
+          body: { user_id: targetUserId },
+        }
+      );
 
-      setIsFollowing(!isFollowing);
+      setIsFollowing((previous) => !previous);
     } catch (error) {
       console.warn("Follow action failed:", error?.message);
     } finally {
@@ -88,11 +118,13 @@ const ConnectionRow = ({ item, user, navigation, onLongPress }) => {
   };
 
   const openProfile = () => {
-    if (item.user_id === user?.user_id) {
-      navigation.navigate("Tabs", { screen: "Profile" });
+    if (isOwnProfile) {
+      navigation.navigate("Tabs", {
+        screen: "Profile",
+      });
     } else {
       navigation.navigate("UserProfile", {
-        userId: item.user_id,
+        userId: targetUserId,
       });
     }
   };
@@ -111,7 +143,7 @@ const ConnectionRow = ({ item, user, navigation, onLongPress }) => {
           ? "rgba(47,124,255,0.18)"
           : "transparent",
         transform: [{ scale: pressed ? 0.97 : 1 }],
-        opacity: pressed ? 0.90 : 1,
+        opacity: pressed ? 0.9 : 1,
       })}
     >
       {/* Profile Avatar */}
@@ -156,7 +188,9 @@ const ConnectionRow = ({ item, user, navigation, onLongPress }) => {
             >
               <Text
                 className={`text-[10px] font-bold capitalize ${
-                  fam ? "text-[#f29be4]" : "text-[#6aa8ff]"
+                  fam
+                    ? "text-[#f29be4]"
+                    : "text-[#6aa8ff]"
                 }`}
               >
                 {item.category}
@@ -165,7 +199,8 @@ const ConnectionRow = ({ item, user, navigation, onLongPress }) => {
           ) : null}
         </View>
       </View>
-      {/* Right Side: Chat Time, Unread Count & Follow */}
+
+      {/* Right Side: Time, Unread Count & Follow */}
       <View className="items-end ml-2">
         <View className="flex-row items-center mb-2">
           {!!item.last_message_at && (
@@ -177,13 +212,16 @@ const ConnectionRow = ({ item, user, navigation, onLongPress }) => {
           {Number(item.unread_count) > 0 && (
             <View className="ml-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-brand items-center justify-center">
               <Text className="text-white text-[10px] font-bold">
-                {item.unread_count > 99 ? "99+" : item.unread_count}
+                {Number(item.unread_count) > 99
+                  ? "99+"
+                  : item.unread_count}
               </Text>
             </View>
           )}
         </View>
 
-        {item.user_id !== user?.user_id && (
+        {/* Never show Follow button on own profile */}
+        {!isOwnProfile && targetUserId && (
           <Pressable
             onPress={handleFollowToggle}
             disabled={followLoading}
@@ -195,7 +233,9 @@ const ConnectionRow = ({ item, user, navigation, onLongPress }) => {
           >
             <Text
               className={`text-[12px] font-bold ${
-                isFollowing ? "text-ink" : "text-white"
+                isFollowing
+                  ? "text-ink"
+                  : "text-white"
               }`}
             >
               {followLoading
@@ -207,10 +247,8 @@ const ConnectionRow = ({ item, user, navigation, onLongPress }) => {
           </Pressable>
         )}
       </View>
-     </Pressable>
+    </Pressable>
   );
 };
-
-      
 
 export default memo(ConnectionRow);

@@ -7,10 +7,6 @@ import React, {
   useRef,
 } from "react";
 
-import { Platform } from "react-native";
-import * as Notifications from "expo-notifications";
-import * as Device from "expo-device";
-
 import { useDispatch, useSelector } from "react-redux";
 
 import {
@@ -27,106 +23,66 @@ import {
   clearUser,
 } from "../store/slices/authSlice";
 
+import {
+  registerForPushNotifications,
+} from "../services/pushNotifications";
+
 const Ctx = createContext(null);
 
 export const useAuth = () => useContext(Ctx);
 
-// Register the device for push notifications
-async function registerForPushNotifications() {
-  try {
-    // Skip push notification registration on web
-    if (Platform.OS === "web") {
-      console.log("[push] Push notifications are skipped on web.");
-      return;
-    }
+// Normalize user ID
+const normalizeUserId = (user) => {
+  const id = user?.user_id ?? user?.id;
 
-    // Push notifications require a physical device
-    if (!Device.isDevice) {
-      console.log("[push] A physical device is required.");
-      return;
-    }
-
-    // Check notification permissions
-    const { status: existingStatus } =
-      await Notifications.getPermissionsAsync();
-
-    let finalStatus = existingStatus;
-
-    // Request permission if not already granted
-    if (existingStatus !== "granted") {
-      const { status } =
-        await Notifications.requestPermissionsAsync();
-
-      finalStatus = status;
-    }
-
-    if (finalStatus !== "granted") {
-      console.log("[push] Notification permission was denied.");
-      return;
-    }
-
-    // Configure the Android notification channel
-  if (Platform.OS === "android") {
-  await Notifications.setNotificationChannelAsync("default", {
-    name: "Default",
-    importance: Notifications.AndroidImportance.MAX,
-    sound: "notification.wav",          // file name exactly same
-    vibrationPattern: [0, 250, 250, 250],
-    lightColor: "#FF231F7C",
-  });
-}
-
-    // Get the native FCM/APNs device token
-    const tokenData =
-      await Notifications.getDevicePushTokenAsync();
-
-    const deviceToken = tokenData?.data;
-
-    if (!deviceToken) {
-      console.log("[push] No device push token was received.");
-      return;
-    }
-
-    // Register the device token with the backend
-    await api("/api/notifications/register-token", {
-      method: "POST",
-      body: {
-        fcm_token: deviceToken,
-        device_type: Platform.OS,
-      },
-    });
-
-    console.log("[push] Device token registered successfully.");
-  } catch (error) {
-    console.warn(
-      "[push] Push notification registration failed:",
-      error?.message || error
-    );
+  if (id === null || id === undefined) {
+    return null;
   }
-}
+
+  return String(id).trim() || null;
+};
 
 export function AuthProvider({ children }) {
   const dispatch = useDispatch();
 
-  const { user, booting } = useSelector((state) => state.auth);
+  const { user, booting } = useSelector(
+    (state) => state.auth
+  );
 
   const registeredForUser = useRef(null);
 
-  // Sign out the current user
+  // Normalize logged-in user
+  const normalizedUser = user
+    ? {
+        ...user,
+        id: normalizeUserId(user),
+        user_id: normalizeUserId(user),
+      }
+    : null;
+
+  const normalizedUserId = normalizedUser?.id ?? null;
+
+  // Sign out current user
   const signOut = useCallback(async () => {
     registeredForUser.current = null;
+
     await dispatch(signOutThunk());
   }, [dispatch]);
 
-  // Sign in the user
+  // Sign in user
   const signIn = useCallback(
     async (identifier, password) => {
       const result = await dispatch(
-        signInThunk({ identifier, password })
+        signInThunk({
+          identifier,
+          password,
+        })
       );
 
       if (result.meta.requestStatus === "rejected") {
-        throw new Error(result.payload || "Login failed.");
+        throw new Error(
+          result.payload || "Login failed."
+        );
       }
 
       return result.payload;
@@ -134,13 +90,15 @@ export function AuthProvider({ children }) {
     [dispatch]
   );
 
-  // Update the current user information
+  // Update current user information
   const patchUser = useCallback(
-    (patch) => dispatch(patchUserAction(patch)),
+    (patch) => {
+      dispatch(patchUserAction(patch));
+    },
     [dispatch]
   );
 
-  // Initialize authentication and handle unauthorized requests
+  // Initialize authentication
   useEffect(() => {
     setUnauthorizedHandler(() => {
       clearSession();
@@ -149,29 +107,33 @@ export function AuthProvider({ children }) {
     });
 
     dispatch(bootstrapAuth());
+
   }, [dispatch]);
 
-  // Register push notifications after successful authentication
+  // Register push notifications after authentication
   useEffect(() => {
-    if (!user?.id) {
+    if (!normalizedUserId) {
       registeredForUser.current = null;
       return;
     }
 
-    // Prevent duplicate registration for the same user
-    if (registeredForUser.current === user.id) {
+    // Prevent duplicate registration for same user
+    if (
+      registeredForUser.current === normalizedUserId
+    ) {
       return;
     }
 
-    registeredForUser.current = user.id;
+    registeredForUser.current = normalizedUserId;
 
     registerForPushNotifications();
-  }, [user?.id]);
+
+  }, [normalizedUserId]);
 
   return (
     <Ctx.Provider
       value={{
-        user,
+        user: normalizedUser,
         booting,
         signIn,
         signOut,
