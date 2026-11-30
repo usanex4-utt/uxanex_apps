@@ -1,53 +1,28 @@
-
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
-
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
-  View,
-  Text,
-  Pressable,
-  FlatList,
-  KeyboardAvoidingView,
-  Platform,
-  Alert,
-  Keyboard,
+  View, Text, Pressable, FlatList, KeyboardAvoidingView,
+  Platform, Alert, Keyboard,
 } from "react-native";
-
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import * as ImagePicker from "expo-image-picker";
-import * as DocumentPicker from "expo-document-picker";
-import { Audio } from "expo-av";
-
 import { useFocusEffect } from "@react-navigation/native";
 
-import { api, openSocket } from "../../api/client";
+import { api } from "../../api/client";
 import { EP } from "../../api/endpoints";
 import { useAuth } from "../../context/AuthContext";
-
-import {
-  parseTime,
-  chatDateLabel,
-  seen,
-  EMOJIS,
-} from "../../components/chat/chatUtils";
+import { EMOJIS } from "../../components/chat/chatUtils";
 
 import ChatHeader from "../../components/chat/ChatHeader";
 import ChatMessage from "../../components/chat/ChatMessage";
 import ChatComposer from "../../components/chat/ChatComposer";
 import ChatSkeleton from "../../components/chat/ChatSkeleton";
-
 import {
-  CallSheet,
-  PrivacySheet,
-  MediaSheet,
-  MenuList,
+  CallSheet, PrivacySheet, MediaSheet, MenuList,
 } from "../../components/chat/ChatSheets";
+
+import { useChatSocket } from "./chat/useChatSocket";
+import { useChatMedia } from "./chat/useChatMedia";
+import { useChatMessageList } from "./chat/useChatMessageList";
 
 export default function ChatScreen({ navigation, route }) {
   const [peer, setPeer] = useState(route.params?.user || {});
@@ -65,8 +40,6 @@ export default function ChatScreen({ navigation, route }) {
   const [typing, setTyping] = useState(false);
   const [sending, setSending] = useState(false);
 
-  const [wsConnected, setWsConnected] = useState(false);
-
   const [attachOpen, setAttachOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -79,70 +52,44 @@ export default function ChatScreen({ navigation, route }) {
   const [query, setQuery] = useState("");
   const [muted, setMuted] = useState(false);
   const [shareTyping, setShareTyping] = useState(true);
-  const [recording, setRecording] = useState(false);
-  const [recMs, setRecMs] = useState(0);
 
-  const recRef = useRef(null);
   const listRef = useRef(null);
   const inputRef = useRef(null);
-  const wsRef = useRef(null);
-
   const typingTimer = useRef(null);
   const lastTypingSent = useRef(0);
   const shareTypingRef = useRef(true);
-  const highlightTimer = useRef(null);
-
-  const [highlightedMessageId, setHighlightedMessageId] =
-    useState(null);
-
   shareTypingRef.current = shareTyping;
 
-  // CLOSE MENUS
   const closeAll = useCallback(() => {
     setAttachOpen(false);
     setMenuOpen(false);
     setMoreOpen(false);
   }, []);
 
-  // LOAD CHAT HISTORY
+  // ── Load chat history ────────────────────────────────────
   const load = useCallback(async () => {
     if (!peer.user_id) return;
-
     try {
       const d = await api(EP.chatHistory(peer.user_id));
-
-      if (d.user) {
-        setPeer((p) => ({ ...p, ...d.user }));
-      }
+      if (d.user) setPeer((p) => ({ ...p, ...d.user }));
 
       setMessages((prev) => {
         const backendMsgs = d.messages || [];
         const now = Date.now();
-
         const mergedMessages = backendMsgs.map((message) => {
-          const existing = prev.find(
-            (item) => item.id === message.id
-          );
-
+          const existing = prev.find((item) => item.id === message.id);
           if (!existing) {
             return {
               ...message,
               _media_url_cached_at: message.media_url ? now : null,
             };
           }
-
-          const cachedAt =
-            existing._media_url_cached_at || now;
-
+          const cachedAt = existing._media_url_cached_at || now;
           const keepOldUrl =
-            !!existing.media_url &&
-            now - cachedAt < 50 * 60 * 1000;
-
+            !!existing.media_url && now - cachedAt < 50 * 60 * 1000;
           return {
             ...message,
-            media_url: keepOldUrl
-              ? existing.media_url
-              : message.media_url,
+            media_url: keepOldUrl ? existing.media_url : message.media_url,
             _media_url_cached_at: keepOldUrl
               ? cachedAt
               : message.media_url
@@ -150,21 +97,16 @@ export default function ChatScreen({ navigation, route }) {
               : null,
           };
         });
-
         const pendingMsgs = prev.filter((m) => m.pending);
-
         const uniquePending = pendingMsgs.filter(
           (p) =>
             !backendMsgs.some(
               (b) =>
-                b.content === p.content &&
-                b.sender_id === p.sender_id
+                b.content === p.content && b.sender_id === p.sender_id
             )
         );
-
         return [...mergedMessages, ...uniquePending];
       });
-
       setError("");
     } catch (e) {
       setError(e.message || "Unable to load messages.");
@@ -173,28 +115,44 @@ export default function ChatScreen({ navigation, route }) {
     }
   }, [peer.user_id]);
 
-  // LOAD ON FOCUS + FALLBACK POLLING
+  // ── Socket ───────────────────────────────────────────────
+  const { wsConnected, send: wsSend } = useChatSocket({
+    peerUserId: peer.user_id,
+    callbacks: {
+      onPresence: (m) => {
+        setOnline(!!m.online);
+        setLastSeen(m.last_seen || null);
+        if (!m.online) setTyping(false);
+      },
+      onTyping: (m) => setTyping(!!m.typing),
+      onMessage: (incoming, ws) => {
+        setMessages((prev) => {
+          if (prev.some((x) => x.id === incoming.id)) return prev;
+          return [...prev, incoming];
+        });
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: "delivered", message_id: incoming.id }));
+          ws.send(JSON.stringify({ type: "read", message_id: incoming.id }));
+        }
+      },
+      onDelivered: (id) =>
+        setMessages((prev) =>
+          prev.map((x) => (x.id === id ? { ...x, is_delivered: true } : x))
+        ),
+      onRead: (id) =>
+        setMessages((prev) =>
+          prev.map((x) => (x.id === id ? { ...x, is_read: true } : x))
+        ),
+    },
+  });
+
+  // ── Focus + fallback polling ─────────────────────────────
   useFocusEffect(
     useCallback(() => {
       let active = true;
-
-      // Always load once when screen becomes active.
       load();
-
-      // WebSocket connected: no polling required.
-      if (wsConnected) {
-        return () => {
-          active = false;
-        };
-      }
-
-      // WebSocket disconnected: fallback polling.
-      const timer = setInterval(() => {
-        if (active) {
-          load();
-        }
-      }, 5000);
-
+      if (wsConnected) return () => { active = false; };
+      const timer = setInterval(() => active && load(), 5000);
       return () => {
         active = false;
         clearInterval(timer);
@@ -202,233 +160,49 @@ export default function ChatScreen({ navigation, route }) {
     }, [load, wsConnected])
   );
 
-  // AUTO SCROLL
+  // ── Auto scroll ──────────────────────────────────────────
   useEffect(() => {
     if (searchOpen && query) return;
-
-    const timer = setTimeout(() => {
-      listRef.current?.scrollToEnd({ animated: true });
-    }, 80);
-
-    return () => clearTimeout(timer);
+    const t = setTimeout(
+      () => listRef.current?.scrollToEnd({ animated: true }),
+      80
+    );
+    return () => clearTimeout(t);
   }, [messages.length, searchOpen, query]);
 
-  // WEBSOCKET CONNECTION
-  useEffect(() => {
-    let closed = false;
-    let retry = null;
-    let hide = null;
-
-    const connect = () => {
-      if (closed) return;
-
-      let ws;
-
-      try {
-        ws = openSocket(EP.chatWs(peer.user_id));
-      } catch (e) {
-        setWsConnected(false);
-
-        if (!closed) {
-          retry = setTimeout(connect, 4000);
-        }
-
-        return;
-      }
-
-      wsRef.current = ws;
-
-      // CONNECTED
-      ws.onopen = () => {
-        if (closed) {
-          ws.close();
-          return;
-        }
-
-        setWsConnected(true);
-      };
-
-      // HANDLE ALREADY OPEN SOCKET
-      if (ws.readyState === WebSocket.OPEN) {
-        setWsConnected(true);
-      } else {
-        setWsConnected(false);
-      }
-
-      ws.onmessage = (e) => {
-        try {
-          const m = JSON.parse(e.data);
-
-          // PRESENCE
-          if (m.type === "presence") {
-            setOnline(!!m.online);
-            setLastSeen(m.last_seen || null);
-
-            if (!m.online) {
-              setTyping(false);
-            }
-          }
-
-          // TYPING
-          else if (m.type === "typing") {
-            setTyping(!!m.typing);
-
-            clearTimeout(hide);
-
-            if (m.typing) {
-              hide = setTimeout(() => {
-                setTyping(false);
-              }, 6000);
-            }
-          }
-
-          // NEW MESSAGE
-          else if (m.type === "message" && m.message) {
-            const incoming = m.message;
-
-            setMessages((prev) => {
-              const exists = prev.some(
-                (item) => item.id === incoming.id
-              );
-
-              if (exists) return prev;
-
-              return [...prev, incoming];
-            });
-
-            if (ws.readyState === WebSocket.OPEN) {
-              ws.send(
-                JSON.stringify({
-                  type: "delivered",
-                  message_id: incoming.id,
-                })
-              );
-
-              ws.send(
-                JSON.stringify({
-                  type: "read",
-                  message_id: incoming.id,
-                })
-              );
-            }
-          }
-
-          // DELIVERED
-          else if (m.type === "delivered") {
-            setMessages((prev) =>
-              prev.map((item) =>
-                item.id === m.message_id
-                  ? { ...item, is_delivered: true }
-                  : item
-              )
-            );
-          }
-
-          // READ
-          else if (m.type === "read") {
-            setMessages((prev) =>
-              prev.map((item) =>
-                item.id === m.message_id
-                  ? { ...item, is_read: true }
-                  : item
-              )
-            );
-          }
-        } catch (e) {
-          console.warn("WebSocket message error:", e);
-        }
-      };
-
-      ws.onerror = () => {
-        // Reconnection is handled by onclose.
-      };
-
-      // DISCONNECTED
-      ws.onclose = (e) => {
-        if (wsRef.current === ws) {
-          wsRef.current = null;
-        }
-
-        setWsConnected(false);
-
-        if (
-          !closed &&
-          ![4401, 4403, 4404].includes(e.code)
-        ) {
-          retry = setTimeout(connect, 4000);
-        }
-      };
-    };
-
-    if (peer.user_id) {
-      connect();
-    }
-
-    return () => {
-      closed = true;
-
-      clearTimeout(retry);
-      clearTimeout(hide);
-
-      setWsConnected(false);
-
-      const ws = wsRef.current;
-      wsRef.current = null;
-
-      try {
-        ws?.close();
-      } catch {}
-    };
-  }, [peer.user_id]);
-
-  // CLEANUP RECORDING AND TYPING TIMER
+  // ── Cleanup ──────────────────────────────────────────────
   useEffect(() => {
     return () => {
       clearTimeout(typingTimer.current);
-      clearTimeout(highlightTimer.current);
-
-      recRef.current?.stopAndUnloadAsync?.().catch(() => {});
     };
   }, []);
 
-  // SEND TYPING STATUS
-  const sendTyping = useCallback((on) => {
-    if (!shareTypingRef.current) return;
-
-    const ws = wsRef.current;
-
-    if (ws && ws.readyState === WebSocket.OPEN) {
-      ws.send(
-        JSON.stringify({
-          type: "typing",
-          typing: on,
-        })
-      );
-    }
-  }, []);
+  // ── Typing broadcast ─────────────────────────────────────
+  const sendTyping = useCallback(
+    (on) => {
+      if (!shareTypingRef.current) return;
+      wsSend({ type: "typing", typing: on });
+    },
+    [wsSend]
+  );
 
   const onChange = (v) => {
     setText(v);
-
     const now = Date.now();
-
     if (v && now - lastTypingSent.current > 2500) {
       lastTypingSent.current = now;
       sendTyping(true);
     }
-
     clearTimeout(typingTimer.current);
-
     typingTimer.current = setTimeout(() => {
       lastTypingSent.current = 0;
       sendTyping(false);
     }, 2000);
   };
 
-  // SEND MESSAGE
+  // ── Send ─────────────────────────────────────────────────
   const send = async (file) => {
     const body = text.trim();
-
     if ((!body && !file) || sending) return;
 
     const tmp = {
@@ -447,68 +221,38 @@ export default function ChatScreen({ navigation, route }) {
 
     try {
       const fd = new FormData();
-
       fd.append("receiver_id", String(peer.user_id));
       fd.append("content", body);
-
-      if (
-        replyingTo?.id &&
-        !String(replyingTo.id).startsWith("tmp")
-      ) {
-        fd.append(
-          "reply_to_message_id",
-          String(replyingTo.id)
-        );
+      if (replyingTo?.id && !String(replyingTo.id).startsWith("tmp")) {
+        fd.append("reply_to_message_id", String(replyingTo.id));
       }
-
       if (file) {
         if (Platform.OS === "web") {
           const response = await fetch(file.uri);
           const blob = await response.blob();
-
           fd.append(
             "file",
-            new File(
-              [blob],
-              file.name || "upload.bin",
-              {
-                type:
-                  file.type ||
-                  blob.type ||
-                  "application/octet-stream",
-              }
-            )
+            new File([blob], file.name || "upload.bin", {
+              type: file.type || blob.type || "application/octet-stream",
+            })
           );
         } else {
           fd.append("file", file);
         }
       }
-
-      const d = await api(EP.chatSend, {
-        method: "POST",
-        form: fd,
-      });
-
-      setMessages((m) =>
-        m.map((x) => (x.id === tmp.id ? d.message : x))
-      );
-
+      const d = await api(EP.chatSend, { method: "POST", form: fd });
+      setMessages((m) => m.map((x) => (x.id === tmp.id ? d.message : x)));
       setReplyingTo(null);
     } catch (e) {
       Alert.alert("Not sent", e.message);
-
-      setMessages((m) =>
-        m.filter((x) => x.id !== tmp.id)
-      );
-
-      if (body) {
-        setText(body);
-      }
+      setMessages((m) => m.filter((x) => x.id !== tmp.id));
+      if (body) setText(body);
     } finally {
       setSending(false);
     }
   };
 
+<<<<<<< Updated upstream
   // MESSAGE SELECTION
   const toggleMessageSelection = useCallback((message) => {
     setSelectedMessages((prev) => {
@@ -523,321 +267,62 @@ export default function ChatScreen({ navigation, route }) {
   }, []);
 
   // DELETE MESSAGE
+=======
+  // ── Delete ───────────────────────────────────────────────
+>>>>>>> Stashed changes
   const del = useCallback(
     (m) => {
       if (m.sender_id !== user?.id || m.pending) return;
-
-      Alert.alert(
-        "Delete message",
-        "Delete this message for everyone?",
-        [
-          {
-            text: "Cancel",
-            style: "cancel",
+      Alert.alert("Delete message", "Delete this message for everyone?", [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              await api(EP.chatDelete(m.id), { method: "POST" });
+              setMessages((l) => l.filter((x) => x.id !== m.id));
+            } catch (e) {
+              Alert.alert("Could not delete", e.message);
+            }
           },
-          {
-            text: "Delete",
-            style: "destructive",
-            onPress: async () => {
-              try {
-                await api(EP.chatDelete(m.id), {
-                  method: "POST",
-                });
-
-                setMessages((l) =>
-                  l.filter((x) => x.id !== m.id)
-                );
-              } catch (e) {
-                Alert.alert("Could not delete", e.message);
-              }
-            },
-          },
-        ]
-      );
+        },
+      ]);
     },
     [user?.id]
   );
 
-  // PICK MEDIA
-  const pickMedia = async () => {
-    setAttachOpen(false);
+  // ── Media ────────────────────────────────────────────────
+  const media = useChatMedia({ send });
 
-    try {
-      const p =
-        await ImagePicker.requestMediaLibraryPermissionsAsync();
+  // ── Derived list ─────────────────────────────────────────
+  const {
+    displayMessages,
+    jumpToMessage,
+    highlightedMessageId,
+  } = useChatMessageList({ messages, query, listRef });
 
-      if (!p.granted) {
-        return Alert.alert(
-          "Permission needed",
-          "Allow photo library access."
-        );
-      }
-
-      const r = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.All,
-        quality: 0.85,
-      });
-
-      if (r.canceled) return;
-
-      const a = r.assets[0];
-      const vid = a.type === "video";
-
-      send({
-        uri: a.uri,
-        name: a.fileName || (vid ? "video.mp4" : "photo.jpg"),
-        type:
-          a.mimeType ||
-          (vid ? "video/mp4" : "image/jpeg"),
-      });
-    } catch (e) {
-      Alert.alert("Unable to select media", e.message);
+  // O(1) reply lookup
+  const messageById = React.useMemo(() => {
+    const map = new Map();
+    for (const msg of messages) {
+      if (msg?.id != null) map.set(String(msg.id), msg);
     }
-  };
-
-  // PICK DOCUMENT
-  const pickDocument = async () => {
-    setAttachOpen(false);
-
-    try {
-      const r = await DocumentPicker.getDocumentAsync({
-        copyToCacheDirectory: true,
-      });
-
-      if (r.canceled) return;
-
-      const a = r.assets[0];
-
-      if (!a.name) {
-        return Alert.alert(
-          "Invalid file",
-          "File name is missing. Please select another file."
-        );
-      }
-
-      send({
-        uri: a.uri,
-        name: a.name,
-        type: a.mimeType || "application/octet-stream",
-      });
-    } catch (e) {
-      Alert.alert("Unable to select file", e.message);
-    }
-  };
-
-  // PICK AUDIO
-  const pickAudio = async () => {
-    setAttachOpen(false);
-
-    try {
-      const r = await DocumentPicker.getDocumentAsync({
-        type: "audio/*",
-        copyToCacheDirectory: true,
-      });
-
-      if (r.canceled) return;
-
-      const a = r.assets[0];
-
-      if (!a.name) {
-        return Alert.alert(
-          "Invalid audio",
-          "Audio file name is missing. Please select another file."
-        );
-      }
-
-      send({
-        uri: a.uri,
-        name: a.name,
-        type: a.mimeType || "audio/mpeg",
-      });
-    } catch (e) {
-      Alert.alert("Unable to select audio", e.message);
-    }
-  };
-
-  // OPEN CAMERA
-  const openCamera = async () => {
-    closeAll();
-
-    try {
-      const p = await ImagePicker.requestCameraPermissionsAsync();
-
-      if (!p.granted) {
-        return Alert.alert(
-          "Permission needed",
-          "Allow camera access."
-        );
-      }
-
-      const r = await ImagePicker.launchCameraAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.All,
-        quality: 0.85,
-      });
-
-      if (r.canceled) return;
-
-      const a = r.assets[0];
-      const vid = a.type === "video";
-
-      send({
-        uri: a.uri,
-        name: a.fileName || (vid ? "video.mp4" : "photo.jpg"),
-        type:
-          a.mimeType ||
-          (vid ? "video/mp4" : "image/jpeg"),
-      });
-    } catch (e) {
-      Alert.alert("Camera error", e.message);
-    }
-  };
-
-  // START VOICE RECORDING
-  const startRec = async () => {
-    closeAll();
-    setEmojiOpen(false);
-
-    try {
-      const p = await Audio.requestPermissionsAsync();
-
-      if (!p.granted) {
-        return Alert.alert(
-          "Permission needed",
-          "Allow microphone access."
-        );
-      }
-
-      await Audio.setAudioModeAsync({
-        allowsRecordingIOS: true,
-        playsInSilentModeIOS: true,
-      });
-
-      const { recording: rec } =
-        await Audio.Recording.createAsync(
-          Audio.RecordingOptionsPresets.HIGH_QUALITY,
-          (s) => setRecMs(s.durationMillis || 0),
-          250
-        );
-
-      recRef.current = rec;
-      setRecMs(0);
-      setRecording(true);
-    } catch (e) {
-      Alert.alert("Could not record", e.message);
-    }
-  };
-
-  // STOP VOICE RECORDING
-  const stopRec = async (shouldSend) => {
-    const rec = recRef.current;
-
-    recRef.current = null;
-    setRecording(false);
-
-    if (!rec) return;
-
-    try {
-      await rec.stopAndUnloadAsync();
-
-      await Audio.setAudioModeAsync({
-        allowsRecordingIOS: false,
-      });
-
-      const uri = rec.getURI();
-
-      if (shouldSend && uri && recMs > 600) {
-        send({
-          uri,
-          name: `voice-${Date.now()}.m4a`,
-          type: "audio/m4a",
-        });
-      }
-    } catch (e) {
-      console.warn("Recording stop error:", e);
-    }
-  };
-
-  // FILTER MESSAGES
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-
-    return q
-      ? messages.filter((m) =>
-          (m.content || "").toLowerCase().includes(q)
-        )
-      : messages;
-  }, [messages, query]);
-
-  // DATE SEPARATORS
-  const displayMessages = useMemo(() => {
-    const out = [];
-    let prev = "";
-
-    filtered.forEach((m) => {
-      const d = parseTime(m.created_at);
-
-      const key = d
-        ? `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
-        : "unknown";
-
-      if (key !== prev) {
-        out.push({
-          _dateSeparator: true,
-          id: `date-${key}`,
-          label: chatDateLabel(m.created_at),
-        });
-
-        prev = key;
-      }
-
-      out.push(m);
-    });
-
-    return out;
-  }, [filtered]);
-
-  // JUMP TO MESSAGE
-  const jumpToMessage = useCallback(
-    (targetMessage) => {
-      const index = displayMessages.findIndex(
-        (item) =>
-          !item._dateSeparator &&
-          String(item.id) === String(targetMessage.id)
-      );
-
-      if (index < 0) return;
-
-      setHighlightedMessageId(String(targetMessage.id));
-
-      listRef.current?.scrollToIndex({
-        index,
-        animated: true,
-        viewPosition: 0.5,
-      });
-
-      clearTimeout(highlightTimer.current);
-
-      highlightTimer.current = setTimeout(() => {
-        setHighlightedMessageId(null);
-      }, 1200);
-    },
-    [displayMessages]
-  );
+    return map;
+  }, [messages]);
 
   const name = peer.name || peer.username || "Chat";
-
   const status = error
     ? "Offline"
     : typing
     ? "typing…"
     : online
     ? "Online"
-    : seen(lastSeen) || "Private chat";
-
+    : "Private chat";
   const live = !error && (typing || online);
   const canSend = text.trim().length > 0 && !sending;
 
-  // UI
+  // ── Render ───────────────────────────────────────────────
   return (
     <SafeAreaView className="flex-1 bg-[#080c16]">
       <ChatHeader
@@ -860,39 +345,24 @@ export default function ChatScreen({ navigation, route }) {
           closeAll();
           setCallOpen(true);
         }}
-        onCouple={() =>
-          navigation.navigate("CoupleChat", { user: peer })
-        }
+        onCouple={() => navigation.navigate("CoupleChat", { user: peer })}
         onBack={() => navigation.goBack()}
         onProfile={() =>
-          navigation.navigate("UserProfile", {
-            userId: peer.user_id,
-          })
+          navigation.navigate("UserProfile", { userId: peer.user_id })
         }
       />
 
       {error ? (
         <View className="flex-row items-center px-4 py-2.5 bg-danger/10 border-b border-danger/20">
-          <Ionicons
-            name="cloud-offline-outline"
-            size={16}
-            color="#ff6b6b"
-          />
-
-          <Text
-            className="text-danger text-xs flex-1 mx-2.5"
-            numberOfLines={2}
-          >
+          <Ionicons name="cloud-offline-outline" size={16} color="#ff6b6b" />
+          <Text className="text-danger text-xs flex-1 mx-2.5" numberOfLines={2}>
             {error}
           </Text>
-
           <Pressable
             onPress={load}
             className="px-3 py-1 rounded-full bg-white/10 active:opacity-70"
           >
-            <Text className="text-white text-xs font-bold">
-              Retry
-            </Text>
+            <Text className="text-white text-xs font-bold">Retry</Text>
           </Pressable>
         </View>
       ) : null}
@@ -928,9 +398,7 @@ export default function ChatScreen({ navigation, route }) {
               }, 500);
             }}
             contentContainerClassName="px-3.5 pb-3 gap-1.5"
-            ListHeaderComponent={
-              <ChatMessage.Header peer={peer} name={name} />
-            }
+            ListHeaderComponent={<ChatMessage.Header peer={peer} name={name} />}
             ListEmptyComponent={
               query ? (
                 <Text className="text-[#8493ab] text-center mt-10 text-[13px]">
@@ -944,11 +412,11 @@ export default function ChatScreen({ navigation, route }) {
               ) : (
                 <ChatMessage
                   message={m}
-                  replyMessage={messages.find(
-                    (x) =>
-                      String(x.id) ===
-                      String(m.reply_to_message_id)
-                  )}
+                  replyMessage={
+                    m.reply_to_message_id != null
+                      ? messageById.get(String(m.reply_to_message_id))
+                      : undefined
+                  }
                   me={user}
                   onDelete={del}
                   onReply={(message) => {
@@ -957,6 +425,7 @@ export default function ChatScreen({ navigation, route }) {
                     inputRef.current?.focus();
                   }}
                   onJumpToMessage={jumpToMessage}
+<<<<<<< Updated upstream
                   onSelect={toggleMessageSelection}
                   isSelected={selectedMessages.some(
                    (item) => String(item.id) === String(m.id)
@@ -965,15 +434,16 @@ export default function ChatScreen({ navigation, route }) {
                   highlighted={
                     String(m.id) === String(highlightedMessageId)
                   }
+=======
+                  highlighted={String(m.id) === String(highlightedMessageId)}
+>>>>>>> Stashed changes
                 />
               )
             }
           />
         )}
 
-        {typing && !error ? (
-          <ChatMessage.TypingIndicator />
-        ) : null}
+        {typing && !error ? <ChatMessage.TypingIndicator /> : null}
 
         {emojiOpen ? (
           <ChatMessage.EmojiPicker
@@ -997,8 +467,8 @@ export default function ChatScreen({ navigation, route }) {
           onChange={onChange}
           onSend={() => send()}
           canSend={canSend}
-          recording={recording}
-          recMs={recMs}
+          recording={media.recording}
+          recMs={media.recMs}
           emojiOpen={emojiOpen}
           attachOpen={attachOpen}
           onToggleEmoji={() => {
@@ -1012,22 +482,18 @@ export default function ChatScreen({ navigation, route }) {
             setEmojiOpen(false);
             setAttachOpen((v) => !v);
           }}
-          onCamera={openCamera}
-          onStartRec={startRec}
-          onStopRec={stopRec}
-          onPickMedia={pickMedia}
-          onPickDocument={pickDocument}
-          onPickAudio={pickAudio}
+          onCamera={() => media.openCamera(closeAll)}
+          onStartRec={() => media.startRec(closeAll)}
+          onStopRec={media.stopRec}
+          onPickMedia={() => media.pickMedia(() => setAttachOpen(false))}
+          onPickDocument={() => media.pickDocument(() => setAttachOpen(false))}
+          onPickAudio={() => media.pickAudio(() => setAttachOpen(false))}
         />
       </KeyboardAvoidingView>
 
       {menuOpen || moreOpen ? (
         <>
-          <Pressable
-            className="absolute inset-0"
-            onPress={closeAll}
-          />
-
+          <Pressable className="absolute inset-0" onPress={closeAll} />
           <MenuList
             moreOpen={moreOpen}
             setMoreOpen={setMoreOpen}
@@ -1057,24 +523,12 @@ export default function ChatScreen({ navigation, route }) {
 
       {muted ? (
         <View className="absolute top-[72px] self-center px-3 py-1 rounded-full bg-[#121b2d] border border-white/8 flex-row items-center">
-          <Ionicons
-            name="notifications-off"
-            size={11}
-            color="#9fb0c9"
-          />
-          <Text className="text-[#9fb0c9] text-[11px] ml-1.5">
-            Muted
-          </Text>
+          <Ionicons name="notifications-off" size={11} color="#9fb0c9" />
+          <Text className="text-[#9fb0c9] text-[11px] ml-1.5">Muted</Text>
         </View>
       ) : null}
 
-      <CallSheet
-        visible={callOpen}
-        onClose={() => setCallOpen(false)}
-        me={user}
-        peer={peer}
-      />
-
+      <CallSheet visible={callOpen} onClose={() => setCallOpen(false)} me={user} peer={peer} />
       <PrivacySheet
         visible={privacyOpen}
         onClose={() => setPrivacyOpen(false)}
@@ -1084,7 +538,6 @@ export default function ChatScreen({ navigation, route }) {
         lastSeen={lastSeen}
         name={name}
       />
-
       <MediaSheet
         visible={mediaOpen}
         onClose={() => setMediaOpen(false)}

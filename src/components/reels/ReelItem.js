@@ -1,4 +1,6 @@
-import React, { memo, useRef } from "react";
+
+import React, { memo, useRef, useEffect } from "react";
+
 import {
   View,
   Text,
@@ -14,11 +16,10 @@ import { Ionicons } from "@expo/vector-icons";
 import { absUrl } from "../../api/client";
 import { Avatar } from "../ui";
 import { fmt } from "../../lib/fmt";
+
 // ========================================
 // HELPERS
 // ========================================
-
-
 
 const likeCount = (reel) =>
   (Number(reel.two_star_count) || 0) +
@@ -211,6 +212,30 @@ function ReelItem(props) {
     railButtonScale = 1,
   } = props;
 
+  // ========================================
+  // MEMORY CLEANUP
+  // ========================================
+
+  useEffect(() => {
+    const reelId = item.id;
+
+    return () => {
+      // Remove progress data when this reel unmounts.
+      if (progress?.current) {
+        delete progress.current[reelId];
+      }
+
+      // Remove video reference when this reel unmounts.
+      if (videoRefs?.current) {
+        delete videoRefs.current[reelId];
+      }
+    };
+  }, [item.id, progress, videoRefs]);
+
+  // ========================================
+  // REEL DATA
+  // ========================================
+
   const c = item.creator || {};
   const hideCounts = !!c.hide_reel_counts;
 
@@ -227,6 +252,7 @@ function ReelItem(props) {
       : fState === "pending"
       ? "Requested"
       : "Follow";
+
   const videoUrl = item.video_url ? absUrl(item.video_url) : null;
 
   const thumbnailUrl = item.thumbnail_url
@@ -251,12 +277,14 @@ function ReelItem(props) {
 
   const isActive = index === active;
   const isVisible = isActive && focused;
+
   const shouldLoadVideo = index >= active && index <= active + 3;
 
   const lastLongPressAt = useRef(0);
 
   const handleLongPress = () => {
     lastLongPressAt.current = Date.now();
+
     if (typeof setSheet === "function") {
       setSheet({ type: "menu", reel: item });
     }
@@ -264,6 +292,7 @@ function ReelItem(props) {
 
   const handlePress = (event) => {
     if (Date.now() - lastLongPressAt.current < 500) return;
+
     if (typeof handleVideoTap === "function") {
       handleVideoTap(event, item);
     }
@@ -275,8 +304,12 @@ function ReelItem(props) {
         {videoUrl && shouldLoadVideo ? (
           <Video
             ref={(ref) => {
-              if (ref) videoRefs.current[item.id] = ref;
-              else delete videoRefs.current[item.id];
+              if (ref) {
+                videoRefs.current[item.id] = ref;
+              } else {
+                // Avoid deleting a newer reference accidentally.
+                delete videoRefs.current[item.id];
+              }
             }}
             source={{ uri: videoUrl }}
             posterSource={
@@ -338,34 +371,34 @@ function ReelItem(props) {
               }
             }}
           />
-         ) :videoUrl && thumbnailUrl ? (
-           <Image
+        ) : videoUrl && thumbnailUrl ? (
+          <Image
             source={{ uri: thumbnailUrl }}
             style={{
-             position: "absolute",
-             top: 0,
-             bottom: 0,
-             left: 0,
-             right: 0,
-             width: "100%",
-             height: "100%",
+              position: "absolute",
+              top: 0,
+              bottom: 0,
+              left: 0,
+              right: 0,
+              width: "100%",
+              height: "100%",
             }}
             resizeMode="cover"
-           />
-          ) :videoUrl ? (
-            <View className="flex-1 bg-black" />
-           ):(
-            <View className="flex-1 bg-neutral-900 items-center justify-center">
+          />
+        ) : videoUrl ? (
+          <View className="flex-1 bg-black" />
+        ) : (
+          <View className="flex-1 bg-neutral-900 items-center justify-center">
             <Ionicons
-             name="videocam-off-outline"
-             size={45}
-             color="#888"
+              name="videocam-off-outline"
+              size={45}
+              color="#888"
             />
             <Text className="text-white/60 mt-2">
-             Video unavailable
+              Video unavailable
             </Text>
-           </View>
-          )}
+          </View>
+        )}
 
         <Pressable
           style={{
@@ -423,25 +456,32 @@ function ReelItem(props) {
         </Animated.View>
       ) : null}
 
+      {/* BOTTOM CAPTION AND CREATOR */}
+
       <View
         className="absolute left-3 right-[72px]"
         style={{ bottom: isSmall ? 18 : 24 }}
       >
-                {item?.is_repost && item?.reposted_by ? (
+        {item?.is_repost && item?.reposted_by ? (
           <Pressable
             onPress={() => openUser(item.reposted_by.user_id)}
             className="flex-row items-center mb-3 self-start"
           >
             <ReposterAvatar
-             uri={item.reposted_by.profile_photo}
-             name={item.reposted_by.username || item.reposted_by.name}
-             size={38}
+              uri={item.reposted_by.profile_photo}
+              name={
+                item.reposted_by.username ||
+                item.reposted_by.name
+              }
+              size={38}
             />
-                <Text className="text-white text-[12px] ml-2 font-semibold">
-                 Reposted by @{item.reposted_by.username || "User"}
-                 </Text>
+
+            <Text className="text-white text-[12px] ml-2 font-semibold">
+              Reposted by @{item.reposted_by.username || "User"}
+            </Text>
           </Pressable>
         ) : null}
+
         <View className="flex-row items-center mb-2">
           <Pressable
             onPress={() => openUser(c.user_id)}
@@ -475,7 +515,10 @@ function ReelItem(props) {
                   </Text>
                 </Pressable>
               ) : c.name && c.name !== c.username ? (
-                <Text className="text-white/60 text-[11px]" numberOfLines={1}>
+                <Text
+                  className="text-white/60 text-[11px]"
+                  numberOfLines={1}
+                >
                   {c.name}
                 </Text>
               ) : null}
@@ -520,6 +563,8 @@ function ReelItem(props) {
         />
       </View>
 
+      {/* RIGHT ACTION RAIL */}
+
       <View
         className="absolute right-2.5 items-center"
         style={{
@@ -537,14 +582,14 @@ function ReelItem(props) {
 
         <RailBtn
           icon="chatbubble-outline"
-          label={!hideCounts ? (item.comment_count || 0) : undefined}
+          label={!hideCounts ? item.comment_count || 0 : undefined}
           onPress={() => openComments(item)}
           scale={railButtonScale}
         />
 
         <RailBtn
           icon="repeat-outline"
-          label={!hideCounts ? (item.repost_count || 0) : undefined}
+          label={!hideCounts ? item.repost_count || 0 : undefined}
           onPress={() => {
             if (typeof handleRepeat === "function") {
               handleRepeat(item);
@@ -566,7 +611,7 @@ function ReelItem(props) {
         <RailBtn
           icon={isSaved ? "bookmark" : "bookmark-outline"}
           color={isSaved ? "#72b0ff" : "#fff"}
-          label={!hideCounts ? (item.save_count || 0) : undefined}
+          label={!hideCounts ? item.save_count || 0 : undefined}
           onPress={() => toggleSave(item)}
           scale={railButtonScale}
         />
@@ -581,6 +626,8 @@ function ReelItem(props) {
           scale={railButtonScale}
         />
       </View>
+
+      {/* VIDEO PROGRESS BAR */}
 
       <View
         pointerEvents="none"

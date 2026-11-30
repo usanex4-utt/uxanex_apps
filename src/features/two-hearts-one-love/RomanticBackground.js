@@ -1,57 +1,62 @@
-
-import React, { useEffect, useRef, useMemo } from 'react';
+import React, { useEffect, useRef, useMemo, useState } from "react";
 import {
   View,
   Text,
   StyleSheet,
   Animated,
   Dimensions,
-} from 'react-native';
+  AccessibilityInfo,
+} from "react-native";
 
-const { width, height } = Dimensions.get('window');
+const { width, height } = Dimensions.get("window");
 
 const BACKGROUNDS = [
   {
-    name: 'Rose Rain',
-    color: '#160817',
-    rain: 'rgba(255, 120, 180, 0.4)',
-    heart: '#ff5b9d',
-    symbol: '❤️',
+    name: "Rose Rain",
+    color: "#160817",
+    rain: "rgba(255, 120, 180, 0.4)",
+    heart: "#ff5b9d",
+    symbol: "❤️",
   },
   {
-    name: 'Ocean Love',
-    color: '#061321',
-    rain: 'rgba(100, 190, 255, 0.4)',
-    heart: '#60caff',
-    symbol: '💙',
+    name: "Ocean Love",
+    color: "#061321",
+    rain: "rgba(100, 190, 255, 0.4)",
+    heart: "#60caff",
+    symbol: "💙",
   },
   {
-    name: 'Golden Night',
-    color: '#171207',
-    rain: 'rgba(255, 210, 100, 0.4)',
-    heart: '#ffd166',
-    symbol: '💛',
+    name: "Golden Night",
+    color: "#171207",
+    rain: "rgba(255, 210, 100, 0.4)",
+    heart: "#ffd166",
+    symbol: "💛",
   },
   {
-    name: 'Purple Galaxy',
-    color: '#10071e',
-    rain: 'rgba(190, 130, 255, 0.4)',
-    heart: '#c084fc',
-    symbol: '💜',
+    name: "Purple Galaxy",
+    color: "#10071e",
+    rain: "rgba(190, 130, 255, 0.4)",
+    heart: "#c084fc",
+    symbol: "💜",
   },
   {
-    name: 'Emerald Dream',
-    color: '#041710',
-    rain: 'rgba(100, 255, 180, 0.4)',
-    heart: '#69f0ae',
-    symbol: '💚',
+    name: "Emerald Dream",
+    color: "#041710",
+    rain: "rgba(100, 255, 180, 0.4)",
+    heart: "#69f0ae",
+    symbol: "💚",
   },
 ];
 
-function FloatingHeart({ item, color, symbol }) {
+// Reduced counts to keep frame rate smooth on low-end Android.
+const RAIN_COUNT = 15;
+const HEART_COUNT = 5;
+
+function FloatingHeart({ item, color, symbol, enabled }) {
   const position = useRef(new Animated.Value(height)).current;
 
   useEffect(() => {
+    if (!enabled) return;
     const animation = Animated.loop(
       Animated.sequence([
         Animated.delay(item.delay),
@@ -67,10 +72,9 @@ function FloatingHeart({ item, color, symbol }) {
         }),
       ])
     );
-
     animation.start();
     return () => animation.stop();
-  }, []);
+  }, [enabled, item.delay, position]);
 
   return (
     <Animated.Text
@@ -89,10 +93,11 @@ function FloatingHeart({ item, color, symbol }) {
   );
 }
 
-function RainDrop({ item, color }) {
+function RainDrop({ item, color, enabled }) {
   const position = useRef(new Animated.Value(-30)).current;
 
   useEffect(() => {
+    if (!enabled) return;
     const animation = Animated.loop(
       Animated.sequence([
         Animated.delay(item.delay),
@@ -108,10 +113,9 @@ function RainDrop({ item, color }) {
         }),
       ])
     );
-
     animation.start();
     return () => animation.stop();
-  }, []);
+  }, [enabled, item.delay, item.duration, position]);
 
   return (
     <Animated.View
@@ -131,26 +135,38 @@ export default function RomanticBackground({
   children,
   backgroundSeed = null,
 }) {
+  const [reduceMotion, setReduceMotion] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+    AccessibilityInfo.isReduceMotionEnabled().then((v) => {
+      if (mounted) setReduceMotion(Boolean(v));
+    });
+    const sub = AccessibilityInfo.addEventListener(
+      "reduceMotionChanged",
+      (v) => setReduceMotion(Boolean(v))
+    );
+    return () => {
+      mounted = false;
+      sub?.remove?.();
+    };
+  }, []);
+
   const background = useMemo(() => {
-  if (backgroundSeed === null || backgroundSeed === undefined) {
-    return BACKGROUNDS[
-      Math.floor(Math.random() * BACKGROUNDS.length)
-    ];
-  }
-
-  const seedText = String(backgroundSeed);
-  let hash = 0;
-
-  for (let i = 0; i < seedText.length; i++) {
-    hash = (hash * 31 + seedText.charCodeAt(i)) >>> 0;
-  }
-
-  return BACKGROUNDS[hash % BACKGROUNDS.length];
-}, [backgroundSeed]);
+    if (backgroundSeed === null || backgroundSeed === undefined) {
+      return BACKGROUNDS[Math.floor(Math.random() * BACKGROUNDS.length)];
+    }
+    const seedText = String(backgroundSeed);
+    let hash = 0;
+    for (let i = 0; i < seedText.length; i++) {
+      hash = (hash * 31 + seedText.charCodeAt(i)) >>> 0;
+    }
+    return BACKGROUNDS[hash % BACKGROUNDS.length];
+  }, [backgroundSeed]);
 
   const rainDrops = useMemo(
     () =>
-      Array.from({ length: 35 }, (_, i) => ({
+      Array.from({ length: RAIN_COUNT }, () => ({
         left: Math.random() * width,
         delay: Math.random() * 2500,
         duration: 1800 + Math.random() * 1200,
@@ -160,32 +176,38 @@ export default function RomanticBackground({
 
   const hearts = useMemo(
     () =>
-      Array.from({ length: 8 }, (_, i) => ({
-        left: `${8 + i * 12}%`,
+      Array.from({ length: HEART_COUNT }, (_, i) => ({
+        left: `${8 + i * 20}%`,
         delay: Math.random() * 1500,
         size: 14 + Math.random() * 12,
       })),
     [backgroundSeed]
   );
 
+  const animate = !reduceMotion;
+
   return (
     <View style={[styles.container, { backgroundColor: background.color }]}>
-      {rainDrops.map((item, index) => (
-        <RainDrop
-          key={`rain-${index}`}
-          item={item}
-          color={background.rain}
-        />
-      ))}
+      {animate &&
+        rainDrops.map((item, index) => (
+          <RainDrop
+            key={`rain-${index}`}
+            item={item}
+            color={background.rain}
+            enabled
+          />
+        ))}
 
-      {hearts.map((item, index) => (
-        <FloatingHeart
-          key={`heart-${index}`}
-          item={item}
-          color={background.heart}
-          symbol={background.symbol}
-        />
-      ))}
+      {animate &&
+        hearts.map((item, index) => (
+          <FloatingHeart
+            key={`heart-${index}`}
+            item={item}
+            color={background.heart}
+            symbol={background.symbol}
+            enabled
+          />
+        ))}
 
       <View style={styles.content}>{children}</View>
     </View>
@@ -193,22 +215,8 @@ export default function RomanticBackground({
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    overflow: 'hidden',
-  },
-  content: {
-    flex: 1,
-    zIndex: 2,
-  },
-  floatingHeart: {
-    position: 'absolute',
-    opacity: 0.7,
-  },
-  raindrop: {
-    position: 'absolute',
-    top: 0,
-    width: 1,
-    height: 24,
-  },
+  container: { flex: 1, overflow: "hidden" },
+  content: { flex: 1, zIndex: 2 },
+  floatingHeart: { position: "absolute", opacity: 0.7 },
+  raindrop: { position: "absolute", top: 0, width: 1, height: 24 },
 });

@@ -1,3 +1,4 @@
+
 import React, { memo } from "react";
 import {
   View,
@@ -39,7 +40,7 @@ const ActivityCard = memo(function ActivityCard({
 
   return (
     <Pressable
-      onPress={onPress}
+      onPress={() => onPress?.(n)}
       disabled={!onPress}
       className={`
         flex-row
