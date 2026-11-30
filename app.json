@@ -4,34 +4,31 @@
     "name": "UtaNexa",
     "slug": "utanexa",
     "version": "1.0.0",
-
     "runtimeVersion": {
       "policy": "appVersion"
     },
-
     "updates": {
-      "url": "https://u.expo.dev/cacc6b62-ec7f-4ed3-ab2c-db7bc6e567aa"
+      "url": "https://u.expo.dev/034c7db9-4079-4f6d-8eaa-345ca8560874",
+      "enabled": true,
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
     },
-
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#05070b",
-
     "splash": {
       "image": "./assets/utanexa-logo.png",
       "resizeMode": "contain",
       "backgroundColor": "#05070b"
     },
-
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.utanexa.app",
       "infoPlist": {
-        "NSMicrophoneUsageDescription": "UtaNexa needs microphone access for NEXA voice input.",
-        "NSSpeechRecognitionUsageDescription": "UtaNexa uses speech recognition to convert your voice into text."
+        "NSMicrophoneUsageDescription": "Allow UtaNexa to use the microphone for NEXA voice input.",
+        "NSSpeechRecognitionUsageDescription": "Allow UtaNexa to recognize your voice for NEXA."
       }
     },
-
     "android": {
       "package": "com.utanexa.app",
       "permissions": [
@@ -42,7 +39,6 @@
         "backgroundColor": "#05070b"
       }
     },
-
     "plugins": [
       [
         "expo-image-picker",
@@ -50,9 +46,7 @@
           "photosPermission": "UtaNexa needs photo access to upload media."
         }
       ],
-
       "expo-system-ui",
-
       [
         "expo-speech-recognition",
         {
@@ -62,33 +56,21 @@
             "com.google.android.googlequicksearchbox"
           ]
         }
-      ],
-
-      [
-        "expo-notifications",
-        {
-          "sounds": [
-            "./assets/sounds/notification.wav"
-          ]
-        }
       ]
     ],
-
     "platforms": [
       "ios",
       "android",
       "web"
     ],
-
     "web": {
       "bundler": "metro",
       "output": "single",
       "favicon": "./assets/utanexa-logo.png"
     },
-
     "extra": {
       "eas": {
-        "projectId": "cacc6b62-ec7f-4ed3-ab2c-db7bc6e567aa"
+        "projectId": "034c7db9-4079-4f6d-8eaa-345ca8560874"
       }
     }
   }
