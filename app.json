@@ -4,23 +4,28 @@
     "name": "UtaNexa",
     "slug": "utanexa",
     "version": "1.0.0",
+
     "runtimeVersion": {
       "policy": "appVersion"
     },
+
     "updates": {
       "url": "https://u.expo.dev/034c7db9-4079-4f6d-8eaa-345ca8560874",
       "enabled": true,
       "checkAutomatically": "ON_LOAD",
       "fallbackToCacheTimeout": 0
     },
+
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#05070b",
+
     "splash": {
       "image": "./assets/utanexa-logo.png",
       "resizeMode": "contain",
       "backgroundColor": "#05070b"
     },
+
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.utanexa.app",
@@ -29,6 +34,7 @@
         "NSSpeechRecognitionUsageDescription": "Allow UtaNexa to recognize your voice for NEXA."
       }
     },
+
     "android": {
       "package": "com.utanexa.app",
       "permissions": [
@@ -39,6 +45,7 @@
         "backgroundColor": "#05070b"
       }
     },
+
     "plugins": [
       [
         "expo-image-picker",
@@ -58,16 +65,19 @@
         }
       ]
     ],
+
     "platforms": [
       "ios",
       "android",
       "web"
     ],
+
     "web": {
       "bundler": "metro",
       "output": "single",
       "favicon": "./assets/utanexa-logo.png"
     },
+
     "extra": {
       "eas": {
         "projectId": "034c7db9-4079-4f6d-8eaa-345ca8560874"
