@@ -312,9 +312,7 @@ useEffect(() => {
             <Animated.View
           pointerEvents="none"
           style={{
-            onPress={() => {
-             if (isSelectionMode) onSelect?.(m);
-            }}
+            
             position: "absolute",
             left: mine ? undefined : 8,
             right: mine ? 8 : undefined,
@@ -342,6 +340,9 @@ useEffect(() => {
             className="self-stretch"
           >
           <Pressable
+        onPress={() => {
+         if (isSelectionMode) onSelect?.(m);
+        }}
         onLongPress={() => onSelect?.(m)}
         delayLongPress={400}
         className={`max-w-[80%] rounded-[18px] overflow-hidden ${
