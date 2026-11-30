@@ -26,3 +26,23 @@ export const selectFollowing = (s, userId) =>
   s.reels.followStates[userId] === "following";
 export const selectLikePending = (s, id) => Boolean(s.reels.likePendingById[id]);
 export const selectSavePending = (s, id) => Boolean(s.reels.savePendingById[id]);
+// src/store/slices/reelsSelectors.js
+export {
+  selectAllReels,
+  selectReelById,
+  selectFeedReels,
+  selectFeedIds,
+  selectFeedStatus,
+  selectFeedHasMore,
+  selectFeedCursor,
+  selectFeedError,
+  selectReelsState,
+  selectLikedById,
+  selectSavedById,
+  selectFollowStates,
+  selectLiked,
+  selectSaved,
+  selectFollowing,
+  selectLikePending,
+  selectSavePending,
+} from "../selectors";

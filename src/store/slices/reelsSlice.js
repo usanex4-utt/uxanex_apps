@@ -7,9 +7,8 @@ import {
   uniqueIds, normalizeReel, getCreatorId, hydrateReelState, mergeIncomingReels,
 } from "./reelsHelpers";
 
-export const adapter = createEntityAdapter({
-  selectId: (reel) => reel.id,
-});
+
+export const adapter = createEntityAdapter({ selectId: (reel) => reel.id });
 
 const initialState = {
   ...adapter.getInitialState(),

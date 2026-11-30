@@ -1,41 +1,53 @@
 import { createSelector } from "@reduxjs/toolkit";
 
 import { connectionsAdapter } from "./slices/connectionsSlice";
+import { reelsAdapter } from "./slices/reelsSlice";
 import { notificationsActivityAdapter } from "./slices/notificationsSlice";
 
+// ═══════════════════════════════════════════════
+// SAFETY: fail loud if the reels adapter is missing
+// ═══════════════════════════════════════════════
+if (__DEV__ && (!reelsAdapter || typeof reelsAdapter.getSelectors !== "function")) {
+  console.error(
+    "[selectors] reelsAdapter is missing. " +
+    "Make sure src/store/slices/reelsSlice.js exports `reelsAdapter` (or `adapter`)."
+  );
+}
+
 // ─────────────────────────────────────────────
-// REELS SELECTORS — re-exported from split file
+// REELS SELECTORS (single source of truth)
 // ─────────────────────────────────────────────
-//
-// Single source of truth. Do NOT redefine these here — duplicates
-// break React memoization (two different selector instances).
 
-export {
-  // Entity adapter
-  selectAllReels,
-  selectReelById,
+const reelSel = reelsAdapter.getSelectors((s) => s.reels);
 
-  // Feed
-  selectFeedReels,
-  selectFeedIds,
-  selectFeedStatus,
-  selectFeedHasMore,
-  selectFeedCursor,
-  selectFeedError,
+export const selectAllReels = reelSel.selectAll;
+export const selectReelById = reelSel.selectById;
 
-  // Whole maps
-  selectReelsState,
-  selectLikedById,
-  selectSavedById,
-  selectFollowStates,
+const selectReelsFeedIds = (s) => s.reels.feed.ids;
+const selectReelsEntities = (s) => s.reels.entities;
 
-  // Per-id
-  selectLiked,
-  selectSaved,
-  selectFollowing,
-  selectLikePending,
-  selectSavePending,
-} from "./slices/reelsSelectors";
+export const selectFeedReels = createSelector(
+  [selectReelsFeedIds, selectReelsEntities],
+  (ids, entities) => ids.map((id) => entities[id]).filter(Boolean)
+);
+
+export const selectFeedIds = (s) => s.reels.feed.ids;
+export const selectFeedStatus = (s) => s.reels.feed.status;
+export const selectFeedHasMore = (s) => s.reels.feed.more;
+export const selectFeedCursor = (s) => s.reels.feed.cursor;
+export const selectFeedError = (s) => s.reels.feed.error;
+
+export const selectReelsState = (s) => s.reels;
+export const selectLikedById = (s) => s.reels.likedById;
+export const selectSavedById = (s) => s.reels.savedById;
+export const selectFollowStates = (s) => s.reels.followStates;
+
+export const selectLiked = (s, id) => Boolean(s.reels.likedById[id]);
+export const selectSaved = (s, id) => Boolean(s.reels.savedById[id]);
+export const selectFollowing = (s, userId) =>
+  s.reels.followStates[userId] === "following";
+export const selectLikePending = (s, id) => Boolean(s.reels.likePendingById[id]);
+export const selectSavePending = (s, id) => Boolean(s.reels.savePendingById[id]);
 
 // ─────────────────────────────────────────────
 // CONNECTIONS SELECTORS
@@ -49,31 +61,15 @@ export const selectConnectionById = connSel.selectById;
 export const selectConnectionCounts = createSelector(
   [selectAllConnections],
   (list) => {
-    const counts = {
-      all: list.length,
-      friend: 0,
-      family: 0,
-      // Fallback bucket for any new/unexpected category
-      // so `all` never disagrees with the sum.
-      other: 0,
-    };
-
+    const counts = { all: list.length, friend: 0, family: 0, other: 0 };
     list.forEach((person) => {
       const c = person.category;
-      if (c && counts[c] !== undefined) {
-        counts[c]++;
-      } else if (c) {
-        counts.other++;
-      }
+      if (c && counts[c] !== undefined) counts[c]++;
+      else if (c) counts.other++;
     });
-
     return counts;
   }
 );
-
-// ─────────────────────────────────────────────
-// CONNECTIONS PAGINATION
-// ─────────────────────────────────────────────
 
 export const selectConnectionsHasMore = (s) => s.connections.hasMore;
 export const selectConnectionsLoadingMore = (s) => s.connections.loadingMore;
