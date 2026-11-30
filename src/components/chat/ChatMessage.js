@@ -215,7 +215,7 @@ const AudioPlayer = ({ uri }) => {
 // =====================================================
 
 const Message = memo(
-  function Message({ message: m, replyMessage, me, onDelete, onReply, onJumpToMessage, highlighted, onSelect, isSelected,}) {
+  function Message({ message: m, replyMessage, me, onDelete, onReply, onJumpToMessage, highlighted, onSelect, isSelected, isSelectionMode,})
             const swipeX = useRef(new Animated.Value(0)).current;
     const highlightX = useRef(new Animated.Value(0)).current;
 
@@ -312,6 +312,9 @@ useEffect(() => {
             <Animated.View
           pointerEvents="none"
           style={{
+            onPress={() => {
+             if (isSelectionMode) onSelect?.(m);
+            }}
             position: "absolute",
             left: mine ? undefined : 8,
             right: mine ? 8 : undefined,
@@ -530,6 +533,7 @@ useEffect(() => {
     && prev.highlighted === next.highlighted
     && prev.onSelect === next.onSelect
     && prev.isSelected === next.isSelected
+    && prev.isSelectionMode === next.isSelectionMode
 );
 
 // =====================================================
