@@ -6,7 +6,27 @@ const PAGE = 20;
 
 const adapter = createEntityAdapter({
   selectId: (c) => c.user_id,
-  sortComparer: (a, b) => (a.name || a.username || "").localeCompare(b.name || b.username || ""),
+
+  sortComparer: (a, b) => {
+    const timeA = a.last_message_at
+      ? new Date(a.last_message_at).getTime()
+      : 0;
+
+    const timeB = b.last_message_at
+      ? new Date(b.last_message_at).getTime()
+      : 0;
+
+    const safeTimeA = Number.isFinite(timeA) ? timeA : 0;
+    const safeTimeB = Number.isFinite(timeB) ? timeB : 0;
+
+    if (safeTimeA !== safeTimeB) {
+      return safeTimeB - safeTimeA;
+    }
+
+    return (a.name || a.username || "").localeCompare(
+      b.name || b.username || ""
+    );
+  },
 });
 
 /**
