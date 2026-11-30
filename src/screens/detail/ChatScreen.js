@@ -509,6 +509,19 @@ export default function ChatScreen({ navigation, route }) {
     }
   };
 
+  // MESSAGE SELECTION
+  const toggleMessageSelection = useCallback((message) => {
+    setSelectedMessages((prev) => {
+      const exists = prev.some(
+        (item) => String(item.id) === String(message.id)
+      );
+
+      return exists
+        ? prev.filter((item) => String(item.id) !== String(message.id))
+        : [...prev, message];
+    });
+  }, []);
+
   // DELETE MESSAGE
   const del = useCallback(
     (m) => {
