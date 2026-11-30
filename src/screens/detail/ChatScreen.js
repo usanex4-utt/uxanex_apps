@@ -957,6 +957,11 @@ export default function ChatScreen({ navigation, route }) {
                     inputRef.current?.focus();
                   }}
                   onJumpToMessage={jumpToMessage}
+                  onSelect={toggleMessageSelection}
+                  isSelected={selectedMessages.some(
+                   (item) => String(item.id) === String(m.id)
+                  )}
+                  isSelectionMode={isSelectionMode}
                   highlighted={
                     String(m.id) === String(highlightedMessageId)
                   }
