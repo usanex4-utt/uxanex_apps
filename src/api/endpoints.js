@@ -88,7 +88,8 @@ export const EP = {
   chatSend:                  "/api/chat/send",                     // POST multipart { receiver_id, content?, file?, client_message_id? }
   chatRead:           (id)   => `/api/chat/${id}/read`,            // POST
   chatDelete:         (mid)  => `/api/chat/message/${mid}/delete`, // POST
-  chatWs:             (id)   => `/api/chat/ws/${id}`,              // WS   (partner public user_id)
+  chatWs:             (id)   => `/api/chat/ws/${id}`,   // WS   (partner public user_id)
+  homeChatWs:                "/api/chat/ws",
 
   // ── couple chat (backend/routes/couple_realtime.py) ───────
   coupleWs:           (id)   => `/ws/couple/${id}`,                // WS   (partner public user_id)  ⚠ note: no /api prefix
