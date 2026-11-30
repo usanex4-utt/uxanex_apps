@@ -22,6 +22,8 @@ import { useFocusEffect } from "@react-navigation/native";
 import { useDispatch, useSelector } from "react-redux";
 
 import { useAuth } from "../../context/AuthContext";
+import { openSocket } from "../../api/client";
+import { EP } from "../../api/endpoints";
 
 import CreateSheet from "../../components/CreateSheet";
 import { Avatar } from "../../components/ui";
