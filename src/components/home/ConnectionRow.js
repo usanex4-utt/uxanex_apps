@@ -207,6 +207,9 @@ const ConnectionRow = ({ item, user, navigation, onLongPress }) => {
           </Pressable>
         )}
       </View>
+     </Pressable>
+  );
+};
 
       
 
