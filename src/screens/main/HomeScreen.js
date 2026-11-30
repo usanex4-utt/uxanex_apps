@@ -135,9 +135,14 @@ export default function HomeScreen({ navigation }) {
             try {
               const payload = JSON.parse(event.data);
 
-              if (payload.type === "message" && payload.message) {
+              
+              if (
+                payload.type === "message" ||
+                payload.type === "unread_cleared"
+              ) {
                 dispatch(fetchConnections({ reset: true }));
               }
+              
             } catch (e) {
               console.log("Home WS message error:", e?.message || e);
             }
