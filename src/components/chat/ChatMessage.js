@@ -286,10 +286,12 @@ useEffect(() => {
 
     if (!m) return null;
 
+    
     const mine =
-     m.sender_id != null &&
-     me?.id != null &&
-     String(m.sender_id) === String(me.id);
+      m.sender_id != null &&
+      (me?.db_id ?? me?.id) != null &&
+      String(m.sender_id) === String(me.db_id ?? me.id);
+    
 
     const url = m.media_url
       ? absUrl(m.media_url)
