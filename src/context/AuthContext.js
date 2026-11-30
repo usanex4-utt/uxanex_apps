@@ -55,6 +55,7 @@ export function AuthProvider({ children }) {
   const normalizedUser = user
     ? {
         ...user,
+        db_id: user.id,
         id: normalizeUserId(user),
         user_id: normalizeUserId(user),
       }
