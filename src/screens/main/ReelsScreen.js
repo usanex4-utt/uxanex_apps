@@ -204,7 +204,10 @@ export default function ReelsScreen({ navigation }) {
         onToggleMute={playback.toggleMute}
       />
 
-      {feed.loading && feed.reels.length === 0 ? (
+      {/* ✅ FIXED: skeleton shows on FIRST mount, before any fetch resolves.
+          Once the first fetch resolves (success or fail), we either show
+          reels or the "No reels yet" empty state. No more 3-flicker sequence. */}
+      {feed.reels.length === 0 && !feed.hasAttempted ? (
         <ReelSkeleton height={h} />
       ) : (
         <FlatList

@@ -1,4 +1,4 @@
-import { useCallback, useRef } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import {
   fetchReelsFeed,
@@ -13,7 +13,7 @@ import {
 
 /**
  * Pure Redux layer for the reels feed.
- * Handles selectors, pagination, and saved-reels prefetch.
+ * Handles selectors, pagination, saved-reels prefetch, and first-load tracking.
  */
 export function useReelsFeed() {
   const dispatch = useDispatch();
@@ -28,6 +28,10 @@ export function useReelsFeed() {
 
   const fetching = useRef(false);
 
+  // Flips true after the FIRST fetch resolves (success or failure).
+  // Distinguishes "first load in flight" from "loaded and genuinely empty".
+  const [hasAttempted, setHasAttempted] = useState(false);
+
   const fetchPage = useCallback(
     async (reset) => {
       if (fetching.current) return;
@@ -36,6 +40,7 @@ export function useReelsFeed() {
         await dispatch(fetchReelsFeed({ reset })).unwrap();
       } catch {}
       fetching.current = false;
+      setHasAttempted(true);
     },
     [dispatch]
   );
@@ -53,6 +58,7 @@ export function useReelsFeed() {
     more,
     lastFetched,
     fetching,
+    hasAttempted,
     fetchPage,
     loadSaved,
     dispatch,
