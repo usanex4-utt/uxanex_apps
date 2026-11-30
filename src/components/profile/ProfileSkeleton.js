@@ -1,7 +1,6 @@
 // src/components/profile/ProfileSkeleton.js
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { View, Animated, useWindowDimensions } from "react-native";
-import { usePulse } from "../../hooks/usePulse";
 
 const Box = ({ w, h, r = 8, style, anim }) => (
   <Animated.View
@@ -28,7 +27,28 @@ const TILE_GAP = 2;
  */
 export default function ProfileSkeleton() {
   const { width } = useWindowDimensions();
-  const pulse = usePulse(0.35, 0.75, 750);
+  const pulse = useRef(new Animated.Value(0.35)).current;
+
+useEffect(() => {
+  const animation = Animated.loop(
+    Animated.sequence([
+      Animated.timing(pulse, {
+        toValue: 0.75,
+        duration: 750,
+        useNativeDriver: true,
+      }),
+      Animated.timing(pulse, {
+        toValue: 0.35,
+        duration: 750,
+        useNativeDriver: true,
+      }),
+    ])
+  );
+
+  animation.start();
+
+  return () => animation.stop();
+}, [pulse]);
 
   const tileW = Math.floor(width / GRID_COLS);
   const tileH = Math.floor(tileW * TILE_RATIO);
