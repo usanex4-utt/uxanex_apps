@@ -252,7 +252,6 @@ export default function ChatScreen({ navigation, route }) {
     }
   };
 
-<<<<<<< Updated upstream
   // MESSAGE SELECTION
   const toggleMessageSelection = useCallback((message) => {
     setSelectedMessages((prev) => {
@@ -267,9 +266,7 @@ export default function ChatScreen({ navigation, route }) {
   }, []);
 
   // DELETE MESSAGE
-=======
   // ── Delete ───────────────────────────────────────────────
->>>>>>> Stashed changes
   const del = useCallback(
     (m) => {
       if (m.sender_id !== user?.id || m.pending) return;
@@ -425,7 +422,6 @@ export default function ChatScreen({ navigation, route }) {
                     inputRef.current?.focus();
                   }}
                   onJumpToMessage={jumpToMessage}
-<<<<<<< Updated upstream
                   onSelect={toggleMessageSelection}
                   isSelected={selectedMessages.some(
                    (item) => String(item.id) === String(m.id)
@@ -434,9 +430,6 @@ export default function ChatScreen({ navigation, route }) {
                   highlighted={
                     String(m.id) === String(highlightedMessageId)
                   }
-=======
-                  highlighted={String(m.id) === String(highlightedMessageId)}
->>>>>>> Stashed changes
                 />
               )
             }
