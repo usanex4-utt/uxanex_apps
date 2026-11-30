@@ -165,33 +165,49 @@ const ConnectionRow = ({ item, user, navigation, onLongPress }) => {
           ) : null}
         </View>
       </View>
+      {/* Right Side: Chat Time, Unread Count & Follow */}
+      <View className="items-end ml-2">
+        <View className="flex-row items-center mb-2">
+          {!!item.last_message_at && (
+            <Text className="text-muted text-[10px]">
+              {getLastMessageTime(item.last_message_at)}
+            </Text>
+          )}
 
-      {/* Follow / Unfollow Button */}
-      {item.user_id !== user?.user_id && (
-        <Pressable
-          onPress={handleFollowToggle}
-          disabled={followLoading}
-          className={`ml-2 px-3 py-2 rounded-full ${
-            isFollowing
-              ? "border border-white/20 bg-white/5"
-              : "bg-brand"
-          }`}
-        >
-          <Text
-            className={`text-[12px] font-bold ${
-              isFollowing ? "text-ink" : "text-white"
+          {Number(item.unread_count) > 0 && (
+            <View className="ml-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-brand items-center justify-center">
+              <Text className="text-white text-[10px] font-bold">
+                {item.unread_count > 99 ? "99+" : item.unread_count}
+              </Text>
+            </View>
+          )}
+        </View>
+
+        {item.user_id !== user?.user_id && (
+          <Pressable
+            onPress={handleFollowToggle}
+            disabled={followLoading}
+            className={`px-3 py-2 rounded-full ${
+              isFollowing
+                ? "border border-white/20 bg-white/5"
+                : "bg-brand"
             }`}
           >
-            {followLoading
-              ? "..."
-              : isFollowing
-              ? "Following"
-              : "Follow"}
-          </Text>
-        </Pressable>
-      )}
-    </Pressable>
-  );
-};
+            <Text
+              className={`text-[12px] font-bold ${
+                isFollowing ? "text-ink" : "text-white"
+              }`}
+            >
+              {followLoading
+                ? "..."
+                : isFollowing
+                ? "Following"
+                : "Follow"}
+            </Text>
+          </Pressable>
+        )}
+      </View>
+
+      
 
 export default memo(ConnectionRow);
