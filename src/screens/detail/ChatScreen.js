@@ -57,6 +57,8 @@ export default function ChatScreen({ navigation, route }) {
   const [loading, setLoading] = useState(true);
   const [text, setText] = useState("");
   const [replyingTo, setReplyingTo] = useState(null);
+  const [selectedMessages, setSelectedMessages] = useState([]);
+  const isSelectionMode = selectedMessages.length > 0;
   const [error, setError] = useState("");
   const [online, setOnline] = useState(false);
   const [lastSeen, setLastSeen] = useState(null);
