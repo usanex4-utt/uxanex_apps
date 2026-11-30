@@ -1,14 +1,33 @@
-// src/components/reels/ReelGridSkeleton.js
-import React from "react";
+
+import React, { useEffect, useRef } from "react";
 import { Animated, View } from "react-native";
-import { usePulse } from "../../hooks/usePulse";
 
 const TILE_GAP = 2;
 const SKELETON_COUNT = 12;
-const GRID_COLS = 3;
 
 export default function ReelGridSkeleton({ tileWidth, tileHeight }) {
-  const pulse = usePulse(0.3, 0.7, 800);
+  const pulse = useRef(new Animated.Value(0.3)).current;
+
+  useEffect(() => {
+    const animation = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, {
+          toValue: 0.7,
+          duration: 800,
+          useNativeDriver: true,
+        }),
+        Animated.timing(pulse, {
+          toValue: 0.3,
+          duration: 800,
+          useNativeDriver: true,
+        }),
+      ])
+    );
+
+    animation.start();
+
+    return () => animation.stop();
+  }, [pulse]);
 
   return (
     <View
