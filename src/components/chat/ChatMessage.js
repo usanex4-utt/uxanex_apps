@@ -336,6 +336,7 @@ useEffect(() => {
         </Animated.View>
            <Animated.View
             style={{
+              width: "100%",
               transform: [
                { translateX: swipeX },
                { translateX: highlightX },
