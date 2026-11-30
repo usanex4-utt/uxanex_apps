@@ -53,7 +53,9 @@
           "photosPermission": "UtaNexa needs photo access to upload media."
         }
       ],
+
       "expo-system-ui",
+
       [
         "expo-speech-recognition",
         {
@@ -61,6 +63,15 @@
           "speechRecognitionPermission": "Allow UtaNexa to recognize your voice for NEXA.",
           "androidSpeechServicePackages": [
             "com.google.android.googlequicksearchbox"
+          ]
+        }
+      ],
+
+      [
+        "expo-notifications",
+        {
+          "sounds": [
+            "./assets/sounds/notification.wav"
           ]
         }
       ]
