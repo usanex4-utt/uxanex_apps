@@ -35,7 +35,13 @@ const ConnectionRow = ({ item, user, navigation, onLongPress }) => {
   const getLastMessageTime = (dateValue) => {
     if (!dateValue) return "";
 
-    const date = new Date(dateValue);
+    const normalizedDate =
+     typeof dateValue === "string" &&
+     !/(Z|[+-]\d{2}:\d{2})$/i.test(dateValue)
+      ? `${dateValue}Z`
+      : dateValue;
+
+    const date = new Date(normalizedDate);
 
     if (Number.isNaN(date.getTime())) return "";
 
