@@ -104,6 +104,75 @@ export default function HomeScreen({ navigation }) {
     }, [load])
   );
 
+
+
+  
+  // ===================================================
+  // HOME CHAT WEBSOCKET
+  // ===================================================
+  useFocusEffect(
+    useCallback(() => {
+      let ws = null;
+      let retry = null;
+      let pingTimer = null;
+      let closed = false;
+
+      const connect = () => {
+        if (closed) return;
+
+        try {
+          ws = openSocket(EP.homeChatWs);
+
+          ws.onopen = () => {
+            pingTimer = setInterval(() => {
+              if (ws?.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ type: "ping" }));
+              }
+            }, 25000);
+          };
+
+          ws.onmessage = (event) => {
+            try {
+              const payload = JSON.parse(event.data);
+
+              if (payload.type === "message" && payload.message) {
+                dispatch(fetchConnections({ reset: true }));
+              }
+            } catch (e) {
+              console.log("Home WS message error:", e?.message || e);
+            }
+          };
+
+          ws.onerror = () => {};
+
+          ws.onclose = (event) => {
+            if (pingTimer) {
+              clearInterval(pingTimer);
+              pingTimer = null;
+            }
+
+            if (!closed && ![4401, 4403, 4404].includes(event.code)) {
+              retry = setTimeout(connect, 4000);
+            }
+          };
+        } catch (e) {
+          console.log("Home WS connection error:", e?.message || e);
+          if (!closed) retry = setTimeout(connect, 4000);
+        }
+      };
+
+      connect();
+
+      return () => {
+        closed = true;
+        if (retry) clearTimeout(retry);
+        if (pingTimer) clearInterval(pingTimer);
+        if (ws) ws.close();
+      };
+    }, [dispatch])
+  );
+  
+
   // ===================================================
   // LOAD MORE (lazy pagination)
   // ===================================================
