@@ -1,11 +1,28 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+
 import {
-  View, Text, Pressable, FlatList, KeyboardAvoidingView,
-  Platform, Alert, Keyboard,
+  View,
+  Text,
+  Pressable,
+  FlatList,
+  KeyboardAvoidingView,
+  Platform,
+  Alert,
+  Keyboard,
 } from "react-native";
+
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import { useFocusEffect } from "@react-navigation/native";
+import {
+  useFocusEffect,
+  useIsFocused,
+} from "@react-navigation/native";
 
 import { api } from "../../api/client";
 import { EP } from "../../api/endpoints";
@@ -16,25 +33,197 @@ import ChatHeader from "../../components/chat/ChatHeader";
 import ChatMessage from "../../components/chat/ChatMessage";
 import ChatComposer from "../../components/chat/ChatComposer";
 import ChatSkeleton from "../../components/chat/ChatSkeleton";
+
 import {
-  CallSheet, PrivacySheet, MediaSheet, MenuList,
+  CallSheet,
+  PrivacySheet,
+  MediaSheet,
+  MenuList,
 } from "../../components/chat/ChatSheets";
 
 import { useChatSocket } from "./chat/useChatSocket";
 import { useChatMedia } from "./chat/useChatMedia";
 import { useChatMessageList } from "./chat/useChatMessageList";
 
+// =====================================================
+// ID HELPERS
+// =====================================================
+
+const getUserIds = (user) => {
+  if (!user) return [];
+
+  const values = [
+    user.id,
+    user.db_id,
+    user.user_id,
+    user.uid,
+  ];
+
+  return [
+    ...new Set(
+      values
+        .filter(
+          (id) =>
+            id !== null &&
+            id !== undefined &&
+            id !== ""
+        )
+        .map(String)
+    ),
+  ];
+};
+
+const getPrimaryUserId = (user) => {
+  if (!user) return null;
+
+  return (
+    user.user_id ??
+    user.id ??
+    user.db_id ??
+    user.uid ??
+    null
+  );
+};
+
+const getMessageSenderIds = (message) => {
+  if (!message) return [];
+
+  const values = [
+    message.sender_id,
+    message.sender?.id,
+    message.sender?.db_id,
+    message.sender?.user_id,
+    message.sender?.uid,
+    message.user_id,
+    message.user?.id,
+    message.user?.user_id,
+  ];
+
+  return [
+    ...new Set(
+      values
+        .filter(
+          (id) =>
+            id !== null &&
+            id !== undefined &&
+            id !== ""
+        )
+        .map(String)
+    ),
+  ];
+};
+
+const sameId = (a, b) => {
+  if (
+    a === null ||
+    a === undefined ||
+    b === null ||
+    b === undefined
+  ) {
+    return false;
+  }
+
+  return String(a) === String(b);
+};
+
+const isMyMessage = (message, currentUserIds) => {
+  if (!message || !currentUserIds?.length) {
+    return false;
+  }
+
+  const senderIds = getMessageSenderIds(message);
+
+  return senderIds.some((senderId) =>
+    currentUserIds.some((myId) =>
+      sameId(senderId, myId)
+    )
+  );
+};
+
+// =====================================================
+// NOTIFICATION HELPER
+// =====================================================
+
+const notifyIncomingMessage = (incoming, peer) => {
+  try {
+    const emitter = global.chatNotificationEmitter;
+
+    if (!emitter || typeof emitter.notify !== "function") {
+      return;
+    }
+
+    const senderName =
+      peer?.name ||
+      peer?.username ||
+      incoming?.sender?.name ||
+      incoming?.sender?.username ||
+      "New Message";
+
+    let messageText = incoming?.content || "";
+
+    if (!messageText.trim()) {
+      if (incoming?.media_type === "image") {
+        messageText = "📷 Photo";
+      } else if (incoming?.media_type === "video") {
+        messageText = "🎥 Video";
+      } else if (incoming?.media_type === "audio") {
+        messageText = "🎵 Audio";
+      } else if (incoming?.media_type === "document") {
+        messageText = "📎 Document";
+      } else if (incoming?.media_url) {
+        messageText = "📎 Media";
+      } else {
+        messageText = "Sent you a message";
+      }
+    }
+
+    emitter.notify({
+      type: "chat",
+      senderName,
+      message: messageText,
+      peer,
+      messageId: incoming?.id,
+    });
+  } catch (error) {
+    console.warn(
+      "Chat notification error:",
+      error?.message || error
+    );
+  }
+};
+
+// =====================================================
+// CHAT SCREEN
+// =====================================================
+
 export default function ChatScreen({ navigation, route }) {
-  const [peer, setPeer] = useState(route.params?.user || {});
+  const isFocused = useIsFocused();
+
+  const [peer, setPeer] = useState(
+    route.params?.user || {}
+  );
+
   const { user } = useAuth();
+
+  const currentUserIds = useMemo(
+    () => getUserIds(user),
+    [user]
+  );
+
+  const currentUserId = getPrimaryUserId(user);
+  const peerId = getPrimaryUserId(peer);
 
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(true);
   const [text, setText] = useState("");
+
   const [replyingTo, setReplyingTo] = useState(null);
   const [selectedMessages, setSelectedMessages] = useState([]);
+
   const isSelectionMode = selectedMessages.length > 0;
+
   const [error, setError] = useState("");
+
   const [online, setOnline] = useState(false);
   const [lastSeen, setLastSeen] = useState(null);
   const [typing, setTyping] = useState(false);
@@ -43,9 +232,11 @@ export default function ChatScreen({ navigation, route }) {
   const [attachOpen, setAttachOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+
   const [callOpen, setCallOpen] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [mediaOpen, setMediaOpen] = useState(false);
+
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
 
@@ -55,10 +246,17 @@ export default function ChatScreen({ navigation, route }) {
 
   const listRef = useRef(null);
   const inputRef = useRef(null);
+
   const typingTimer = useRef(null);
   const lastTypingSent = useRef(0);
-  const shareTypingRef = useRef(true);
+
+  const shareTypingRef = useRef(shareTyping);
   shareTypingRef.current = shareTyping;
+
+  const isFocusedRef = useRef(isFocused);
+  isFocusedRef.current = isFocused;
+
+  const notifiedMessageIds = useRef(new Set());
 
   const closeAll = useCallback(() => {
     setAttachOpen(false);
@@ -66,93 +264,205 @@ export default function ChatScreen({ navigation, route }) {
     setMoreOpen(false);
   }, []);
 
-  // ── Load chat history ────────────────────────────────────
   const load = useCallback(async () => {
-    if (!peer.user_id) return;
-    try {
-      const d = await api(EP.chatHistory(peer.user_id));
-      if (d.user) setPeer((p) => ({ ...p, ...d.user }));
+    if (peerId == null) {
+      setLoading(false);
+      return;
+    }
 
-      setMessages((prev) => {
-        const backendMsgs = d.messages || [];
+    try {
+      const response = await api(EP.chatHistory(peerId));
+
+      if (response.user) {
+        setPeer((previous) => ({
+          ...previous,
+          ...response.user,
+        }));
+      }
+
+      const backendMessages = response.messages || [];
+
+      setMessages((previous) => {
         const now = Date.now();
-        const mergedMessages = backendMsgs.map((message) => {
-          const existing = prev.find((item) => item.id === message.id);
+
+        const mergedMessages = backendMessages.map((message) => {
+          const existing = previous.find((item) =>
+            sameId(item.id, message.id)
+          );
+
           if (!existing) {
             return {
               ...message,
               _media_url_cached_at: message.media_url ? now : null,
             };
           }
+
           const cachedAt = existing._media_url_cached_at || now;
+
           const keepOldUrl =
-            !!existing.media_url && now - cachedAt < 50 * 60 * 1000;
+            !!existing.media_url &&
+            now - cachedAt < 50 * 60 * 1000;
+
           return {
             ...message,
             media_url: keepOldUrl ? existing.media_url : message.media_url,
             _media_url_cached_at: keepOldUrl
               ? cachedAt
               : message.media_url
-              ? now
-              : null,
+                ? now
+                : null,
           };
         });
-        const pendingMsgs = prev.filter((m) => m.pending);
-        const uniquePending = pendingMsgs.filter(
-          (p) =>
-            !backendMsgs.some(
-              (b) =>
-                b.content === p.content && b.sender_id === p.sender_id
+
+        const pendingMessages = previous.filter((message) => message.pending);
+
+        const uniquePending = pendingMessages.filter(
+          (pending) =>
+            !backendMessages.some(
+              (backend) =>
+                (backend.content || "") === (pending.content || "") &&
+                isMyMessage(backend, currentUserIds)
             )
         );
+
         return [...mergedMessages, ...uniquePending];
       });
+
       setError("");
     } catch (e) {
       setError(e.message || "Unable to load messages.");
     } finally {
       setLoading(false);
     }
-  }, [peer.user_id]);
+  }, [peerId, currentUserIds]);
 
-  // ── Socket ───────────────────────────────────────────────
   const { wsConnected, send: wsSend } = useChatSocket({
-    peerUserId: peer.user_id,
+    peerUserId: peerId,
+
     callbacks: {
-      onPresence: (m) => {
-        setOnline(!!m.online);
-        setLastSeen(m.last_seen || null);
-        if (!m.online) setTyping(false);
-      },
-      onTyping: (m) => setTyping(!!m.typing),
-      onMessage: (incoming, ws) => {
-        setMessages((prev) => {
-          if (prev.some((x) => x.id === incoming.id)) return prev;
-          return [...prev, incoming];
-        });
-        if (ws.readyState === WebSocket.OPEN) {
-          ws.send(JSON.stringify({ type: "delivered", message_id: incoming.id }));
-          ws.send(JSON.stringify({ type: "read", message_id: incoming.id }));
+      onPresence: (message) => {
+        setOnline(!!message.online);
+        setLastSeen(message.last_seen || null);
+        if (!message.online) {
+          setTyping(false);
         }
       },
-      onDelivered: (id) =>
-        setMessages((prev) =>
-          prev.map((x) => (x.id === id ? { ...x, is_delivered: true } : x))
-        ),
-      onRead: (id) =>
-        setMessages((prev) =>
-          prev.map((x) => (x.id === id ? { ...x, is_read: true } : x))
-        ),
+
+      onTyping: (message) => {
+        setTyping(!!message.typing);
+      },
+
+      onMessage: (incoming, ws) => {
+        const mine = isMyMessage(incoming, currentUserIds);
+        const messageId = incoming?.id;
+
+        const alreadyNotified =
+          messageId != null &&
+          notifiedMessageIds.current.has(String(messageId));
+
+        // ✅ Notification trigger
+        if (!mine && !isFocusedRef.current && !alreadyNotified) {
+          notifyIncomingMessage(incoming, peer);
+
+          if (messageId != null) {
+            notifiedMessageIds.current.add(String(messageId));
+
+            if (notifiedMessageIds.current.size > 500) {
+              const firstId = notifiedMessageIds.current.values().next().value;
+              notifiedMessageIds.current.delete(firstId);
+            }
+          }
+        }
+
+        setMessages((previous) => {
+          const existingIndex = previous.findIndex((item) =>
+            sameId(item.id, incoming.id)
+          );
+
+          if (existingIndex >= 0) {
+            const updated = [...previous];
+            updated[existingIndex] = {
+              ...updated[existingIndex],
+              ...incoming,
+              pending: false,
+            };
+            return updated;
+          }
+
+          const pendingIndex = previous.findIndex(
+            (item) =>
+              item.pending &&
+              isMyMessage(item, currentUserIds) &&
+              (item.content || "") === (incoming.content || "")
+          );
+
+          if (pendingIndex >= 0) {
+            const updated = [...previous];
+            updated[pendingIndex] = {
+              ...updated[pendingIndex],
+              ...incoming,
+              pending: false,
+            };
+            return updated;
+          }
+
+          return [...previous, incoming];
+        });
+
+        if (
+          ws &&
+          typeof WebSocket !== "undefined" &&
+          ws.readyState === WebSocket.OPEN
+        ) {
+          ws.send(
+            JSON.stringify({
+              type: "delivered",
+              message_id: incoming.id,
+            })
+          );
+          ws.send(
+            JSON.stringify({
+              type: "read",
+              message_id: incoming.id,
+            })
+          );
+        }
+      },
+
+      onDelivered: (id) => {
+        setMessages((previous) =>
+          previous.map((message) =>
+            sameId(message.id, id)
+              ? { ...message, is_delivered: true }
+              : message
+          )
+        );
+      },
+
+      onRead: (id) => {
+        setMessages((previous) =>
+          previous.map((message) =>
+            sameId(message.id, id)
+              ? { ...message, is_read: true }
+              : message
+          )
+        );
+      },
     },
   });
 
-  // ── Focus + fallback polling ─────────────────────────────
   useFocusEffect(
     useCallback(() => {
       let active = true;
+
       load();
-      if (wsConnected) return () => { active = false; };
-      const timer = setInterval(() => active && load(), 5000);
+
+      const intervalMs = wsConnected ? 10000 : 4000;
+
+      const timer = setInterval(() => {
+        if (active) load();
+      }, intervalMs);
+
       return () => {
         active = false;
         clearInterval(timer);
@@ -160,166 +470,231 @@ export default function ChatScreen({ navigation, route }) {
     }, [load, wsConnected])
   );
 
-  // ── Auto scroll ──────────────────────────────────────────
   useEffect(() => {
     if (searchOpen && query) return;
-    const t = setTimeout(
-      () => listRef.current?.scrollToEnd({ animated: true }),
-      80
-    );
-    return () => clearTimeout(t);
+
+    const timer = setTimeout(() => {
+      listRef.current?.scrollToEnd({ animated: true });
+    }, 80);
+
+    return () => clearTimeout(timer);
   }, [messages.length, searchOpen, query]);
 
-  // ── Cleanup ──────────────────────────────────────────────
   useEffect(() => {
-    return () => {
-      clearTimeout(typingTimer.current);
-    };
+    return () => clearTimeout(typingTimer.current);
   }, []);
 
-  // ── Typing broadcast ─────────────────────────────────────
   const sendTyping = useCallback(
-    (on) => {
+    (enabled) => {
       if (!shareTypingRef.current) return;
-      wsSend({ type: "typing", typing: on });
+      wsSend({ type: "typing", typing: enabled });
     },
     [wsSend]
   );
 
-  const onChange = (v) => {
-    setText(v);
-    const now = Date.now();
-    if (v && now - lastTypingSent.current > 2500) {
-      lastTypingSent.current = now;
-      sendTyping(true);
-    }
-    clearTimeout(typingTimer.current);
-    typingTimer.current = setTimeout(() => {
-      lastTypingSent.current = 0;
+  const onChange = useCallback(
+    (value) => {
+      setText(value);
+
+      const now = Date.now();
+
+      if (value && now - lastTypingSent.current > 2500) {
+        lastTypingSent.current = now;
+        sendTyping(true);
+      }
+
+      clearTimeout(typingTimer.current);
+
+      typingTimer.current = setTimeout(() => {
+        lastTypingSent.current = 0;
+        sendTyping(false);
+      }, 2000);
+    },
+    [sendTyping]
+  );
+
+  const send = useCallback(
+    async (file) => {
+      const body = text.trim();
+
+      if ((!body && !file) || sending) return;
+
+      if (currentUserId == null) {
+        Alert.alert(
+          "Authentication error",
+          "Current user ID is missing. Please login again."
+        );
+        return;
+      }
+
+      if (peerId == null) {
+        Alert.alert("Chat error", "Receiver ID is missing.");
+        return;
+      }
+
+      const replyId =
+        replyingTo?.id && !String(replyingTo.id).startsWith("tmp")
+          ? String(replyingTo.id)
+          : undefined;
+
+      const temporaryId = `tmp${Date.now()}`;
+
+      const temporaryMessage = {
+        id: temporaryId,
+        sender_id: currentUserId,
+        content: body,
+        pending: true,
+        created_at: new Date().toISOString(),
+        reply_to_message_id: replyId,
+      };
+
+      setMessages((previous) => [...previous, temporaryMessage]);
+
+      setText("");
       sendTyping(false);
-    }, 2000);
-  };
+      setSending(true);
+      setEmojiOpen(false);
 
-  // ── Send ─────────────────────────────────────────────────
-  const send = async (file) => {
-    const body = text.trim();
-    if ((!body && !file) || sending) return;
+      try {
+        const formData = new FormData();
 
-    const tmp = {
-      id: `tmp${Date.now()}`,
-      sender_id: user?.id,
-      content: body,
-      pending: true,
-      created_at: new Date().toISOString(),
-    };
+        formData.append("receiver_id", String(peerId));
+        formData.append("content", body);
 
-    setMessages((m) => [...m, tmp]);
-    setText("");
-    sendTyping(false);
-    setSending(true);
-    setEmojiOpen(false);
-
-    try {
-      const fd = new FormData();
-      fd.append("receiver_id", String(peer.user_id));
-      fd.append("content", body);
-      if (replyingTo?.id && !String(replyingTo.id).startsWith("tmp")) {
-        fd.append("reply_to_message_id", String(replyingTo.id));
-      }
-      if (file) {
-        if (Platform.OS === "web") {
-          const response = await fetch(file.uri);
-          const blob = await response.blob();
-          fd.append(
-            "file",
-            new File([blob], file.name || "upload.bin", {
-              type: file.type || blob.type || "application/octet-stream",
-            })
-          );
-        } else {
-          fd.append("file", file);
+        if (replyId) {
+          formData.append("reply_to_message_id", replyId);
         }
+
+        if (file) {
+          if (Platform.OS === "web") {
+            const response = await fetch(file.uri);
+            const blob = await response.blob();
+
+            formData.append(
+              "file",
+              new File([blob], file.name || "upload.bin", {
+                type:
+                  file.type || blob.type || "application/octet-stream",
+              })
+            );
+          } else {
+            formData.append("file", file);
+          }
+        }
+
+        const result = await api(EP.chatSend, {
+          method: "POST",
+          form: formData,
+        });
+
+        if (!result.message) {
+          throw new Error("Server did not return the sent message.");
+        }
+
+        setMessages((previous) =>
+          previous.map((message) =>
+            sameId(message.id, temporaryId)
+              ? { ...result.message, pending: false }
+              : message
+          )
+        );
+
+        setReplyingTo(null);
+      } catch (e) {
+        Alert.alert("Not sent", e.message);
+
+        setMessages((previous) =>
+          previous.filter((message) => !sameId(message.id, temporaryId))
+        );
+
+        if (body) setText(body);
+      } finally {
+        setSending(false);
       }
-      const d = await api(EP.chatSend, { method: "POST", form: fd });
-      setMessages((m) => m.map((x) => (x.id === tmp.id ? d.message : x)));
-      setReplyingTo(null);
-    } catch (e) {
-      Alert.alert("Not sent", e.message);
-      setMessages((m) => m.filter((x) => x.id !== tmp.id));
-      if (body) setText(body);
-    } finally {
-      setSending(false);
-    }
-  };
+    },
+    [text, sending, currentUserId, peerId, replyingTo, sendTyping]
+  );
 
-  // MESSAGE SELECTION
   const toggleMessageSelection = useCallback((message) => {
-    setSelectedMessages((prev) => {
-      const exists = prev.some(
-        (item) => String(item.id) === String(message.id)
-      );
+    setSelectedMessages((previous) => {
+      const exists = previous.some((item) => sameId(item.id, message.id));
 
-      return exists
-        ? prev.filter((item) => String(item.id) !== String(message.id))
-        : [...prev, message];
+      if (exists) {
+        return previous.filter((item) => !sameId(item.id, message.id));
+      }
+
+      return [...previous, message];
     });
   }, []);
 
-  // DELETE MESSAGE
-  // ── Delete ───────────────────────────────────────────────
   const del = useCallback(
-    (m) => {
-      if (m.sender_id !== user?.id || m.pending) return;
-      Alert.alert("Delete message", "Delete this message for everyone?", [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Delete",
-          style: "destructive",
-          onPress: async () => {
-            try {
-              await api(EP.chatDelete(m.id), { method: "POST" });
-              setMessages((l) => l.filter((x) => x.id !== m.id));
-            } catch (e) {
-              Alert.alert("Could not delete", e.message);
-            }
+    (message) => {
+      if (!isMyMessage(message, currentUserIds) || message.pending) return;
+
+      Alert.alert(
+        "Delete message",
+        "Delete this message for everyone?",
+        [
+          { text: "Cancel", style: "cancel" },
+          {
+            text: "Delete",
+            style: "destructive",
+            onPress: async () => {
+              try {
+                await api(EP.chatDelete(message.id), { method: "POST" });
+
+                setMessages((previous) =>
+                  previous.filter((item) => !sameId(item.id, message.id))
+                );
+              } catch (e) {
+                Alert.alert("Could not delete", e.message);
+              }
+            },
           },
-        },
-      ]);
+        ]
+      );
     },
-    [user?.id]
+    [currentUserIds]
   );
 
-  // ── Media ────────────────────────────────────────────────
   const media = useChatMedia({ send });
 
-  // ── Derived list ─────────────────────────────────────────
   const {
     displayMessages,
     jumpToMessage,
     highlightedMessageId,
-  } = useChatMessageList({ messages, query, listRef });
+  } = useChatMessageList({
+    messages,
+    query,
+    listRef,
+  });
 
-  // O(1) reply lookup
-  const messageById = React.useMemo(() => {
+  const messageById = useMemo(() => {
     const map = new Map();
-    for (const msg of messages) {
-      if (msg?.id != null) map.set(String(msg.id), msg);
+
+    for (const message of messages) {
+      if (message?.id != null) {
+        map.set(String(message.id), message);
+      }
     }
+
     return map;
   }, [messages]);
 
   const name = peer.name || peer.username || "Chat";
+
   const status = error
     ? "Offline"
     : typing
-    ? "typing…"
-    : online
-    ? "Online"
-    : "Private chat";
+      ? "typing…"
+      : online
+        ? "Online"
+        : "Private chat";
+
   const live = !error && (typing || online);
+
   const canSend = text.trim().length > 0 && !sending;
 
-  // ── Render ───────────────────────────────────────────────
   return (
     <SafeAreaView className="flex-1 bg-[#080c16]">
       <ChatHeader
@@ -336,7 +711,7 @@ export default function ChatScreen({ navigation, route }) {
         onMenu={() => {
           setAttachOpen(false);
           setMoreOpen(false);
-          setMenuOpen((v) => !v);
+          setMenuOpen((value) => !value);
         }}
         onCall={() => {
           closeAll();
@@ -344,15 +719,16 @@ export default function ChatScreen({ navigation, route }) {
         }}
         onCouple={() => navigation.navigate("CoupleChat", { user: peer })}
         onBack={() => navigation.goBack()}
-        onProfile={() =>
-          navigation.navigate("UserProfile", { userId: peer.user_id })
-        }
+        onProfile={() => navigation.navigate("UserProfile", { userId: peerId })}
       />
 
       {error ? (
         <View className="flex-row items-center px-4 py-2.5 bg-danger/10 border-b border-danger/20">
           <Ionicons name="cloud-offline-outline" size={16} color="#ff6b6b" />
-          <Text className="text-danger text-xs flex-1 mx-2.5" numberOfLines={2}>
+          <Text
+            className="text-danger text-xs flex-1 mx-2.5"
+            numberOfLines={2}
+          >
             {error}
           </Text>
           <Pressable
@@ -374,7 +750,9 @@ export default function ChatScreen({ navigation, route }) {
           <FlatList
             ref={listRef}
             data={displayMessages}
-            keyExtractor={(m, i) => String(m.id ?? i)}
+            keyExtractor={(message, index) =>
+              String(message.id ?? `row-${index}`)
+            }
             initialNumToRender={15}
             maxToRenderPerBatch={10}
             windowSize={7}
@@ -403,36 +781,50 @@ export default function ChatScreen({ navigation, route }) {
                 </Text>
               ) : null
             }
-            renderItem={({ item: m }) =>
-              m._dateSeparator ? (
-                <ChatMessage.DateSeparator label={m.label} />
-              ) : (
-                <ChatMessage
-                  message={m}
-                  replyMessage={
-                    m.reply_to_message_id != null
-                      ? messageById.get(String(m.reply_to_message_id))
-                      : undefined
-                  }
-                  me={user}
-                  onDelete={del}
-                  onReply={(message) => {
-                    setReplyingTo(message);
-                    setEmojiOpen(false);
-                    inputRef.current?.focus();
+            renderItem={({ item: message }) => {
+              if (message._dateSeparator) {
+                return <ChatMessage.DateSeparator label={message.label} />;
+              }
+
+              const isMine = isMyMessage(message, currentUserIds);
+
+              return (
+                <View
+                  style={{
+                    width: "100%",
+                    flexDirection: "row",
+                    justifyContent: isMine ? "flex-end" : "flex-start",
+                    alignItems: "flex-end",
                   }}
-                  onJumpToMessage={jumpToMessage}
-                  onSelect={toggleMessageSelection}
-                  isSelected={selectedMessages.some(
-                   (item) => String(item.id) === String(m.id)
-                  )}
-                  isSelectionMode={isSelectionMode}
-                  highlighted={
-                    String(m.id) === String(highlightedMessageId)
-                  }
-                />
-              )
-            }
+                >
+                  <ChatMessage
+                    message={message}
+                    me={user}
+                    isMine={isMine}
+                    replyMessage={
+                      message.reply_to_message_id != null
+                        ? messageById.get(
+                            String(message.reply_to_message_id)
+                          )
+                        : undefined
+                    }
+                    onDelete={del}
+                    onReply={(replyMessage) => {
+                      setReplyingTo(replyMessage);
+                      setEmojiOpen(false);
+                      inputRef.current?.focus();
+                    }}
+                    onJumpToMessage={jumpToMessage}
+                    onSelect={toggleMessageSelection}
+                    isSelected={selectedMessages.some((item) =>
+                      sameId(item.id, message.id)
+                    )}
+                    isSelectionMode={isSelectionMode}
+                    highlighted={sameId(message.id, highlightedMessageId)}
+                  />
+                </View>
+              );
+            }}
           />
         )}
 
@@ -441,7 +833,7 @@ export default function ChatScreen({ navigation, route }) {
         {emojiOpen ? (
           <ChatMessage.EmojiPicker
             emojis={EMOJIS}
-            onPick={(e) => setText((t) => t + e)}
+            onPick={(emoji) => setText((previous) => previous + emoji)}
           />
         ) : null}
 
@@ -450,7 +842,7 @@ export default function ChatScreen({ navigation, route }) {
           replyingTo={replyingTo}
           replyingToName={
             replyingTo
-              ? String(replyingTo.sender_id) === String(user?.id)
+              ? isMyMessage(replyingTo, currentUserIds)
                 ? "You"
                 : name
               : ""
@@ -467,20 +859,26 @@ export default function ChatScreen({ navigation, route }) {
           onToggleEmoji={() => {
             closeAll();
             Keyboard.dismiss();
-            setEmojiOpen((v) => !v);
+            setEmojiOpen((value) => !value);
           }}
           onToggleAttach={() => {
             setMenuOpen(false);
             Keyboard.dismiss();
             setEmojiOpen(false);
-            setAttachOpen((v) => !v);
+            setAttachOpen((value) => !value);
           }}
           onCamera={() => media.openCamera(closeAll)}
           onStartRec={() => media.startRec(closeAll)}
           onStopRec={media.stopRec}
-          onPickMedia={() => media.pickMedia(() => setAttachOpen(false))}
-          onPickDocument={() => media.pickDocument(() => setAttachOpen(false))}
-          onPickAudio={() => media.pickAudio(() => setAttachOpen(false))}
+          onPickMedia={() =>
+            media.pickMedia(() => setAttachOpen(false))
+          }
+          onPickDocument={() =>
+            media.pickDocument(() => setAttachOpen(false))
+          }
+          onPickAudio={() =>
+            media.pickAudio(() => setAttachOpen(false))
+          }
         />
       </KeyboardAvoidingView>
 
@@ -521,7 +919,13 @@ export default function ChatScreen({ navigation, route }) {
         </View>
       ) : null}
 
-      <CallSheet visible={callOpen} onClose={() => setCallOpen(false)} me={user} peer={peer} />
+      <CallSheet
+        visible={callOpen}
+        onClose={() => setCallOpen(false)}
+        me={user}
+        peer={peer}
+      />
+
       <PrivacySheet
         visible={privacyOpen}
         onClose={() => setPrivacyOpen(false)}
@@ -531,6 +935,7 @@ export default function ChatScreen({ navigation, route }) {
         lastSeen={lastSeen}
         name={name}
       />
+
       <MediaSheet
         visible={mediaOpen}
         onClose={() => setMediaOpen(false)}

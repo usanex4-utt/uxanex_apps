@@ -4,18 +4,70 @@ import * as Notifications from "expo-notifications";
 import * as Device from "expo-device";
 import { api } from "../api/client";
 
+// =====================================================
+// FOREGROUND NOTIFICATION HANDLER
+// =====================================================
+
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowAlert: true,
+    shouldPlaySound: true,
+    shouldSetBadge: true,
+  }),
+});
+
+// =====================================================
+// ANDROID CHANNEL CONFIGURATION
+// =====================================================
+
+const ANDROID_CHANNEL_ID = "usanex_default_v2";
+
+async function configureAndroidNotificationChannel() {
+  if (Platform.OS !== "android") return;
+
+  await Notifications.setNotificationChannelAsync(
+    ANDROID_CHANNEL_ID,
+    {
+      name: "Usanex Notifications",
+      description: "Messages and activity notifications",
+
+      importance: Notifications.AndroidImportance.MAX,
+
+      sound: "notification.wav",
+
+      vibrationPattern: [0, 250, 250, 250],
+
+      lightColor: "#FF231F7C",
+
+      enableVibrate: true,
+      enableLights: true,
+      showBadge: true,
+    }
+  );
+}
+
+// =====================================================
+// REGISTER PUSH NOTIFICATIONS
+// =====================================================
+
 export async function registerForPushNotifications() {
   try {
     // Web does not support this native registration flow.
-    if (Platform.OS === "web") return;
-
-    // Push notifications require a physical device.
-    if (!Device.isDevice) {
-      console.log("[push] Physical device required");
-      return;
+    if (Platform.OS === "web") {
+      console.log("[push] Web platform skipped");
+      return null;
     }
 
-    // Check notification permissions.
+    // Physical device required.
+    if (!Device.isDevice) {
+      console.log("[push] Physical device required");
+      return null;
+    }
+
+    // Configure Android channel.
+    await configureAndroidNotificationChannel();
+
+    // Check notification permission.
     const { status: existingStatus } =
       await Notifications.getPermissionsAsync();
 
@@ -29,19 +81,10 @@ export async function registerForPushNotifications() {
     }
 
     if (finalStatus !== "granted") {
-      console.log("[push] Notification permission not granted");
-      return;
-    }
-
-    // Configure Android notification channel.
-    if (Platform.OS === "android") {
-      await Notifications.setNotificationChannelAsync("default", {
-        name: "Default",
-        importance: Notifications.AndroidImportance.MAX,
-        sound: "notification.wav",
-        vibrationPattern: [0, 250, 250, 250],
-        lightColor: "#FF231F7C",
-      });
+      console.log(
+        "[push] Notification permission not granted"
+      );
+      return null;
     }
 
     // Get native device push token (FCM on Android).
@@ -50,32 +93,84 @@ export async function registerForPushNotifications() {
 
     const rawToken = tokenData?.data;
 
-    // SDK 51 compatibility:
-    // Token may be a string or an object containing data.
+    // Handle SDK token formats.
     const fcmToken =
       typeof rawToken === "object" && rawToken !== null
         ? rawToken.data
         : rawToken;
 
-    if (!fcmToken) {
-      console.warn("[push] Device push token not available");
-      return;
+    if (
+      !fcmToken ||
+      typeof fcmToken !== "string"
+    ) {
+      console.warn(
+        "[push] Device push token not available"
+      );
+      return null;
     }
 
     // Register token with backend.
-    await api("/api/notifications/register-token", {
-      method: "POST",
-      body: {
-        fcm_token: String(fcmToken),
-        device_type: Platform.OS,
-      },
-    });
+    const response = await api(
+      "/api/notifications/register-token",
+      {
+        method: "POST",
+        body: {
+          fcm_token: fcmToken,
+          device_type: Platform.OS,
+        },
+      }
+    );
 
-    console.log("[push] Device token registered successfully");
-  } catch (e) {
+    console.log(
+      "[push] Device token registered successfully"
+    );
+
+    return fcmToken;
+
+  } catch (error) {
     console.warn(
       "[push] Registration failed:",
-      e?.message || e
+      error?.message || error
     );
+
+    return null;
   }
+}
+
+// =====================================================
+// NOTIFICATION LISTENERS
+// =====================================================
+
+export function addNotificationListeners(
+  onNotificationReceived,
+  onNotificationResponse
+) {
+  const receivedSubscription =
+    Notifications.addNotificationReceivedListener(
+      (notification) => {
+        console.log(
+          "[push] Notification received:",
+          notification.request.content
+        );
+
+        onNotificationReceived?.(notification);
+      }
+    );
+
+  const responseSubscription =
+    Notifications.addNotificationResponseReceivedListener(
+      (response) => {
+        console.log(
+          "[push] Notification clicked:",
+          response.notification.request.content.data
+        );
+
+        onNotificationResponse?.(response);
+      }
+    );
+
+  return () => {
+    receivedSubscription.remove();
+    responseSubscription.remove();
+  };
 }

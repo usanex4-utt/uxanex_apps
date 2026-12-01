@@ -1,89 +1,134 @@
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { openSocket } from "../../../api/client";
-import { EP } from "../../../api/endpoints";
 
-/**
- * Owns the WebSocket lifecycle for a 1-to-1 chat.
- * Returns a `send` function and connection state.
- *
- * Callbacks are read from a ref so they can change identity freely
- * without reconnecting the socket.
- */
 export function useChatSocket({ peerUserId, callbacks }) {
   const [wsConnected, setWsConnected] = useState(false);
+
   const wsRef = useRef(null);
-  const cbRef = useRef(callbacks);
-  cbRef.current = callbacks;
+  const callbacksRef = useRef(callbacks);
+  const sendRef = useRef(null);
+
+  callbacksRef.current = callbacks;
 
   useEffect(() => {
-    if (!peerUserId) return;
+    if (!peerUserId) {
+      setWsConnected(false);
+      return;
+    }
 
     let closed = false;
-    let retry = null;
-    let hideTyping = null;
+    let retryTimer = null;
+    let typingTimer = null;
+    let currentSocket = null;
+    let attempts = 0;
 
     const connect = () => {
       if (closed) return;
 
       let ws;
+
       try {
-        ws = openSocket(EP.chatWs(peerUserId));
-      } catch {
+        const path = `/api/chat/ws/${encodeURIComponent(
+          String(peerUserId)
+        )}`;
+
+        ws = openSocket(path);
+        currentSocket = ws;
+        wsRef.current = ws;
+      } catch (error) {
         setWsConnected(false);
-        if (!closed) retry = setTimeout(connect, 4000);
+        retryTimer = setTimeout(connect, 4000);
         return;
       }
-
-      wsRef.current = ws;
 
       ws.onopen = () => {
         if (closed) {
           ws.close();
           return;
         }
+
+        attempts = 0;
         setWsConnected(true);
       };
 
-      if (ws.readyState === WebSocket.OPEN) setWsConnected(true);
-      else setWsConnected(false);
+      ws.onmessage = (event) => {
+        let message;
 
-      ws.onmessage = (e) => {
-        let m;
         try {
-          m = JSON.parse(e.data);
+          message = JSON.parse(event.data);
         } catch {
           return;
         }
-        const cb = cbRef.current || {};
 
-        if (m.type === "presence") {
-          cb.onPresence?.(m);
-          if (!m.online) cb.onTyping?.({ typing: false });
-        } else if (m.type === "typing") {
-          cb.onTyping?.(m);
-          clearTimeout(hideTyping);
-          if (m.typing) {
-            hideTyping = setTimeout(
-              () => cb.onTyping?.({ typing: false }),
-              6000
-            );
-          }
-        } else if (m.type === "message" && m.message) {
-          cb.onMessage?.(m.message, ws);
-        } else if (m.type === "delivered") {
-          cb.onDelivered?.(m.message_id);
-        } else if (m.type === "read") {
-          cb.onRead?.(m.message_id);
+        const cb = callbacksRef.current || {};
+
+        switch (message.type) {
+          case "presence":
+            cb.onPresence?.(message);
+
+            if (!message.online) {
+              cb.onTyping?.({ typing: false });
+            }
+            break;
+
+          case "typing":
+            cb.onTyping?.(message);
+
+            if (typingTimer) clearTimeout(typingTimer);
+
+            if (message.typing) {
+              typingTimer = setTimeout(() => {
+                callbacksRef.current?.onTyping?.({ typing: false });
+              }, 6000);
+            }
+            break;
+
+          case "message":
+            if (message.message) {
+              cb.onMessage?.(message.message, ws);
+            }
+            break;
+
+          case "delivered":
+            cb.onDelivered?.(message.message_id);
+            break;
+
+          case "read":
+            cb.onRead?.(message.message_id);
+            break;
+
+          default:
+            break;
         }
       };
 
-      ws.onerror = () => {};
+      ws.onerror = () => {
+        // Do not log the complete URL because it contains the session token.
+      };
 
-      ws.onclose = (e) => {
-        if (wsRef.current === ws) wsRef.current = null;
+      ws.onclose = (event) => {
+        if (wsRef.current === ws) {
+          wsRef.current = null;
+        }
+
         setWsConnected(false);
-        if (!closed && ![4401, 4403, 4404].includes(e.code)) {
-          retry = setTimeout(connect, 4000);
+
+        if (typingTimer) {
+          clearTimeout(typingTimer);
+          typingTimer = null;
+        }
+
+        // Authentication, permission or missing-user errors
+        // should not retry continuously.
+        if ([4401, 4403, 4404].includes(event.code)) {
+          return;
+        }
+
+        if (!closed) {
+          attempts += 1;
+          const delay = Math.min(1000 * 2 ** attempts, 15000);
+          retryTimer = setTimeout(connect, delay);
         }
       };
     };
@@ -92,24 +137,37 @@ export function useChatSocket({ peerUserId, callbacks }) {
 
     return () => {
       closed = true;
-      clearTimeout(retry);
-      clearTimeout(hideTyping);
+
+      if (retryTimer) clearTimeout(retryTimer);
+      if (typingTimer) clearTimeout(typingTimer);
+
       setWsConnected(false);
-      const ws = wsRef.current;
-      wsRef.current = null;
+
+      if (wsRef.current === currentSocket) {
+        wsRef.current = null;
+      }
+
       try {
-        ws?.close();
-      } catch {}
+        currentSocket?.close();
+      } catch {
+        // Ignore cleanup errors.
+      }
     };
   }, [peerUserId]);
 
-  const send = useCallback((obj) => {
+  const send = useCallback((data) => {
     const ws = wsRef.current;
-    if (ws && ws.readyState === WebSocket.OPEN) {
-      ws.send(JSON.stringify(obj));
-      return true;
+
+    if (!ws || ws.readyState !== WebSocket.OPEN) {
+      return false;
     }
-    return false;
+
+    try {
+      ws.send(JSON.stringify(data));
+      return true;
+    } catch {
+      return false;
+    }
   }, []);
 
   return { wsConnected, send };

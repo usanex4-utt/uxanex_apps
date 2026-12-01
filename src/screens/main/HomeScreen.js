@@ -22,8 +22,8 @@ import { useFocusEffect } from "@react-navigation/native";
 import { useDispatch, useSelector } from "react-redux";
 
 import { useAuth } from "../../context/AuthContext";
-import { openSocket } from "../../api/client";
-import { EP } from "../../api/endpoints";
+// import { openSocket } from "../../api/client";
+// import { EP } from "../../api/endpoints";
 
 import CreateSheet from "../../components/CreateSheet";
 import { Avatar } from "../../components/ui";
@@ -110,72 +110,72 @@ export default function HomeScreen({ navigation }) {
   // ===================================================
   // HOME CHAT WEBSOCKET
   // ===================================================
-  useFocusEffect(
-    useCallback(() => {
-      let ws = null;
-      let retry = null;
-      let pingTimer = null;
-      let closed = false;
+  // useFocusEffect(
+  //   useCallback(() => {
+  //     let ws = null;
+  //     let retry = null;
+  //     let pingTimer = null;
+  //     let closed = false;
 
-      const connect = () => {
-        if (closed) return;
+  //     const connect = () => {
+  //       if (closed) return;
 
-        try {
-          ws = openSocket(EP.homeChatWs);
+  //       try {
+  //         ws = openSocket(EP.homeChatWs);
 
-          ws.onopen = () => {
-            pingTimer = setInterval(() => {
-              if (ws?.readyState === WebSocket.OPEN) {
-                ws.send(JSON.stringify({ type: "ping" }));
-              }
-            }, 25000);
-          };
+  //         ws.onopen = () => {
+  //           pingTimer = setInterval(() => {
+  //             if (ws?.readyState === WebSocket.OPEN) {
+  //               ws.send(JSON.stringify({ type: "ping" }));
+  //             }
+  //           }, 25000);
+  //         };
 
-          ws.onmessage = (event) => {
-            try {
-              const payload = JSON.parse(event.data);
+  //         ws.onmessage = (event) => {
+  //           try {
+  //             const payload = JSON.parse(event.data);
 
               
-              if (
-                payload.type === "message" ||
-                payload.type === "unread_cleared"
-              ) {
-                dispatch(fetchConnections({ reset: true }));
-              }
+  //             if (
+  //               payload.type === "message" ||
+  //               payload.type === "unread_cleared"
+  //             ) {
+  //               dispatch(fetchConnections({ reset: true }));
+  //             }
               
-            } catch (e) {
-              console.log("Home WS message error:", e?.message || e);
-            }
-          };
+  //           } catch (e) {
+  //             console.log("Home WS message error:", e?.message || e);
+  //           }
+  //         };
 
-          ws.onerror = () => {};
+  //         ws.onerror = () => {};
 
-          ws.onclose = (event) => {
-            if (pingTimer) {
-              clearInterval(pingTimer);
-              pingTimer = null;
-            }
+  //         ws.onclose = (event) => {
+  //           if (pingTimer) {
+  //             clearInterval(pingTimer);
+  //             pingTimer = null;
+  //           }
 
-            if (!closed && ![4401, 4403, 4404].includes(event.code)) {
-              retry = setTimeout(connect, 4000);
-            }
-          };
-        } catch (e) {
-          console.log("Home WS connection error:", e?.message || e);
-          if (!closed) retry = setTimeout(connect, 4000);
-        }
-      };
+  //           if (!closed && ![4401, 4403, 4404].includes(event.code)) {
+  //             retry = setTimeout(connect, 4000);
+  //           }
+  //         };
+  //       } catch (e) {
+  //         console.log("Home WS connection error:", e?.message || e);
+  //         if (!closed) retry = setTimeout(connect, 4000);
+  //       }
+  //     };
 
-      connect();
+  //     connect();
 
-      return () => {
-        closed = true;
-        if (retry) clearTimeout(retry);
-        if (pingTimer) clearInterval(pingTimer);
-        if (ws) ws.close();
-      };
-    }, [dispatch])
-  );
+  //     return () => {
+  //       closed = true;
+  //       if (retry) clearTimeout(retry);
+  //       if (pingTimer) clearInterval(pingTimer);
+  //       if (ws) ws.close();
+  //     };
+  //   }, [dispatch])
+  // );
   
 
   // ===================================================

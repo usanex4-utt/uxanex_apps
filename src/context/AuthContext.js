@@ -1,4 +1,4 @@
-
+// src/context/AuthContext.js
 import React, {
   createContext,
   useContext,
@@ -27,13 +27,24 @@ import {
   registerForPushNotifications,
 } from "../services/pushNotifications";
 
+// ✅ ADD — web + native fallback (Metro .web.js automatically resolve karta hai)
+import {
+  registerForWebPushNotifications,
+  unregisterWebPushNotifications,
+} from "../services/webPushNotifications";
+
 const Ctx = createContext(null);
 
 export const useAuth = () => useContext(Ctx);
 
-// Normalize user ID
+// =====================================================
+// NORMALIZE USER ID
+// =====================================================
+// ✅ FIXED: Priority `user.id` (Database ID) ko di hai, kyunki backend 
+// `sender_id` me database ID bhejta hai. `user_id` (public string) 
+// ek secondary identifier hai.
 const normalizeUserId = (user) => {
-  const id = user?.user_id ?? user?.id;
+  const id = user?.id ?? user?.db_id ?? user?.user_id ?? user?.uid;
 
   if (id === null || id === undefined) {
     return null;
@@ -45,32 +56,41 @@ const normalizeUserId = (user) => {
 export function AuthProvider({ children }) {
   const dispatch = useDispatch();
 
-  const { user, booting } = useSelector(
-    (state) => state.auth
-  );
+  const { user, booting } = useSelector((state) => state.auth);
 
   const registeredForUser = useRef(null);
 
-  // Normalize logged-in user
+  // =====================================================
+  // NORMALIZED USER
+  // =====================================================
+  // ✅ FIXED: `id` aur `user_id` ko separately preserve kar rahe hain.
+  // `id` database ki integer ID hai (sender_id match ke liye).
+  // `user_id` public string ID hai (profile routes ke liye).
   const normalizedUser = user
     ? {
         ...user,
-        db_id: user.id,
-        id: normalizeUserId(user),
-        user_id: normalizeUserId(user),
+        // Dono IDs ko separately maintain karo
+        id: user?.id ?? user?.db_id ?? normalizeUserId(user),
+        db_id: user?.db_id ?? user?.id ?? normalizeUserId(user),
+        user_id: user?.user_id ?? normalizeUserId(user),
+        uid: user?.uid ?? normalizeUserId(user),
       }
     : null;
 
+  // Push notification ke liye canonical ID
   const normalizedUserId = normalizedUser?.id ?? null;
 
-  // Sign out current user
+  // ── Sign out current user ─────────────────────────
   const signOut = useCallback(async () => {
     registeredForUser.current = null;
+
+    // ✅ ADD — browser push cleanup
+    await unregisterWebPushNotifications();
 
     await dispatch(signOutThunk());
   }, [dispatch]);
 
-  // Sign in user
+  // ── Sign in user ──────────────────────────────────
   const signIn = useCallback(
     async (identifier, password) => {
       const result = await dispatch(
@@ -81,9 +101,7 @@ export function AuthProvider({ children }) {
       );
 
       if (result.meta.requestStatus === "rejected") {
-        throw new Error(
-          result.payload || "Login failed."
-        );
+        throw new Error(result.payload || "Login failed.");
       }
 
       return result.payload;
@@ -91,7 +109,7 @@ export function AuthProvider({ children }) {
     [dispatch]
   );
 
-  // Update current user information
+  // ── Update current user information ───────────────
   const patchUser = useCallback(
     (patch) => {
       dispatch(patchUserAction(patch));
@@ -99,7 +117,7 @@ export function AuthProvider({ children }) {
     [dispatch]
   );
 
-  // Initialize authentication
+  // ── Initialize authentication ─────────────────────
   useEffect(() => {
     setUnauthorizedHandler(() => {
       clearSession();
@@ -108,10 +126,9 @@ export function AuthProvider({ children }) {
     });
 
     dispatch(bootstrapAuth());
-
   }, [dispatch]);
 
-  // Register push notifications after authentication
+  // ── Register push notifications after authentication ──
   useEffect(() => {
     if (!normalizedUserId) {
       registeredForUser.current = null;
@@ -119,15 +136,17 @@ export function AuthProvider({ children }) {
     }
 
     // Prevent duplicate registration for same user
-    if (
-      registeredForUser.current === normalizedUserId
-    ) {
+    if (registeredForUser.current === normalizedUserId) {
       return;
     }
 
     registeredForUser.current = normalizedUserId;
 
+    // Native (Android/iOS) — FCM token
     registerForPushNotifications();
+
+    // ✅ ADD — Web (browser) — FCM token via Firebase JS SDK
+    registerForWebPushNotifications();
 
   }, [normalizedUserId]);
 

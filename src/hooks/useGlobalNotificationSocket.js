@@ -1,0 +1,120 @@
+import { useEffect, useRef } from "react";
+import { useNavigation } from "@react-navigation/native";
+
+import { useNotification } from "../context/NotificationContext";
+import { useAuth } from "../context/AuthContext";
+
+const ensureEmitter = () => {
+  const existing =
+    globalThis.chatNotificationEmitter || global?.chatNotificationEmitter;
+
+  if (existing && typeof existing === "object") {
+    globalThis.chatNotificationEmitter = existing;
+    if (typeof global !== "undefined") {
+      global.chatNotificationEmitter = existing;
+    }
+    return existing;
+  }
+
+  const created = { notify: null };
+  globalThis.chatNotificationEmitter = created;
+  if (typeof global !== "undefined") {
+    global.chatNotificationEmitter = created;
+  }
+  return created;
+};
+
+ensureEmitter();
+
+export default function useGlobalNotificationSocket() {
+  const navigation = useNavigation();
+  const { user } = useAuth();
+  const { showToast } = useNotification();
+
+  const showToastRef = useRef(showToast);
+  const navigationRef = useRef(navigation);
+  const userRef = useRef(user);
+
+  showToastRef.current = showToast;
+  navigationRef.current = navigation;
+  userRef.current = user;
+
+  const userId =
+    user?.id ??
+    user?.db_id ??
+    user?.user_id ??
+    user?.uid ??
+    null;
+
+  useEffect(() => {
+    const emitter = ensureEmitter();
+
+    if (userId == null) {
+      emitter.notify = null;
+      return;
+    }
+
+    emitter.notify = (data = {}) => {
+      if (!data?.type) {
+        console.warn("Invalid notification payload", data);
+        return;
+      }
+
+      const title =
+        data.senderName ||
+        data.title ||
+        "New Message";
+
+      const message =
+        data.messageContent ||
+        data.message ||
+        "You have a new message";
+
+      const peer = data.peer || data.user || null;
+
+      console.log("🔔 Global notification received:", {
+        title,
+        message,
+        type: data.type,
+        hasPeerUserId: Boolean(peer?.user_id),
+      });
+
+      if (typeof showToastRef.current !== "function") {
+        console.warn("showToast is not ready");
+        return;
+      }
+
+      showToastRef.current({
+        title,
+        message,
+        type: data.type,
+        onPress: () => {
+          const nav = navigationRef.current;
+          if (!nav) return;
+
+          if (data.type === "couple") {
+            nav.navigate("CoupleChat", {
+              user: peer,
+            });
+          } else if (data.type === "chat") {
+            nav.navigate("Chat", {
+              user: peer,
+            });
+          }
+        },
+      });
+    };
+
+    console.log("✅ Global notification emitter registered");
+
+    return () => {
+      const currentEmitter =
+        globalThis.chatNotificationEmitter || global?.chatNotificationEmitter;
+      if (currentEmitter === emitter) {
+        emitter.notify = null;
+      }
+    };
+  }, [userId]);
+
+  return null;
+}

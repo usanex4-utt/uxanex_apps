@@ -1,4 +1,3 @@
-
 import React, {
   useCallback,
   useEffect,
@@ -11,7 +10,6 @@ import {
   Text,
   Pressable,
   ScrollView,
-  ActivityIndicator,
   RefreshControl,
 } from "react-native";
 
@@ -22,6 +20,7 @@ import { useDispatch, useSelector } from "react-redux";
 
 import RequestCard from "../../components/notifications/RequestCard";
 import ActivityCard from "../../components/notifications/ActivityCard";
+import NotificationSkeleton from "../../components/notifications/NotificationSkeleton";
 
 import {
   normType,
@@ -50,9 +49,7 @@ const SectionTitle = ({ title, count }) => (
     </Text>
 
     <View className="ml-2.5 min-w-[22px] h-[22px] px-1.5 rounded-full bg-brand/15 border border-brand/30 items-center justify-center">
-      <Text className="text-brand text-[11px] font-bold">
-        {count}
-      </Text>
+      <Text className="text-brand text-[11px] font-bold">{count}</Text>
     </View>
   </View>
 );
@@ -66,13 +63,10 @@ export default function NotificationsScreen({ navigation }) {
   const busyIds = useSelector(selectBusyIds);
   const unreadCount = useSelector(selectUnreadCount);
 
-  const loading = useSelector(
-    (s) => s.notifications.status === "loading"
-  );
-
   // Local states
   const [refreshing, setRefreshing] = useState(false);
   const [toast, setToast] = useState("");
+  const [firstLoadDone, setFirstLoadDone] = useState(false);
 
   const toastTimer = useRef(null);
 
@@ -104,6 +98,10 @@ export default function NotificationsScreen({ navigation }) {
       await dispatch(fetchNotifications()).unwrap();
     } catch (e) {
       flash(e?.message || "Failed to load notifications");
+    } finally {
+      // Always mark first load done — success OR failure.
+      // This flips the skeleton off and shows empty state on genuine empty.
+      setFirstLoadDone(true);
     }
   }, [dispatch, flash]);
 
@@ -129,11 +127,7 @@ export default function NotificationsScreen({ navigation }) {
           })
         ).unwrap();
 
-        flash(
-          accept
-            ? "Connected ✅"
-            : "Request removed"
-        );
+        flash(accept ? "Connected ✅" : "Request removed");
 
         await load();
       } catch (e) {
@@ -158,10 +152,7 @@ export default function NotificationsScreen({ navigation }) {
 
       const type = normType(notification);
 
-      if (
-        type.includes("message") ||
-        type.includes("chat")
-      ) {
+      if (type.includes("message") || type.includes("chat")) {
         navigation.navigate("Chat", {
           user: {
             user_id: uid,
@@ -191,7 +182,6 @@ export default function NotificationsScreen({ navigation }) {
       }
 
       dispatch(markNotificationRead(notification.id));
-
       openFromNotification(notification);
     },
     [dispatch, openFromNotification]
@@ -222,9 +212,7 @@ export default function NotificationsScreen({ navigation }) {
 
   // Mark all notifications as read
   const markAll = useCallback(async () => {
-    const unread = others.filter(
-      (notification) => !notification.is_read
-    );
+    const unread = others.filter((notification) => !notification.is_read);
 
     if (!unread.length) {
       return flash("Nothing to mark");
@@ -232,7 +220,6 @@ export default function NotificationsScreen({ navigation }) {
 
     try {
       await dispatch(markAllRead()).unwrap();
-
       flash("All marked as read");
     } catch {
       flash("Marked some — retrying");
@@ -251,17 +238,17 @@ export default function NotificationsScreen({ navigation }) {
     }
   }, [load]);
 
-  // Stable empty state
-  const empty =
-    !loading &&
-    requests.length === 0 &&
-    others.length === 0;
+  // Derived states
+  const hasData = requests.length > 0 || others.length > 0;
+
+  // Skeleton on FIRST mount + before any fetch resolves.
+  const showSkeleton = !firstLoadDone && !hasData;
+
+  // Empty state only when first fetch is truly done and no data.
+  const empty = firstLoadDone && !hasData;
 
   return (
-    <SafeAreaView
-      className="flex-1 bg-[#070b12]"
-      edges={["top"]}
-    >
+    <SafeAreaView className="flex-1 bg-[#070b12]" edges={["top"]}>
       {/* Header */}
       <View className="h-[68px] flex-row items-center justify-between px-5">
         <View>
@@ -283,11 +270,7 @@ export default function NotificationsScreen({ navigation }) {
           hitSlop={10}
           className="w-11 h-11 rounded-full bg-white/6 border border-white/10 items-center justify-center active:opacity-70"
         >
-          <Ionicons
-            name="checkmark-done"
-            size={20}
-            color="#8fb4ff"
-          />
+          <Ionicons name="checkmark-done" size={20} color="#8fb4ff" />
         </Pressable>
       </View>
 
@@ -303,17 +286,10 @@ export default function NotificationsScreen({ navigation }) {
           />
         }
       >
-        {/* Loading */}
-        {loading &&
-          requests.length === 0 &&
-          others.length === 0 && (
-            <ActivityIndicator
-              color="#247cff"
-              className="mt-10"
-            />
-          )}
+        {/* Skeleton — first load in flight */}
+        {showSkeleton && <NotificationSkeleton />}
 
-        {/* Empty State */}
+        {/* Empty State — only when first fetch is done and no data */}
         {empty && (
           <View className="items-center pt-20 px-10">
             <View className="w-24 h-24 rounded-full bg-brand/8 items-center justify-center">
@@ -339,10 +315,7 @@ export default function NotificationsScreen({ navigation }) {
         {/* Connection Requests */}
         {requests.length > 0 && (
           <View className="mb-6">
-            <SectionTitle
-              title="Connection requests"
-              count={requests.length}
-            />
+            <SectionTitle title="Connection requests" count={requests.length} />
 
             {requests.map((request) => (
               <RequestCard
@@ -359,10 +332,7 @@ export default function NotificationsScreen({ navigation }) {
         {/* Activity Notifications */}
         {others.length > 0 && (
           <View>
-            <SectionTitle
-              title="Activity"
-              count={others.length}
-            />
+            <SectionTitle title="Activity" count={others.length} />
 
             {others.map((notification) => (
               <ActivityCard
@@ -381,11 +351,7 @@ export default function NotificationsScreen({ navigation }) {
           pointerEvents="none"
           className="absolute bottom-8 self-center flex-row items-center px-4 py-3 rounded-full bg-[#111923] border border-white/12"
         >
-          <Ionicons
-            name="information-circle"
-            size={16}
-            color="#6aa8ff"
-          />
+          <Ionicons name="information-circle" size={16} color="#6aa8ff" />
 
           <Text className="text-ink text-[13px] font-medium ml-2">
             {toast}

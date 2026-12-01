@@ -19,13 +19,34 @@ import { Avatar } from "../ui";
 import { hhmm } from "./chatUtils";
 
 // =====================================================
+// BLACK + GRAY CHAT THEME
+// =====================================================
+const COLORS = {
+  background: "#080808",
+  outgoing: "#303030",
+  incoming: "#191919",
+  incomingBorder: "#353535",
+  outgoingBorder: "#454545",
+  white: "#FFFFFF",
+  text: "#F2F2F2",
+  muted: "#A0A0A0",
+  accent: "#BDBDBD",
+  read: "#A8E6CF",
+};
+
+// =====================================================
 // CHAT HEADER
 // =====================================================
-
 const Header = ({ peer, name }) => (
   <View className="items-center pt-8 pb-5">
-
-    <View className="p-1 rounded-full border border-white/10 bg-white/4">
+    <View
+      className="p-1 rounded-full"
+      style={{
+        borderWidth: 1,
+        borderColor: "#383838",
+        backgroundColor: "#171717",
+      }}
+    >
       <Avatar
         uri={peer?.profile_photo}
         name={name}
@@ -38,23 +59,28 @@ const Header = ({ peer, name }) => (
     </Text>
 
     {peer?.username ? (
-      <Text className="text-[#8493ab] text-[12px] mt-0.5">
+      <Text className="text-[#999999] text-[12px] mt-0.5">
         @{peer.username}
       </Text>
     ) : null}
 
-    <View className="flex-row items-center mt-4 px-3.5 py-1.5 rounded-full bg-[#151e2f] border border-white/5">
-
+    <View
+      className="flex-row items-center mt-4 px-3.5 py-1.5 rounded-full"
+      style={{
+        backgroundColor: "#191919",
+        borderWidth: 1,
+        borderColor: "#333333",
+      }}
+    >
       <Ionicons
         name="lock-closed"
         size={11}
-        color="#8bb8ff"
+        color="#BDBDBD"
       />
 
-      <Text className="text-[#9fb0c9] text-[11px] ml-1.5">
+      <Text className="text-[#AAAAAA] text-[11px] ml-1.5">
         Your private conversation starts here
       </Text>
-
     </View>
   </View>
 );
@@ -62,84 +88,85 @@ const Header = ({ peer, name }) => (
 // =====================================================
 // DATE SEPARATOR
 // =====================================================
-
 const DateSeparator = ({ label }) => (
   <View className="items-center py-3">
-
-    <Text className="text-[#9fb0c9] text-[11px] font-medium bg-[#121b2d] border border-white/5 px-4 py-1 rounded-full overflow-hidden">
+    <Text
+      className="text-[11px] font-medium px-4 py-1 rounded-full overflow-hidden"
+      style={{
+        color: "#AAAAAA",
+        backgroundColor: "#191919",
+        borderWidth: 1,
+        borderColor: "#333333",
+      }}
+    >
       {label}
     </Text>
-
   </View>
 );
 
 // =====================================================
 // TYPING INDICATOR
 // =====================================================
-
 const TypingIndicator = () => (
   <View className="px-4 pb-1.5">
-
-    <View className="self-start flex-row items-center px-3 py-1.5 rounded-full bg-[#121b2d] border border-white/5">
-
+    <View
+      className="self-start flex-row items-center px-3 py-1.5 rounded-full"
+      style={{
+        backgroundColor: "#191919",
+        borderWidth: 1,
+        borderColor: "#333333",
+      }}
+    >
       <View className="flex-row gap-1">
-
-        <View className="w-1.5 h-1.5 rounded-full bg-[#8bb8ff]" />
-
-        <View className="w-1.5 h-1.5 rounded-full bg-[#8bb8ff]/70" />
-
-        <View className="w-1.5 h-1.5 rounded-full bg-[#8bb8ff]/40" />
-
+        <View className="w-1.5 h-1.5 rounded-full bg-[#CCCCCC]" />
+        <View className="w-1.5 h-1.5 rounded-full bg-[#999999]" />
+        <View className="w-1.5 h-1.5 rounded-full bg-[#666666]" />
       </View>
 
-      <Text className="text-[#8493ab] text-[11px] ml-2">
+      <Text className="text-[#AAAAAA] text-[11px] ml-2">
         typing
       </Text>
-
     </View>
-
   </View>
 );
 
 // =====================================================
 // EMOJI PICKER
 // =====================================================
-
 const EmojiPicker = ({ emojis = [], onPick }) => (
   <View
-    className="bg-[#0c1322] border-t border-white/5 px-2 py-2 flex-row flex-wrap"
-    style={{ maxHeight: 200 }}
+    className="border-t px-2 py-2 flex-row flex-wrap"
+    style={{
+      backgroundColor: "#101010",
+      borderColor: "#292929",
+      maxHeight: 200,
+    }}
   >
-
     {emojis.map((emoji, index) => (
       <Pressable
         key={`${emoji}-${index}`}
         onPress={() => onPick?.(emoji)}
         className="w-[12.5%] items-center py-1.5 active:opacity-60"
       >
-        <Text style={{ fontSize: 24 }}>
-          {emoji}
-        </Text>
+        <Text style={{ fontSize: 24 }}>{emoji}</Text>
       </Pressable>
     ))}
-
   </View>
 );
-
 
 // =====================================================
 // AUDIO PLAYER
 // =====================================================
-
-const AudioPlayer = ({ uri }) => {
+const AudioPlayer = ({ uri, isMine }) => {
   const soundRef = useRef(null);
+
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
     return () => {
       if (soundRef.current) {
-        soundRef.current.unloadAsync().catch(() => {});
+        soundRef.current.unloadAsync().catch(() => { });
         soundRef.current = null;
       }
     };
@@ -172,6 +199,7 @@ const AudioPlayer = ({ uri }) => {
           if (status.didJustFinish) {
             await soundRef.current.setPositionAsync(0);
           }
+
           await soundRef.current.playAsync();
         }
       }
@@ -185,7 +213,10 @@ const AudioPlayer = ({ uri }) => {
   return (
     <Pressable
       onPress={togglePlayback}
-      className="flex-row items-center mb-1.5 pr-4 py-3 pl-3 rounded-xl bg-black/20 active:opacity-70"
+      className="flex-row items-center mb-1.5 pr-4 py-3 pl-3 rounded-xl active:opacity-70"
+      style={{
+        backgroundColor: isMine ? "#424242" : "#292929",
+      }}
     >
       <Ionicons
         name={
@@ -196,10 +227,10 @@ const AudioPlayer = ({ uri }) => {
               : "play-circle"
         }
         size={30}
-        color="#bcd4ff"
+        color="#FFFFFF"
       />
 
-      <Text className="text-[#dbe8ff] text-[13px] font-semibold ml-2">
+      <Text className="text-white text-[13px] font-semibold ml-2">
         {isLoading
           ? "Loading..."
           : isPlaying
@@ -213,34 +244,46 @@ const AudioPlayer = ({ uri }) => {
 // =====================================================
 // MESSAGE COMPONENT
 // =====================================================
-
 const Message = memo(
-  function Message({ message: m, replyMessage, me, onDelete, onReply, onJumpToMessage, highlighted, onSelect, isSelected, isSelectionMode,}) {
-  
-            const swipeX = useRef(new Animated.Value(0)).current;
+  function Message({
+    message: m,
+    replyMessage,
+    me,
+    isMine,
+    onDelete,
+    onReply,
+    onJumpToMessage,
+    highlighted,
+    onSelect,
+    isSelected,
+    isSelectionMode,
+  }) {
+    const swipeX = useRef(new Animated.Value(0)).current;
     const highlightX = useRef(new Animated.Value(0)).current;
 
-useEffect(() => {
-  if (!highlighted) return;
+    const [imageViewerOpen, setImageViewerOpen] = useState(false);
 
-  Animated.sequence([
-    Animated.timing(highlightX, {
-      toValue: 5,
-      duration: 100,
-      useNativeDriver: true,
-    }),
-    Animated.timing(highlightX, {
-      toValue: -5,
-      duration: 100,
-      useNativeDriver: true,
-    }),
-    Animated.timing(highlightX, {
-      toValue: 0,
-      duration: 100,
-      useNativeDriver: true,
-    }),
-  ]).start();
-}, [highlighted]);
+    useEffect(() => {
+      if (!highlighted) return;
+
+      Animated.sequence([
+        Animated.timing(highlightX, {
+          toValue: 5,
+          duration: 100,
+          useNativeDriver: true,
+        }),
+        Animated.timing(highlightX, {
+          toValue: -5,
+          duration: 100,
+          useNativeDriver: true,
+        }),
+        Animated.timing(highlightX, {
+          toValue: 0,
+          duration: 100,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    }, [highlighted, highlightX]);
 
     const resetSwipe = () => {
       Animated.spring(swipeX, {
@@ -265,33 +308,29 @@ useEffect(() => {
           onPanResponderTerminationRequest: () => false,
 
           onPanResponderMove: (_, gesture) => {
-            swipeX.setValue(Math.max(0, Math.min(gesture.dx, 80)));
+            swipeX.setValue(
+              Math.max(0, Math.min(gesture.dx, 80))
+            );
           },
 
           onPanResponderRelease: (_, gesture) => {
             if (
               gesture.dx >= 45 &&
-              Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.15
+              Math.abs(gesture.dx) >
+              Math.abs(gesture.dy) * 1.15
             ) {
               onReply?.(m);
             }
+
             resetSwipe();
           },
 
-          onPanResponderTerminate: () => resetSwipe(),
+          onPanResponderTerminate: resetSwipe,
         }),
       [m, onReply, swipeX]
     );
-    const [imageViewerOpen, setImageViewerOpen] = useState(false);
 
     if (!m) return null;
-
-    
-    const mine =
-      m.sender_id != null &&
-      (me?.db_id ?? me?.id) != null &&
-      String(m.sender_id) === String(me.db_id ?? me.id);
-    
 
     const url = m.media_url
       ? absUrl(m.media_url)
@@ -299,262 +338,314 @@ useEffect(() => {
 
     const hasMedia =
       !!m.media_url &&
-      (m.media_type === "image" || m.media_type === "video");
+      ["image", "video"].includes(m.media_type);
 
     const openMedia = () => {
-      if (url) {
-        Linking.openURL(url).catch((error) => {
-          console.warn("Unable to open media:", error);
-        });
-      }
+      if (!url) return;
+
+      Linking.openURL(url).catch((error) => {
+        console.warn("Unable to open media:", error);
+      });
+    };
+
+    // Different dark gray shades for sender and receiver.
+    const bubbleStyle = {
+      backgroundColor: isMine
+        ? COLORS.outgoing
+        : COLORS.incoming,
+
+      borderWidth: 1,
+
+      borderColor: isMine
+        ? COLORS.outgoingBorder
+        : COLORS.incomingBorder,
+
+      // IMPORTANT: This fixes actual left/right bubble alignment.
+      alignSelf: isMine
+        ? "flex-end"
+        : "flex-start",
+
+      maxWidth: "80%",
     };
 
     return (
       <>
-      <View
-  {...swipeResponder.panHandlers}
-  className={`w-full ${isSelected ? "bg-white/10" : ""}`}
->
-            <Animated.View
-          pointerEvents="none"
-          style={{
-            
-            position: "absolute",
-            left: mine ? undefined : 8,
-            right: mine ? 8 : undefined,
-            top: 10,
-            opacity: swipeX.interpolate({
-              inputRange: [0, 20, 50],
-              outputRange: [0, 0.5, 1],
-              extrapolate: "clamp",
-            }),
-          }}
+        <View
+          {...swipeResponder.panHandlers}
+          className={`w-full ${isSelected ? "bg-white/5" : ""
+            }`}
         >
-          <Ionicons
-            name="arrow-undo"
-            size={20}
-            color="#8bb8ff"
-          />
-        </Animated.View>
-           <Animated.View
+          {/* Reply swipe icon */}
+          <Animated.View
+            style={{
+              pointerEvents: "none",
+              position: "absolute",
+              left: isMine ? undefined : 8,
+              right: isMine ? 8 : undefined,
+              top: 10,
+
+              opacity: swipeX.interpolate({
+                inputRange: [0, 20, 50],
+                outputRange: [0, 0.5, 1],
+                extrapolate: "clamp",
+              }),
+            }}
+          >
+            <Ionicons
+              name="arrow-undo"
+              size={20}
+              color="#CCCCCC"
+            />
+          </Animated.View>
+
+          <Animated.View
             style={{
               width: "100%",
               transform: [
-               { translateX: swipeX },
-               { translateX: highlightX },
+                { translateX: swipeX },
+                { translateX: highlightX },
               ],
             }}
-            className="self-stretch"
           >
-          <Pressable
-        onPress={() => {
-         if (isSelectionMode) onSelect?.(m);
-        }}
-        onLongPress={() => onSelect?.(m)}
-        delayLongPress={400}
-        className={`max-w-[80%] rounded-[18px] overflow-hidden ${
-          hasMedia && !m.content
-            ? "p-1"
-            : "px-3.5 pt-2.5 pb-2"
-        } ${
-          mine
-            ? "self-end bg-[#16355f] border border-[#2a5a9a]/40 rounded-br-md"
-            : "self-start bg-[#121b2d] border border-white/6 rounded-bl-md"
-        } ${
-          m.pending ? "opacity-60" : ""
-        }`}
-      >
-                {replyMessage ? (
-          <Pressable
-            onPress={() => onJumpToMessage?.(replyMessage)}
-            className="mb-2 px-2 py-1.5 rounded-lg bg-black/25 border-l-4 border-[#8bb8ff] active:opacity-70"
-          >
-            <Text className="text-[#8bb8ff] text-xs font-semibold">
-              {replyMessage.sender_id === me?.id ? "You" : "Reply"}
-            </Text>
-            <Text className="text-white/80 text-xs" numberOfLines={2}>
-              {replyMessage.content || "Message"}
-            </Text>
-          </Pressable>
-        ) : null}
-  
+            <Pressable
+              onPress={() => {
+                if (isSelectionMode) {
+                  onSelect?.(m);
+                }
+              }}
+              onLongPress={() => onSelect?.(m)}
+              delayLongPress={400}
+              style={[
+                bubbleStyle,
+                {
+                  borderRadius: 22,
+                  borderBottomRightRadius: isMine ? 6 : 22,
+                  borderBottomLeftRadius: isMine ? 22 : 6,
+                  opacity: m.pending ? 0.65 : 1,
+                  overflow: "hidden",
+                },
+                hasMedia && !m.content
+                  ? { padding: 4 }
+                  : {
+                    paddingHorizontal: 14,
+                    paddingTop: 10,
+                    paddingBottom: 8,
+                  },
+              ]}
+            >
+              {/* REPLY MESSAGE */}
+              {replyMessage ? (
+                <Pressable
+                  onPress={() =>
+                    onJumpToMessage?.(replyMessage)
+                  }
+                  className="mb-2 px-2 py-1.5 rounded-lg"
+                  style={{
+                    backgroundColor: "#00000055",
+                    borderLeftWidth: 3,
+                    borderLeftColor: "#BBBBBB",
+                  }}
+                >
+                  <Text className="text-[#E0E0E0] text-xs font-semibold">
+                    {String(
+                      replyMessage.sender_id
+                    ) === String(me?.id)
+                      ? "You"
+                      : "Reply"}
+                  </Text>
 
-        {/* IMAGE MESSAGE */}
+                  <Text
+                    className="text-[#BBBBBB] text-xs"
+                    numberOfLines={2}
+                  >
+                    {replyMessage.content || "Message"}
+                  </Text>
+                </Pressable>
+              ) : null}
 
-{m.media_url && m.media_type === "image" ? (
-  <>
-    <Pressable onPress={() => setImageViewerOpen(true)}>
-      <Image
-        source={{ uri: url }}
-        className="w-[230px] h-[230px] rounded-2xl mb-1"
-        resizeMode="cover"
-      />
-    </Pressable>
+              {/* IMAGE MESSAGE */}
+              {m.media_url &&
+                m.media_type === "image" ? (
+                <>
+                  <Pressable
+                    onPress={() =>
+                      setImageViewerOpen(true)
+                    }
+                  >
+                    <Image
+                      source={{ uri: url }}
+                      className="w-[230px] h-[230px] rounded-xl mb-1"
+                      resizeMode="cover"
+                    />
+                  </Pressable>
 
-    <Modal
-      visible={imageViewerOpen}
-      transparent
-      animationType="fade"
-      onRequestClose={() => setImageViewerOpen(false)}
-    >
-      <Pressable
-        onPress={() => setImageViewerOpen(false)}
-        style={{
-          flex: 1,
-          backgroundColor: "#000",
-          justifyContent: "center",
-          alignItems: "center",
-        }}
-      >
-        <Image
-          source={{ uri: url }}
-          style={{ width: "100%", height: "85%" }}
-          resizeMode="contain"
-        />
-      </Pressable>
-    </Modal>
-  </>
-) : null}
+                  <Modal
+                    visible={imageViewerOpen}
+                    transparent
+                    animationType="fade"
+                    onRequestClose={() =>
+                      setImageViewerOpen(false)
+                    }
+                  >
+                    <Pressable
+                      onPress={() =>
+                        setImageViewerOpen(false)
+                      }
+                      style={{
+                        flex: 1,
+                        backgroundColor: "#000",
+                        justifyContent: "center",
+                        alignItems: "center",
+                      }}
+                    >
+                      <Image
+                        source={{ uri: url }}
+                        style={{
+                          width: "100%",
+                          height: "85%",
+                        }}
+                        resizeMode="contain"
+                      />
+                    </Pressable>
+                  </Modal>
+                </>
+              ) : null}
 
-        {/* VIDEO MESSAGE */}
+              {/* VIDEO MESSAGE */}
+              {m.media_url &&
+                m.media_type === "video" ? (
+                <Video
+                  source={{ uri: url }}
+                  useNativeControls
+                  resizeMode={ResizeMode.CONTAIN}
+                  style={{
+                    width: 230,
+                    height: 230,
+                    borderRadius: 12,
+                    marginBottom: 4,
+                    backgroundColor: "#000",
+                  }}
+                />
+              ) : null}
 
-        {m.media_url && m.media_type === "video" ? (
-          <Video
-            source={{ uri: url }}
-            useNativeControls
-            resizeMode={ResizeMode.CONTAIN}
-            style={{
-              width: 230,
-              height: 230,
-              borderRadius: 16,
-              marginBottom: 4,
-              backgroundColor: "#000",
-            }}
-          />
-        ) : null}
+              {/* AUDIO MESSAGE */}
+              {m.media_url &&
+                m.media_type === "audio" ? (
+                <AudioPlayer
+                  uri={url}
+                  isMine={isMine}
+                />
+              ) : null}
 
-        {/* AUDIO / DOCUMENT MESSAGE */}
+              {/* DOCUMENT MESSAGE */}
+              {m.media_url &&
+                m.media_type === "document" ? (
+                <Pressable
+                  onPress={openMedia}
+                  className="flex-row items-center mb-1.5 pr-3 py-2 pl-2 rounded-xl active:opacity-70"
+                  style={{
+                    backgroundColor: isMine
+                      ? "#454545"
+                      : "#292929",
+                  }}
+                >
+                  <View
+                    className="w-9 h-9 rounded-lg items-center justify-center"
+                    style={{
+                      backgroundColor: "#555555",
+                    }}
+                  >
+                    <Ionicons
+                      name="document-text"
+                      size={18}
+                      color="#FFFFFF"
+                    />
+                  </View>
 
-        
+                  <Text className="text-white text-[13px] font-semibold ml-2.5">
+                    Open file
+                  </Text>
+                </Pressable>
+              ) : null}
 
-    
-         {/* AUDIO MESSAGE */}
+              {/* TEXT MESSAGE */}
+              {m.content ? (
+                <Text
+                  style={{
+                    color: COLORS.text,
+                    fontSize: 15,
+                    lineHeight: 21,
+                  }}
+                >
+                  {m.content}
+                </Text>
+              ) : null}
 
-{m.media_url && m.media_type === "audio" ? (
-  <AudioPlayer uri={url} />
-) : null}
+              {/* MESSAGE TIME + STATUS */}
+              <View
+                className={`flex-row justify-end items-center mt-0.5 gap-1 ${hasMedia && !m.content
+                    ? "pr-2 pb-1"
+                    : ""
+                  }`}
+              >
+                <Text
+                  style={{
+                    color: COLORS.muted,
+                    fontSize: 10,
+                  }}
+                >
+                  {hhmm(m.created_at)}
+                </Text>
 
-{/* DOCUMENT MESSAGE */}
+                {isMine && m.pending ? (
+                  <Ionicons
+                    name="time-outline"
+                    size={12}
+                    color="#BBBBBB"
+                  />
+                ) : null}
 
-{m.media_url && m.media_type === "document" ? (
-  <Pressable
-    onPress={openMedia}
-    className="flex-row items-center mb-1.5 pr-3 py-2 pl-2 rounded-xl bg-black/20 active:opacity-70"
-  >
-    <View className="w-9 h-9 rounded-lg bg-white/10 items-center justify-center">
-      <Ionicons
-        name="document-text"
-        size={18}
-        color="#bcd4ff"
-      />
-    </View>
-
-    <Text className="text-[#dbe8ff] text-[13px] font-semibold ml-2.5">
-      Open file
-    </Text>
-  </Pressable>
-) : null}
-
-        {m.content ? (
-          <Text className="text-[#f4f6fb] text-[15px] leading-[21px]">
-            {m.content}
-          </Text>
-        ) : null}
-
-        {/* MESSAGE TIME + STATUS */}
-
-        <View
-          className={`flex-row justify-end items-center mt-0.5 gap-1 ${
-            hasMedia && !m.content
-              ? "pr-2 pb-1"
-              : ""
-          }`}
-        >
-
-          <Text
-            className={`text-[10px] ${
-              mine
-                ? "text-white/60"
-                : "text-[#8493ab]"
-            }`}
-          >
-            {hhmm(m.created_at)}
-          </Text>
-
-          {/* PENDING STATUS */}
-
-          {mine && m.pending ? (
-            <Ionicons
-              name="time-outline"
-              size={12}
-              color="#ffffff99"
-            />
-          ) : null}
-
-                    {/* SENT / DELIVERED / READ STATUS */}
-
-          {mine && !m.pending ? (
-            <Ionicons
-              name={
-                m.is_read || m.is_delivered
-                  ? "checkmark-done"
-                  : "checkmark"
-              }
-              size={14}
-              color={
-                m.is_read
-                  ? "#7ff0c8"
-                  : "#ffffff99"
-              }
-            />
-          ) : null}
-
+                {isMine && !m.pending ? (
+                  <Ionicons
+                    name={
+                      m.is_read || m.is_delivered
+                        ? "checkmark-done"
+                        : "checkmark"
+                    }
+                    size={14}
+                    color={
+                      m.is_read
+                        ? COLORS.read
+                        : "#BBBBBB"
+                    }
+                  />
+                ) : null}
+              </View>
+            </Pressable>
+          </Animated.View>
         </View>
-
-      </Pressable>
-     </Animated.View>
-     </View>
-     </>
+      </>
     );
   },
-
-  // ===================================================
-  // MEMO COMPARISON
-  // ===================================================
-
   (prev, next) =>
     prev.message === next.message &&
+    prev.isMine === next.isMine &&
     prev.me?.id === next.me?.id &&
-    prev.onDelete === next.onDelete
-    && prev.replyMessage === next.replyMessage
-    && prev.onReply === next.onReply
-    && prev.highlighted === next.highlighted
-    && prev.onSelect === next.onSelect
-    && prev.isSelected === next.isSelected
-    && prev.isSelectionMode === next.isSelectionMode
+    prev.onDelete === next.onDelete &&
+    prev.replyMessage === next.replyMessage &&
+    prev.onReply === next.onReply &&
+    prev.highlighted === next.highlighted &&
+    prev.onSelect === next.onSelect &&
+    prev.isSelected === next.isSelected &&
+    prev.isSelectionMode === next.isSelectionMode
 );
 
 // =====================================================
-// ATTACH SUB COMPONENTS
+// ATTACHED COMPONENTS
 // =====================================================
-
 Message.Header = Header;
 Message.DateSeparator = DateSeparator;
 Message.TypingIndicator = TypingIndicator;
 Message.EmojiPicker = EmojiPicker;
-
-// =====================================================
-// EXPORT
-// =====================================================
 
 export default Message;
