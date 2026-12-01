@@ -22,7 +22,7 @@ export default function ChatComposer({
     <View className="px-3 pt-2 pb-1 bg-[#080c16]">
                 {replyingTo ? (
         <View className="flex-row items-center gap-2 mb-1">
-          <View className="flex-1 flex-row items-center bg-[#121b2d] rounded-lg px-3 py-1.5 border-l-[3px] border-[#8bb8ff]">
+          <View className="flex-1 flex-row items-center bg-[#101B2C] rounded-lg px-3 py-1.5 border-l-[3px] border-[#8bb8ff]">
             <View className="flex-1 min-w-0">
               <Text className="text-[#8bb8ff] text-xs font-bold mb-0.5">
                 {replyingToName ||
@@ -57,7 +57,7 @@ export default function ChatComposer({
           <Pressable onPress={() => onStopRec(false)} className="w-11 h-11 rounded-full bg-white/8 items-center justify-center active:opacity-70">
             <Ionicons name="trash-outline" size={20} color="#ffffff" />
           </Pressable>
-          <View className="flex-1 h-12 rounded-[24px] bg-[#121b2d] border border-white/8 flex-row items-center px-4">
+          <View className="flex-1 h-12 rounded-[24px] bg-[#101B2C] border border-white/8 flex-row items-center px-4">
             <View className="w-2.5 h-2.5 rounded-full bg-[#ff5f6d] mr-3" />
             <Text className="text-white text-[15px] font-medium">{mmss(recMs)}</Text>
             <Text className="text-[#8493ab] text-[12px] ml-3">Recording…</Text>
@@ -68,7 +68,7 @@ export default function ChatComposer({
         </View>
       ) : (
         <View className="flex-row items-center gap-2">
-          <View className="flex-1 flex-row items-center rounded-[24px] bg-[#121b2d] border border-white/8 pl-2 pr-1 min-h-[48px]">
+          <View className="flex-1 flex-row items-center rounded-[24px] bg-[#101B2C] border border-white/8 pl-2 pr-1 min-h-[48px]">
             <Pressable onPress={onToggleEmoji} hitSlop={6} className="w-9 h-9 items-center justify-center active:opacity-70">
               <Ionicons name={emojiOpen ? "keypad-outline" : "happy-outline"} size={23} color="#c4d2ea" />
             </Pressable>
