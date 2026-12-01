@@ -10,17 +10,19 @@ import {
 } from "firebase/messaging";
 
 // ========================================================
-// FIREBASE CONFIG FROM VERCEL ENV
+// FIREBASE CONFIG
+// IMPORTANT: Same config must be used in service worker.
 // ========================================================
 
 const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
-  appId: import.meta.env.VITE_FIREBASE_APP_ID,
+  apiKey: "AIzaSyByvYryRdb9ZtaaAWJ2jUh7oTvFP47ZFqc",
+  projectId: "utanex-baabc",
+  messagingSenderId: "751559854301",
+  appId: "1:751559854301:web:91c51199b5c43d50f63334",
 };
 
-const VAPID_KEY = import.meta.env.VITE_FIREBASE_VAPID_KEY;
+const VAPID_KEY =
+  "BIYOGAGRjTkWHM83SQWW3H9cd2mdgTQjbwDPNmUFe2cOxPm14hk0FWb7K2QRyi2VvwrUKJnoRv369pCJXEJUQeA";
 
 const SERVICE_WORKER_PATH = "/firebase-messaging-sw.js";
 
@@ -29,32 +31,6 @@ let unsubscribeForeground = null;
 let registrationPromise = null;
 let serviceWorkerRegistration = null;
 let registeredToken = null;
-
-// ========================================================
-// ENV VALIDATION
-// ========================================================
-
-function validateFirebaseConfig() {
-  const required = {
-    ...firebaseConfig,
-    VAPID_KEY,
-  };
-
-  const missing = Object.entries(required)
-    .filter(([, value]) => !value || !value.trim())
-    .map(([key]) => key);
-
-  if (missing.length) {
-    console.error(
-      "[web-push] Missing environment variables:",
-      missing
-    );
-
-    return false;
-  }
-
-  return true;
-}
 
 // ========================================================
 // FIREBASE APP
@@ -127,13 +103,6 @@ async function registerServiceWorker() {
     return await registrationPromise;
   } catch (error) {
     registrationPromise = null;
-    serviceWorkerRegistration = null;
-
-    console.error(
-      "[web-push] Service worker registration failed:",
-      error
-    );
-
     throw error;
   }
 }
@@ -153,7 +122,6 @@ async function registerTokenOnBackend(token) {
     });
 
     console.log("[web-push] Token registered successfully");
-
     return true;
   } catch (error) {
     console.error(
@@ -189,7 +157,7 @@ function setupForegroundNotifications(messaging) {
       "You have a new notification.";
 
     if (Notification.permission !== "granted") {
-      console.warn("[web-push] Notification permission not granted");
+      console.warn("[web-push] Notification permission is not granted");
       return;
     }
 
@@ -221,17 +189,11 @@ function setupForegroundNotifications(messaging) {
 
 // ========================================================
 // REGISTER WEB PUSH
-// Call from a user click
+// Call this function from a user click.
 // ========================================================
 
 export async function registerForWebPushNotifications() {
   try {
-    // Validate environment
-    if (!validateFirebaseConfig()) {
-      return null;
-    }
-
-    // Check browser
     const supported = await checkBrowserSupport();
 
     if (!supported) {
@@ -239,36 +201,29 @@ export async function registerForWebPushNotifications() {
       return null;
     }
 
-    // Request permission
     let permission = Notification.permission;
 
+    // Permission request should happen after a user gesture.
     if (permission === "default") {
       permission = await Notification.requestPermission();
     }
 
     if (permission !== "granted") {
-      console.warn(
-        "[web-push] Permission not granted:",
-        permission
-      );
-
+      console.warn("[web-push] Permission not granted:", permission);
       return null;
     }
 
-    // Register service worker
     const registration = await registerServiceWorker();
 
-    // Firebase initialization
     const app = getFirebaseApp();
 
     if (!messagingInstance) {
       messagingInstance = getMessaging(app);
     }
 
-    // Setup foreground listener
+    // Attach listener before returning.
     setupForegroundNotifications(messagingInstance);
 
-    // Get FCM token
     const token = await getToken(messagingInstance, {
       vapidKey: VAPID_KEY,
       serviceWorkerRegistration: registration,
@@ -283,27 +238,16 @@ export async function registerForWebPushNotifications() {
 
     console.log("[web-push] FCM token received");
 
-    // Save token on backend
     const saved = await registerTokenOnBackend(token);
 
     if (!saved) {
-      console.warn(
-        "[web-push] Token could not be saved on backend"
-      );
-
+      console.warn("[web-push] Token could not be saved on backend");
       return null;
     }
 
-    console.log("[web-push] Web push registration completed");
-
     return token;
-
   } catch (error) {
-    console.error(
-      "[web-push] Registration failed:",
-      error?.message || error
-    );
-
+    console.error("[web-push] Registration failed:", error);
     return null;
   }
 }
@@ -318,16 +262,9 @@ export async function unregisterWebPushNotifications() {
     unsubscribeForeground = null;
   }
 
-  // Does not delete Firebase token from browser.
+  // Keep the FCM token in Firebase unless your backend
+  // unregister endpoint also removes it from the database.
   registeredToken = null;
 
   console.log("[web-push] Foreground listener stopped");
-}
-
-// ========================================================
-// GET REGISTERED TOKEN
-// ========================================================
-
-export function getRegisteredWebPushToken() {
-  return registeredToken;
 }
