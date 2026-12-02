@@ -136,7 +136,10 @@ const ConnectionRow = ({ item, user, navigation, onLongPress }) => {
   };
   const openChat = () => {
    if (!targetUserId) return;
-   navigation.navigate("Chat", { user_id: targetUserId });
+   navigation.navigate("Chat", {
+    user_id: targetUserId,
+    user: null,
+   });
   };
 
   
