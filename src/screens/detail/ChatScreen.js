@@ -367,10 +367,14 @@ activePeerIdRef.current =
       });
 
       setError("");
-    } catch (e) {
-      setError(e.message || "Unable to load messages.");
+        } catch (e) {
+      if (sameId(requestedPeerId, activePeerIdRef.current)) {
+        setError(e.message || "Unable to load messages.");
+      }
     } finally {
-      setLoading(false);
+      if (sameId(requestedPeerId, activePeerIdRef.current)) {
+        setLoading(false);
+      }
     }
   }, [peerId, currentUserIds]);
 
