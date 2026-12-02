@@ -32,7 +32,7 @@ export default function App() {
           <NotificationProvider> 
             <StatusBar style="light" />
             <Navigation />
-          </NotificationProvider>
+          <NotificationProvider>
         </AuthProvider>
       </SafeAreaProvider>
     </Provider>
