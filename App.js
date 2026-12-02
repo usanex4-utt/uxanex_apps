@@ -29,11 +29,12 @@ export default function App() {
     <Provider store={store}>
       <SafeAreaProvider>
         <AuthProvider>
-         </NotificationProvider> 
+          <NotificationProvider>
             <StatusBar style="light" />
             <Navigation />
-            <NotificationProvider>
-        </AuthProvider>
+          </NotificationProvider>
+         </AuthProvider>
+         
       </SafeAreaProvider>
     </Provider>
   );
