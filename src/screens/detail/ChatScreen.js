@@ -27,7 +27,7 @@ import {
 import { api } from "../../api/client";
 import { EP } from "../../api/endpoints";
 import { useAuth } from "../../context/AuthContext";
-import { EMOJIS } from "../../components/chat/chatUtils";
+import { EMOJIS, seen } from "../../components/chat/chatUtils";
 
 import ChatHeader from "../../components/chat/ChatHeader";
 import ChatMessage from "../../components/chat/ChatMessage";
@@ -694,12 +694,12 @@ export default function ChatScreen({ navigation, route }) {
   const name = peer.name || peer.username || "Chat";
 
   const status = error
-    ? "Offline"
-    : typing
-      ? "typing…"
-      : online
-        ? "Online"
-        : "Private chat";
+  ? ""
+  : typing
+    ? "typing…"
+    : online
+      ? "Online"
+      : seen(lastSeen).replace(/^Last seen\s*/, "");
 
   const live = !error && (typing || online);
 
