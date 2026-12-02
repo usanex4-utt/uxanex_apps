@@ -199,9 +199,19 @@ const notifyIncomingMessage = (incoming, peer) => {
 export default function ChatScreen({ navigation, route }) {
   const isFocused = useIsFocused();
 
-  const [peer, setPeer] = useState(
-    route.params?.user || {}
-  );
+  const [peer, setPeer] = useState(() => {
+  if (route.params?.user) {
+    return route.params.user;
+  }
+
+  if (route.params?.user_id) {
+    return { user_id: route.params.user_id };
+  }
+
+  return {};
+});
+
+  
 
   const { user } = useAuth();
 
