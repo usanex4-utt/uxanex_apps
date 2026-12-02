@@ -237,6 +237,24 @@ export default function ChatScreen({ navigation, route }) {
   const [online, setOnline] = useState(false);
   const [lastSeen, setLastSeen] = useState(null);
   const [typing, setTyping] = useState(false);
+    // Update chat when another person is selected
+  useEffect(() => {
+    const nextPeer = route.params?.user
+      ? route.params.user
+      : route.params?.user_id
+        ? { user_id: route.params.user_id }
+        : null;
+
+    if (!nextPeer) return;
+
+    setPeer(nextPeer);
+    setMessages([]);
+    setLoading(true);
+    setError("");
+    setOnline(false);
+    setLastSeen(null);
+    setTyping(false);
+  }, [route.params?.user, route.params?.user_id]);
   const [sending, setSending] = useState(false);
 
   const [attachOpen, setAttachOpen] = useState(false);
