@@ -306,8 +306,9 @@ activePeerIdRef.current =
       return;
     }
 
+        const requestedPeerId = peerId;
+
     try {
-      const requestedPeerId = peerId;
       const response = await api(EP.chatHistory(peerId));
       if (!sameId(requestedPeerId, activePeerIdRef.current)) return;
 
