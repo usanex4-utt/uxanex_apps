@@ -12,7 +12,7 @@ export const time12 = (d) => {
 };
 export const hhmm = (iso) => {
   const d = parseTime(iso);
-  return d ? `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}` : "";
+  return d ? time12(d) : "";
 };
 export const sameDay = (a, b) =>
   a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
