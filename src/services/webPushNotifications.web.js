@@ -143,48 +143,30 @@ function setupForegroundNotifications(messaging) {
     unsubscribeForeground = null;
   }
 
-  unsubscribeForeground = onMessage(messaging, async (payload) => {
-    console.log("[web-push] Foreground notification received");
+unsubscribeForeground = onMessage(messaging, async (payload) => {
+  const title =
+    payload.notification?.title ||
+    payload.data?.title ||
+    "USANEX";
 
-    const title =
-      payload.notification?.title ||
-      payload.data?.title ||
-      "USANEX";
+  const body =
+    payload.notification?.body ||
+    payload.data?.body ||
+    "You have a new notification.";
 
-    const body =
-      payload.notification?.body ||
-      payload.data?.body ||
-      "You have a new notification.";
+  if (Notification.permission !== "granted") return;
 
-    if (Notification.permission !== "granted") {
-      console.warn("[web-push] Notification permission is not granted");
-      return;
-    }
+  const registration =
+    serviceWorkerRegistration ||
+    (await navigator.serviceWorker.ready);
 
-    try {
-      const registration =
-        serviceWorkerRegistration ||
-        (await navigator.serviceWorker.ready);
-
-      await registration.showNotification(title, {
-        body,
-        icon: "/utanexa-logo.png",
-        badge: "/utanexa-logo.png",
-        tag: payload.data?.notification_id || undefined,
-        data: {
-          ...(payload.data || {}),
-          url: payload.data?.url || "/",
-        },
-      });
-
-      console.log("[web-push] Foreground popup displayed");
-    } catch (error) {
-      console.error(
-        "[web-push] Foreground popup failed:",
-        error
-      );
-    }
+  await registration.showNotification(title, {
+    body,
+    icon: "/utanexa-logo.png",
+    badge: "/utanexa-logo.png",
+    tag: payload.data?.notification_id || undefined,
   });
+});
 }
 
 // ========================================================
