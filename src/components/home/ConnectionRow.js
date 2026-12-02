@@ -134,12 +134,12 @@ const ConnectionRow = ({ item, user, navigation, onLongPress }) => {
       });
     }
   };
-  const openChat = () => {
+    const openChat = () => {
     if (!targetUserId) return;
 
     navigation.navigate("Chat", {
-      user: { ...item, user_id: String(targetUserId) },
       user_id: String(targetUserId),
+      user: null,
     });
   };
 
