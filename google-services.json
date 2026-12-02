@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "751559854301",
+    "project_id": "utanex-baabc",
+    "storage_bucket": "utanex-baabc.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:751559854301:android:f13c4fc0a2343005f63334",
+        "android_client_info": {
+          "package_name": "com.utanexa.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAHdFOzYG8lYewFk0XU5q5urvhDhl1_oYU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
