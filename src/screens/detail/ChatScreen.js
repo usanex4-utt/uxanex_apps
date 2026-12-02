@@ -200,18 +200,16 @@ export default function ChatScreen({ navigation, route }) {
   const isFocused = useIsFocused();
 
   const [peer, setPeer] = useState(() => {
-  if (route.params?.user) {
-    return route.params.user;
-  }
+    if (route.params?.user) {
+      return route.params.user;
+    }
 
-  if (route.params?.user_id) {
-    return { user_id: route.params.user_id };
-  }
+    if (route.params?.user_id) {
+      return { user_id: String(route.params.user_id) };
+    }
 
-  return {};
-});
-
-  
+    return {};
+  });
 
   const { user } = useAuth();
 

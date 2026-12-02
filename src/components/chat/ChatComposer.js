@@ -22,7 +22,9 @@ export default function ChatComposer({
     <View className="px-3 pt-2 pb-1 bg-[#080c16]">
                 {replyingTo ? (
         <View className="flex-row items-center gap-2 mb-1">
-          <View className="flex-1 flex-row items-center bg-[#101B2C] rounded-lg px-3 py-1.5 border-l-[3px] border-[#8bb8ff]">
+
+       <View className="px-3 pt-2 pb-1 bg-[#080808]">
+
             <View className="flex-1 min-w-0">
               <Text className="text-[#8bb8ff] text-xs font-bold mb-0.5">
                 {replyingToName ||

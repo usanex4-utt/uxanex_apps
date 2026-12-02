@@ -490,11 +490,13 @@ export default function SearchScreen({ navigation }) {
 
   /* ── Open Chat (for connected users) ── */
   const openChat = (u) => {
-   const targetUserId = u?.user_id ?? u?.id;
-   if (!targetUserId) return;
-   navigation.navigate("Chat", {
-    user_id: String(targetUserId),
-   });
+    const targetUserId = u?.user_id ?? u?.id;
+    if (!targetUserId) return;
+
+    navigation.navigate("Chat", {
+      user: { ...u, user_id: String(targetUserId) },
+      user_id: String(targetUserId),
+    });
   };
 
   

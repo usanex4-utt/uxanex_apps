@@ -101,7 +101,8 @@ export default function useGlobalNotificationSocket() {
             if (!targetUserId) return;
 
             nav.navigate("Chat", {
-             user_id: String(targetUserId),
+              user: { ...peer, user_id: String(targetUserId) },
+              user_id: String(targetUserId),
             });
            }
         },

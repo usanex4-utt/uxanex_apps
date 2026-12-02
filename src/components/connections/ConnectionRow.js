@@ -157,8 +157,11 @@ const ConnectionRow = ({
     }
   };
   const openChat = () => {
-   if (!targetUserId) return;
-   navigation.navigate("Chat", { user_id: targetUserId });
+    if (!targetUserId) return;
+    navigation.navigate("Chat", {
+      user: { ...item, user_id: String(targetUserId) },
+      user_id: String(targetUserId),
+    });
   };
 
   

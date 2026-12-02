@@ -154,7 +154,12 @@ export default function NotificationsScreen({ navigation }) {
 
       if (type.includes("message") || type.includes("chat")) {
         navigation.navigate("Chat", {
-         user_id: String(uid),
+          user: {
+            user_id: String(uid),
+            name: notification?.sender_name,
+            username: notification?.sender_username,
+          },
+          user_id: String(uid),
         });
       } else {
         navigation.navigate("UserProfile", {
