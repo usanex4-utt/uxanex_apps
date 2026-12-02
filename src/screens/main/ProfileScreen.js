@@ -438,7 +438,11 @@ const openReelInFeed = useCallback((reel) => {
                 else Alert.alert("Not connected", msg);
                 return;
               }
-              navigation.navigate("Chat", { user: u });
+              const targetUserId = u?.user_id ?? u?.id;
+              if (!targetUserId) return;
+              navigation.navigate("Chat", {
+               user_id: String(targetUserId),
+              });
             }}
           />
 
