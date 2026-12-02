@@ -728,7 +728,13 @@ export default function ChatScreen({ navigation, route }) {
           setCallOpen(true);
         }}
         onCouple={() => navigation.navigate("CoupleChat", { user: peer })}
-        onBack={() => navigation.goBack()}
+        onBack={() => {
+         if (navigation.canGoBack()) {
+           navigation.goBack();
+         } else {
+           navigation.navigate("Tabs");
+          }
+         }}
         onProfile={() => navigation.navigate("UserProfile", { userId: peerId })}
       />
 
