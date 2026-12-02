@@ -45,6 +45,14 @@ import MomentArchiveScreen from "../components/moments/MomentArchiveScreen";
 import MomentSettingsScreen from "../components/moments/MomentSettingsScreen";
 
 const Stack = createNativeStackNavigator();
+const linking = {
+  prefixes: ["https://uxanexapps.vercel.app"],
+  config: {
+    screens: {
+      Chat: "chat/:user_id",
+    },
+  },
+};
 const Tab = createBottomTabNavigator();
 
 // =====================================================
@@ -253,7 +261,7 @@ export default function Navigation() {
   }
 
   return (
-    <NavigationContainer theme={theme}>
+    <NavigationContainer linking={linking} theme={theme}>
       {user ? <NavigationContent /> : <AuthStack />}
     </NavigationContainer>
   );
