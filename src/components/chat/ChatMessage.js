@@ -24,18 +24,20 @@ import { hhmm } from "./chatUtils";
 // =====================================================
 // BLACK + GRAY CHAT THEME
 // =====================================================
+
 const COLORS = {
-  background: "#080808",
-  outgoing: "#303030",
-  incoming: "#191919",
-  incomingBorder: "#353535",
-  outgoingBorder: "#454545",
+  background: "#080c16",
+  outgoing: "#16365F",
+  incoming: "#101B2C",
+  incomingBorder: "#263D5C",
+  outgoingBorder: "#285184",
   white: "#FFFFFF",
-  text: "#F2F2F2",
-  muted: "#A0A0A0",
-  accent: "#BDBDBD",
+  text: "#F2F5FA",
+  muted: "#A0AEC0",
+  accent: "#60A5FA",
   read: "#A8E6CF",
 };
+
 // =====================================================
 // CHAT HEADER
 // =====================================================
