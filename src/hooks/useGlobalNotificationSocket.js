@@ -97,9 +97,13 @@ export default function useGlobalNotificationSocket() {
               user: peer,
             });
           } else if (data.type === "chat") {
+            const targetUserId = peer?.user_id ?? peer?.id;
+            if (!targetUserId) return;
+
             nav.navigate("Chat", {
-              user: peer,
+             user_id: String(targetUserId),
             });
+           }
           }
         },
       });
