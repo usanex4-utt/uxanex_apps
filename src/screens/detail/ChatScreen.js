@@ -180,6 +180,19 @@ const notifyIncomingMessage = (incoming, peer) => {
     emitter.notify({
       type: "chat",
       senderName,
+      const currentUserId = getPrimaryUserId(user);
+const peerId = getPrimaryUserId(peer);
+
+const activePeerIdRef = useRef(
+  route.params?.user_id ??
+  getPrimaryUserId(route.params?.user) ??
+  peerId
+);
+
+activePeerIdRef.current =
+  route.params?.user_id ??
+  getPrimaryUserId(route.params?.user) ??
+  peerId;
       message: messageText,
       peer,
       messageId: incoming?.id,
