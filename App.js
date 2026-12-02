@@ -29,7 +29,7 @@ export default function App() {
     <Provider store={store}>
       <SafeAreaProvider>
         <AuthProvider>
-          <NotificationProvider> {/* ✅ Wrap Navigation */}
+          <NotificationProvider> 
             <StatusBar style="light" />
             <Navigation />
           </NotificationProvider>
