@@ -104,7 +104,6 @@ export default function useGlobalNotificationSocket() {
              user_id: String(targetUserId),
             });
            }
-          }
         },
       });
     };
