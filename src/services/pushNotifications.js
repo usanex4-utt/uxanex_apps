@@ -155,12 +155,13 @@ export async function registerForPushNotifications() {
 // MESSAGE DELIVERY ACKNOWLEDGEMENT
 // =====================================================
 
-async function acknowledgeMessageDelivery(notification) {
-  try {
-    const data =
-      notification?.request?.content?.data || {};
+// =====================================================
+// MESSAGE DELIVERY ACKNOWLEDGEMENT
+// =====================================================
 
-    const messageId = data?.message_id;
+async function acknowledgeMessageDelivery(pushData) {
+  try {
+    const messageId = pushData?.message_id;
 
     if (
       !messageId ||
@@ -190,10 +191,47 @@ async function acknowledgeMessageDelivery(notification) {
 }
 
 // =====================================================
+// SHOW ANDROID LOCAL NOTIFICATION
+// =====================================================
+
+async function showLocalPushNotification(pushData) {
+  try {
+    const title =
+      typeof pushData?.title === "string"
+        ? pushData.title
+        : "UtaNexa";
+
+    const body =
+      typeof pushData?.body === "string"
+        ? pushData.body
+        : "";
+
+    if (!body) return;
+
+    await Notifications.scheduleNotificationAsync({
+      content: {
+        title,
+        body,
+        data: pushData || {},
+        sound: "notification.wav",
+        channelId: ANDROID_CHANNEL_ID,
+      },
+      trigger: null,
+    });
+
+  } catch (error) {
+    console.warn(
+      "[push] Local notification display failed:",
+      error?.message || error
+    );
+  }
+}
+
+// =====================================================
 // ANDROID BACKGROUND MESSAGE DELIVERY TASK
 // =====================================================
 
-if (Platform.OS !== "web") {
+if (Platform.OS === "android") {
   TaskManager.defineTask(
     "UTANEXA_MESSAGE_DELIVERY_TASK",
     async ({ data, error }) => {
@@ -205,19 +243,44 @@ if (Platform.OS !== "web") {
         return;
       }
 
-      const notification = data?.notification;
-
-      if (!notification) {
-        console.log(
-          "[push] No notification data in background task"
-        );
+      // Ignore notification action taps.
+      if (data?.actionIdentifier) {
         return;
       }
 
-      await acknowledgeMessageDelivery(notification);
+      let pushData = {};
+
+      // Android data-only FCM payload.
+      if (typeof data?.dataString === "string") {
+        try {
+          pushData = JSON.parse(data.dataString);
+        } catch (parseError) {
+          console.warn(
+            "[push] Could not parse background push data:",
+            parseError?.message || parseError
+          );
+          return;
+        }
+      } else if (
+        data?.notification?.request?.content?.data
+      ) {
+        pushData =
+          data.notification.request.content.data;
+      }
+
+      if (!pushData || typeof pushData !== "object") {
+        return;
+      }
+
+      // Confirm receipt by the app.
+      await acknowledgeMessageDelivery(pushData);
+
+      // Display the received data as a local notification.
+      await showLocalPushNotification(pushData);
     }
   );
 }
+
 
 // =====================================================
 // NOTIFICATION LISTENERS
