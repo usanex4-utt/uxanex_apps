@@ -100,6 +100,23 @@ const slice = createSlice({
     hasMore: true,
     loadingMore: false,
   }),
+
+  
+    incrementUnreadCount(state, action) {
+      const userId = String(action.payload?.userId ?? "");
+      if (!userId || !state.entities[userId]) return;
+
+      const person = state.entities[userId];
+      person.unread_count = (Number(person.unread_count) || 0) + 1;
+    },
+
+    clearUnreadCount(state, action) {
+      const userId = String(action.payload?.userId ?? "");
+      if (!userId || !state.entities[userId]) return;
+
+      state.entities[userId].unread_count = 0;
+    },
+  
     
   reducers: {
     bumpConnectionActivity(state, a) {
@@ -163,7 +180,14 @@ const slice = createSlice({
     });
   },
 });
+export const {
+  bumpConnectionActivity,
+  incrementUnreadCount,
+  clearUnreadCount,
+  optimisticCategory,
+  invalidateConnections,
+  resetConnections,
+} = slice.actions;
 
-export const { bumpConnectionActivity, optimisticCategory, invalidateConnections, resetConnections } = slice.actions;
 export const connectionsAdapter = adapter;
 export default slice.reducer;
