@@ -100,7 +100,7 @@ const slice = createSlice({
     hasMore: true,
     loadingMore: false,
   }),
-  reducers: {
+    reducers: {
     optimisticCategory(state, a) {
       adapter.updateOne(state, { id: a.payload.userId, changes: { category: a.payload.category } });
     },
