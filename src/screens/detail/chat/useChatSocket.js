@@ -1,4 +1,5 @@
 
+import { AppState } from "react-native";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { openSocket } from "../../../api/client";
 
@@ -18,13 +19,51 @@ export function useChatSocket({ peerUserId, callbacks }) {
     }
 
     let closed = false;
+    let appState = AppState.currentState;
     let retryTimer = null;
     let typingTimer = null;
     let currentSocket = null;
     let attempts = 0;
 
+    const clearTimers = () => {
+      if (retryTimer) clearTimeout(retryTimer);
+      if (typingTimer) clearTimeout(typingTimer);
+
+      retryTimer = null;
+      typingTimer = null;
+    };
+
+    const stopSocket = () => {
+      clearTimers();
+      setWsConnected(false);
+
+      const ws = currentSocket;
+      currentSocket = null;
+
+      if (wsRef.current === ws) {
+        wsRef.current = null;
+      }
+
+      if (ws) {
+        ws.onclose = null;
+
+        try {
+          ws.close(1000, "App background");
+        } catch {
+          // Ignore socket cleanup errors.
+        }
+      }
+    };
+
     const connect = () => {
-      if (closed) return;
+      if (
+        closed ||
+        appState !== "active" ||
+        currentSocket?.readyState === WebSocket.OPEN ||
+        currentSocket?.readyState === WebSocket.CONNECTING
+      ) {
+        return;
+      }
 
       let ws;
 
@@ -38,12 +77,15 @@ export function useChatSocket({ peerUserId, callbacks }) {
         wsRef.current = ws;
       } catch (error) {
         setWsConnected(false);
-        retryTimer = setTimeout(connect, 4000);
+
+        if (!closed && appState === "active") {
+          retryTimer = setTimeout(connect, 4000);
+        }
         return;
       }
 
       ws.onopen = () => {
-        if (closed) {
+        if (closed || appState !== "active") {
           ws.close();
           return;
         }
@@ -108,6 +150,10 @@ export function useChatSocket({ peerUserId, callbacks }) {
       };
 
       ws.onclose = (event) => {
+        if (currentSocket === ws) {
+          currentSocket = null;
+        }
+
         if (wsRef.current === ws) {
           wsRef.current = null;
         }
@@ -119,13 +165,11 @@ export function useChatSocket({ peerUserId, callbacks }) {
           typingTimer = null;
         }
 
-        // Authentication, permission or missing-user errors
-        // should not retry continuously.
         if ([4401, 4403, 4404].includes(event.code)) {
           return;
         }
 
-        if (!closed) {
+        if (!closed && appState === "active") {
           attempts += 1;
           const delay = Math.min(1000 * 2 ** attempts, 15000);
           retryTimer = setTimeout(connect, delay);
@@ -133,25 +177,27 @@ export function useChatSocket({ peerUserId, callbacks }) {
       };
     };
 
-    connect();
+    const appStateSubscription = AppState.addEventListener(
+      "change",
+      (nextState) => {
+        appState = nextState;
+
+        if (nextState === "active") {
+          connect();
+        } else {
+          stopSocket();
+        }
+      }
+    );
+
+    if (appState === "active") {
+      connect();
+    }
 
     return () => {
       closed = true;
-
-      if (retryTimer) clearTimeout(retryTimer);
-      if (typingTimer) clearTimeout(typingTimer);
-
-      setWsConnected(false);
-
-      if (wsRef.current === currentSocket) {
-        wsRef.current = null;
-      }
-
-      try {
-        currentSocket?.close();
-      } catch {
-        // Ignore cleanup errors.
-      }
+      appStateSubscription.remove();
+      stopSocket();
     };
   }, [peerUserId]);
 
