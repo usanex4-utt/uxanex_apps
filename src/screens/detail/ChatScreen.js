@@ -214,6 +214,7 @@ export default function ChatScreen({ navigation, route }) {
   });
 
   const { user } = useAuth();
+  const dispatch = useDispatch();
 
   const currentUserIds = useMemo(
     () => getUserIds(user),
@@ -398,6 +399,13 @@ activePeerIdRef.current =
       },
 
       onMessage: (incoming, ws) => {
+                dispatch(
+          bumpConnectionActivity({
+            userId: peerId,
+            lastMessageAt:
+              incoming?.created_at || new Date().toISOString(),
+          })
+        );
         const mine = isMyMessage(incoming, currentUserIds);
         const messageId = incoming?.id;
 
@@ -635,6 +643,14 @@ activePeerIdRef.current =
         if (!result.message) {
           throw new Error("Server did not return the sent message.");
         }
+
+                dispatch(
+          bumpConnectionActivity({
+            userId: peerId,
+            lastMessageAt:
+              result.message.created_at || new Date().toISOString(),
+          })
+        );
 
         setMessages((previous) =>
           previous.map((message) =>
