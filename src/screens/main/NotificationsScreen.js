@@ -40,6 +40,7 @@ import {
   selectBusyIds,
   selectUnreadCount,
 } from "../../store/selectors";
+import { fetchConnections } from "../../store/slices/connectionsSlice";
 
 // Section Title
 const SectionTitle = ({ title, count }) => (
@@ -126,6 +127,12 @@ export default function NotificationsScreen({ navigation }) {
             accept,
           })
         ).unwrap();
+
+                if (accept) {
+          await dispatch(
+            fetchConnections({ reset: true })
+          ).unwrap();
+                }
 
         flash(accept ? "Connected ✅" : "Request removed");
 
