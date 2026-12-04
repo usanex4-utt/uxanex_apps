@@ -117,7 +117,8 @@ const getMessageSenderIds = (message) => {
     ),
   ];
 };
-
+// App-level chat messages cache
+const CHAT_MESSAGES_CACHE = new Map();
 const sameId = (a, b) => {
   if (
     a === null ||
@@ -271,17 +272,17 @@ const cacheKey =
   nextPeerId != null ? String(nextPeerId) : null;
 
 const hasCachedMessages =
-  cacheKey != null && messagesCacheRef.current.has(cacheKey);
+  cacheKey != null && CHAT_MESSAGES_CACHE.has(cacheKey);
 
 setMessages(
   hasCachedMessages
-    ? messagesCacheRef.current.get(cacheKey)
+    ? CHAT_MESSAGES_CACHE.get(cacheKey)
     : []
 );
 
 setLoading(!hasCachedMessages);
     setError("");
-    setOnline(false);
+    se
     setLastSeen(null);
     setTyping(false);
   }, [route.params?.user, route.params?.user_id]);
