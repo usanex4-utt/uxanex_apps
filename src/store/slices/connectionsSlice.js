@@ -1,3 +1,4 @@
+
 import { createSlice, createAsyncThunk, createEntityAdapter } from "@reduxjs/toolkit";
 import { api } from "../../api/client";
 import { EP } from "../../api/endpoints";
@@ -7,7 +8,7 @@ const PAGE = 20;
 const adapter = createEntityAdapter({
   selectId: (c) => c.user_id,
 
-    sortComparer: (a, b) => {
+  sortComparer: (a, b) => {
     const getActivityTime = (person) => {
       const messageTime = person.last_message_at
         ? new Date(person.last_message_at).getTime()
@@ -43,26 +44,39 @@ const adapter = createEntityAdapter({
 
 /**
  * fetchConnections — supports pagination.
- *   dispatch(fetchConnections())                     → first page (refresh)
- *   dispatch(fetchConnections({ cursor: "..." }))    → next page
- *   dispatch(fetchConnections({ reset: true }))      → force reload page 1
+ * fetchConnections()                  → first page
+ * fetchConnections({ cursor: "..." }) → next page
+ * fetchConnections({ reset: true })   → force reload
  */
 export const fetchConnections = createAsyncThunk(
   "connections/fetch",
   async ({ cursor, reset = false } = {}, { getState }) => {
     const state = getState().connections;
 
-    // Skip if we already loaded very recently and there's nothing to page
-    if (!reset && !cursor && state.lastFetchedAt && Date.now() - state.lastFetchedAt < 30_000) {
-      return { list: [], cursor: state.cursor, reset, skipped: true };
+    if (
+      !reset &&
+      !cursor &&
+      state.lastFetchedAt &&
+      Date.now() - state.lastFetchedAt < 30_000
+    ) {
+      return {
+        list: [],
+        cursor: state.cursor,
+        reset,
+        skipped: true,
+      };
     }
 
     const params = new URLSearchParams();
     params.set("limit", String(PAGE));
-    if (!reset && cursor) params.set("cursor", cursor);
+
+    if (!reset && cursor) {
+      params.set("cursor", cursor);
+    }
 
     const d = await api(`${EP.connections}?${params.toString()}`);
     const list = d.connections || d.users || [];
+
     return {
       list,
       cursor: d.next_cursor ?? null,
@@ -76,15 +90,40 @@ export const fetchConnections = createAsyncThunk(
 export const setConnectionCategory = createAsyncThunk(
   "connections/setCategory",
   async ({ person, category }, { dispatch }) => {
-    dispatch(optimisticCategory({ userId: person.user_id, category }));
+    dispatch(
+      optimisticCategory({
+        userId: person.user_id,
+        category,
+      })
+    );
+
     try {
-      if (category)
-        await api(EP.connectionCategory, { method: "POST", body: { connected_user_id: person.user_id, category } });
-      else
-        await api(EP.connectionCategoryRemove(person.user_id), { method: "DELETE" });
-      return { userId: person.user_id, category };
+      if (category) {
+        await api(EP.connectionCategory, {
+          method: "POST",
+          body: {
+            connected_user_id: person.user_id,
+            category,
+          },
+        });
+      } else {
+        await api(EP.connectionCategoryRemove(person.user_id), {
+          method: "DELETE",
+        });
+      }
+
+      return {
+        userId: person.user_id,
+        category,
+      };
     } catch (e) {
-      dispatch(optimisticCategory({ userId: person.user_id, category: person.category ?? null }));
+      dispatch(
+        optimisticCategory({
+          userId: person.user_id,
+          category: person.category ?? null,
+        })
+      );
+
       throw e;
     }
   }
@@ -92,6 +131,7 @@ export const setConnectionCategory = createAsyncThunk(
 
 const slice = createSlice({
   name: "connections",
+
   initialState: adapter.getInitialState({
     status: "idle",
     error: null,
@@ -101,55 +141,54 @@ const slice = createSlice({
     loadingMore: false,
   }),
 
-  
-    
-  
-    
   reducers: {
-    bumpConnectionActivity(state, a) {
-    incrementUnreadCount(state, action) {
-      const userId = String(action.payload?.userId ?? "");
-      if (!userId || !state.entities[userId]) return;
-
-      const person = state.entities[userId];
-      person.unread_count = (Number(person.unread_count) || 0) + 1;
-    },
-
-    clearUnreadCount(state, action) {
-      const userId = String(action.payload?.userId ?? "");
-      if (!userId || !state.entities[userId]) return;
-
-        reducers: {
-    bumpConnectionActivity(state, a) {
-      const { userId, lastMessageAt } = a.payload;
+    bumpConnectionActivity(state, action) {
+      const { userId, lastMessageAt } = action.payload;
 
       if (!userId || !state.entities[userId]) return;
 
       adapter.updateOne(state, {
         id: userId,
-        changes: { last_message_at: lastMessageAt },
+        changes: {
+          last_message_at: lastMessageAt,
+        },
       });
     },
 
     incrementUnreadCount(state, action) {
       const userId = String(action.payload?.userId ?? "");
+
       if (!userId || !state.entities[userId]) return;
 
       const person = state.entities[userId];
-      person.unread_count = (Number(person.unread_count) || 0) + 1;
+
+      person.unread_count =
+        (Number(person.unread_count) || 0) + 1;
     },
 
     clearUnreadCount(state, action) {
       const userId = String(action.payload?.userId ?? "");
+
       if (!userId || !state.entities[userId]) return;
 
       state.entities[userId].unread_count = 0;
     },
+
+    optimisticCategory(state, action) {
+      adapter.updateOne(state, {
+        id: action.payload.userId,
+        changes: {
+          category: action.payload.category,
+        },
+      });
+    },
+
     invalidateConnections(state) {
       state.lastFetchedAt = 0;
       state.cursor = null;
       state.hasMore = true;
     },
+
     resetConnections(state) {
       adapter.removeAll(state);
       state.cursor = null;
@@ -159,37 +198,57 @@ const slice = createSlice({
       state.error = null;
     },
   },
-  
-  extraReducers: (b) => {
-    b.addCase(fetchConnections.pending, (s, a) => {
-      const { cursor, reset } = a.meta.arg || {};
-      if (cursor && !reset) s.loadingMore = true;
-      else { s.status = "loading"; s.error = null; }
+
+  extraReducers: (builder) => {
+    builder.addCase(fetchConnections.pending, (state, action) => {
+      const { cursor, reset } = action.meta.arg || {};
+
+      if (cursor && !reset) {
+        state.loadingMore = true;
+      } else {
+        state.status = "loading";
+        state.error = null;
+      }
     });
-    b.addCase(fetchConnections.fulfilled, (s, a) => {
-      const { list, cursor, hasMore, reset, skipped } = a.payload;
 
-      if (skipped) { s.status = "idle"; return; }
+    builder.addCase(fetchConnections.fulfilled, (state, action) => {
+      const {
+        list,
+        cursor,
+        hasMore,
+        reset,
+        skipped,
+      } = action.payload;
 
-      if (reset) {
-        adapter.setAll(s, list);
-      } else if (list.length) {
-        adapter.upsertMany(s, list);
+      if (skipped) {
+        state.status = "idle";
+        return;
       }
 
-      s.cursor = cursor;
-      s.hasMore = hasMore;
-      s.status = "idle";
-      s.loadingMore = false;
-      if (reset) s.lastFetchedAt = Date.now();
+      if (reset) {
+        adapter.setAll(state, list);
+      } else if (list.length) {
+        adapter.upsertMany(state, list);
+      }
+
+      state.cursor = cursor;
+      state.hasMore = hasMore;
+      state.status = "idle";
+      state.loadingMore = false;
+
+      if (reset) {
+        state.lastFetchedAt = Date.now();
+      }
     });
-    b.addCase(fetchConnections.rejected, (s, a) => {
-      s.status = "idle";
-      s.loadingMore = false;
-      s.error = a.error.message;
+
+    builder.addCase(fetchConnections.rejected, (state, action) => {
+      state.status = "idle";
+      state.loadingMore = false;
+      state.error = action.error.message;
     });
   },
 });
+
 export const {
   bumpConnectionActivity,
   incrementUnreadCount,
@@ -200,4 +259,5 @@ export const {
 } = slice.actions;
 
 export const connectionsAdapter = adapter;
+
 export default slice.reducer;
