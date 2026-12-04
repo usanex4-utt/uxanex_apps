@@ -165,7 +165,7 @@ export const EP = {
   },
 
   // Do not use for partner-specific chat.
-  homeChatWs: null,
+  homeChatWs: "/api/chat/home/ws",
 
   // =====================================================
   // COUPLE CHAT
