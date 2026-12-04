@@ -280,16 +280,24 @@ setMessages(
 );
 
 setLoading(!hasCachedMessages);
-    setError("");
-    se
+        setError("");
+    setOnline(false);
     setLastSeen(null);
     setTyping(false);
   }, [route.params?.user, route.params?.user_id]);
-  useEffect(() => {
-  if (peerId == null) return;
 
-  messagesCacheRef.current.set(String(peerId), messages);
-}, [peerId, messages]);
+  useEffect(() => {
+    if (peerId == null) return;
+
+    const key = String(peerId);
+
+    CHAT_MESSAGES_CACHE.set(key, messages);
+
+    if (CHAT_MESSAGES_CACHE.size > 20) {
+      const oldestKey = CHAT_MESSAGES_CACHE.keys().next().value;
+      CHAT_MESSAGES_CACHE.delete(oldestKey);
+    }
+  }, [peerId, messages]);
   const [sending, setSending] = useState(false);
 
   const [attachOpen, setAttachOpen] = useState(false);
