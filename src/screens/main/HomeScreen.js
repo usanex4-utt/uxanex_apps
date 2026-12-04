@@ -163,7 +163,7 @@ export default function HomeScreen({ navigation }) {
                       userId: peerId,
                     })
                   );
-                                }
+                }
               }
             } catch (e) {
               console.log("Home WS message error:", e?.message || e);
