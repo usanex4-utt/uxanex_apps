@@ -238,6 +238,7 @@ activePeerIdRef.current =
   peerId;
 
   const [messages, setMessages] = useState([]);
+  const messagesCacheRef = useRef(new Map());
   const [loading, setLoading] = useState(true);
   const [text, setText] = useState("");
 
