@@ -2,6 +2,7 @@
 import { Platform } from "react-native";
 import * as Notifications from "expo-notifications";
 import * as Device from "expo-device";
+import * as TaskManager from "expo-task-manager";
 import { api } from "../api/client";
 
 // =====================================================
