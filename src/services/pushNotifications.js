@@ -297,8 +297,6 @@ export function addNotificationListeners(
           "[push] Notification received:",
           notification.request.content
         );
-
-        // Acknowledge message delivery.
         // Acknowledge message delivery.
 const pushData =
   notification?.request?.content?.data || {};
