@@ -263,13 +263,33 @@ activePeerIdRef.current =
     if (!nextPeer) return;
 
     setPeer(nextPeer);
-    setMessages([]);
-    setLoading(true);
+
+const nextPeerId =
+  route.params?.user_id ?? getPrimaryUserId(nextPeer);
+
+const cacheKey =
+  nextPeerId != null ? String(nextPeerId) : null;
+
+const hasCachedMessages =
+  cacheKey != null && messagesCacheRef.current.has(cacheKey);
+
+setMessages(
+  hasCachedMessages
+    ? messagesCacheRef.current.get(cacheKey)
+    : []
+);
+
+setLoading(!hasCachedMessages);
     setError("");
     setOnline(false);
     setLastSeen(null);
     setTyping(false);
   }, [route.params?.user, route.params?.user_id]);
+  useEffect(() => {
+  if (peerId == null) return;
+
+  messagesCacheRef.current.set(String(peerId), messages);
+}, [peerId, messages]);
   const [sending, setSending] = useState(false);
 
   const [attachOpen, setAttachOpen] = useState(false);
