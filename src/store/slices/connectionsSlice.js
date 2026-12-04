@@ -102,6 +102,11 @@ const slice = createSlice({
   }),
 
   
+    
+  
+    
+  reducers: {
+    bumpConnectionActivity(state, a) {
     incrementUnreadCount(state, action) {
       const userId = String(action.payload?.userId ?? "");
       if (!userId || !state.entities[userId]) return;
@@ -116,10 +121,6 @@ const slice = createSlice({
 
       state.entities[userId].unread_count = 0;
     },
-  
-    
-  reducers: {
-    bumpConnectionActivity(state, a) {
       const { userId, lastMessageAt } = a.payload;
 
       if (!userId || !state.entities[userId]) return;
