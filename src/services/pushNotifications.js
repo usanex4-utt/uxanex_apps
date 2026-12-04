@@ -190,6 +190,36 @@ async function acknowledgeMessageDelivery(notification) {
 }
 
 // =====================================================
+// ANDROID BACKGROUND MESSAGE DELIVERY TASK
+// =====================================================
+
+if (Platform.OS !== "web") {
+  TaskManager.defineTask(
+    "UTANEXA_MESSAGE_DELIVERY_TASK",
+    async ({ data, error }) => {
+      if (error) {
+        console.warn(
+          "[push] Background task error:",
+          error.message || error
+        );
+        return;
+      }
+
+      const notification = data?.notification;
+
+      if (!notification) {
+        console.log(
+          "[push] No notification data in background task"
+        );
+        return;
+      }
+
+      await acknowledgeMessageDelivery(notification);
+    }
+  );
+}
+
+// =====================================================
 // NOTIFICATION LISTENERS
 // =====================================================
 
