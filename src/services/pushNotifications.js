@@ -30,15 +30,10 @@ async function configureAndroidNotificationChannel() {
     {
       name: "Usanex Notifications",
       description: "Messages and activity notifications",
-
       importance: Notifications.AndroidImportance.MAX,
-
       sound: "notification.wav",
-
       vibrationPattern: [0, 250, 250, 250],
-
       lightColor: "#FF231F7C",
-
       enableVibrate: true,
       enableLights: true,
       showBadge: true,
@@ -110,7 +105,7 @@ export async function registerForPushNotifications() {
     }
 
     // Register token with backend.
-    const response = await api(
+    await api(
       "/api/notifications/register-token",
       {
         method: "POST",
@@ -138,6 +133,44 @@ export async function registerForPushNotifications() {
 }
 
 // =====================================================
+// MESSAGE DELIVERY ACKNOWLEDGEMENT
+// =====================================================
+
+async function acknowledgeMessageDelivery(notification) {
+  try {
+    const data =
+      notification?.request?.content?.data || {};
+
+    const messageId = data?.message_id;
+
+    if (
+      !messageId ||
+      !/^\d+$/.test(String(messageId))
+    ) {
+      return;
+    }
+
+    await api(
+      `/api/chat/message/${messageId}/delivered`,
+      {
+        method: "POST",
+      }
+    );
+
+    console.log(
+      "[push] Message delivery acknowledged:",
+      messageId
+    );
+
+  } catch (error) {
+    console.warn(
+      "[push] Delivery acknowledgement failed:",
+      error?.message || error
+    );
+  }
+}
+
+// =====================================================
 // NOTIFICATION LISTENERS
 // =====================================================
 
@@ -147,11 +180,14 @@ export function addNotificationListeners(
 ) {
   const receivedSubscription =
     Notifications.addNotificationReceivedListener(
-      (notification) => {
+      async (notification) => {
         console.log(
           "[push] Notification received:",
           notification.request.content
         );
+
+        // Acknowledge message delivery.
+        await acknowledgeMessageDelivery(notification);
 
         onNotificationReceived?.(notification);
       }
