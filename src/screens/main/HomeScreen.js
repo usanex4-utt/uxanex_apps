@@ -147,15 +147,23 @@ export default function HomeScreen({ navigation }) {
                 const senderId = message?.sender_id;
 
                 if (senderId) {
+                  const peerId = String(senderId);
+
                   dispatch(
                     bumpConnectionActivity({
-                      userId: String(senderId),
+                      userId: peerId,
                       lastMessageAt:
                         message?.created_at ||
                         new Date().toISOString(),
                     })
                   );
-                }
+
+                  dispatch(
+                    incrementUnreadCount({
+                      userId: peerId,
+                    })
+                  );
+                                }
               }
             } catch (e) {
               console.log("Home WS message error:", e?.message || e);
