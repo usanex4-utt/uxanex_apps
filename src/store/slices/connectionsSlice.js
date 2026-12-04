@@ -119,8 +119,8 @@ const slice = createSlice({
       const userId = String(action.payload?.userId ?? "");
       if (!userId || !state.entities[userId]) return;
 
-      state.entities[userId].unread_count = 0;
-    },
+        reducers: {
+    bumpConnectionActivity(state, a) {
       const { userId, lastMessageAt } = a.payload;
 
       if (!userId || !state.entities[userId]) return;
@@ -130,11 +130,20 @@ const slice = createSlice({
         changes: { last_message_at: lastMessageAt },
       });
     },
-    optimisticCategory(state, a) {
-      adapter.updateOne(state, {
-        id: a.payload.userId,
-        changes: { category: a.payload.category },
-      });
+
+    incrementUnreadCount(state, action) {
+      const userId = String(action.payload?.userId ?? "");
+      if (!userId || !state.entities[userId]) return;
+
+      const person = state.entities[userId];
+      person.unread_count = (Number(person.unread_count) || 0) + 1;
+    },
+
+    clearUnreadCount(state, action) {
+      const userId = String(action.payload?.userId ?? "");
+      if (!userId || !state.entities[userId]) return;
+
+      state.entities[userId].unread_count = 0;
     },
     invalidateConnections(state) {
       state.lastFetchedAt = 0;
