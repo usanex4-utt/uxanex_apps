@@ -96,7 +96,6 @@ export default function HomeScreen({ navigation }) {
   // ===================================================
   const load = useCallback(async () => {
     try {
-      await dispatch(fetchConnections({ reset: false })).unwrap();
       await dispatch(fetchConnections({ reset: true })).unwrap();
     } catch (e) {
       console.log("Home connections error:", e?.message || e);
