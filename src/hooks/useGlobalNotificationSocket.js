@@ -3,6 +3,7 @@ import { useNavigation } from "@react-navigation/native";
 
 import { useNotification } from "../context/NotificationContext";
 import { useAuth } from "../context/AuthContext";
+import { openSocket } from "../api/client";
 
 const ensureEmitter = () => {
   const existing =
@@ -117,6 +118,86 @@ export default function useGlobalNotificationSocket() {
       if (currentEmitter === emitter) {
         emitter.notify = null;
       }
+    };
+  }, [userId]);
+
+
+    // Global socket: acknowledge messages received outside Chat screen
+  useEffect(() => {
+    if (userId == null) return;
+
+    let closed = false;
+    let socket = null;
+    let retryTimer = null;
+    let pingTimer = null;
+
+    const connect = () => {
+      if (closed) return;
+
+      try {
+        socket = openSocket("/api/chat/home/ws");
+      } catch (error) {
+        retryTimer = setTimeout(connect, 3000);
+        return;
+      }
+
+      const currentSocket = socket;
+
+      currentSocket.onopen = () => {
+        if (closed) {
+          currentSocket.close();
+          return;
+        }
+
+        pingTimer = setInterval(() => {
+          if (currentSocket.readyState === WebSocket.OPEN) {
+            currentSocket.send(JSON.stringify({
+              type: "ping",
+            }));
+          }
+        }, 25000);
+      };
+
+      currentSocket.onmessage = (event) => {
+        let data;
+
+        try {
+          data = JSON.parse(event.data);
+        } catch {
+          return;
+        }
+
+        if (
+          data.type === "message" &&
+          data.message?.id != null &&
+          currentSocket.readyState === WebSocket.OPEN
+        ) {
+          currentSocket.send(JSON.stringify({
+            type: "delivered",
+            message_id: data.message.id,
+          }));
+        }
+      };
+
+      currentSocket.onclose = (event) => {
+        if (pingTimer) clearInterval(pingTimer);
+        pingTimer = null;
+
+        if ([4401, 4403, 4404].includes(event.code)) return;
+
+        if (!closed) {
+          retryTimer = setTimeout(connect, 3000);
+        }
+      };
+    };
+
+    connect();
+
+    return () => {
+      closed = true;
+      if (retryTimer) clearTimeout(retryTimer);
+      if (pingTimer) clearInterval(pingTimer);
+      socket?.close();
     };
   }, [userId]);
 
