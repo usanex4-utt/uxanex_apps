@@ -24,7 +24,10 @@ import { useDispatch, useSelector } from "react-redux";
 import { useAuth } from "../../context/AuthContext";
 import { openSocket } from "../../api/client";
 import { EP } from "../../api/endpoints";
-import { bumpConnectionActivity } from "../../store/slices/connectionsSlice";
+import {
+  bumpConnectionActivity,
+  incrementUnreadCount,
+} from "../../store/slices/connectionsSlice";
 
 import CreateSheet from "../../components/CreateSheet";
 import { Avatar } from "../../components/ui";
