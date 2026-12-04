@@ -37,6 +37,7 @@
     "expo-speech-recognition": "0.3.2",
     "expo-status-bar": "~1.12.1",
     "expo-system-ui": "~3.0.7",
+    "expo-task-manager": "~11.8.2",
     "expo-updates": "~0.25.28",
     "firebase": "^13.4.0",
     "nativewind": "^4.0.36",
