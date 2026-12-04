@@ -83,6 +83,24 @@ export async function registerForPushNotifications() {
       return null;
     }
 
+
+
+    // Register Android background notification task.
+    if (Platform.OS === "android") {
+      const taskRegistered =
+        await TaskManager.isTaskRegisteredAsync(
+          "UTANEXA_MESSAGE_DELIVERY_TASK"
+        );
+
+      if (!taskRegistered) {
+        await Notifications.registerTaskAsync(
+          "UTANEXA_MESSAGE_DELIVERY_TASK"
+        );
+      }
+
+      console.log("[push] Background delivery task registered");
+    }
+
     // Get native device push token (FCM on Android).
     const tokenData =
       await Notifications.getDevicePushTokenAsync();
