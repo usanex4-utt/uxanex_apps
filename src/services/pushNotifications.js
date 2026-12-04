@@ -299,7 +299,11 @@ export function addNotificationListeners(
         );
 
         // Acknowledge message delivery.
-        await acknowledgeMessageDelivery(notification);
+        // Acknowledge message delivery.
+const pushData =
+  notification?.request?.content?.data || {};
+
+await acknowledgeMessageDelivery(pushData);
 
         onNotificationReceived?.(notification);
       }
