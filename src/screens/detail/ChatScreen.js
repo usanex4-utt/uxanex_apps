@@ -28,7 +28,10 @@ import { api } from "../../api/client";
 import { EP } from "../../api/endpoints";
 import { useAuth } from "../../context/AuthContext";
 import { useDispatch } from "react-redux";
-import { bumpConnectionActivity } from "../../store/slices/connectionsSlice";
+import {
+  bumpConnectionActivity,
+  clearUnreadCount,
+} from "../../store/slices/connectionsSlice";
 import { EMOJIS, seen } from "../../components/chat/chatUtils";
 
 import ChatHeader from "../../components/chat/ChatHeader";
@@ -314,6 +317,12 @@ activePeerIdRef.current =
     try {
       const response = await api(EP.chatHistory(peerId));
       if (!sameId(requestedPeerId, activePeerIdRef.current)) return;
+
+      dispatch(
+        clearUnreadCount({
+          userId: String(requestedPeerId),
+        })
+      );
 
       if (response.user) {
         setPeer((previous) => ({
