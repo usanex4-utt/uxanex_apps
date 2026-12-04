@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { AppState, useEffect, useRef } from "react";
 import { useNavigation } from "@react-navigation/native";
 
 import { useNotification } from "../context/NotificationContext";
@@ -123,6 +123,7 @@ export default function useGlobalNotificationSocket() {
 
 
     // Global socket: acknowledge messages received outside Chat screen
+    // Global socket: acknowledge messages received outside Chat screen
   useEffect(() => {
     if (userId == null) return;
 
@@ -130,9 +131,33 @@ export default function useGlobalNotificationSocket() {
     let socket = null;
     let retryTimer = null;
     let pingTimer = null;
+    let appState = AppState.currentState;
+
+    const stopSocket = () => {
+      if (retryTimer) clearTimeout(retryTimer);
+      if (pingTimer) clearInterval(pingTimer);
+
+      retryTimer = null;
+      pingTimer = null;
+
+      const currentSocket = socket;
+      socket = null;
+
+      if (currentSocket) {
+        currentSocket.onclose = null;
+        currentSocket.close(1000, "App background");
+      }
+    };
 
     const connect = () => {
-      if (closed) return;
+      if (
+        closed ||
+        appState !== "active" ||
+        socket?.readyState === WebSocket.OPEN ||
+        socket?.readyState === WebSocket.CONNECTING
+      ) {
+        return;
+      }
 
       try {
         socket = openSocket("/api/chat/home/ws");
@@ -144,7 +169,7 @@ export default function useGlobalNotificationSocket() {
       const currentSocket = socket;
 
       currentSocket.onopen = () => {
-        if (closed) {
+        if (closed || appState !== "active") {
           currentSocket.close();
           return;
         }
@@ -180,24 +205,38 @@ export default function useGlobalNotificationSocket() {
       };
 
       currentSocket.onclose = (event) => {
+        if (socket === currentSocket) socket = null;
+
         if (pingTimer) clearInterval(pingTimer);
         pingTimer = null;
 
         if ([4401, 4403, 4404].includes(event.code)) return;
 
-        if (!closed) {
+        if (!closed && appState === "active") {
           retryTimer = setTimeout(connect, 3000);
         }
       };
     };
 
-    connect();
+    const appStateSubscription = AppState.addEventListener(
+      "change",
+      (nextState) => {
+        appState = nextState;
+
+        if (nextState === "active") {
+          connect();
+        } else {
+          stopSocket();
+        }
+      }
+    );
+
+    if (appState === "active") connect();
 
     return () => {
       closed = true;
-      if (retryTimer) clearTimeout(retryTimer);
-      if (pingTimer) clearInterval(pingTimer);
-      socket?.close();
+      appStateSubscription.remove();
+      stopSocket();
     };
   }, [userId]);
 
