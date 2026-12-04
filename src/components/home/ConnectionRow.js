@@ -221,12 +221,12 @@ const ConnectionRow = ({ item, user, navigation, onLongPress }) => {
               style={{
                 color:
                   Number(item.unread_count) > 0
-                    ? "#2F7CFF"
+                    ? "#168BFF"
                     : "#8B93A3",
                 fontSize: 10,
                 fontWeight:
                   Number(item.unread_count) > 0
-                    ? "700"
+                    ? "800"
                     : "400",
               }}
             >
