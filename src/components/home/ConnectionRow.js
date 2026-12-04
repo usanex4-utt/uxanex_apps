@@ -214,16 +214,46 @@ const ConnectionRow = ({ item, user, navigation, onLongPress }) => {
 
       {/* Right Side: Time, Unread Count & Follow */}
       <View className="items-end ml-2">
+        
         <View className="flex-row items-center mb-2">
           {!!item.last_message_at && (
-            <Text className="text-muted text-[10px]">
+            <Text
+              style={{
+                color:
+                  Number(item.unread_count) > 0
+                    ? "#2F7CFF"
+                    : "#8B93A3",
+                fontSize: 10,
+                fontWeight:
+                  Number(item.unread_count) > 0
+                    ? "700"
+                    : "400",
+              }}
+            >
               {getLastMessageTime(item.last_message_at)}
             </Text>
           )}
 
           {Number(item.unread_count) > 0 && (
-            <View className="ml-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-brand items-center justify-center">
-              <Text className="text-white text-[10px] font-bold">
+            <View
+              style={{
+                marginLeft: 6,
+                width: Number(item.unread_count) > 9 ? 22 : 18,
+                height: 18,
+                borderRadius: 10,
+                backgroundColor: "#2F7CFF",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <Text
+                style={{
+                  color: "#FFFFFF",
+                  fontSize: 9,
+                  fontWeight: "800",
+                  lineHeight: 11,
+                }}
+              >
                 {Number(item.unread_count) > 99
                   ? "99+"
                   : item.unread_count}
@@ -231,6 +261,7 @@ const ConnectionRow = ({ item, user, navigation, onLongPress }) => {
             </View>
           )}
         </View>
+
 
         {/* Never show Follow button on own profile */}
         {!isOwnProfile && targetUserId && (
