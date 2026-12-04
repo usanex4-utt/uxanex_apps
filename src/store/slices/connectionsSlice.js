@@ -100,9 +100,23 @@ const slice = createSlice({
     hasMore: true,
     loadingMore: false,
   }),
-    reducers: {
+    
+  reducers: {
+    bumpConnectionActivity(state, a) {
+      const { userId, lastMessageAt } = a.payload;
+
+      if (!userId || !state.entities[userId]) return;
+
+      adapter.updateOne(state, {
+        id: userId,
+        changes: { last_message_at: lastMessageAt },
+      });
+    },
     optimisticCategory(state, a) {
-      adapter.updateOne(state, { id: a.payload.userId, changes: { category: a.payload.category } });
+      adapter.updateOne(state, {
+        id: a.payload.userId,
+        changes: { category: a.payload.category },
+      });
     },
     invalidateConnections(state) {
       state.lastFetchedAt = 0;
@@ -118,6 +132,7 @@ const slice = createSlice({
       state.error = null;
     },
   },
+  
   extraReducers: (b) => {
     b.addCase(fetchConnections.pending, (s, a) => {
       const { cursor, reset } = a.meta.arg || {};
@@ -149,6 +164,6 @@ const slice = createSlice({
   },
 });
 
-export const { optimisticCategory, invalidateConnections, resetConnections } = slice.actions;
+export const { bumpConnectionActivity, optimisticCategory, invalidateConnections, resetConnections } = slice.actions;
 export const connectionsAdapter = adapter;
 export default slice.reducer;
