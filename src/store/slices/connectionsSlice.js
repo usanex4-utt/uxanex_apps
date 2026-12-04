@@ -7,20 +7,32 @@ const PAGE = 20;
 const adapter = createEntityAdapter({
   selectId: (c) => c.user_id,
 
-  sortComparer: (a, b) => {
-    const timeA = a.last_message_at
-      ? new Date(a.last_message_at).getTime()
-      : 0;
+    sortComparer: (a, b) => {
+    const getActivityTime = (person) => {
+      const messageTime = person.last_message_at
+        ? new Date(person.last_message_at).getTime()
+        : 0;
 
-    const timeB = b.last_message_at
-      ? new Date(b.last_message_at).getTime()
-      : 0;
+      const connectionTime = person.connection_created_at
+        ? new Date(person.connection_created_at).getTime()
+        : 0;
 
-    const safeTimeA = Number.isFinite(timeA) ? timeA : 0;
-    const safeTimeB = Number.isFinite(timeB) ? timeB : 0;
+      const safeMessageTime = Number.isFinite(messageTime)
+        ? messageTime
+        : 0;
 
-    if (safeTimeA !== safeTimeB) {
-      return safeTimeB - safeTimeA;
+      const safeConnectionTime = Number.isFinite(connectionTime)
+        ? connectionTime
+        : 0;
+
+      return Math.max(safeMessageTime, safeConnectionTime);
+    };
+
+    const timeA = getActivityTime(a);
+    const timeB = getActivityTime(b);
+
+    if (timeA !== timeB) {
+      return timeB - timeA;
     }
 
     return (a.name || a.username || "").localeCompare(
