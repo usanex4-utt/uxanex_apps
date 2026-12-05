@@ -521,6 +521,20 @@ setLoading(!hasCachedMessages);
         }
       },
 
+      onMessageUpdated: (updatedMessage) => {
+        setMessages((previous) =>
+          previous.map((message) =>
+            sameId(message.id, updatedMessage.id)
+              ? {
+                  ...message,
+                  ...updatedMessage,
+                  pending: false,
+                }
+              : message
+          )
+        );
+      },
+
       onDelivered: (id) => {
         setMessages((previous) =>
           previous.map((message) =>
