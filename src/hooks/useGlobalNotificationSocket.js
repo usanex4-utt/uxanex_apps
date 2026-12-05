@@ -1,4 +1,4 @@
-import { AppState, useEffect, useRef } from "react";
+import { AppState, Platform, useEffect, useRef } from "react";
 import { useNavigation } from "@react-navigation/native";
 
 import { useNotification } from "../context/NotificationContext";
@@ -126,6 +126,7 @@ export default function useGlobalNotificationSocket() {
     // Global socket: acknowledge messages received outside Chat screen
   useEffect(() => {
     if (userId == null) return;
+    if (Platform.OS === "android") return; // TEMP: Android crash test
 
     let closed = false;
     let socket = null;
