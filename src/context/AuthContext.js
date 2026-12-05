@@ -23,9 +23,9 @@ import {
   clearUser,
 } from "../store/slices/authSlice";
 
-import {
-  registerForPushNotifications,
-} from "../services/pushNotifications";
+///import {
+ /// registerForPushNotifications,
+///} from "../services/pushNotifications";
 
 // ✅ ADD — web + native fallback (Metro .web.js automatically resolve karta hai)
 import {
