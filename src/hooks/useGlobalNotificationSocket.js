@@ -11,17 +11,7 @@ import { openSocket } from "../api/client";
 // CONFIGURATION
 // =====================================================
 
-const getApiBaseUrl = () => {
-  const configuredUrl =
-    typeof process !== "undefined"
-      ? process.env?.EXPO_PUBLIC_API_URL
-      : null;
 
-  return (
-    configuredUrl ||
-    "https://usanex-backendapps.onrender.com"
-  ).replace(/\/+$/, "");
-};
 
 // =====================================================
 // GLOBAL OBJECT
