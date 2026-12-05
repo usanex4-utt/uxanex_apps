@@ -243,6 +243,7 @@ activePeerIdRef.current =
   const [text, setText] = useState("");
 
   const [replyingTo, setReplyingTo] = useState(null);
+  const [editingMessage, setEditingMessage] = useState(null);
   const [selectedMessages, setSelectedMessages] = useState([]);
 
   const isSelectionMode = selectedMessages.length > 0;
@@ -603,6 +604,36 @@ setLoading(!hasCachedMessages);
     },
     [sendTyping]
   );
+
+    const onEditMessage = useCallback(
+    (message) => {
+      if (
+        !message ||
+        !isMyMessage(message, currentUserIds) ||
+        message.pending ||
+        !message.content ||
+        message.media_url ||
+        message.media_type
+      ) {
+        return;
+      }
+
+      setEditingMessage(message);
+      setReplyingTo(null);
+      setText(message.content);
+      setEmojiOpen(false);
+
+      setTimeout(() => {
+        inputRef.current?.focus();
+      }, 100);
+    },
+    [currentUserIds]
+  );
+
+  const cancelEdit = useCallback(() => {
+    setEditingMessage(null);
+    setText("");
+  }, []);
 
   const send = useCallback(
     async (file) => {
