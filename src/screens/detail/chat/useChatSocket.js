@@ -10,7 +10,6 @@ export function useChatSocket({ peerUserId, callbacks }) {
   const wsRef = useRef(null);
   const callbacksRef = useRef(callbacks);
 
-  // Keep latest callbacks without reconnecting the socket.
   callbacksRef.current = callbacks;
 
   useEffect(() => {
@@ -26,6 +25,13 @@ export function useChatSocket({ peerUserId, callbacks }) {
     let currentSocket = null;
     let attempts = 0;
 
+    const clearTypingTimer = () => {
+      if (typingTimer !== null) {
+        clearTimeout(typingTimer);
+        typingTimer = null;
+      }
+    };
+
     const connect = () => {
       if (closed) return;
 
@@ -39,20 +45,23 @@ export function useChatSocket({ peerUserId, callbacks }) {
         socket = openSocket(path);
 
         if (!socket || typeof socket.addEventListener !== "function") {
-          throw new Error("openSocket did not return a valid WebSocket.");
+          throw new Error("Invalid WebSocket connection.");
         }
 
         currentSocket = socket;
         wsRef.current = socket;
       } catch (error) {
         setWsConnected(false);
-        retryTimer = setTimeout(connect, 4000);
+
+        if (!closed) {
+          retryTimer = setTimeout(connect, 4000);
+        }
         return;
       }
 
-      ws.onopen = () => {
+      socket.onopen = () => {
         if (closed) {
-          ws.close();
+          socket.close();
           return;
         }
 
@@ -61,7 +70,7 @@ export function useChatSocket({ peerUserId, callbacks }) {
       };
 
       socket.onmessage = (event) => {
-        if (disposed) return;
+        if (closed) return;
 
         let message;
 
@@ -89,10 +98,11 @@ export function useChatSocket({ peerUserId, callbacks }) {
 
             if (message.typing) {
               typingTimer = setTimeout(() => {
-                callbacksRef.current?.onTyping?.({
-                  typing: false,
-                });
-
+                if (!closed) {
+                  callbacksRef.current?.onTyping?.({
+                    typing: false,
+                  });
+                }
                 typingTimer = null;
               }, 6000);
             }
@@ -122,67 +132,49 @@ export function useChatSocket({ peerUserId, callbacks }) {
         // Never log the socket URL because it contains the token.
       };
 
-      ws.onclose = (event) => {
-        if (wsRef.current === ws) {
-          wsRef.current = null;
-        }
-
+      socket.onclose = (event) => {
         if (currentSocket === socket) {
           currentSocket = null;
+          wsRef.current = null;
+          setWsConnected(false);
         }
 
-        setWsConnected(false);
+        clearTypingTimer();
 
-        if (typingTimer) {
-          clearTimeout(typingTimer);
-          typingTimer = null;
-        }
+        if (closed) return;
 
-        // Authentication, permission or missing-user errors
-        // should not retry continuously.
-        if ([4401, 4403, 4404].includes(event.code)) {
+        if (AUTH_OR_PERMISSION_CLOSE_CODES.includes(event.code)) {
           return;
         }
 
-        if (!closed) {
-          attempts += 1;
-          const delay = Math.min(1000 * 2 ** attempts, 15000);
-          retryTimer = setTimeout(connect, delay);
-        }
+        attempts += 1;
+        const delay = Math.min(1000 * 2 ** attempts, 15000);
+
+        retryTimer = setTimeout(connect, delay);
       };
     };
 
-    const appStateSubscription = AppState.addEventListener(
-      "change",
-      (nextState) => {
-        appState = nextState;
-
-        if (nextState === "active") {
-          connect();
-        } else {
-          stopSocket();
-        }
-      }
-    );
-
-    if (appState === "active") {
-      connect();
-    }
+    connect();
 
     return () => {
       closed = true;
 
-      if (retryTimer) clearTimeout(retryTimer);
-      if (typingTimer) clearTimeout(typingTimer);
+      if (retryTimer !== null) {
+        clearTimeout(retryTimer);
+        retryTimer = null;
+      }
 
-      setWsConnected(false);
+      clearTypingTimer();
 
-      if (wsRef.current === currentSocket) {
+      const socket = currentSocket;
+      currentSocket = null;
+
+      if (wsRef.current === socket) {
         wsRef.current = null;
       }
 
       try {
-        currentSocket?.close();
+        socket?.close();
       } catch {
         // Ignore cleanup errors.
       }
