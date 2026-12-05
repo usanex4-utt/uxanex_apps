@@ -654,6 +654,49 @@ setLoading(!hasCachedMessages);
         return;
       }
 
+            // EDIT EXISTING MESSAGE
+      if (editingMessage) {
+        if (file) {
+          Alert.alert("Edit message", "Media editing is not supported.");
+          return;
+        }
+
+        setSending(true);
+
+        try {
+          const result = await api(
+            EP.chatEdit(editingMessage.id),
+            {
+              method: "PATCH",
+              body: { content: body },
+            }
+          );
+
+          if (!result.message) {
+            throw new Error("Updated message was not returned.");
+          }
+
+          setMessages((previous) =>
+            previous.map((message) =>
+              sameId(message.id, editingMessage.id)
+                ? { ...message, ...result.message, pending: false }
+                : message
+            )
+          );
+
+          setEditingMessage(null);
+          setReplyingTo(null);
+          setText("");
+          sendTyping(false);
+        } catch (e) {
+          Alert.alert("Edit failed", e.message);
+        } finally {
+          setSending(false);
+        }
+
+        return;
+      }
+
       const replyId =
         replyingTo?.id && !String(replyingTo.id).startsWith("tmp")
           ? String(replyingTo.id)
@@ -945,11 +988,13 @@ setLoading(!hasCachedMessages);
                         : undefined
                     }
                     onDelete={del}
-                    onReply={(replyMessage) => {
+                     onReply={(replyMessage) => {
+                      setEditingMessage(null);
                       setReplyingTo(replyMessage);
                       setEmojiOpen(false);
                       inputRef.current?.focus();
                     }}
+                    onEdit={onEditMessage}
                     onJumpToMessage={jumpToMessage}
                     onSelect={toggleMessageSelection}
                     isSelected={selectedMessages.some((item) =>
