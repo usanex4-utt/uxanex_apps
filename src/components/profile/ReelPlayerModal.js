@@ -8,9 +8,11 @@ import {
   Share,
   Platform,
 } from "react-native";
+
 import { Video, ResizeMode } from "expo-av";
 import { Ionicons } from "@expo/vector-icons";
 import * as Clipboard from "expo-clipboard";
+
 import { absUrl } from "../../api/client";
 
 export default function ReelPlayerModal({
@@ -29,7 +31,11 @@ export default function ReelPlayerModal({
       const url = absUrl(player.video_url);
       const text = `Check out this reel on UtaNexa: ${url}`;
 
-      if (Platform.OS === "web" && navigator.share) {
+      if (
+        Platform.OS === "web" &&
+        typeof navigator !== "undefined" &&
+        typeof navigator.share === "function"
+      ) {
         await navigator.share({
           title: "UtaNexa",
           text,
@@ -44,9 +50,13 @@ export default function ReelPlayerModal({
         });
       }
     } catch (error) {
-      console.log("Reel share error:", error);
+      if (error?.name !== "AbortError") {
+        console.log("Reel share error:", error);
+      }
     }
   };
+
+  const topOffset = (insets?.top || 0) + 8;
 
   return (
     <Modal
@@ -58,24 +68,28 @@ export default function ReelPlayerModal({
       <View className="flex-1 bg-black">
 
         {/* REEL VIDEO */}
-        {player && (
+        {player?.video_url ? (
           <Video
             key={`vp-${player.id}`}
             source={{
               uri: absUrl(player.video_url),
             }}
-            style={{ flex: 1 }}
+            style={{
+              flex: 1,
+            }}
             resizeMode={ResizeMode.CONTAIN}
-            shouldPlay={videoFocused}
+            shouldPlay={!!videoFocused}
             isLooping
             useNativeControls
           />
-        )}
+        ) : null}
 
         {/* REEL CAPTION */}
         {player?.caption ? (
           <View
-            pointerEvents="none"
+            style={{
+              pointerEvents: "none",
+            }}
             className="absolute left-4 right-4 bottom-12 px-4 py-3 rounded-2xl bg-black/55 border border-white/10"
           >
             <Text
@@ -90,7 +104,9 @@ export default function ReelPlayerModal({
         {/* CLOSE BUTTON */}
         <Pressable
           onPress={onClose}
-          style={{ top: (insets?.top || 0) + 8 }}
+          style={{
+            top: topOffset,
+          }}
           className="absolute right-4 w-10 h-10 rounded-full bg-black/55 border border-white/20 items-center justify-center active:opacity-70"
         >
           <Ionicons
@@ -104,7 +120,7 @@ export default function ReelPlayerModal({
         <Pressable
           onPress={onShare}
           style={{
-            top: (insets?.top || 0) + 8,
+            top: topOffset,
             right: 64,
           }}
           className="absolute w-10 h-10 rounded-full items-center justify-center active:opacity-70"
@@ -117,21 +133,21 @@ export default function ReelPlayerModal({
         </Pressable>
 
         {/* DELETE BUTTON */}
-        {isOwner && onDelete && (
+        {isOwner && onDelete && player ? (
           <Pressable
             onPress={() => onDelete(player)}
             style={{
-              top: (insets?.top || 0) + 8,
+              top: topOffset,
             }}
-            className="absolute left-4 w-10 h-10 rounded-full items-center justify-center active:opacity-70">
-            
+            className="absolute left-4 w-10 h-10 rounded-full items-center justify-center active:opacity-70"
+          >
             <Ionicons
               name="trash-outline"
               size={20}
               color="#fff"
             />
           </Pressable>
-        )}
+        ) : null}
 
       </View>
     </Modal>

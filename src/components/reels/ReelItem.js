@@ -147,7 +147,12 @@ const CaptionBlock = memo(function CaptionBlock({
               onPress={onInterested}
               className="flex-row items-center h-8 px-3 rounded-full bg-white/12 border border-white/18"
             >
-              <Ionicons name="thumbs-up-outline" size={14} color="#fff" />
+              <Ionicons
+                name="thumbs-up-outline"
+                size={14}
+                color="#fff"
+              />
+
               <Text className="text-white text-[12px] font-semibold ml-1.5">
                 Interested
               </Text>
@@ -157,7 +162,12 @@ const CaptionBlock = memo(function CaptionBlock({
               onPress={onNotInterested}
               className="flex-row items-center h-8 px-3 rounded-full bg-white/10 border border-white/15"
             >
-              <Ionicons name="thumbs-down-outline" size={14} color="#fff" />
+              <Ionicons
+                name="thumbs-down-outline"
+                size={14}
+                color="#fff"
+              />
+
               <Text className="text-white text-[12px] font-semibold ml-1.5">
                 Not interested
               </Text>
@@ -253,7 +263,9 @@ function ReelItem(props) {
       ? "Requested"
       : "Follow";
 
-  const videoUrl = item.video_url ? absUrl(item.video_url) : null;
+  const videoUrl = item.video_url
+    ? absUrl(item.video_url)
+    : null;
 
   const thumbnailUrl = item.thumbnail_url
     ? absUrl(item.thumbnail_url)
@@ -298,6 +310,10 @@ function ReelItem(props) {
     }
   };
 
+  // ========================================
+  // RENDER
+  // ========================================
+
   return (
     <View style={{ height: h }} className="bg-black">
       <View style={{ flex: 1 }}>
@@ -331,7 +347,9 @@ function ReelItem(props) {
             onPlaybackStatusUpdate={(status) => {
               if (!status.isLoaded) return;
 
-              if (!progress.current) progress.current = {};
+              if (!progress.current) {
+                progress.current = {};
+              }
 
               const duration =
                 status.durationMillis ||
@@ -394,12 +412,14 @@ function ReelItem(props) {
               size={45}
               color="#888"
             />
+
             <Text className="text-white/60 mt-2">
               Video unavailable
             </Text>
           </View>
         )}
 
+        {/* VIDEO TAP / LONG PRESS AREA */}
         <Pressable
           style={{
             position: "absolute",
@@ -414,10 +434,11 @@ function ReelItem(props) {
         />
       </View>
 
+      {/* PAUSE / PLAY ANIMATION */}
       {isActive && pauseIcon ? (
         <Animated.View
-          pointerEvents="none"
           style={{
+            pointerEvents: "none",
             position: "absolute",
             top: 0,
             bottom: 0,
@@ -439,10 +460,11 @@ function ReelItem(props) {
         </Animated.View>
       ) : null}
 
+      {/* DOUBLE TAP HEART ANIMATION */}
       {isActive ? (
         <Animated.View
-          pointerEvents="none"
           style={{
+            pointerEvents: "none",
             position: "absolute",
             left: "50%",
             top: "50%",
@@ -452,16 +474,22 @@ function ReelItem(props) {
             transform: [{ scale: heartScale }],
           }}
         >
-          <Ionicons name="heart" size={90} color="#ff2d55" />
+          <Ionicons
+            name="heart"
+            size={90}
+            color="#ff2d55"
+          />
         </Animated.View>
       ) : null}
 
       {/* BOTTOM CAPTION AND CREATOR */}
-
       <View
         className="absolute left-3 right-[72px]"
-        style={{ bottom: isSmall ? 18 : 24 }}
+        style={{
+          bottom: isSmall ? 18 : 24,
+        }}
       >
+        {/* REPOSTED BY */}
         {item?.is_repost && item?.reposted_by ? (
           <Pressable
             onPress={() => openUser(item.reposted_by.user_id)}
@@ -482,6 +510,7 @@ function ReelItem(props) {
           </Pressable>
         ) : null}
 
+        {/* CREATOR INFORMATION */}
         <View className="flex-row items-center mb-2">
           <Pressable
             onPress={() => openUser(c.user_id)}
@@ -525,6 +554,7 @@ function ReelItem(props) {
             </View>
           </Pressable>
 
+          {/* FOLLOW BUTTON */}
           {!isSelf && c.user_id ? (
             <Pressable
               onPress={() => toggleFollow(c.user_id)}
@@ -541,6 +571,7 @@ function ReelItem(props) {
           ) : null}
         </View>
 
+        {/* CAPTION */}
         <CaptionBlock
           caption={item.caption}
           hashtags={item.hashtags}
@@ -564,7 +595,6 @@ function ReelItem(props) {
       </View>
 
       {/* RIGHT ACTION RAIL */}
-
       <View
         className="absolute right-2.5 items-center"
         style={{
@@ -572,6 +602,7 @@ function ReelItem(props) {
           gap: isSmall ? 14 : 18,
         }}
       >
+        {/* LIKE */}
         <RailBtn
           icon={isLiked ? "heart" : "heart-outline"}
           color={isLiked ? "#ff2d55" : "#fff"}
@@ -580,6 +611,7 @@ function ReelItem(props) {
           scale={railButtonScale}
         />
 
+        {/* COMMENTS */}
         <RailBtn
           icon="chatbubble-outline"
           label={!hideCounts ? item.comment_count || 0 : undefined}
@@ -587,6 +619,7 @@ function ReelItem(props) {
           scale={railButtonScale}
         />
 
+        {/* REPOST */}
         <RailBtn
           icon="repeat-outline"
           label={!hideCounts ? item.repost_count || 0 : undefined}
@@ -598,6 +631,7 @@ function ReelItem(props) {
           scale={railButtonScale}
         />
 
+        {/* SHARE */}
         <RailBtn
           icon="paper-plane-outline"
           onPress={() => {
@@ -608,6 +642,7 @@ function ReelItem(props) {
           scale={railButtonScale}
         />
 
+        {/* SAVE */}
         <RailBtn
           icon={isSaved ? "bookmark" : "bookmark-outline"}
           color={isSaved ? "#72b0ff" : "#fff"}
@@ -616,6 +651,7 @@ function ReelItem(props) {
           scale={railButtonScale}
         />
 
+        {/* MORE OPTIONS */}
         <RailBtn
           icon="ellipsis-horizontal"
           onPress={() => {
@@ -628,9 +664,10 @@ function ReelItem(props) {
       </View>
 
       {/* VIDEO PROGRESS BAR */}
-
       <View
-        pointerEvents="none"
+        style={{
+          pointerEvents: "none",
+        }}
         className="absolute bottom-0 left-0 right-0 h-[2.5px] bg-white/15"
       >
         {isActive ? (

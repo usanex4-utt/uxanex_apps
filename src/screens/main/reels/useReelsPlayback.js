@@ -113,7 +113,7 @@ export function useReelsPlayback({ reels }) {
       toValue: 0,
       duration: 450,
       delay: 350,
-      useNativeDriver: true,
+      useNativeDriver: Platform.OS !== "web",
     }).start();
   }, [flashAnim]);
 
@@ -126,7 +126,7 @@ export function useReelsPlayback({ reels }) {
         toValue: 0,
         duration: 300,
         delay: 500,
-        useNativeDriver: true,
+        useNativeDriver: Platform.OS !== "web",
       }).start(({ finished }) => {
         if (finished) setPauseIcon(null);
       });
@@ -158,13 +158,13 @@ export function useReelsPlayback({ reels }) {
           toValue: 1.15,
           friction: 4,
           tension: 140,
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== "web",
         }),
         Animated.spring(heartScale, {
           toValue: 1,
           friction: 5,
           tension: 100,
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== "web",
         }),
       ]),
       Animated.sequence([
@@ -172,7 +172,7 @@ export function useReelsPlayback({ reels }) {
         Animated.timing(heartOpacity, {
           toValue: 0,
           duration: 260,
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== "web",
         }),
       ]),
     ]).start();

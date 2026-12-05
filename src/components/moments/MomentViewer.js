@@ -14,6 +14,7 @@ import {
   Alert,
   Share,
 } from "react-native";
+
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { Video, ResizeMode } from "expo-av";
@@ -21,12 +22,14 @@ import * as Clipboard from "expo-clipboard";
 
 import { Avatar } from "../ui";
 import { MomentsAPI } from "../../api/moments";
+
 import {
   mediaUri,
   when,
   REACTION_SET,
   timeLeft,
 } from "./momentUtils";
+
 import ConfirmDialog from "./ConfirmDialog";
 
 const IMAGE_DURATION = 5000;
@@ -38,6 +41,10 @@ const notify = (title, msg) => {
     Alert.alert(title, msg);
   }
 };
+
+// ==================================================
+// WEB IMAGE
+// ==================================================
 
 const WebImg = ({ src, onErr, onLoad }) => {
   if (Platform.OS !== "web") return null;
@@ -55,10 +62,15 @@ const WebImg = ({ src, onErr, onLoad }) => {
         height: "100%",
         objectFit: "contain",
         background: "#000",
+        pointerEvents: "none",
       }}
     />
   );
 };
+
+// ==================================================
+// MOMENT VIEWER
+// ==================================================
 
 export default function MomentViewer({
   visible,
@@ -110,6 +122,7 @@ export default function MomentViewer({
   const wasPausedBeforeHold = useRef(false);
 
   // Keep refs synchronized.
+
   useEffect(() => {
     indexRef.current = index;
   }, [index]);
@@ -132,6 +145,7 @@ export default function MomentViewer({
   );
 
   // Reset viewer when opened.
+
   useEffect(() => {
     if (!visible) return;
 
@@ -146,10 +160,10 @@ export default function MomentViewer({
     finishedRef.current = false;
     progressRef.current = 0;
     elapsedRef.current = 0;
-
   }, [visible, initial, startIndex]);
 
   // Next slide.
+
   const next = useCallback(() => {
     const idx = indexRef.current;
     const list = momentsRef.current;
@@ -162,6 +176,7 @@ export default function MomentViewer({
   }, [onClose]);
 
   // Previous slide.
+
   const prev = useCallback(() => {
     if (indexRef.current > 0) {
       setIndex(indexRef.current - 1);
@@ -175,14 +190,10 @@ export default function MomentViewer({
   useEffect(() => {
     if (!visible || !current) return;
 
-    // FIX B:
-    // Reset for EVERY new slide, including video slides.
     finishedRef.current = false;
 
-    // Video handles its own progress and auto-advance.
     if (current.moment_type === "video") return;
 
-    // Reset image progress.
     setProgress(0);
     progressRef.current = 0;
     elapsedRef.current = 0;
@@ -196,7 +207,6 @@ export default function MomentViewer({
 
     timerRef.current = setInterval(() => {
       if (pausedRef.current) {
-        // Paused time should not count.
         lastTickRef.current = Date.now();
         return;
       }
@@ -233,7 +243,7 @@ export default function MomentViewer({
   ]);
 
   // ==================================================
-  // FIX A: VIEW API CALLED ONLY ONCE PER SLIDE
+  // VIEW API
   // ==================================================
 
   useEffect(() => {
@@ -415,6 +425,7 @@ export default function MomentViewer({
   };
 
   // Clear timers on unmount.
+
   useEffect(() => {
     return () => {
       clearInterval(timerRef.current);
@@ -560,6 +571,8 @@ export default function MomentViewer({
       );
     }
 
+    // WEB IMAGE
+
     if (Platform.OS === "web") {
       return (
         <View
@@ -583,7 +596,9 @@ export default function MomentViewer({
           {imgLoading && (
             <View
               className="absolute inset-0 items-center justify-center bg-black/60"
-              style={{ pointerEvents: "none" }}
+              style={{
+                pointerEvents: "none",
+              }}
             >
               <ActivityIndicator
                 color="#fff"
@@ -594,6 +609,8 @@ export default function MomentViewer({
         </View>
       );
     }
+
+    // NATIVE IMAGE
 
     return (
       <View
@@ -620,7 +637,12 @@ export default function MomentViewer({
         />
 
         {imgLoading && (
-          <View className="absolute inset-0 items-center justify-center bg-black/50">
+          <View
+            className="absolute inset-0 items-center justify-center bg-black/50"
+            style={{
+              pointerEvents: "none",
+            }}
+          >
             <ActivityIndicator color="#fff" />
           </View>
         )}
@@ -640,7 +662,7 @@ export default function MomentViewer({
     >
       <View className="flex-1 bg-black">
 
-        {/* Progress Bars */}
+        {/* PROGRESS BARS */}
 
         <View
           className="absolute left-0 right-0 z-20 flex-row px-2 gap-1"
@@ -667,7 +689,7 @@ export default function MomentViewer({
           ))}
         </View>
 
-        {/* Header */}
+        {/* HEADER */}
 
         <View
           className="absolute left-4 right-4 z-20 flex-row items-center"
@@ -734,7 +756,7 @@ export default function MomentViewer({
           </Pressable>
         </View>
 
-        {/* Body */}
+        {/* BODY */}
 
         <View className="flex-1 justify-center">
           {renderBody()}
@@ -742,8 +764,10 @@ export default function MomentViewer({
           {current.caption &&
             current.moment_type !== "text" && (
               <View
-                style={{ pointerEvents: "none" }}
                 className="absolute left-4 right-4 bottom-24 px-4 py-3 rounded-2xl bg-black/55"
+                style={{
+                  pointerEvents: "none",
+                }}
               >
                 <Text className="text-white text-[14px] leading-5">
                   {current.caption}
@@ -751,7 +775,7 @@ export default function MomentViewer({
               </View>
             )}
 
-          {/* Touch Zones */}
+          {/* TOUCH ZONES */}
 
           <View className="absolute inset-0 flex-row z-10">
             <Pressable
@@ -773,7 +797,7 @@ export default function MomentViewer({
           </View>
         </View>
 
-        {/* Footer */}
+        {/* FOOTER */}
 
         <View
           className="absolute left-0 right-0 z-20 px-4"
@@ -827,7 +851,7 @@ export default function MomentViewer({
           </View>
         </View>
 
-        {/* Sheets */}
+        {/* SHEETS */}
 
         <CommentSheet
           visible={commentsOpen}
@@ -876,12 +900,14 @@ export default function MomentViewer({
           onConfirm={executeDelete}
         />
 
-        {/* Share Toast */}
+        {/* SHARE TOAST */}
 
         {shareToast && (
           <View
             className="absolute inset-0 z-50 items-center justify-center"
-            style={{ pointerEvents: "none" }}
+            style={{
+              pointerEvents: "none",
+            }}
           >
             <View className="bg-black/90 px-6 py-4 rounded-2xl items-center border border-white/20 shadow-xl">
               <Ionicons
@@ -900,7 +926,7 @@ export default function MomentViewer({
       </View>
     </Modal>
   );
-}
+};
 
 // ==================================================
 // COUNTDOWN BODY
@@ -918,9 +944,11 @@ const CountdownBody = ({ current }) => {
       const ms = Math.max(0, target - Date.now());
 
       const d = Math.floor(ms / 86400000);
+
       const h = Math.floor(
         (ms % 86400000) / 3600000
       );
+
       const m = Math.floor(
         (ms % 3600000) / 60000
       );

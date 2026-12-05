@@ -1,7 +1,7 @@
 
 import { Platform } from "react-native";
 import * as SecureStore from "expo-secure-store";
-import { API_BASE_URL, WS_BASE_URL } from "../config";
+import { API_BASE_URL } from "../config";
 
 // ========================================================
 // CONFIG
@@ -92,7 +92,7 @@ export const cookieHeader = () =>
   session ? `${COOKIE_NAME}=${session}` : null;
 
 // ========================================================
-// COOKIE CAPTURE
+// COOKIE CAPTURE (NATIVE)
 // ========================================================
 
 async function captureCookie(response) {
@@ -135,10 +135,37 @@ async function captureCookie(response) {
 export function absUrl(path) {
   if (!path) return null;
 
-  return /^https?:\/\//i.test(path)
+  if (/^https?:\/\//i.test(path)) {
+    return path;
+  }
+
+  const base = String(API_BASE_URL || "").replace(/\/+$/, "");
+
+  const cleanPath = path.startsWith("/")
     ? path
-    : API_BASE_URL +
-        (path.startsWith("/") ? path : `/${path}`);
+    : `/${path}`;
+
+  return `${base}${cleanPath}`;
+}
+
+// ========================================================
+// WEBSOCKET BASE URL
+// ========================================================
+
+function getWebSocketBaseUrl() {
+  const apiBase = String(API_BASE_URL || "").replace(/\/+$/, "");
+
+  if (!apiBase) {
+    throw new Error(
+      "[WebSocket] API_BASE_URL is missing in src/config."
+    );
+  }
+
+  // Convert HTTP to WS and HTTPS to WSS.
+  // Uses the same host as the API backend.
+  return apiBase
+    .replace(/^https:/i, "wss:")
+    .replace(/^http:/i, "ws:");
 }
 
 // ========================================================
@@ -307,9 +334,16 @@ export function openSocket(path) {
     );
   }
 
+  // Session must be loaded before opening socket.
   if (!sessionLoaded || !session) {
     throw new Error(
       "[WebSocket] Session is not loaded. Load session before connecting."
+    );
+  }
+
+  if (typeof WebSocket === "undefined") {
+    throw new Error(
+      "[WebSocket] WebSocket is not available on this platform."
     );
   }
 
@@ -317,8 +351,7 @@ export function openSocket(path) {
     ? path
     : `/${path}`;
 
-  // Remove trailing slash from WS_BASE_URL.
-  const base = WS_BASE_URL.replace(/\/+$/, "");
+  const base = getWebSocketBaseUrl();
 
   let url = `${base}${cleanPath}`;
 

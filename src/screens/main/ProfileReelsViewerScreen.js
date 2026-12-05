@@ -18,6 +18,7 @@ import {
   Share,
   Platform,
 } from "react-native";
+
 import * as FileSystem from "expo-file-system";
 import * as MediaLibrary from "expo-media-library";
 
@@ -27,6 +28,7 @@ import { Ionicons } from "@expo/vector-icons";
 
 import { api, absUrl } from "../../api/client";
 import { EP } from "../../api/endpoints";
+
 import {
   ReelCommentsSheet,
   YourReelOptionsSheet,
@@ -34,12 +36,19 @@ import {
 
 const count = (value) => {
   const n = Number(value) || 0;
+
   if (n >= 1000000) return `${(n / 1000000).toFixed(1)}M`;
   if (n >= 1000) return `${(n / 1000).toFixed(1)}K`;
+
   return String(n);
 };
 
-function ActionButton({ icon, color = "#fff", label, onPress }) {
+function ActionButton({
+  icon,
+  color = "#fff",
+  label,
+  onPress,
+}) {
   return (
     <Pressable
       onPress={onPress}
@@ -47,6 +56,7 @@ function ActionButton({ icon, color = "#fff", label, onPress }) {
       className="items-center justify-center mb-5"
     >
       <Ionicons name={icon} size={27} color={color} />
+
       {label !== undefined && (
         <Text className="text-white text-[11px] font-semibold mt-1">
           {count(label)}
@@ -73,24 +83,32 @@ function ProfileReelItem({
   onSave,
   onMore,
   videoRef,
-  onMute,
   hideCounts,
   fullScreen,
   autoScroll,
   onVideoEnd,
 }) {
   const [detailsExpanded, setDetailsExpanded] = useState(false);
+
   const captionText = String(item?.caption || "").trim();
   const captionWords = captionText ? captionText.split(/\s+/) : [];
+
   const hasExtraDetails = !!item?.hashtags || !!item?.category;
-  const canExpandDetails = captionWords.length > 7 || hasExtraDetails;
+
+  const canExpandDetails =
+    captionWords.length > 7 || hasExtraDetails;
 
   const visibleCaption =
     !detailsExpanded && captionWords.length > 7
       ? `${captionWords.slice(0, 7).join(" ")}...`
       : captionText;
+
   const creator = item?.creator || profileUser || {};
-  const videoUrl = item?.video_url ? absUrl(item.video_url) : null;
+
+  const videoUrl = item?.video_url
+    ? absUrl(item.video_url)
+    : null;
+
   const thumbnailUrl = item?.thumbnail_url
     ? absUrl(item.thumbnail_url)
     : null;
@@ -106,13 +124,19 @@ function ProfileReelItem({
     Number(item?.like_count || 0);
 
   return (
-    <View style={{ height }} className="bg-black">
+    <View
+      style={{ height }}
+      className="bg-black"
+    >
+      {/* Video */}
       {videoUrl ? (
         <Video
           ref={videoRef}
           source={{ uri: videoUrl }}
           posterSource={
-            thumbnailUrl ? { uri: thumbnailUrl } : undefined
+            thumbnailUrl
+              ? { uri: thumbnailUrl }
+              : undefined
           }
           usePoster={!!thumbnailUrl}
           style={{
@@ -127,17 +151,28 @@ function ProfileReelItem({
           resizeMode={ResizeMode.COVER}
           shouldPlay={active && !paused}
           isLooping={false}
-          onPlaybackStatusUpdate={(status) => {
-           if (active && status.didJustFinish && autoScroll) {
-            onVideoEnd?.(item.id);
-          }
-         }}
           isMuted={muted}
+          onPlaybackStatusUpdate={(status) => {
+            if (
+              active &&
+              status.didJustFinish &&
+              autoScroll
+            ) {
+              onVideoEnd?.(item.id);
+            }
+          }}
         />
       ) : (
         <View className="flex-1 items-center justify-center bg-[#111827]">
-          <Ionicons name="videocam-off-outline" size={42} color="#888" />
-          <Text className="text-white/60 mt-2">Video unavailable</Text>
+          <Ionicons
+            name="videocam-off-outline"
+            size={42}
+            color="#888"
+          />
+
+          <Text className="text-white/60 mt-2">
+            Video unavailable
+          </Text>
         </View>
       )}
 
@@ -153,124 +188,148 @@ function ProfileReelItem({
         }}
       />
 
-    {/* Bottom user and caption details */}
-    {!fullScreen && (
-      <View
-        pointerEvents="box-none"
-        className="absolute left-3 right-[76px] bottom-24"
-      >
-        <View className="flex-row items-center mb-3">
-          {creator.profile_photo ? (
-           <Image
-            source={{ uri: absUrl(creator.profile_photo) }}
-            className="w-10 h-10 rounded-full border border-white/50"
-           />
-         ) : (
-           <View className="w-10 h-10 rounded-full border border-white/50 bg-slate-700 items-center justify-center">
-            <Text className="text-white font-bold">
-             {(creator.username || "U").charAt(0).toUpperCase()}
-             </Text>
-            </View>
-           )}
-
-          <View className="ml-2 flex-1">
-            <Text
-              className="text-white font-bold text-[14px]"
-              numberOfLines={1}
-            >
-              @{username}
-            </Text>
-
-            {!!userId && (
-              <Text className="text-white/65 text-[11px]">
-                ID {userId}
-              </Text>
+      {/* Bottom user and caption details */}
+      {!fullScreen && (
+        <View
+          style={{
+            pointerEvents: "box-none",
+          }}
+          className="absolute left-3 right-[76px] bottom-24"
+        >
+          <View className="flex-row items-center mb-3">
+            {creator.profile_photo ? (
+              <Image
+                source={{
+                  uri: absUrl(creator.profile_photo),
+                }}
+                className="w-10 h-10 rounded-full border border-white/50"
+              />
+            ) : (
+              <View className="w-10 h-10 rounded-full border border-white/50 bg-slate-700 items-center justify-center">
+                <Text className="text-white font-bold">
+                  {(creator.username || "U")
+                    .charAt(0)
+                    .toUpperCase()}
+                </Text>
+              </View>
             )}
-          </View>
-        </View>
 
-        
-        {(!!captionText || canExpandDetails) && (
-          <Text className="text-white text-[13px] leading-5">
-            {!!captionText && (
-              <Text>{visibleCaption}</Text>
-            )}
-            {canExpandDetails && (
+            <View className="ml-2 flex-1">
               <Text
-                className="text-white/75 font-bold"
-                onPress={() => setDetailsExpanded((prev) => !prev)}
+                className="text-white font-bold text-[14px]"
+                numberOfLines={1}
               >
-                {detailsExpanded ? " Less" : " More"}
+                @{username}
               </Text>
-            )}
-          </Text>
-        )}
 
-        {detailsExpanded && (
-          <>
-            {!!item?.hashtags && (
-              <Text className="text-[#9ec4ff] text-[12px] mt-1">
-                {item.hashtags}
-              </Text>
-            )}
+              {!!userId && (
+                <Text className="text-white/65 text-[11px]">
+                  ID {userId}
+                </Text>
+              )}
+            </View>
+          </View>
 
-            {!!item?.category && (
-              <Text className="text-white/65 text-[11px] mt-1">
-                {item.category}
-              </Text>
-            )}
-          </>
-        )} 
-      </View>
-     )}
+          {(!!captionText || canExpandDetails) && (
+            <Text className="text-white text-[13px] leading-5">
+              {!!captionText && (
+                <Text>{visibleCaption}</Text>
+              )}
+
+              {canExpandDetails && (
+                <Text
+                  className="text-white/75 font-bold"
+                  onPress={() =>
+                    setDetailsExpanded((prev) => !prev)
+                  }
+                >
+                  {detailsExpanded ? " Less" : " More"}
+                </Text>
+              )}
+            </Text>
+          )}
+
+          {detailsExpanded && (
+            <>
+              {!!item?.hashtags && (
+                <Text className="text-[#9ec4ff] text-[12px] mt-1">
+                  {item.hashtags}
+                </Text>
+              )}
+
+              {!!item?.category && (
+                <Text className="text-white/65 text-[11px] mt-1">
+                  {item.category}
+                </Text>
+              )}
+            </>
+          )}
+        </View>
+      )}
 
       {/* Right-side actions */}
       {!fullScreen && (
         <View className="absolute right-3 bottom-20 items-center">
-        <ActionButton
-          icon={liked ? "heart" : "heart-outline"}
-          color={liked ? "#ff3158" : "#fff"}
-          label={!hideCounts ? likeCount : undefined}
-          onPress={onLike}
-        />
+          <ActionButton
+            icon={liked ? "heart" : "heart-outline"}
+            color={liked ? "#ff3158" : "#fff"}
+            label={!hideCounts ? likeCount : undefined}
+            onPress={onLike}
+          />
 
-        <ActionButton
-          icon="chatbubble-outline"
-          label={!hideCounts ? (item?.comment_count || 0) : undefined}
-          onPress={onComment}
-        />
+          <ActionButton
+            icon="chatbubble-outline"
+            label={
+              !hideCounts
+                ? item?.comment_count || 0
+                : undefined
+            }
+            onPress={onComment}
+          />
 
-        <ActionButton
-          icon={item?.is_reposted ? "repeat" : "repeat-outline"}
-          color={item?.is_reposted ? "#72b0ff" : "#fff"}
-          label={!hideCounts ? (item?.repost_count || 0) : undefined}
-          onPress={onRepost}
-        />
+          <ActionButton
+            icon={
+              item?.is_reposted
+                ? "repeat"
+                : "repeat-outline"
+            }
+            color={item?.is_reposted ? "#72b0ff" : "#fff"}
+            label={
+              !hideCounts
+                ? item?.repost_count || 0
+                : undefined
+            }
+            onPress={onRepost}
+          />
 
-        <ActionButton
-          icon="paper-plane-outline"
-          onPress={onShare}
-        />
+          <ActionButton
+            icon="paper-plane-outline"
+            onPress={onShare}
+          />
 
-        <ActionButton
-          icon={saved ? "bookmark" : "bookmark-outline"}
-          color={saved ? "#72b0ff" : "#fff"}
-          label={!hideCounts ? (item?.save_count || 0) : undefined}
-          onPress={onSave}
-        />
+          <ActionButton
+            icon={saved ? "bookmark" : "bookmark-outline"}
+            color={saved ? "#72b0ff" : "#fff"}
+            label={
+              !hideCounts
+                ? item?.save_count || 0
+                : undefined
+            }
+            onPress={onSave}
+          />
 
-        <ActionButton
-          icon="ellipsis-horizontal"
-          onPress={onMore}
-        />
-      </View>
-     )}
+          <ActionButton
+            icon="ellipsis-horizontal"
+            onPress={onMore}
+          />
+        </View>
+      )}
 
-
+      {/* Add comment */}
       {!fullScreen && (
         <Pressable
-         onPress={onComment}
-         className="absolute left-4 right-4 bottom-3 h-[52px] rounded-full bg-[#263448] flex-row items-center px-4"
+          onPress={onComment}
+          className="absolute left-4 right-4 bottom-3 h-[52px] rounded-full bg-[#263448] flex-row items-center px-4"
         >
           <Ionicons
             name="happy-outline"
@@ -293,11 +352,17 @@ function ProfileReelItem({
       {/* Pause indicator */}
       {active && paused && (
         <View
-          pointerEvents="none"
+          style={{
+            pointerEvents: "none",
+          }}
           className="absolute inset-0 items-center justify-center"
         >
           <View className="w-16 h-16 rounded-full bg-black/55 items-center justify-center">
-            <Ionicons name="play" size={35} color="#fff" />
+            <Ionicons
+              name="play"
+              size={35}
+              color="#fff"
+            />
           </View>
         </View>
       )}
@@ -320,13 +385,16 @@ export default function ProfileReelsViewerScreen({
   );
 
   const [reels, setReels] = useState(initialReels);
+
   const [downloadingId, setDownloadingId] = useState(null);
 
   const [activeIndex, setActiveIndex] = useState(() => {
     const id = route.params?.startReelId;
+
     const index = initialReels.findIndex(
       (r) => String(r.id) === String(id)
     );
+
     return index >= 0 ? index : 0;
   });
 
@@ -335,24 +403,29 @@ export default function ProfileReelsViewerScreen({
   const [autoScroll, setAutoScroll] = useState(false);
   const [fullScreen, setFullScreen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+
   const [reelPreferences, setReelPreferences] = useState({
-  hide_reel_counts: false,
-  disable_reel_downloads: false,
-});
+    hide_reel_counts: false,
+    disable_reel_downloads: false,
+  });
 
   const [liked, setLiked] = useState(() => {
     const result = {};
+
     initialReels.forEach((r) => {
-      result[r.id] = !!(r.is_liked || r.liked);
+      result[String(r.id)] = !!(r.is_liked || r.liked);
     });
+
     return result;
   });
 
   const [saved, setSaved] = useState(() => {
     const result = {};
+
     initialReels.forEach((r) => {
-      result[r.id] = !!(r.is_saved || r.saved);
+      result[String(r.id)] = !!(r.is_saved || r.saved);
     });
+
     return result;
   });
 
@@ -365,65 +438,86 @@ export default function ProfileReelsViewerScreen({
   const listRef = useRef(null);
   const videoRefs = useRef({});
   const autoScrollHandledRef = useRef(new Set());
+
   const isOwner = !!route.params?.isOwner;
+  const profileUser = route.params?.profileUser || {};
 
+  const currentReel = reels[activeIndex];
+
+  // Load reel preferences
   useEffect(() => {
-   if (!isOwner) return;
-    
+    if (!isOwner) return;
 
-  let active = true;
+    let active = true;
 
-  const loadReelPreferences = async () => {
-    try {
-      const data = await api(EP.reelPreferences);
+    const loadReelPreferences = async () => {
+      try {
+        const data = await api(EP.reelPreferences);
 
-      if (active && data?.success) {
-        setReelPreferences({
-          hide_reel_counts: !!data.hide_reel_counts,
-          disable_reel_downloads: !!data.disable_reel_downloads,
-        });
+        if (active && data?.success) {
+          setReelPreferences({
+            hide_reel_counts: !!data.hide_reel_counts,
+            disable_reel_downloads: !!data.disable_reel_downloads,
+          });
+        }
+      } catch (error) {
+        console.log(
+          "Reel preferences load failed:",
+          error.message
+        );
       }
-    } catch (error) {
-      console.log("Reel preferences load failed:", error.message);
-    }
-  };
+    };
 
-  loadReelPreferences();
+    loadReelPreferences();
 
-  return () => {
-    active = false;
-  };
-}, [isOwner]);
+    return () => {
+      active = false;
+    };
+  }, [isOwner]);
 
+  // Update reel preferences
+  const updateReelPreference = useCallback(
+    async (key, value) => {
+      let previousValue;
 
-  const updateReelPreference = useCallback(async (key, value) => {
-  const previous = reelPreferences[key];
+      setReelPreferences((prev) => {
+        previousValue = prev[key];
 
-  setReelPreferences((prev) => ({
-    ...prev,
-    [key]: value,
-  }));
+        return {
+          ...prev,
+          [key]: value,
+        };
+      });
 
-  try {
-    const data = await api(EP.reelPreferences, {
-      method: "PATCH",
-      body: { [key]: value },
-    });
+      try {
+        const data = await api(EP.reelPreferences, {
+          method: "PATCH",
+          body: {
+            [key]: value,
+          },
+        });
 
-    if (!data?.success) {
-      throw new Error("Preference could not be saved");
-    }
-  } catch (error) {
-    setReelPreferences((prev) => ({
-      ...prev,
-      [key]: previous,
-    }));
+        if (!data?.success) {
+          throw new Error(
+            "Preference could not be saved"
+          );
+        }
+      } catch (error) {
+        setReelPreferences((prev) => ({
+          ...prev,
+          [key]: previousValue,
+        }));
 
-    Alert.alert("Settings", error.message || "Please try again.");
-  }
-}, [reelPreferences]);
+        Alert.alert(
+          "Settings",
+          error.message || "Please try again."
+        );
+      }
+    },
+    []
+  );
 
-  
+  // Update individual reel download preference
   const updateReelDownloadPreference = useCallback(
     async (reel, value) => {
       if (!reel?.id) return;
@@ -434,7 +528,10 @@ export default function ProfileReelsViewerScreen({
         setReels((items) =>
           items.map((item) =>
             String(item.id) === String(reel.id)
-              ? { ...item, disable_download: nextValue }
+              ? {
+                  ...item,
+                  disable_download: nextValue,
+                }
               : item
           )
         );
@@ -460,17 +557,22 @@ export default function ProfileReelsViewerScreen({
           EP.reelDownloadPreference(reel.id),
           {
             method: "PATCH",
-            body: { disable_download: value },
+            body: {
+              disable_download: value,
+            },
           }
         );
 
         if (!data?.success) {
-          throw new Error("Download setting could not be saved");
+          throw new Error(
+            "Download setting could not be saved"
+          );
         }
 
         updateLocalReel(!!data.disable_download);
       } catch (error) {
         updateLocalReel(previous);
+
         Alert.alert(
           "Download Settings",
           error.message || "Please try again."
@@ -479,76 +581,133 @@ export default function ProfileReelsViewerScreen({
     },
     []
   );
-  const handleDownload = useCallback(async (reel) => {
-  if (!reel?.id || downloadingId === reel.id) return;
 
-  setDownloadingId(reel.id);
+  // Download reel
+  const handleDownload = useCallback(
+    async (reel) => {
+      if (!reel?.id) return;
 
-  try {
-    const data = await api(EP.reelDownload(reel.id), {
-      method: "POST",
-    });
+      const reelId = String(reel.id);
 
-    if (!data?.success || !data?.download_url) {
-      throw new Error(data?.detail || "Download failed");
-    }
+      if (String(downloadingId) === reelId) return;
 
-    if (Platform.OS === "web") {
-      const response = await fetch(data.download_url);
-      const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = data.filename || "utanexa-reel.mp4";
-      link.click();
-      URL.revokeObjectURL(url);
-    } else {
-      const permission = await MediaLibrary.requestPermissionsAsync();
+      setDownloadingId(reel.id);
 
-      if (!permission.granted) {
-        throw new Error("Gallery permission is required");
+      try {
+        const data = await api(
+          EP.reelDownload(reel.id),
+          {
+            method: "POST",
+          }
+        );
+
+        if (!data?.success || !data?.download_url) {
+          throw new Error(
+            data?.detail || "Download failed"
+          );
+        }
+
+        if (Platform.OS === "web") {
+          const response = await fetch(data.download_url);
+
+          if (!response.ok) {
+            throw new Error("Unable to download video");
+          }
+
+          const blob = await response.blob();
+          const url = URL.createObjectURL(blob);
+
+          const link = document.createElement("a");
+
+          link.href = url;
+          link.download =
+            data.filename || "utanexa-reel.mp4";
+
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+
+          // Give the browser time to start the download.
+          setTimeout(() => {
+            URL.revokeObjectURL(url);
+          }, 1000);
+        } else {
+          const permission =
+            await MediaLibrary.requestPermissionsAsync();
+
+          if (!permission.granted) {
+            throw new Error(
+              "Gallery permission is required"
+            );
+          }
+
+          const fileName =
+            data.filename || "utanexa-reel.mp4";
+
+          const fileUri =
+            FileSystem.cacheDirectory + fileName;
+
+          const result = await FileSystem.downloadAsync(
+            data.download_url,
+            fileUri
+          );
+
+          const asset =
+            await MediaLibrary.createAssetAsync(result.uri);
+
+          await MediaLibrary.createAlbumAsync(
+            "UtaNexa",
+            asset,
+            false
+          ).catch(() => {});
+        }
+
+        Alert.alert(
+          "Download",
+          "Reel saved successfully."
+        );
+      } catch (error) {
+        Alert.alert(
+          "Download Failed",
+          error.message || "Please try again."
+        );
+      } finally {
+        setDownloadingId(null);
       }
+    },
+    [downloadingId]
+  );
 
-      const fileUri = FileSystem.cacheDirectory + (data.filename || "utanexa-reel.mp4");
-      const result = await FileSystem.downloadAsync(data.download_url, fileUri);
-      const asset = await MediaLibrary.createAssetAsync(result.uri);
-      await MediaLibrary.createAlbumAsync("UtaNexa", asset, false)
-        .catch(() => {});
-    }
-
-    Alert.alert("Download", "Reel saved successfully.");
-  } catch (error) {
-    Alert.alert("Download Failed", error.message || "Please try again.");
-  } finally {
-    setDownloadingId(null);
-  }
-}, [downloadingId]);
-  
-  
-
-  const profileUser = route.params?.profileUser || {};
-
-  const currentReel = reels[activeIndex];
-
+  // Handle updated reel from editor
   useEffect(() => {
     const updatedReel = route.params?.updatedReel;
+
     if (!updatedReel?.id) return;
 
     setReels((previous) =>
       previous.map((item) =>
         String(item.id) === String(updatedReel.id)
-          ? { ...item, ...updatedReel }
+          ? {
+              ...item,
+              ...updatedReel,
+            }
           : item
       )
     );
 
-    navigation.setParams({ updatedReel: undefined });
+    navigation.setParams({
+      updatedReel: undefined,
+    });
   }, [route.params?.updatedReel, navigation]);
 
+  // Viewability
   const onViewableItemsChanged = useRef(
     ({ viewableItems }) => {
       if (viewableItems?.length) {
-        setActiveIndex(viewableItems[0].index ?? 0);
+        setActiveIndex(
+          viewableItems[0].index ?? 0
+        );
+
         setPaused(false);
       }
     }
@@ -558,150 +717,243 @@ export default function ProfileReelsViewerScreen({
     itemVisiblePercentThreshold: 80,
   }).current;
 
-  // Pause every inactive Reel so audio never overlaps
-
-  // Keep only the active Reel playing
+  // Play active video and pause inactive videos
   useEffect(() => {
-    const activeId = String(reels[activeIndex]?.id || "");
+    const activeId = String(
+      reels[activeIndex]?.id || ""
+    );
 
-    Object.entries(videoRefs.current).forEach(([id, ref]) => {
-      if (!ref) return;
+    Object.entries(videoRefs.current).forEach(
+      ([id, ref]) => {
+        if (!ref) return;
 
-      if (String(id) === activeId && !paused) {
-        ref.playAsync().catch(() => {});
-      } else {
-        ref.pauseAsync().catch(() => {});
+        if (String(id) === activeId && !paused) {
+          ref.playAsync().catch(() => {});
+        } else {
+          ref.pauseAsync().catch(() => {});
+        }
       }
-    });
+    );
   }, [activeIndex, paused, reels]);
-  
 
   // Pause all videos when leaving this screen
-useEffect(() => {
-  const unsubscribe = navigation.addListener("blur", () => {
-    Object.values(videoRefs.current).forEach((ref) => {
-      if (ref) {
-        ref.pauseAsync().catch(() => {});
+  useEffect(() => {
+    const unsubscribe = navigation.addListener(
+      "blur",
+      () => {
+        Object.values(videoRefs.current).forEach(
+          (ref) => {
+            if (ref) {
+              ref.pauseAsync().catch(() => {});
+            }
+          }
+        );
       }
-    });
-  });
+    );
 
-  return unsubscribe;
-}, [navigation]);
+    return unsubscribe;
+  }, [navigation]);
 
+  // Toggle pause
   const togglePause = useCallback(() => {
     const next = !paused;
+
     setPaused(next);
 
     const id = currentReel?.id;
-    const ref = id ? videoRefs.current[id] : null;
+
+    const ref = id
+      ? videoRefs.current[id]
+      : null;
 
     if (ref) {
-      if (next) ref.pauseAsync().catch(() => {});
-      else ref.playAsync().catch(() => {});
+      if (next) {
+        ref.pauseAsync().catch(() => {});
+      } else {
+        ref.playAsync().catch(() => {});
+      }
     }
   }, [paused, currentReel]);
 
+  // Toggle mute
   const toggleMute = useCallback(() => {
-  setMuted((previous) => !previous);
-}, []);
-const handleVideoEnd = useCallback((endedReelId) => {
-  if (!autoScroll) return;
-
-  const currentId = String(reels[activeIndex]?.id || "");
-  const endedId = String(endedReelId || "");
-
-  if (!currentId || endedId !== currentId) return;
-  if (autoScrollHandledRef.current.has(endedId)) return;
-
-  autoScrollHandledRef.current.add(endedId);
-
-  const nextIndex = activeIndex + 1;
-
-  if (nextIndex >= reels.length) {
-    setAutoScroll(false);
-    return;
-  }
-
-  listRef.current?.scrollToIndex({
-    index: nextIndex,
-    animated: true,
-  });
-}, [autoScroll, activeIndex, reels]);
-
-
-  const toggleLike = useCallback(async (reel) => {
-    if (!reel?.id) return;
-
-    const id = reel.id;
-    const next = !liked[id];
-
-    setLiked((previous) => ({ ...previous, [id]: next }));
-
-    setReels((previous) =>
-      previous.map((r) =>
-        r.id === id
-          ? {
-              ...r,
-              likes_count: Math.max(
-                0,
-                Number(r.likes_count || r.like_count || 0) +
-                  (next ? 1 : -1)
-              ),
-            }
-          : r
-      )
-    );
-
-    try {
-      await api(next ? EP.reelLike(id) : EP.reelUnlike(id), {
-        method: next ? "POST" : "DELETE",
-      });
-    } catch (error) {
-      setLiked((previous) => ({ ...previous, [id]: !next }));
-      Alert.alert("Like update failed", error.message || "Try again.");
-    }
-  }, [liked]);
-
-  const toggleSave = useCallback(async (reel) => {
-    if (!reel?.id) return;
-
-    const id = reel.id;
-    const next = !saved[id];
-
-    setSaved((previous) => ({ ...previous, [id]: next }));
-
-    try {
-      await api(next ? EP.reelSave(id) : EP.reelUnsave(id), {
-        method: next ? "POST" : "DELETE",
-      });
-    } catch (error) {
-      setSaved((previous) => ({ ...previous, [id]: !next }));
-      Alert.alert("Save update failed", error.message || "Try again.");
-    }
-  }, [saved]);
-
-  const openComments = useCallback(async (reel) => {
-    if (!reel?.id) return;
-
-    setSheet({ type: "comments", reel });
-    setComments([]);
-    setDraft("");
-    setReplyTo(null);
-    setCLoading(true);
-
-    try {
-      const data = await api(
-        EP.reelComments(reel.id) + "?limit=100"
-      );
-      setComments(data.comments || []);
-    } catch (error) {
-      Alert.alert("Comments", error.message || "Could not load comments.");
-    } finally {
-      setCLoading(false);
-    }
+    setMuted((previous) => !previous);
   }, []);
 
+  // Auto-scroll after video ends
+  const handleVideoEnd = useCallback(
+    (endedReelId) => {
+      if (!autoScroll) return;
+
+      const currentId = String(
+        reels[activeIndex]?.id || ""
+      );
+
+      const endedId = String(endedReelId || "");
+
+      if (!currentId || endedId !== currentId) return;
+
+      if (autoScrollHandledRef.current.has(endedId)) {
+        return;
+      }
+
+      autoScrollHandledRef.current.add(endedId);
+
+      const nextIndex = activeIndex + 1;
+
+      if (nextIndex >= reels.length) {
+        setAutoScroll(false);
+        return;
+      }
+
+      listRef.current?.scrollToIndex({
+        index: nextIndex,
+        animated: true,
+      });
+    },
+    [autoScroll, activeIndex, reels]
+  );
+
+  // Like reel
+  const toggleLike = useCallback(
+    async (reel) => {
+      if (!reel?.id) return;
+
+      const id = String(reel.id);
+      const next = !liked[id];
+
+      setLiked((previous) => ({
+        ...previous,
+        [id]: next,
+      }));
+
+      setReels((previous) =>
+        previous.map((r) =>
+          String(r.id) === id
+            ? {
+                ...r,
+                likes_count: Math.max(
+                  0,
+                  Number(
+                    r.likes_count || r.like_count || 0
+                  ) + (next ? 1 : -1)
+                ),
+              }
+            : r
+        )
+      );
+
+      try {
+        await api(
+          next
+            ? EP.reelLike(reel.id)
+            : EP.reelUnlike(reel.id),
+          {
+            method: next ? "POST" : "DELETE",
+          }
+        );
+      } catch (error) {
+        setLiked((previous) => ({
+          ...previous,
+          [id]: !next,
+        }));
+
+        setReels((previous) =>
+          previous.map((r) =>
+            String(r.id) === id
+              ? {
+                  ...r,
+                  likes_count: Math.max(
+                    0,
+                    Number(
+                      r.likes_count || r.like_count || 0
+                    ) + (next ? -1 : 1)
+                  ),
+                }
+              : r
+          )
+        );
+
+        Alert.alert(
+          "Like update failed",
+          error.message || "Try again."
+        );
+      }
+    },
+    [liked]
+  );
+
+  // Save reel
+  const toggleSave = useCallback(
+    async (reel) => {
+      if (!reel?.id) return;
+
+      const id = String(reel.id);
+      const next = !saved[id];
+
+      setSaved((previous) => ({
+        ...previous,
+        [id]: next,
+      }));
+
+      try {
+        await api(
+          next
+            ? EP.reelSave(reel.id)
+            : EP.reelUnsave(reel.id),
+          {
+            method: next ? "POST" : "DELETE",
+          }
+        );
+      } catch (error) {
+        setSaved((previous) => ({
+          ...previous,
+          [id]: !next,
+        }));
+
+        Alert.alert(
+          "Save update failed",
+          error.message || "Try again."
+        );
+      }
+    },
+    [saved]
+  );
+
+  // Open comments
+  const openComments = useCallback(
+    async (reel) => {
+      if (!reel?.id) return;
+
+      setSheet({
+        type: "comments",
+        reel,
+      });
+
+      setComments([]);
+      setDraft("");
+      setReplyTo(null);
+      setCLoading(true);
+
+      try {
+        const data = await api(
+          EP.reelComments(reel.id) + "?limit=100"
+        );
+
+        setComments(data.comments || []);
+      } catch (error) {
+        Alert.alert(
+          "Comments",
+          error.message || "Could not load comments."
+        );
+      } finally {
+        setCLoading(false);
+      }
+    },
+    []
+  );
+
+  // Send comment
   const sendComment = useCallback(async () => {
     const reel = sheet?.reel;
     const content = draft.trim();
@@ -711,13 +963,16 @@ const handleVideoEnd = useCallback((endedReelId) => {
     setDraft("");
 
     try {
-      const data = await api(EP.reelComments(reel.id), {
-        method: "POST",
-        body: {
-          content,
-          parent_comment_id: replyTo?.id || null,
-        },
-      });
+      const data = await api(
+        EP.reelComments(reel.id),
+        {
+          method: "POST",
+          body: {
+            content,
+            parent_comment_id: replyTo?.id || null,
+          },
+        }
+      );
 
       if (data?.comment) {
         setComments((previous) => [
@@ -731,10 +986,11 @@ const handleVideoEnd = useCallback((endedReelId) => {
 
       setReels((previous) =>
         previous.map((r) =>
-          r.id === reel.id
+          String(r.id) === String(reel.id)
             ? {
                 ...r,
-                comment_count: Number(r.comment_count || 0) + 1,
+                comment_count:
+                  Number(r.comment_count || 0) + 1,
               }
             : r
         )
@@ -743,99 +999,159 @@ const handleVideoEnd = useCallback((endedReelId) => {
       setReplyTo(null);
     } catch (error) {
       setDraft(content);
-      Alert.alert("Comment failed", error.message || "Try again.");
+
+      Alert.alert(
+        "Comment failed",
+        error.message || "Try again."
+      );
     }
   }, [sheet, draft, replyTo]);
 
-  const likeComment = useCallback(async (comment) => {
-    if (!comment?.id) return;
+  // Like comment
+  const likeComment = useCallback(
+    async (comment) => {
+      if (!comment?.id) return;
 
-    try {
-      const data = await api(EP.commentLike(comment.id), {
-        method: "POST",
-      });
+      try {
+        const data = await api(
+          EP.commentLike(comment.id),
+          {
+            method: "POST",
+          }
+        );
 
-      setComments((previous) =>
-        previous.map((c) =>
-          c.id === comment.id
-            ? {
-                ...c,
-                liked: !!data.liked,
-                likes_count: Number(data.likes_count || 0),
-              }
-            : c
-        )
-      );
-    } catch (error) {
-      Alert.alert("Comment like failed", error.message || "Try again.");
-    }
-  }, []);
+        setComments((previous) =>
+          previous.map((c) =>
+            c.id === comment.id
+              ? {
+                  ...c,
+                  liked: !!data.liked,
+                  likes_count: Number(
+                    data.likes_count || 0
+                  ),
+                }
+              : c
+          )
+        );
+      } catch (error) {
+        Alert.alert(
+          "Comment like failed",
+          error.message || "Try again."
+        );
+      }
+    },
+    []
+  );
 
-  const deleteComment = useCallback(async (comment) => {
-    const reel = sheet?.reel;
-    if (!reel?.id || !comment?.id) return;
+  // Delete comment
+  const deleteComment = useCallback(
+    async (comment) => {
+      const reel = sheet?.reel;
 
-    try {
-      await api(
-        EP.reelCommentDelete(reel.id, comment.id),
-        { method: "DELETE" }
-      );
+      if (!reel?.id || !comment?.id) return;
 
-      setComments((previous) =>
-        previous.filter((c) => c.id !== comment.id)
-      );
-    } catch (error) {
-      Alert.alert("Delete failed", error.message || "Try again.");
-    }
-  }, [sheet]);
+      try {
+        await api(
+          EP.reelCommentDelete(
+            reel.id,
+            comment.id
+          ),
+          {
+            method: "DELETE",
+          }
+        );
 
-  const handleRepost = useCallback(async (reel) => {
-    if (!reel?.id) return;
+        setComments((previous) =>
+          previous.filter(
+            (c) => c.id !== comment.id
+          )
+        );
+      } catch (error) {
+        Alert.alert(
+          "Delete failed",
+          error.message || "Try again."
+        );
+      }
+    },
+    [sheet]
+  );
 
-    try {
-      const data = await api(EP.reelRepost(reel.id), {
-        method: "POST",
-      });
+  // Repost
+  const handleRepost = useCallback(
+    async (reel) => {
+      if (!reel?.id) return;
 
-      setReels((previous) =>
-        previous.map((r) =>
-          r.id === reel.id
-            ? {
-                ...r,
-                is_reposted: !!data.is_reposted,
-                repost_count: Number(data.repost_count || 0),
-              }
-            : r
-        )
-      );
+      try {
+        const data = await api(
+          EP.reelRepost(reel.id),
+          {
+            method: "POST",
+          }
+        );
 
-      Alert.alert(
-        data.is_reposted ? "Reposted" : "Repost removed",
-        data.message || "Your Repost status has been updated."
-      );
-    } catch (error) {
-      Alert.alert("Repost failed", error.message || "Try again.");
-    }
-  }, []);
+        setReels((previous) =>
+          previous.map((r) =>
+            String(r.id) === String(reel.id)
+              ? {
+                  ...r,
+                  is_reposted: !!data.is_reposted,
+                  repost_count: Number(
+                    data.repost_count || 0
+                  ),
+                }
+              : r
+          )
+        );
 
-  const handleShare = useCallback(async (reel) => {
-    if (!reel?.id) return;
+        Alert.alert(
+          data.is_reposted
+            ? "Reposted"
+            : "Repost removed",
+          data.message ||
+            "Your Repost status has been updated."
+        );
+      } catch (error) {
+        Alert.alert(
+          "Repost failed",
+          error.message || "Try again."
+        );
+      }
+    },
+    []
+  );
 
-    try {
-      await api(EP.reelShare(reel.id), {
-        method: "POST",
-        body: { share_type: "direct" },
-      });
+  // Share reel
+  const handleShare = useCallback(
+    async (reel) => {
+      if (!reel?.id) return;
 
-      const url = absUrl(reel.video_url);
-      await Share.share({
-        message: `Check out this Reel on UtaNexa: ${url}`,
-      });
-    } catch (error) {
-      Alert.alert("Share failed", error.message || "Try again.");
-    }
-  }, []);
+      try {
+        await api(
+          EP.reelShare(reel.id),
+          {
+            method: "POST",
+            body: {
+              share_type: "direct",
+            },
+          }
+        );
 
+        const url = absUrl(reel.video_url);
+
+        await Share.share({
+          message: `Check out this Reel on UtaNexa: ${url}`,
+        });
+      } catch (error) {
+        Alert.alert(
+          "Share failed",
+          error.message || "Try again."
+        );
+      }
+    },
+    []
+  );
+
+  // Delete current reel
   const deleteCurrentReel = useCallback(() => {
     if (!isOwner || !currentReel || deleting) return;
 
@@ -843,27 +1159,41 @@ const handleVideoEnd = useCallback((endedReelId) => {
       "Delete Reel?",
       "This Reel and its media will be deleted. Historical records will be preserved.",
       [
-        { text: "Cancel", style: "cancel" },
+        {
+          text: "Cancel",
+          style: "cancel",
+        },
         {
           text: "Delete",
           style: "destructive",
+
           onPress: async () => {
             setDeleting(true);
 
             try {
-              await api(EP.reelDelete(currentReel.id), {
-                method: "DELETE",
-              });
+              await api(
+                EP.reelDelete(currentReel.id),
+                {
+                  method: "DELETE",
+                }
+              );
 
               setReels((previous) =>
-                previous.filter((r) => r.id !== currentReel.id)
+                previous.filter(
+                  (r) =>
+                    String(r.id) !==
+                    String(currentReel.id)
+                )
               );
 
               if (reels.length <= 1) {
                 navigation.goBack();
               } else {
                 setActiveIndex((previous) =>
-                  Math.max(0, Math.min(previous, reels.length - 2))
+                  Math.max(
+                    0,
+                    Math.min(previous, reels.length - 2)
+                  )
                 );
               }
             } catch (error) {
@@ -878,26 +1208,48 @@ const handleVideoEnd = useCallback((endedReelId) => {
         },
       ]
     );
-  }, [isOwner, currentReel, deleting, navigation, reels.length]);
+  }, [
+    isOwner,
+    currentReel,
+    deleting,
+    navigation,
+    reels.length,
+  ]);
 
-    const openMore = useCallback((reel) => {
-    if (!isOwner || !reel?.id) return;
+  // Open more options
+  const openMore = useCallback(
+    (reel) => {
+      if (!isOwner || !reel?.id) return;
 
-    setSheet({
-      type: "your-reel-options",
-      reel,
-    });
-  }, [isOwner]);
+      setSheet({
+        type: "your-reel-options",
+        reel,
+      });
+    },
+    [isOwner]
+  );
 
+  // Empty state
   if (!reels.length) {
     return (
       <SafeAreaView className="flex-1 bg-[#050b18] items-center justify-center">
-        <Ionicons name="film-outline" size={45} color="#8a9bb5" />
+        <Ionicons
+          name="film-outline"
+          size={45}
+          color="#8a9bb5"
+        />
+
         <Text className="text-white text-base mt-3">
           No Reels available.
         </Text>
-        <Pressable onPress={() => navigation.goBack()} className="mt-5">
-          <Text className="text-[#1685ff] font-bold">Go Back</Text>
+
+        <Pressable
+          onPress={() => navigation.goBack()}
+          className="mt-5"
+        >
+          <Text className="text-[#1685ff] font-bold">
+            Go Back
+          </Text>
         </Pressable>
       </SafeAreaView>
     );
@@ -917,8 +1269,8 @@ const handleVideoEnd = useCallback((endedReelId) => {
             profileUser={profileUser}
             muted={muted}
             paused={paused}
-            liked={!!liked[item.id]}
-            saved={!!saved[item.id]}
+            liked={!!liked[String(item.id)]}
+            saved={!!saved[String(item.id)]}
             onVideoTap={togglePause}
             onLike={() => toggleLike(item)}
             onComment={() => openComments(item)}
@@ -927,10 +1279,19 @@ const handleVideoEnd = useCallback((endedReelId) => {
             onSave={() => toggleSave(item)}
             onMore={() => openMore(item)}
             videoRef={(ref) => {
-              if (ref) videoRefs.current[item.id] = ref;
-              else delete videoRefs.current[item.id];
+              const id = String(item.id);
+
+              if (ref) {
+                videoRefs.current[id] = ref;
+              } else {
+                delete videoRefs.current[id];
+              }
             }}
-            hideCounts={!!(item?.creator?.hide_reel_counts ?? (isOwner && reelPreferences.hide_reel_counts))}
+            hideCounts={!!(
+              item?.creator?.hide_reel_counts ??
+              (isOwner &&
+                reelPreferences.hide_reel_counts)
+            )}
             fullScreen={fullScreen}
             autoScroll={autoScroll}
             onVideoEnd={handleVideoEnd}
@@ -954,42 +1315,50 @@ const handleVideoEnd = useCallback((endedReelId) => {
 
       {/* Header */}
       <SafeAreaView
-        pointerEvents="box-none"
+        style={{
+          pointerEvents: "box-none",
+        }}
         className="absolute top-0 left-0 right-0"
       >
         <View className="h-14 flex-row items-center justify-between px-4">
           <Pressable
-           onPress={() => {
-            if (fullScreen) {
-              setFullScreen(false);
-              return;
-             }
-             navigation.goBack();
+            onPress={() => {
+              if (fullScreen) {
+                setFullScreen(false);
+                return;
+              }
+
+              navigation.goBack();
             }}
             className="w-10 h-10 items-center justify-center"
-           >
-            <Ionicons name="chevron-back" size={25} color="#fff" />
+          >
+            <Ionicons
+              name="chevron-back"
+              size={25}
+              color="#fff"
+            />
           </Pressable>
 
           {!fullScreen && (
             <Text className="text-white font-bold text-[16px]">
-             Your Reels
+              Your Reels
             </Text>
-           )}
+          )}
 
           <Pressable
-           onPress={toggleMute}
-           className="w-10 h-10 items-center justify-center"
+            onPress={toggleMute}
+            className="w-10 h-10 items-center justify-center"
           >
-           <Ionicons
-            name={muted ? "volume-mute" : "volume-high"}
-            size={22}
-            color="#fff"
-           />
-         </Pressable>
+            <Ionicons
+              name={muted ? "volume-mute" : "volume-high"}
+              size={22}
+              color="#fff"
+            />
+          </Pressable>
         </View>
       </SafeAreaView>
 
+      {/* Comments sheet */}
       <ReelCommentsSheet
         visible={sheet?.type === "comments"}
         sheet={sheet}
@@ -1005,6 +1374,8 @@ const handleVideoEnd = useCallback((endedReelId) => {
         replyTo={replyTo}
         user={profileUser}
       />
+
+      {/* Reel options sheet */}
       <YourReelOptionsSheet
         visible={sheet?.type === "your-reel-options"}
         reel={sheet?.reel}
@@ -1012,7 +1383,7 @@ const handleVideoEnd = useCallback((endedReelId) => {
         onDelete={() => {
           setSheet(null);
           deleteCurrentReel();
-         }}
+        }}
         onShare={() => {
           const reel = sheet?.reel;
           setSheet(null);
@@ -1029,15 +1400,20 @@ const handleVideoEnd = useCallback((endedReelId) => {
           toggleSave(reel);
         }}
         autoScroll={autoScroll}
-        onToggleAutoScroll={() => setAutoScroll((prev) => !prev)}
+        onToggleAutoScroll={() =>
+          setAutoScroll((prev) => !prev)
+        }
         onFullScreen={() => {
-         setSheet(null);
-         setFullScreen(true);
+          setSheet(null);
+          setFullScreen(true);
         }}
         onEdit={() => {
           const reel = sheet?.reel;
           setSheet(null);
-          navigation.navigate("MyReelEditor", { reel });
+
+          navigation.navigate("MyReelEditor", {
+            reel,
+          });
         }}
         hideCounts={reelPreferences.hide_reel_counts}
         onToggleHideCounts={() =>
@@ -1046,22 +1422,23 @@ const handleVideoEnd = useCallback((endedReelId) => {
             !reelPreferences.hide_reel_counts
           )
         }
-        disableDownloads={!!sheet?.reel?.disable_download}
+        disableDownloads={
+          !!sheet?.reel?.disable_download
+        }
         onDownload={() => {
-         handleDownload(sheet?.reel);
+          handleDownload(sheet?.reel);
         }}
         isDownloading={
-         String(downloadingId) === String(sheet?.reel?.id)
+          String(downloadingId) ===
+          String(sheet?.reel?.id)
         }
         onToggleDownloads={() =>
-         updateReelDownloadPreference(
-          sheet?.reel,
-          !sheet?.reel?.disable_download
-         )
+          updateReelDownloadPreference(
+            sheet?.reel,
+            !sheet?.reel?.disable_download
+          )
         }
-       />
-         
-          
+      />
     </View>
   );
 }

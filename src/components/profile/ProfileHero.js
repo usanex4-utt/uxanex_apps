@@ -8,12 +8,12 @@ import {
   ScrollView,
   Animated,
   Easing,
+  Platform,
 } from "react-native";
+
 import { Ionicons } from "@expo/vector-icons";
 import { absUrl } from "../../api/client";
 import { fmt } from "../../lib/fmt";
-
-
 
 const cleanUrl = (t) =>
   String(t || "")
@@ -21,6 +21,10 @@ const cleanUrl = (t) =>
     .replace(/^https?:\/\//i, "")
     .replace(/^www\./i, "")
     .replace(/\/+$/, "");
+
+/* =========================================================
+   LINK CHIP
+========================================================= */
 
 const LinkChip = ({ icon, text }) => {
   const display = cleanUrl(text);
@@ -42,17 +46,24 @@ const LinkChip = ({ icon, text }) => {
   );
 };
 
+/* =========================================================
+   PROFILE LINKS
+========================================================= */
+
 const LinksRow = ({ website, instagram, social }) => {
   const items = [];
 
-  if (website && cleanUrl(website))
+  if (website && cleanUrl(website)) {
     items.push({ icon: "globe-outline", text: website });
+  }
 
-  if (instagram && cleanUrl(instagram))
+  if (instagram && cleanUrl(instagram)) {
     items.push({ icon: "logo-instagram", text: instagram });
+  }
 
-  if (social && cleanUrl(social))
+  if (social && cleanUrl(social)) {
     items.push({ icon: "link-outline", text: social });
+  }
 
   if (!items.length) return null;
 
@@ -81,6 +92,10 @@ const LinksRow = ({ website, instagram, social }) => {
   );
 };
 
+/* =========================================================
+   PROFILE STAT
+========================================================= */
+
 const Stat = ({ n, l, last, onPress }) => (
   <Pressable
     onPress={onPress}
@@ -97,6 +112,10 @@ const Stat = ({ n, l, last, onPress }) => (
     </Text>
   </Pressable>
 );
+
+/* =========================================================
+   PROFILE STATS
+========================================================= */
 
 export const ProfileStats = ({
   stats,
@@ -133,7 +152,10 @@ export const ProfileStats = ({
   </View>
 );
 
-/* Electric lightning on one side of DP */
+/* =========================================================
+   ELECTRIC LIGHTNING EFFECT
+========================================================= */
+
 const ElectricSide = ({ side, glow }) => {
   const isLeft = side === "left";
 
@@ -148,8 +170,8 @@ const ElectricSide = ({ side, glow }) => {
 
   return (
     <View
-      pointerEvents="none"
       style={{
+        pointerEvents: "none",
         position: "absolute",
         top: 0,
         bottom: 0,
@@ -168,10 +190,19 @@ const ElectricSide = ({ side, glow }) => {
             height: i % 2 === 0 ? 3 : 2,
             borderRadius: 5,
             backgroundColor: i % 2 === 0 ? "#38bdf8" : "#bfdbfe",
-            shadowColor: "#1685ff",
-            shadowOpacity: 1,
-            shadowRadius: 9,
-            elevation: 8,
+
+            ...Platform.select({
+              web: {
+                boxShadow: "0px 0px 9px rgba(22, 133, 255, 1)",
+              },
+              default: {
+                shadowColor: "#1685ff",
+                shadowOpacity: 1,
+                shadowRadius: 9,
+                elevation: 8,
+              },
+            }),
+
             opacity: glow,
             transform: [
               { rotate: s.rotate },
@@ -198,10 +229,19 @@ const ElectricSide = ({ side, glow }) => {
             height: i % 2 === 0 ? 5 : 3,
             borderRadius: 10,
             backgroundColor: "#e0f2fe",
-            shadowColor: "#1685ff",
-            shadowOpacity: 1,
-            shadowRadius: 10,
-            elevation: 10,
+
+            ...Platform.select({
+              web: {
+                boxShadow: "0px 0px 10px rgba(22, 133, 255, 1)",
+              },
+              default: {
+                shadowColor: "#1685ff",
+                shadowOpacity: 1,
+                shadowRadius: 10,
+                elevation: 10,
+              },
+            }),
+
             opacity: glow,
             transform: [
               {
@@ -217,6 +257,10 @@ const ElectricSide = ({ side, glow }) => {
     </View>
   );
 };
+
+/* =========================================================
+   PROFILE HERO
+========================================================= */
 
 export const ProfileHero = ({
   u,
@@ -234,20 +278,19 @@ export const ProfileHero = ({
 
   const glow = useRef(new Animated.Value(0)).current;
 
-  // Follow button label
   const followLabel = following
     ? "Following"
     : isFollowedBy
     ? "Follow back"
     : "Follow";
 
-  // Follow button icon
   const followIcon = following
     ? "checkmark"
     : isFollowedBy
     ? "person-add"
     : "person-add-outline";
 
+  /* Electric animation */
   useEffect(() => {
     if (!animationKey) return;
 
@@ -259,7 +302,7 @@ export const ProfileHero = ({
         toValue: 1,
         duration: 250,
         easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
+        useNativeDriver: Platform.OS !== "web",
       }),
 
       Animated.delay(90),
@@ -268,14 +311,14 @@ export const ProfileHero = ({
         toValue: 0.65,
         duration: 180,
         easing: Easing.inOut(Easing.ease),
-        useNativeDriver: true,
+        useNativeDriver: Platform.OS !== "web",
       }),
 
       Animated.timing(glow, {
         toValue: 1,
         duration: 130,
         easing: Easing.out(Easing.ease),
-        useNativeDriver: true,
+        useNativeDriver: Platform.OS !== "web",
       }),
 
       Animated.delay(100),
@@ -284,30 +327,32 @@ export const ProfileHero = ({
         toValue: 0,
         duration: 650,
         easing: Easing.out(Easing.ease),
-        useNativeDriver: true,
+        useNativeDriver: Platform.OS !== "web",
       }),
     ]);
 
     animation.start();
 
-    return () => animation.stop();
+    return () => {
+      animation.stop();
+    };
   }, [animationKey, glow]);
 
   return (
     <View className="items-center px-5 pt-2 pb-6 overflow-hidden">
 
-      {/* Background blobs */}
+      {/* Background blobs - decorative only */}
       <View
-        pointerEvents="none"
         className="absolute -top-24 -left-16 w-64 h-64 rounded-full bg-[#1685ff]/15"
+        style={{ pointerEvents: "none" }}
       />
 
       <View
-        pointerEvents="none"
         className="absolute -top-16 -right-20 w-56 h-56 rounded-full bg-[#7a5cff]/12"
+        style={{ pointerEvents: "none" }}
       />
 
-      {/* DP with left and right electric lightning */}
+      {/* DP with electric lightning */}
       <Pressable
         onPress={isMe ? onChangePhoto : undefined}
         className="items-center justify-center active:opacity-90"
@@ -383,7 +428,6 @@ export const ProfileHero = ({
       {isMe ? (
         <View className="flex-row gap-2.5 mt-5 w-full">
 
-          {/* Edit profile */}
           <Pressable
             onPress={onEdit}
             className="flex-1 h-11 rounded-full bg-[#1685ff] flex-row items-center justify-center active:opacity-80"
@@ -395,7 +439,6 @@ export const ProfileHero = ({
             </Text>
           </Pressable>
 
-          {/* Share */}
           <Pressable
             onPress={onShare}
             className="flex-1 h-11 rounded-full bg-white/6 border border-white/12 flex-row items-center justify-center active:opacity-70"
@@ -410,7 +453,6 @@ export const ProfileHero = ({
       ) : (
         <View className="flex-row gap-2.5 mt-5 w-full">
 
-          {/* Follow / Follow back / Following */}
           <Pressable
             onPress={onFollow}
             className={`flex-1 h-11 rounded-full flex-row items-center justify-center active:opacity-80 ${
@@ -430,7 +472,6 @@ export const ProfileHero = ({
             </Text>
           </Pressable>
 
-          {/* Message */}
           <Pressable
             onPress={onMessage}
             className="flex-1 h-11 rounded-full bg-white/6 border border-white/12 flex-row items-center justify-center active:opacity-70"

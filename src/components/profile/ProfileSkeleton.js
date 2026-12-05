@@ -1,6 +1,10 @@
-// src/components/profile/ProfileSkeleton.js
 import React, { useEffect, useRef } from "react";
-import { View, Animated, useWindowDimensions } from "react-native";
+import {
+  View,
+  Animated,
+  Platform,
+  useWindowDimensions,
+} from "react-native";
 
 const Box = ({ w, h, r = 8, style, anim }) => (
   <Animated.View
@@ -22,47 +26,83 @@ const GRID_COLS = 3;
 const TILE_GAP = 2;
 
 /**
- * Full profile loading skeleton — hero + stats + 3-col reel grid
- * (matches Search explore grid proportions).
+ * Full profile loading skeleton — hero + stats + 3-col reel grid.
  */
 export default function ProfileSkeleton() {
   const { width } = useWindowDimensions();
+
   const pulse = useRef(new Animated.Value(0.35)).current;
 
-useEffect(() => {
-  const animation = Animated.loop(
-    Animated.sequence([
-      Animated.timing(pulse, {
-        toValue: 0.75,
-        duration: 750,
-        useNativeDriver: true,
-      }),
-      Animated.timing(pulse, {
-        toValue: 0.35,
-        duration: 750,
-        useNativeDriver: true,
-      }),
-    ])
-  );
+  useEffect(() => {
+    // Native driver is not supported on React Native Web.
+    const useNativeDriver = Platform.OS !== "web";
 
-  animation.start();
+    const animation = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, {
+          toValue: 0.75,
+          duration: 750,
+          useNativeDriver,
+        }),
 
-  return () => animation.stop();
-}, [pulse]);
+        Animated.timing(pulse, {
+          toValue: 0.35,
+          duration: 750,
+          useNativeDriver,
+        }),
+      ])
+    );
+
+    animation.start();
+
+    return () => {
+      animation.stop();
+    };
+  }, [pulse]);
 
   const tileW = Math.floor(width / GRID_COLS);
   const tileH = Math.floor(tileW * TILE_RATIO);
 
   return (
     <View className="flex-1">
+
       {/* Hero */}
       <View className="items-center pt-4 pb-3 px-4">
         <Box w={96} h={96} r={48} anim={pulse} />
-        <Box w={140} h={18} r={6} anim={pulse} style={{ marginTop: 14 }} />
-        <Box w={90} h={12} r={5} anim={pulse} style={{ marginTop: 8 }} />
-        <Box w={200} h={12} r={5} anim={pulse} style={{ marginTop: 14 }} />
-        <Box w={160} h={12} r={5} anim={pulse} style={{ marginTop: 6 }} />
 
+        <Box
+          w={140}
+          h={18}
+          r={6}
+          anim={pulse}
+          style={{ marginTop: 14 }}
+        />
+
+        <Box
+          w={90}
+          h={12}
+          r={5}
+          anim={pulse}
+          style={{ marginTop: 8 }}
+        />
+
+        <Box
+          w={200}
+          h={12}
+          r={5}
+          anim={pulse}
+          style={{ marginTop: 14 }}
+        />
+
+        <Box
+          w={160}
+          h={12}
+          r={5}
+          anim={pulse}
+          style={{ marginTop: 6 }}
+        />
+
+        {/* Profile buttons */}
         <View className="flex-row mt-4" style={{ gap: 10 }}>
           <Box w={120} h={40} r={20} anim={pulse} />
           <Box w={120} h={40} r={20} anim={pulse} />
@@ -74,7 +114,14 @@ useEffect(() => {
         {[0, 1, 2, 3].map((i) => (
           <View key={i} className="items-center">
             <Box w={36} h={16} r={4} anim={pulse} />
-            <Box w={48} h={10} r={4} anim={pulse} style={{ marginTop: 6 }} />
+
+            <Box
+              w={48}
+              h={10}
+              r={4}
+              anim={pulse}
+              style={{ marginTop: 6 }}
+            />
           </View>
         ))}
       </View>
@@ -88,17 +135,30 @@ useEffect(() => {
             h={36}
             r={18}
             anim={pulse}
-            style={{ flex: 1, marginHorizontal: 3 }}
+            style={{
+              flex: 1,
+              marginHorizontal: 3,
+            }}
           />
         ))}
       </View>
 
-      {/* 3-col grid */}
-      <View style={{ flexDirection: "row", flexWrap: "wrap", marginTop: 10 }}>
+      {/* 3-column reel grid */}
+      <View
+        style={{
+          flexDirection: "row",
+          flexWrap: "wrap",
+          marginTop: 10,
+        }}
+      >
         {Array.from({ length: 9 }, (_, i) => (
           <View
             key={i}
-            style={{ width: tileW, height: tileH, padding: TILE_GAP / 2 }}
+            style={{
+              width: tileW,
+              height: tileH,
+              padding: TILE_GAP / 2,
+            }}
           >
             <Animated.View
               style={{
@@ -111,6 +171,7 @@ useEffect(() => {
           </View>
         ))}
       </View>
+
     </View>
   );
 }

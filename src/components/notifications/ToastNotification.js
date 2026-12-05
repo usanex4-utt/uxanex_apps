@@ -31,6 +31,7 @@ export default function ToastNotification({
     new Animated.Value(0)
   ).current;
 
+  // ANIMATION
   useEffect(() => {
     translateY.stopAnimation();
     opacity.stopAnimation();
@@ -72,6 +73,7 @@ export default function ToastNotification({
     };
   }, [visible, translateY, opacity]);
 
+  // NOTIFICATION TYPE
   const isCouple = type === "couple";
 
   const iconName = isCouple
@@ -86,9 +88,9 @@ export default function ToastNotification({
     ? "#ff4d8d"
     : "#247cff";
 
+  // RENDER
   return (
     <Animated.View
-      pointerEvents={visible ? "auto" : "none"}
       style={[
         styles.container,
         {
@@ -96,13 +98,18 @@ export default function ToastNotification({
           transform: [{ translateY }],
           opacity,
           borderLeftColor: borderColor,
+
+          // FIX: pointerEvents moved inside style
+          pointerEvents: visible ? "auto" : "none",
         },
       ]}
     >
+      {/* MAIN PRESSABLE */}
       <Pressable
         onPress={onPress}
         style={styles.pressable}
       >
+        {/* ICON */}
         <View
           style={[
             styles.iconBox,
@@ -118,6 +125,7 @@ export default function ToastNotification({
           />
         </View>
 
+        {/* CONTENT */}
         <View style={styles.content}>
           <Text
             style={styles.title}
@@ -135,6 +143,7 @@ export default function ToastNotification({
         </View>
       </Pressable>
 
+      {/* CLOSE BUTTON */}
       <Pressable
         onPress={onClose}
         style={styles.closeBtn}
@@ -150,10 +159,10 @@ export default function ToastNotification({
   );
 }
 
+// STYLES
 const styles = StyleSheet.create({
   container: {
     position: "absolute",
-
     left: 16,
     right: 16,
 
@@ -172,13 +181,21 @@ const styles = StyleSheet.create({
     zIndex: 999999,
     elevation: 30,
 
-    shadowColor: "#000",
-    shadowOffset: {
-      width: 0,
-      height: 4,
-    },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
+    ...Platform.select({
+      web: {
+        boxShadow: "0px 4px 8px rgba(0, 0, 0, 0.3)",
+      },
+
+      default: {
+        shadowColor: "#000",
+        shadowOffset: {
+          width: 0,
+          height: 4,
+        },
+        shadowOpacity: 0.3,
+        shadowRadius: 8,
+      },
+    }),
   },
 
   pressable: {

@@ -63,12 +63,12 @@ function FloatingHeart({ item, color, symbol, enabled }) {
         Animated.timing(position, {
           toValue: -100,
           duration: 6500,
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== "web",
         }),
         Animated.timing(position, {
           toValue: height,
           duration: 0,
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== "web",
         }),
       ])
     );
@@ -104,12 +104,12 @@ function RainDrop({ item, color, enabled }) {
         Animated.timing(position, {
           toValue: height + 30,
           duration: item.duration,
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== "web",
         }),
         Animated.timing(position, {
           toValue: -30,
           duration: 0,
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== "web",
         }),
       ])
     );

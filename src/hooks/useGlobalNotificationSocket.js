@@ -6,42 +6,49 @@ import { useNavigation } from "@react-navigation/native";
 
 import { useNotification } from "../context/NotificationContext";
 import { useAuth } from "../context/AuthContext";
-import { openSocket } from "../api/client";
 
+// Safely access global object
+const getGlobalObject = () =>
+  typeof globalThis !== "undefined"
+    ? globalThis
+    : typeof global !== "undefined"
+    ? global
+    : null;
+
+// Create or reuse notification emitter
 const ensureEmitter = () => {
-  const existing =
-    globalThis.chatNotificationEmitter || global?.chatNotificationEmitter;
+  const root = getGlobalObject();
 
-  if (existing && typeof existing === "object") {
-    globalThis.chatNotificationEmitter = existing;
-    if (typeof global !== "undefined") {
-      global.chatNotificationEmitter = existing;
-    }
-    return existing;
+  if (!root) {
+    return { notify: null };
   }
 
-  const created = { notify: null };
-  globalThis.chatNotificationEmitter = created;
-  if (typeof global !== "undefined") {
-    global.chatNotificationEmitter = created;
+  if (
+    root.chatNotificationEmitter &&
+    typeof root.chatNotificationEmitter === "object"
+  ) {
+    return root.chatNotificationEmitter;
   }
-  return created;
+
+  root.chatNotificationEmitter = { notify: null };
+
+  return root.chatNotificationEmitter;
 };
 
 ensureEmitter();
 
 export default function useGlobalNotificationSocket() {
   const navigation = useNavigation();
+
   const { user } = useAuth();
   const { showToast } = useNotification();
 
   const showToastRef = useRef(showToast);
   const navigationRef = useRef(navigation);
-  const userRef = useRef(user);
 
+  // Keep latest values available
   showToastRef.current = showToast;
   navigationRef.current = navigation;
-  userRef.current = user;
 
   const userId =
     user?.id ??
@@ -51,16 +58,22 @@ export default function useGlobalNotificationSocket() {
     null;
 
   useEffect(() => {
+    const root = getGlobalObject();
     const emitter = ensureEmitter();
 
+    // User is not logged in
     if (userId == null) {
       emitter.notify = null;
-      return;
+      return undefined;
     }
 
+    // Global notification handler
     emitter.notify = (data = {}) => {
       if (!data?.type) {
-        console.warn("Invalid notification payload", data);
+        console.warn(
+          "[Notifications] Invalid notification payload",
+          data
+        );
         return;
       }
 
@@ -76,24 +89,22 @@ export default function useGlobalNotificationSocket() {
 
       const peer = data.peer || data.user || null;
 
-      console.log("🔔 Global notification received:", {
-        title,
-        message,
-        type: data.type,
-        hasPeerUserId: Boolean(peer?.user_id),
-      });
-
       if (typeof showToastRef.current !== "function") {
-        console.warn("showToast is not ready");
+        console.warn(
+          "[Notifications] showToast is not ready"
+        );
         return;
       }
 
+      // Display notification toast
       showToastRef.current({
         title,
         message,
         type: data.type,
+
         onPress: () => {
           const nav = navigationRef.current;
+
           if (!nav) return;
 
           if (data.type === "couple") {
@@ -101,24 +112,24 @@ export default function useGlobalNotificationSocket() {
               user: peer,
             });
           } else if (data.type === "chat") {
-            const targetUserId = peer?.user_id ?? peer?.id;
-            if (!targetUserId) return;
-
             nav.navigate("Chat", {
-              user: { ...peer, user_id: String(targetUserId) },
-              user_id: String(targetUserId),
+              user: peer,
             });
-           }
+          }
         },
       });
     };
 
-    console.log("✅ Global notification emitter registered");
+    console.log(
+      "[Notifications] Global notification emitter registered"
+    );
 
+    // Cleanup
     return () => {
-      const currentEmitter =
-        globalThis.chatNotificationEmitter || global?.chatNotificationEmitter;
-      if (currentEmitter === emitter) {
+      if (
+        root &&
+        root.chatNotificationEmitter === emitter
+      ) {
         emitter.notify = null;
       }
     };

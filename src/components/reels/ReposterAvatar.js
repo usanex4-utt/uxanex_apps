@@ -1,9 +1,19 @@
 
 import React, { useEffect, useRef } from "react";
-import { View, Animated, Easing } from "react-native";
+import {
+  View,
+  Animated,
+  Easing,
+  Platform,
+} from "react-native";
+
 import { Avatar } from "../ui";
 
-export default function ReposterAvatar({ uri, name, size = 38 }) {
+export default function ReposterAvatar({
+  uri,
+  name,
+  size = 38,
+}) {
   const glow = useRef(new Animated.Value(0.45)).current;
 
   useEffect(() => {
@@ -13,19 +23,22 @@ export default function ReposterAvatar({ uri, name, size = 38 }) {
           toValue: 1,
           duration: 500,
           easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== "web",
         }),
         Animated.timing(glow, {
           toValue: 0.35,
           duration: 650,
           easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== "web",
         }),
       ])
     );
 
     animation.start();
-    return () => animation.stop();
+
+    return () => {
+      animation.stop();
+    };
   }, [glow]);
 
   const sides = ["left", "right"];
@@ -45,9 +58,9 @@ export default function ReposterAvatar({ uri, name, size = 38 }) {
         return (
           <View
             key={side}
-            pointerEvents="none"
             style={{
               position: "absolute",
+              pointerEvents: "none",
               top: 5,
               bottom: 5,
               width: 13,
@@ -64,14 +77,18 @@ export default function ReposterAvatar({ uri, name, size = 38 }) {
                   width: i % 2 ? 9 : 12,
                   height: 2,
                   borderRadius: 4,
-                  backgroundColor: i % 2 ? "#bfdbfe" : "#38bdf8",
+                  backgroundColor: i % 2
+                    ? "#bfdbfe"
+                    : "#38bdf8",
                   shadowColor: "#1685ff",
                   shadowOpacity: 1,
                   shadowRadius: 6,
                   elevation: 6,
                   opacity: glow,
                   transform: [
-                    { rotate: left ? "-25deg" : "25deg" },
+                    {
+                      rotate: left ? "-25deg" : "25deg",
+                    },
                   ],
                 }}
               />
@@ -80,7 +97,11 @@ export default function ReposterAvatar({ uri, name, size = 38 }) {
         );
       })}
 
-      <Avatar uri={uri} name={name} size={size} />
+      <Avatar
+        uri={uri}
+        name={name}
+        size={size}
+      />
     </View>
   );
 }

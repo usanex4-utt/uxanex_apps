@@ -1,91 +1,57 @@
 
-import { AppState } from "react-native";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { openSocket } from "../../../api/client";
+
+const AUTH_OR_PERMISSION_CLOSE_CODES = [4401, 4403, 4404];
 
 export function useChatSocket({ peerUserId, callbacks }) {
   const [wsConnected, setWsConnected] = useState(false);
 
   const wsRef = useRef(null);
   const callbacksRef = useRef(callbacks);
-  const sendRef = useRef(null);
 
+  // Keep latest callbacks without reconnecting the socket.
   callbacksRef.current = callbacks;
 
   useEffect(() => {
-    if (!peerUserId) {
+    if (peerUserId == null || peerUserId === "") {
+      wsRef.current = null;
       setWsConnected(false);
-      return;
+      return undefined;
     }
 
     let closed = false;
-    let appState = AppState.currentState;
     let retryTimer = null;
     let typingTimer = null;
     let currentSocket = null;
     let attempts = 0;
 
-    const clearTimers = () => {
-      if (retryTimer) clearTimeout(retryTimer);
-      if (typingTimer) clearTimeout(typingTimer);
-
-      retryTimer = null;
-      typingTimer = null;
-    };
-
-    const stopSocket = () => {
-      clearTimers();
-      setWsConnected(false);
-
-      const ws = currentSocket;
-      currentSocket = null;
-
-      if (wsRef.current === ws) {
-        wsRef.current = null;
-      }
-
-      if (ws) {
-        ws.onclose = null;
-
-        try {
-          ws.close(1000, "App background");
-        } catch {
-          // Ignore socket cleanup errors.
-        }
-      }
-    };
-
     const connect = () => {
-      if (
-        closed ||
-        appState !== "active" ||
-        currentSocket?.readyState === WebSocket.OPEN ||
-        currentSocket?.readyState === WebSocket.CONNECTING
-      ) {
-        return;
-      }
+      if (closed) return;
 
-      let ws;
+      let socket;
 
       try {
         const path = `/api/chat/ws/${encodeURIComponent(
           String(peerUserId)
         )}`;
 
-        ws = openSocket(path);
-        currentSocket = ws;
-        wsRef.current = ws;
+        socket = openSocket(path);
+
+        if (!socket || typeof socket.addEventListener !== "function") {
+          throw new Error("openSocket did not return a valid WebSocket.");
+        }
+
+        currentSocket = socket;
+        wsRef.current = socket;
       } catch (error) {
         setWsConnected(false);
-
-        if (!closed && appState === "active") {
-          retryTimer = setTimeout(connect, 4000);
-        }
+        retryTimer = setTimeout(connect, 4000);
         return;
       }
 
       ws.onopen = () => {
-        if (closed || appState !== "active") {
+        if (closed) {
           ws.close();
           return;
         }
@@ -94,7 +60,9 @@ export function useChatSocket({ peerUserId, callbacks }) {
         setWsConnected(true);
       };
 
-      ws.onmessage = (event) => {
+      socket.onmessage = (event) => {
+        if (disposed) return;
+
         let message;
 
         try {
@@ -110,25 +78,29 @@ export function useChatSocket({ peerUserId, callbacks }) {
             cb.onPresence?.(message);
 
             if (!message.online) {
+              clearTypingTimer();
               cb.onTyping?.({ typing: false });
             }
             break;
 
           case "typing":
             cb.onTyping?.(message);
-
-            if (typingTimer) clearTimeout(typingTimer);
+            clearTypingTimer();
 
             if (message.typing) {
               typingTimer = setTimeout(() => {
-                callbacksRef.current?.onTyping?.({ typing: false });
+                callbacksRef.current?.onTyping?.({
+                  typing: false,
+                });
+
+                typingTimer = null;
               }, 6000);
             }
             break;
 
           case "message":
             if (message.message) {
-              cb.onMessage?.(message.message, ws);
+              cb.onMessage?.(message.message, socket);
             }
             break;
 
@@ -145,17 +117,18 @@ export function useChatSocket({ peerUserId, callbacks }) {
         }
       };
 
-      ws.onerror = () => {
-        // Do not log the complete URL because it contains the session token.
+      socket.onerror = () => {
+        // onclose handles reconnection.
+        // Never log the socket URL because it contains the token.
       };
 
       ws.onclose = (event) => {
-        if (currentSocket === ws) {
-          currentSocket = null;
-        }
-
         if (wsRef.current === ws) {
           wsRef.current = null;
+        }
+
+        if (currentSocket === socket) {
+          currentSocket = null;
         }
 
         setWsConnected(false);
@@ -165,11 +138,13 @@ export function useChatSocket({ peerUserId, callbacks }) {
           typingTimer = null;
         }
 
+        // Authentication, permission or missing-user errors
+        // should not retry continuously.
         if ([4401, 4403, 4404].includes(event.code)) {
           return;
         }
 
-        if (!closed && appState === "active") {
+        if (!closed) {
           attempts += 1;
           const delay = Math.min(1000 * 2 ** attempts, 15000);
           retryTimer = setTimeout(connect, delay);
@@ -196,25 +171,45 @@ export function useChatSocket({ peerUserId, callbacks }) {
 
     return () => {
       closed = true;
-      appStateSubscription.remove();
-      stopSocket();
+
+      if (retryTimer) clearTimeout(retryTimer);
+      if (typingTimer) clearTimeout(typingTimer);
+
+      setWsConnected(false);
+
+      if (wsRef.current === currentSocket) {
+        wsRef.current = null;
+      }
+
+      try {
+        currentSocket?.close();
+      } catch {
+        // Ignore cleanup errors.
+      }
     };
   }, [peerUserId]);
 
   const send = useCallback((data) => {
-    const ws = wsRef.current;
+    const socket = wsRef.current;
 
-    if (!ws || ws.readyState !== WebSocket.OPEN) {
+    if (
+      !socket ||
+      typeof WebSocket === "undefined" ||
+      socket.readyState !== WebSocket.OPEN
+    ) {
       return false;
     }
 
     try {
-      ws.send(JSON.stringify(data));
+      socket.send(JSON.stringify(data));
       return true;
     } catch {
       return false;
     }
   }, []);
 
-  return { wsConnected, send };
+  return {
+    wsConnected,
+    send,
+  };
 }

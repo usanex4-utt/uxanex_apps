@@ -47,7 +47,7 @@ export default function HeartFusionAnimation({
       toValue: 1,
       duration: remaining,
       easing: Easing.linear,
-      useNativeDriver: true,
+      useNativeDriver: Platform.OS !== "web",
     });
 
     animation.start(({ finished }) => {

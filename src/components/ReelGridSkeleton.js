@@ -1,6 +1,5 @@
-
 import React, { useEffect, useRef } from "react";
-import { Animated, View } from "react-native";
+import { Animated, View, Platform } from "react-native";
 
 const TILE_GAP = 2;
 const SKELETON_COUNT = 12;
@@ -10,24 +9,29 @@ export default function ReelGridSkeleton({ tileWidth, tileHeight }) {
   const opacity = useRef(new Animated.Value(0.3)).current;
 
   useEffect(() => {
+    // Native driver is not supported on React Native Web.
+    const useNativeDriver = Platform.OS !== "web";
+
     const animation = Animated.loop(
       Animated.sequence([
         Animated.timing(opacity, {
           toValue: 0.7,
           duration: 800,
-          useNativeDriver: true,
+          useNativeDriver,
         }),
         Animated.timing(opacity, {
           toValue: 0.3,
           duration: 800,
-          useNativeDriver: true,
+          useNativeDriver,
         }),
       ])
     );
 
     animation.start();
 
-    return () => animation.stop();
+    return () => {
+      animation.stop();
+    };
   }, [opacity]);
 
   return (

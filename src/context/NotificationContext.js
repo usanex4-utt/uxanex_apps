@@ -1,3 +1,4 @@
+
 import React, {
   createContext,
   useContext,
@@ -54,11 +55,12 @@ export function NotificationProvider({ children }) {
     return () => {
       if (timerRef.current) {
         clearTimeout(timerRef.current);
+        timerRef.current = null;
       }
     };
   }, []);
 
-  const handlePress = () => {
+  const handlePress = useCallback(() => {
     const callback = toast?.onPress;
 
     hideToast();
@@ -66,7 +68,7 @@ export function NotificationProvider({ children }) {
     if (typeof callback === "function") {
       callback();
     }
-  };
+  }, [toast, hideToast]);
 
   return (
     <NotificationCtx.Provider
@@ -81,16 +83,24 @@ export function NotificationProvider({ children }) {
           position: "relative",
         }}
       >
-        <View style={{ flex: 1, zIndex: 1 }}>
+        <View
+          style={{
+            flex: 1,
+            zIndex: 1,
+          }}
+        >
           {children}
         </View>
 
         {toast ? (
           <View
-            pointerEvents="box-none"
             style={{
+              pointerEvents: "box-none",
               ...(Platform.OS === "web"
-                ? { position: "fixed", inset: 0 }
+                ? {
+                    position: "fixed",
+                    inset: 0,
+                  }
                 : {
                     position: "absolute",
                     top: 0,
