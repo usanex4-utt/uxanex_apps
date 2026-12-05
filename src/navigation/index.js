@@ -148,6 +148,7 @@ function Tabs() {
         headerShown: false,
 
         
+        
         tabBarActiveTintColor:
           route.name === "Reels" ? "#247cff" : "#ffffff",
 
@@ -202,6 +203,7 @@ function Tabs() {
 
         tabBarActiveBackgroundColor:
           route.name !== "Reels" ? "#252a32" : "transparent",
+        
         
         
 
