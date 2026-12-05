@@ -711,6 +711,18 @@ const Message = memo(
                   : ""
               }`}
             >
+
+            {m.is_edited ? (
+                <Text
+                  style={{
+                    color: COLORS.muted,
+                    fontSize: 10,
+                    marginRight: 3,
+                  }}
+                >
+                  Edited
+                </Text>
+              ) : null}
               <Text
                 style={{
                   color: COLORS.muted,
