@@ -54,16 +54,6 @@ const ensureEmitter = () => {
 
 ensureEmitter();
 
-// =====================================================
-// WEBSOCKET URL
-// =====================================================
-
-
-
-  console.log("[Notifications] Connecting:", url);
-
-  return new WebSocket(url);
-};
 
 // =====================================================
 // SAFE APP STATE
