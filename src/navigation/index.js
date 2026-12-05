@@ -142,38 +142,62 @@ function Tabs() {
   }, [dispatch]);
 
   return (
+      
     <Tab.Navigator
       screenOptions={({ route }) => ({
         headerShown: false,
 
-        tabBarActiveTintColor: "#247cff",
-        tabBarInactiveTintColor: "#687486",
+        tabBarActiveTintColor: "#ffffff",
+        tabBarInactiveTintColor: "#f1f3f5",
+
+        tabBarShowLabel: false,
 
         tabBarStyle: {
-          backgroundColor: "#070a0f",
-          borderTopColor: "#121923",
-          height: 56 + insets.bottom,
-          paddingBottom: Math.max(insets.bottom, 6),
-          paddingTop: 6,
+          position: "absolute",
+          left: 14,
+          right: 14,
+          bottom: Math.max(insets.bottom, 10),
+
+          height: 76,
+          backgroundColor: "#171a1f",
+          borderTopWidth: 0,
+          borderRadius: 48,
+
+          paddingTop: 8,
+          paddingBottom: 8,
+
+          elevation: 12,
+          shadowColor: "#000000",
+          shadowOffset: {
+            width: 0,
+            height: 5,
+          },
+          shadowOpacity: 0.3,
+          shadowRadius: 10,
         },
 
-        tabBarLabelStyle: {
-          fontSize: 10,
-          fontWeight: "500",
+        tabBarItemStyle: {
+          flex: 1,
+          marginHorizontal: 4,
+          marginVertical: 5,
+          borderRadius: 40,
+          justifyContent: "center",
+          alignItems: "center",
         },
+
+        tabBarActiveBackgroundColor: "#252a32",
 
         tabBarHideOnKeyboard: true,
         lazy: true,
 
         tabBarIcon: ({ focused, color }) => {
           const icons = ICONS[route.name] || ICONS.Home;
-
           const iconName = icons[focused ? 0 : 1];
 
           const icon = (
             <Ionicons
               name={iconName}
-              size={22}
+              size={30}
               color={color}
             />
           );
@@ -215,6 +239,7 @@ function Tabs() {
         },
       })}
     >
+      
       <Tab.Screen
         name="Home"
         component={HomeScreen}
