@@ -155,40 +155,52 @@ function Tabs() {
 
         tabBarShowLabel: route.name !== "Reels",
 
-        tabBarStyle: {
-          position: "absolute",
-          left: 14,
-          right: 14,
-          bottom: Math.max(insets.bottom, 10),
+                tabBarStyle:
+          route.name === "Reels"
+            ? {
+                position: "absolute",
+                left: 14,
+                right: 14,
+                bottom: Math.max(insets.bottom, 10),
+                height: 62,
+                backgroundColor: "#171a1f",
+                borderTopWidth: 0,
+                borderRadius: 48,
+                paddingTop: 4,
+                paddingBottom: 4,
+                elevation: 12,
+                shadowColor: "#000000",
+                shadowOffset: { width: 0, height: 5 },
+                shadowOpacity: 0.3,
+                shadowRadius: 10,
+              }
+            : {
+                backgroundColor: "#070a0f",
+                borderTopColor: "#121923",
+                height: 56 + insets.bottom,
+                paddingBottom: Math.max(insets.bottom, 6),
+                paddingTop: 6,
+              },
 
-          height: 62,
-          backgroundColor: "#171a1f",
-          borderTopWidth: 0,
-          borderRadius: 48,
-
-          paddingTop: 4,
-          paddingBottom: 4,
-
-          elevation: 12,
-          shadowColor: "#000000",
-          shadowOffset: {
-            width: 0,
-            height: 5,
-          },
-          shadowOpacity: 0.3,
-          shadowRadius: 10,
+        tabBarLabelStyle: {
+          fontSize: 10,
+          fontWeight: "500",
         },
 
-        tabBarItemStyle: {
-          flex: 1,
-          marginHorizontal: 4,
-          marginVertical: 5,
-          borderRadius: 40,
-          justifyContent: "center",
-          alignItems: "center",
-        },
+        tabBarItemStyle:
+          route.name === "Reels"
+            ? {
+                flex: 1,
+                marginHorizontal: 4,
+                marginVertical: 5,
+                borderRadius: 40,
+                justifyContent: "center",
+                alignItems: "center",
+              }
+            : undefined,
 
-        tabBarActiveBackgroundColor: "#252a32",
+        tabBarActiveBackgroundColor:
+          route.name === "Reels" ? "#252a32" : "transparent",
 
         tabBarHideOnKeyboard: true,
         lazy: true,
