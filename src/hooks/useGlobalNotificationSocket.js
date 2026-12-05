@@ -1,21 +1,47 @@
 
 import { AppState, useEffect, useRef } from "react";
 import { Platform } from "react-native";
-
 import { useNavigation } from "@react-navigation/native";
 
 import { useNotification } from "../context/NotificationContext";
 import { useAuth } from "../context/AuthContext";
 
-// Safely access global object
-const getGlobalObject = () =>
-  typeof globalThis !== "undefined"
-    ? globalThis
-    : typeof global !== "undefined"
-    ? global
-    : null;
+// =====================================================
+// CONFIGURATION
+// =====================================================
 
-// Create or reuse notification emitter
+const getApiBaseUrl = () => {
+  const configuredUrl =
+    typeof process !== "undefined"
+      ? process.env?.EXPO_PUBLIC_API_URL
+      : null;
+
+  return (
+    configuredUrl ||
+    "https://usanex-backendapps.onrender.com"
+  ).replace(/\/+$/, "");
+};
+
+// =====================================================
+// GLOBAL OBJECT
+// =====================================================
+
+const getGlobalObject = () => {
+  if (typeof globalThis !== "undefined") {
+    return globalThis;
+  }
+
+  if (typeof global !== "undefined") {
+    return global;
+  }
+
+  return null;
+};
+
+// =====================================================
+// NOTIFICATION EMITTER
+// =====================================================
+
 const ensureEmitter = () => {
   const root = getGlobalObject();
 
@@ -24,18 +50,77 @@ const ensureEmitter = () => {
   }
 
   if (
-    root.chatNotificationEmitter &&
-    typeof root.chatNotificationEmitter === "object"
+    !root.chatNotificationEmitter ||
+    typeof root.chatNotificationEmitter !== "object"
   ) {
-    return root.chatNotificationEmitter;
+    root.chatNotificationEmitter = {
+      notify: null,
+    };
   }
-
-  root.chatNotificationEmitter = { notify: null };
 
   return root.chatNotificationEmitter;
 };
 
 ensureEmitter();
+
+// =====================================================
+// WEBSOCKET URL
+// =====================================================
+
+const getWebSocketUrl = (path) => {
+  const baseUrl = getApiBaseUrl();
+
+  const url = new URL(
+    path,
+    baseUrl
+  );
+
+  url.protocol =
+    url.protocol === "https:" ? "wss:" : "ws:";
+
+  return url.toString();
+};
+
+// =====================================================
+// OPEN SOCKET
+// =====================================================
+
+const openSocket = (path) => {
+  if (typeof WebSocket === "undefined") {
+    throw new Error("WebSocket is not supported");
+  }
+
+  const url = getWebSocketUrl(path);
+
+  console.log("[Notifications] Connecting:", url);
+
+  return new WebSocket(url);
+};
+
+// =====================================================
+// SAFE APP STATE
+// =====================================================
+
+const getInitialAppState = () => {
+  if (Platform.OS === "web") {
+    return "active";
+  }
+
+  try {
+    return AppState?.currentState || "active";
+  } catch (error) {
+    console.warn(
+      "[Notifications] Unable to read AppState:",
+      error
+    );
+
+    return "active";
+  }
+};
+
+// =====================================================
+// MAIN HOOK
+// =====================================================
 
 export default function useGlobalNotificationSocket() {
   const navigation = useNavigation();
@@ -46,10 +131,6 @@ export default function useGlobalNotificationSocket() {
   const showToastRef = useRef(showToast);
   const navigationRef = useRef(navigation);
 
-  // Keep latest values available
-  showToastRef.current = showToast;
-  navigationRef.current = navigation;
-
   const userId =
     user?.id ??
     user?.db_id ??
@@ -57,18 +138,33 @@ export default function useGlobalNotificationSocket() {
     user?.uid ??
     null;
 
+  // Keep latest references
+  useEffect(() => {
+    showToastRef.current = showToast;
+  }, [showToast]);
+
+  useEffect(() => {
+    navigationRef.current = navigation;
+  }, [navigation]);
+
+  // ===================================================
+  // GLOBAL NOTIFICATION EMITTER
+  // ===================================================
+
   useEffect(() => {
     const root = getGlobalObject();
     const emitter = ensureEmitter();
 
-    // User is not logged in
     if (userId == null) {
       emitter.notify = null;
-      return undefined;
+      return;
     }
 
-    // Global notification handler
-    emitter.notify = (data = {}) => {
+    let active = true;
+
+    const notify = (data = {}) => {
+      if (!active) return;
+
       if (!data?.type) {
         console.warn(
           "[Notifications] Invalid notification payload",
@@ -87,7 +183,10 @@ export default function useGlobalNotificationSocket() {
         data.message ||
         "You have a new message";
 
-      const peer = data.peer || data.user || null;
+      const peer =
+        data.peer ||
+        data.user ||
+        null;
 
       if (typeof showToastRef.current !== "function") {
         console.warn(
@@ -96,162 +195,367 @@ export default function useGlobalNotificationSocket() {
         return;
       }
 
-      // Display notification toast
-      showToastRef.current({
-        title,
-        message,
-        type: data.type,
+      try {
+        showToastRef.current({
+          title,
+          message,
+          type: data.type,
 
-        onPress: () => {
-          const nav = navigationRef.current;
+          onPress: () => {
+            if (!active) return;
 
-          if (!nav) return;
+            const nav = navigationRef.current;
 
-          if (data.type === "couple") {
-            nav.navigate("CoupleChat", {
-              user: peer,
-            });
-          } else if (data.type === "chat") {
-            nav.navigate("Chat", {
-              user: peer,
-            });
-          }
-        },
-      });
+            if (!nav) return;
+
+            try {
+              if (data.type === "couple") {
+                nav.navigate("CoupleChat", {
+                  user: peer,
+                });
+              } else if (data.type === "chat") {
+                nav.navigate("Chat", {
+                  user: peer,
+                });
+              }
+            } catch (error) {
+              console.warn(
+                "[Notifications] Navigation failed:",
+                error
+              );
+            }
+          },
+        });
+      } catch (error) {
+        console.warn(
+          "[Notifications] Toast error:",
+          error
+        );
+      }
     };
+
+    emitter.notify = notify;
 
     console.log(
       "[Notifications] Global notification emitter registered"
     );
 
-    // Cleanup
     return () => {
+      active = false;
+
       if (
         root &&
-        root.chatNotificationEmitter === emitter
+        root.chatNotificationEmitter === emitter &&
+        emitter.notify === notify
       ) {
         emitter.notify = null;
       }
     };
   }, [userId]);
 
+  // ===================================================
+  // GLOBAL WEBSOCKET
+  // ===================================================
 
-    // Global socket: acknowledge messages received outside Chat screen
-    // Global socket: acknowledge messages received outside Chat screen
   useEffect(() => {
-    if (userId == null) return;
-    if (Platform.OS === "android") return; // TEMP: Android crash test
+    if (userId == null) {
+      return undefined;
+    }
 
     let closed = false;
     let socket = null;
+
     let retryTimer = null;
     let pingTimer = null;
-    let appState = AppState.currentState;
 
-    const stopSocket = () => {
-      if (retryTimer) clearTimeout(retryTimer);
-      if (pingTimer) clearInterval(pingTimer);
+    let appState = getInitialAppState();
 
-      retryTimer = null;
-      pingTimer = null;
+    // -----------------------------------------------
+    // CLEAR TIMERS
+    // -----------------------------------------------
 
-      const currentSocket = socket;
-      socket = null;
+    const clearTimers = () => {
+      if (retryTimer !== null) {
+        clearTimeout(retryTimer);
+        retryTimer = null;
+      }
 
-      if (currentSocket) {
-        currentSocket.onclose = null;
-        currentSocket.close(1000, "App background");
+      if (pingTimer !== null) {
+        clearInterval(pingTimer);
+        pingTimer = null;
       }
     };
 
-    const connect = () => {
+    // -----------------------------------------------
+    // STOP SOCKET
+    // -----------------------------------------------
+
+    const stopSocket = () => {
+      clearTimers();
+
+      const currentSocket = socket;
+
+      socket = null;
+
+      if (currentSocket) {
+        currentSocket.onopen = null;
+        currentSocket.onmessage = null;
+        currentSocket.onerror = null;
+        currentSocket.onclose = null;
+
+        try {
+          if (
+            currentSocket.readyState === WebSocket.OPEN ||
+            currentSocket.readyState === WebSocket.CONNECTING
+          ) {
+            currentSocket.close(1000, "App background");
+          }
+        } catch (error) {
+          console.warn(
+            "[Notifications] Socket close error:",
+            error
+          );
+        }
+      }
+    };
+
+    // -----------------------------------------------
+    // RECONNECT
+    // -----------------------------------------------
+
+    const scheduleReconnect = () => {
       if (
         closed ||
         appState !== "active" ||
-        socket?.readyState === WebSocket.OPEN ||
-        socket?.readyState === WebSocket.CONNECTING
+        retryTimer !== null
       ) {
         return;
       }
 
+      retryTimer = setTimeout(() => {
+        retryTimer = null;
+        connect();
+      }, 3000);
+    };
+
+    // -----------------------------------------------
+    // CONNECT
+    // -----------------------------------------------
+
+    const connect = () => {
+      if (
+        closed ||
+        appState !== "active"
+      ) {
+        return;
+      }
+
+      if (
+        socket &&
+        (
+          socket.readyState === WebSocket.OPEN ||
+          socket.readyState === WebSocket.CONNECTING
+        )
+      ) {
+        return;
+      }
+
+      clearTimers();
+
       try {
         socket = openSocket("/api/chat/home/ws");
       } catch (error) {
-        retryTimer = setTimeout(connect, 3000);
+        console.warn(
+          "[Notifications] Connection failed:",
+          error
+        );
+
+        scheduleReconnect();
         return;
       }
 
       const currentSocket = socket;
 
+      // ---------------------------------------------
+      // OPEN
+      // ---------------------------------------------
+
       currentSocket.onopen = () => {
-        if (closed || appState !== "active") {
+        if (
+          closed ||
+          appState !== "active" ||
+          socket !== currentSocket
+        ) {
           currentSocket.close();
           return;
         }
 
+        console.log(
+          "[Notifications] Global socket connected"
+        );
+
         pingTimer = setInterval(() => {
-          if (currentSocket.readyState === WebSocket.OPEN) {
-            currentSocket.send(JSON.stringify({
-              type: "ping",
-            }));
+          if (
+            currentSocket.readyState === WebSocket.OPEN
+          ) {
+            try {
+              currentSocket.send(
+                JSON.stringify({
+                  type: "ping",
+                })
+              );
+            } catch (error) {
+              console.warn(
+                "[Notifications] Ping failed:",
+                error
+              );
+            }
           }
         }, 25000);
       };
 
+      // ---------------------------------------------
+      // MESSAGE
+      // ---------------------------------------------
+
       currentSocket.onmessage = (event) => {
+        if (
+          closed ||
+          socket !== currentSocket
+        ) {
+          return;
+        }
+
         let data;
 
         try {
           data = JSON.parse(event.data);
-        } catch {
+        } catch (error) {
+          console.warn(
+            "[Notifications] Invalid socket JSON"
+          );
           return;
         }
 
+        // Acknowledge delivered messages
         if (
-          data.type === "message" &&
-          data.message?.id != null &&
+          data?.type === "message" &&
+          data?.message?.id != null &&
           currentSocket.readyState === WebSocket.OPEN
         ) {
-          currentSocket.send(JSON.stringify({
-            type: "delivered",
-            message_id: data.message.id,
-          }));
+          try {
+            currentSocket.send(
+              JSON.stringify({
+                type: "delivered",
+                message_id: data.message.id,
+              })
+            );
+          } catch (error) {
+            console.warn(
+              "[Notifications] Delivery acknowledgement failed:",
+              error
+            );
+          }
         }
       };
 
+      // ---------------------------------------------
+      // ERROR
+      // ---------------------------------------------
+
+      currentSocket.onerror = (error) => {
+        console.warn(
+          "[Notifications] WebSocket error:",
+          error
+        );
+      };
+
+      // ---------------------------------------------
+      // CLOSE
+      // ---------------------------------------------
+
       currentSocket.onclose = (event) => {
-        if (socket === currentSocket) socket = null;
-
-        if (pingTimer) clearInterval(pingTimer);
-        pingTimer = null;
-
-        if ([4401, 4403, 4404].includes(event.code)) return;
-
-        if (!closed && appState === "active") {
-          retryTimer = setTimeout(connect, 3000);
+        if (socket === currentSocket) {
+          socket = null;
         }
+
+        if (pingTimer !== null) {
+          clearInterval(pingTimer);
+          pingTimer = null;
+        }
+
+        console.log(
+          "[Notifications] Socket closed:",
+          event.code
+        );
+
+        // Authentication / authorization errors
+        if ([4401, 4403, 4404].includes(event.code)) {
+          console.warn(
+            "[Notifications] Socket authorization failed"
+          );
+          return;
+        }
+
+        scheduleReconnect();
       };
     };
 
-    const appStateSubscription = AppState.addEventListener(
-      "change",
-      (nextState) => {
-        appState = nextState;
+    // =================================================
+    // APP STATE LISTENER
+    // =================================================
 
-        if (nextState === "active") {
-          connect();
-        } else {
-          stopSocket();
-        }
+    let appStateSubscription = null;
+
+    if (Platform.OS !== "web") {
+      try {
+        appStateSubscription =
+          AppState?.addEventListener?.(
+            "change",
+            (nextState) => {
+              appState = nextState;
+
+              if (nextState === "active") {
+                connect();
+              } else {
+                stopSocket();
+              }
+            }
+          ) || null;
+      } catch (error) {
+        console.warn(
+          "[Notifications] AppState listener failed:",
+          error
+        );
       }
-    );
+    }
 
-    if (appState === "active") connect();
+    // Initial connection
+    if (appState === "active") {
+      connect();
+    }
+
+    // =================================================
+    // CLEANUP
+    // =================================================
 
     return () => {
       closed = true;
-      appStateSubscription.remove();
+
+      try {
+        appStateSubscription?.remove?.();
+      } catch (error) {
+        console.warn(
+          "[Notifications] Listener cleanup error:",
+          error
+        );
+      }
+
       stopSocket();
+
+      console.log(
+        "[Notifications] Global socket cleanup complete"
+      );
     };
   }, [userId]);
 

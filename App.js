@@ -1,15 +1,21 @@
+
 import "./global.css";
 import "react-native-gesture-handler";
+
 import React from "react";
 import { Platform } from "react-native";
+
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Provider } from "react-redux";
+
 import * as Notifications from "expo-notifications";
 
 import { store } from "./src/store";
+
 import { AuthProvider } from "./src/context/AuthContext";
-import { NotificationProvider } from "./src/context/NotificationContext"; // ✅ Import
+import { NotificationProvider } from "./src/context/NotificationContext";
+
 import Navigation from "./src/navigation/index";
 
 if (Platform.OS !== "web") {
@@ -33,8 +39,7 @@ export default function App() {
             <StatusBar style="light" />
             <Navigation />
           </NotificationProvider>
-         </AuthProvider>
-         
+        </AuthProvider>
       </SafeAreaProvider>
     </Provider>
   );
