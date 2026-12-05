@@ -1,4 +1,7 @@
-import { AppState, Platform, useEffect, useRef } from "react";
+
+import { AppState, useEffect, useRef } from "react";
+import { Platform } from "react-native";
+
 import { useNavigation } from "@react-navigation/native";
 
 import { useNotification } from "../context/NotificationContext";
