@@ -158,13 +158,13 @@ function Tabs() {
           right: 14,
           bottom: Math.max(insets.bottom, 10),
 
-          height: 76,
+          height: 62,
           backgroundColor: "#171a1f",
           borderTopWidth: 0,
           borderRadius: 48,
 
-          paddingTop: 8,
-          paddingBottom: 8,
+          paddingTop: 4,
+          paddingBottom: 4,
 
           elevation: 12,
           shadowColor: "#000000",
@@ -197,7 +197,7 @@ function Tabs() {
           const icon = (
             <Ionicons
               name={iconName}
-              size={30}
+              size={22}
               color={color}
             />
           );
