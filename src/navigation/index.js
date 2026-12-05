@@ -147,10 +147,13 @@ function Tabs() {
       screenOptions={({ route }) => ({
         headerShown: false,
 
-        tabBarActiveTintColor: "#ffffff",
-        tabBarInactiveTintColor: "#f1f3f5",
+        tabBarActiveTintColor:
+         route.name === "Reels" ? "#ffffff" : "#247cff",
 
-        tabBarShowLabel: false,
+        tabBarInactiveTintColor:
+         route.name === "Reels" ? "#f1f3f5" : "#687486",
+
+        tabBarShowLabel: route.name !== "Reels",
 
         tabBarStyle: {
           position: "absolute",
