@@ -147,16 +147,17 @@ function Tabs() {
       screenOptions={({ route }) => ({
         headerShown: false,
 
+        
         tabBarActiveTintColor:
-         route.name === "Reels" ? "#ffffff" : "#247cff",
+          route.name === "Reels" ? "#247cff" : "#ffffff",
 
         tabBarInactiveTintColor:
-         route.name === "Reels" ? "#f1f3f5" : "#687486",
+          route.name === "Reels" ? "#687486" : "#f1f3f5",
 
-        tabBarShowLabel: route.name !== "Reels",
+        tabBarShowLabel: route.name === "Reels",
 
-                tabBarStyle:
-          route.name === "Reels"
+        tabBarStyle:
+          route.name !== "Reels"
             ? {
                 position: "absolute",
                 left: 14,
@@ -188,7 +189,7 @@ function Tabs() {
         },
 
         tabBarItemStyle:
-          route.name === "Reels"
+          route.name !== "Reels"
             ? {
                 flex: 1,
                 marginHorizontal: 4,
@@ -200,7 +201,9 @@ function Tabs() {
             : undefined,
 
         tabBarActiveBackgroundColor:
-          route.name === "Reels" ? "#252a32" : "transparent",
+          route.name !== "Reels" ? "#252a32" : "transparent",
+        
+        
 
         tabBarHideOnKeyboard: true,
         lazy: true,
