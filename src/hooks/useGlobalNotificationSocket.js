@@ -1,6 +1,6 @@
 
-import { AppState, useEffect, useRef } from "react";
-import { Platform } from "react-native";
+import { useEffect, useRef } from "react";
+import { AppState, Platform } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 
 import { useNotification } from "../context/NotificationContext";
@@ -69,11 +69,7 @@ ensureEmitter();
 
 const getWebSocketUrl = (path) => {
   const baseUrl = getApiBaseUrl();
-
-  const url = new URL(
-    path,
-    baseUrl
-  );
+  const url = new URL(path, baseUrl);
 
   url.protocol =
     url.protocol === "https:" ? "wss:" : "ws:";
@@ -107,7 +103,7 @@ const getInitialAppState = () => {
   }
 
   try {
-    return AppState?.currentState || "active";
+    return AppState.currentState || "active";
   } catch (error) {
     console.warn(
       "[Notifications] Unable to read AppState:",
@@ -138,7 +134,10 @@ export default function useGlobalNotificationSocket() {
     user?.uid ??
     null;
 
-  // Keep latest references
+  // ===================================================
+  // KEEP LATEST REFERENCES
+  // ===================================================
+
   useEffect(() => {
     showToastRef.current = showToast;
   }, [showToast]);
@@ -157,7 +156,7 @@ export default function useGlobalNotificationSocket() {
 
     if (userId == null) {
       emitter.notify = null;
-      return;
+      return undefined;
     }
 
     let active = true;
@@ -270,9 +269,9 @@ export default function useGlobalNotificationSocket() {
 
     let appState = getInitialAppState();
 
-    // -----------------------------------------------
+    // =================================================
     // CLEAR TIMERS
-    // -----------------------------------------------
+    // =================================================
 
     const clearTimers = () => {
       if (retryTimer !== null) {
@@ -286,15 +285,14 @@ export default function useGlobalNotificationSocket() {
       }
     };
 
-    // -----------------------------------------------
+    // =================================================
     // STOP SOCKET
-    // -----------------------------------------------
+    // =================================================
 
     const stopSocket = () => {
       clearTimers();
 
       const currentSocket = socket;
-
       socket = null;
 
       if (currentSocket) {
@@ -319,9 +317,9 @@ export default function useGlobalNotificationSocket() {
       }
     };
 
-    // -----------------------------------------------
+    // =================================================
     // RECONNECT
-    // -----------------------------------------------
+    // =================================================
 
     const scheduleReconnect = () => {
       if (
@@ -338,9 +336,9 @@ export default function useGlobalNotificationSocket() {
       }, 3000);
     };
 
-    // -----------------------------------------------
+    // =================================================
     // CONNECT
-    // -----------------------------------------------
+    // =================================================
 
     const connect = () => {
       if (
@@ -376,9 +374,9 @@ export default function useGlobalNotificationSocket() {
 
       const currentSocket = socket;
 
-      // ---------------------------------------------
+      // -----------------------------------------------
       // OPEN
-      // ---------------------------------------------
+      // -----------------------------------------------
 
       currentSocket.onopen = () => {
         if (
@@ -414,9 +412,9 @@ export default function useGlobalNotificationSocket() {
         }, 25000);
       };
 
-      // ---------------------------------------------
+      // -----------------------------------------------
       // MESSAGE
-      // ---------------------------------------------
+      // -----------------------------------------------
 
       currentSocket.onmessage = (event) => {
         if (
@@ -459,9 +457,9 @@ export default function useGlobalNotificationSocket() {
         }
       };
 
-      // ---------------------------------------------
+      // -----------------------------------------------
       // ERROR
-      // ---------------------------------------------
+      // -----------------------------------------------
 
       currentSocket.onerror = (error) => {
         console.warn(
@@ -470,9 +468,9 @@ export default function useGlobalNotificationSocket() {
         );
       };
 
-      // ---------------------------------------------
+      // -----------------------------------------------
       // CLOSE
-      // ---------------------------------------------
+      // -----------------------------------------------
 
       currentSocket.onclose = (event) => {
         if (socket === currentSocket) {
@@ -489,7 +487,7 @@ export default function useGlobalNotificationSocket() {
           event.code
         );
 
-        // Authentication / authorization errors
+        // Authorization errors
         if ([4401, 4403, 4404].includes(event.code)) {
           console.warn(
             "[Notifications] Socket authorization failed"
@@ -510,7 +508,7 @@ export default function useGlobalNotificationSocket() {
     if (Platform.OS !== "web") {
       try {
         appStateSubscription =
-          AppState?.addEventListener?.(
+          AppState.addEventListener(
             "change",
             (nextState) => {
               appState = nextState;
@@ -521,7 +519,7 @@ export default function useGlobalNotificationSocket() {
                 stopSocket();
               }
             }
-          ) || null;
+          );
       } catch (error) {
         console.warn(
           "[Notifications] AppState listener failed:",
