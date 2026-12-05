@@ -114,6 +114,12 @@ export function useChatSocket({ peerUserId, callbacks }) {
             }
             break;
 
+          case "message_updated":
+            if (message.message) {
+              cb.onMessageUpdated?.(message.message);
+            }
+            break;
+
           case "delivered":
             cb.onDelivered?.(message.message_id);
             break;
