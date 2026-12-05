@@ -58,26 +58,7 @@ ensureEmitter();
 // WEBSOCKET URL
 // =====================================================
 
-const getWebSocketUrl = (path) => {
-  const baseUrl = getApiBaseUrl();
-  const url = new URL(path, baseUrl);
 
-  url.protocol =
-    url.protocol === "https:" ? "wss:" : "ws:";
-
-  return url.toString();
-};
-
-// =====================================================
-// OPEN SOCKET
-// =====================================================
-
-const openSocket = (path) => {
-  if (typeof WebSocket === "undefined") {
-    throw new Error("WebSocket is not supported");
-  }
-
-  const url = getWebSocketUrl(path);
 
   console.log("[Notifications] Connecting:", url);
 
