@@ -785,7 +785,7 @@ setLoading(!hasCachedMessages);
         setSending(false);
       }
     },
-    [text, sending, currentUserId, peerId, replyingTo, sendTyping]
+    [text, sending, currentUserId, peerId, replyingTo, editingMessage, sendTyping]
   );
 
   const toggleMessageSelection = useCallback((message) => {
