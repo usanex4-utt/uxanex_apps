@@ -1029,6 +1029,8 @@ setLoading(!hasCachedMessages);
               : ""
           }
           inputRef={inputRef}
+          editingMessage={editingMessage}
+          onCancelEdit={cancelEdit}
           onCancelReply={() => setReplyingTo(null)}
           onChange={onChange}
           onSend={() => send()}
