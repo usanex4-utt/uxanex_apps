@@ -275,6 +275,7 @@ const Message = memo(
     me,
     isMine,
     onDelete,
+    onEdit,
     onReply,
     onJumpToMessage,
     highlighted,
@@ -334,32 +335,78 @@ const Message = memo(
     // SWIPE TO REPLY
     // -------------------------------------------------
 
+    
+    // -------------------------------------------------
+    // SWIPE TO REPLY + EDIT
+    // -------------------------------------------------
+
     const swipeResponder = React.useMemo(
       () =>
         PanResponder.create({
-          onMoveShouldSetPanResponderCapture: (_, gesture) =>
-            gesture.dx > 8 &&
-            Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.15,
+          onMoveShouldSetPanResponderCapture: (_, gesture) => {
+            const horizontal =
+              Math.abs(gesture.dx) >
+              Math.abs(gesture.dy) * 1.15;
 
-          onMoveShouldSetPanResponder: (_, gesture) =>
-            gesture.dx > 8 &&
-            Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.15,
+            const replySwipe = gesture.dx > 8;
+            const editSwipe =
+              gesture.dx < -8 &&
+              isMine &&
+              !!m?.content &&
+              !m?.media_url &&
+              !m?.media_type;
+
+            return horizontal && (replySwipe || editSwipe);
+          },
+
+          onMoveShouldSetPanResponder: (_, gesture) => {
+            const horizontal =
+              Math.abs(gesture.dx) >
+              Math.abs(gesture.dy) * 1.15;
+
+            const replySwipe = gesture.dx > 8;
+            const editSwipe =
+              gesture.dx < -8 &&
+              isMine &&
+              !!m?.content &&
+              !m?.media_url &&
+              !m?.media_type;
+
+            return horizontal && (replySwipe || editSwipe);
+          },
 
           onPanResponderTerminationRequest: () => false,
 
           onPanResponderMove: (_, gesture) => {
+            const canEdit =
+              isMine &&
+              !!m?.content &&
+              !m?.media_url &&
+              !m?.media_type;
+
+            const minX = canEdit ? -80 : 0;
+
             swipeX.setValue(
-              Math.max(0, Math.min(gesture.dx, 80))
+              Math.max(minX, Math.min(gesture.dx, 80))
             );
           },
 
           onPanResponderRelease: (_, gesture) => {
-            if (
-              gesture.dx >= 45 &&
+            const horizontal =
               Math.abs(gesture.dx) >
-                Math.abs(gesture.dy) * 1.15
-            ) {
+              Math.abs(gesture.dy) * 1.15;
+
+            if (horizontal && gesture.dx >= 45) {
               onReply?.(m);
+            } else if (
+              horizontal &&
+              gesture.dx <= -45 &&
+              isMine &&
+              !!m?.content &&
+              !m?.media_url &&
+              !m?.media_type
+            ) {
+              onEdit?.(m);
             }
 
             resetSwipe();
@@ -367,10 +414,9 @@ const Message = memo(
 
           onPanResponderTerminate: resetSwipe,
         }),
-      [m, onReply, swipeX]
+      [m, isMine, onReply, onEdit, swipeX]
     );
-
-    if (!m) return null;
+    
 
     // -------------------------------------------------
     // MEDIA URL
@@ -443,6 +489,28 @@ const Message = memo(
             color="#CCCCCC"
           />
         </Animated.View>
+        {/* EDIT SWIPE ICON */}
+
+        {isMine && m.content && !m.media_url && !m.media_type ? (
+          <Animated.View
+            style={{
+              position: "absolute",
+              left: 8,
+              top: 10,
+              opacity: swipeX.interpolate({
+                inputRange: [-50, -20, 0],
+                outputRange: [1, 0.5, 0],
+                extrapolate: "clamp",
+              }),
+            }}
+          >
+            <Ionicons
+              name="create-outline"
+              size={20}
+              color="#60A5FA"
+            />
+          </Animated.View>
+        ) : null}
 
         {/* MESSAGE BUBBLE */}
 
@@ -693,6 +761,7 @@ const Message = memo(
     prev.onDelete === next.onDelete &&
     prev.replyMessage === next.replyMessage &&
     prev.onReply === next.onReply &&
+    prev.onEdit === next.onEdit &&
     prev.highlighted === next.highlighted &&
     prev.onSelect === next.onSelect &&
     prev.isSelected === next.isSelected &&
