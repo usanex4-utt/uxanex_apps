@@ -5,6 +5,7 @@ import { useNavigation } from "@react-navigation/native";
 
 import { useNotification } from "../context/NotificationContext";
 import { useAuth } from "../context/AuthContext";
+import { openSocket } from "../api/client";
 
 // =====================================================
 // CONFIGURATION
