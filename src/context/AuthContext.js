@@ -143,7 +143,8 @@ export function AuthProvider({ children }) {
     registeredForUser.current = normalizedUserId;
 
     // Native (Android/iOS) — FCM token
-    registerForPushNotifications();
+    // TEMP TEST: Android APK crash diagnosis
+    // registerForPushNotifications();
 
     // ✅ ADD — Web (browser) — FCM token via Firebase JS SDK
     registerForWebPushNotifications();
