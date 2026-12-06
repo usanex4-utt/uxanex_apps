@@ -16,25 +16,49 @@ const MenuRow = ({ icon, title, sub, onPress }) => (
 export default function ChatComposer({
   text, onChange, onSend, canSend, recording, recMs, emojiOpen, attachOpen,
   onToggleEmoji, onToggleAttach, onCamera, onStartRec, onStopRec,
-  onPickMedia, onPickDocument, onPickAudio, replyingTo, replyingToName, onCancelReply, inputRef,
+  onPickMedia, onPickDocument, onPickAudio, replyingTo, replyingToName, onCancelReply, inputRef, editingMessage, onCancelEdit,
 }) {
   return (
     <View className="px-3 pt-2 pb-1 bg-[#080c16]">
-                {replyingTo ? (
-        <View className="flex-row items-center gap-2 mb-1">
+       {editingMessage ? (
+        <View className="mb-2 rounded-2xl bg-[#17232d] border border-[#60A5FA]/30 overflow-hidden">
+          <View className="flex-row items-center px-3 py-2">
+            <Ionicons name="create-outline" size={18} color="#60A5FA" />
+            <View className="flex-1 ml-2">
+              <Text className="text-[#60A5FA] text-sm font-bold">
+                Editing message
+              </Text>
+              <Text
+                className="text-[#d5deea] text-xs"
+                numberOfLines={1}
+              >
+                {editingMessage.content}
+              </Text>
+            </View>
+            <Pressable
+              onPress={onCancelEdit}
+              hitSlop={12}
+              className="px-2 py-1"
+            >
+              <Ionicons name="close" size={22} color="#c4d2ea" />
+            </Pressable>
+          </View>
+        </View>
+      ) : replyingTo ? (
+        <View className="mb-2 rounded-2xl bg-[#17232d] border border-white/10 overflow-hidden">
+          <View className="flex-row items-stretch">
+            <View className="w-1 bg-[#8bb8ff]" />
 
-       <View className="px-3 pt-2 pb-1 bg-[#080808]">
-
-            <View className="flex-1 min-w-0">
-              <Text className="text-[#8bb8ff] text-xs font-bold mb-0.5">
+            <View className="flex-1 px-3 py-2">
+              <Text className="text-[#8bb8ff] text-sm font-bold mb-1">
                 {replyingToName ||
                   replyingTo.sender_name ||
                   replyingTo.sender?.name ||
-                  (replyingTo.sender_id ? "Reply" : "Message")}
+                  "Message"}
               </Text>
 
               <Text
-                className="text-white text-xs"
+                className="text-[#d5deea] text-sm"
                 numberOfLines={2}
                 ellipsizeMode="tail"
               >
@@ -46,12 +70,14 @@ export default function ChatComposer({
               </Text>
             </View>
 
-            <Pressable onPress={onCancelReply} hitSlop={10} className="ml-2">
-              <Ionicons name="close-circle" size={21} color="#c4d2ea" />
+            <Pressable
+              onPress={onCancelReply}
+              hitSlop={12}
+              className="px-3 items-center justify-center"
+            >
+              <Ionicons name="close" size={22} color="#c4d2ea" />
             </Pressable>
           </View>
-
-          <View className="w-12" />
         </View>
       ) : null}
       {recording ? (

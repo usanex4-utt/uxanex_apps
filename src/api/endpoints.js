@@ -155,6 +155,8 @@ export const EP = {
 
   chatDelete: (id) =>
     `/api/chat/message/${id}/delete`,
+  chatEdit: (id) =>
+    `/api/chat/message/${id}/edit`,
 
   chatWs: (id) => {
     if (!id) {
