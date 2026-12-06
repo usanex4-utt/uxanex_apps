@@ -33,7 +33,7 @@ const COLORS = {
   text: "#F2F5FA",
   muted: "#A0AEC0",
   accent: "#60A5FA",
-  read: "#A8E6CF",
+  read: "#53BDEB",
 };
 
 // =====================================================
