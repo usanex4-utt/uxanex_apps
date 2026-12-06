@@ -194,7 +194,7 @@ class ChatController {
           ? Number(message.receiver_id)
           : Number(message.sender_id);
 
-      d(chatMessageReceived({ message, myUserId: me, peerId }));
+      d(chatMessageReceived(message));
 
       d(
         bumpConnectionActivity({
