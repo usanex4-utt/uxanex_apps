@@ -44,8 +44,8 @@ export function getNotifySocket(): ChatSocket {
     reconnectionDelayMax: 15000,
     timeout: 20000,
     auth: async (cb: (data: any) => void) => {
-      const s = await loadSession().catch(() => null);
-      cb({ token: s?.token || null });
+      const token = await loadSession().catch(() => null);
+cb({ token: typeof token === "string" ? token : token?.token || null });
     },
   }) as ChatSocket;
 
