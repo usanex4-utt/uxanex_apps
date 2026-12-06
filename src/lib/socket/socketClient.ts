@@ -24,8 +24,8 @@ export function getChatSocket(): ChatSocket {
     timeout: 20000,
     auth: async (cb: (data: any) => void) => {
       // socket.io supports async auth callback
-      const s = await loadSession().catch(() => null);
-      cb({ token: s?.token || null });
+      const token = await loadSession().catch(() => null);
+cb({ token: typeof token === "string" ? token : token?.token || null });
     },
   }) as ChatSocket;
 
