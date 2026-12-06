@@ -237,14 +237,39 @@ if (Number(message.receiver_id) === me && message.id != null) {
     });
 
     s.on("chat:history", ({ messages }) => {
-      if (this.focusedPeerId == null) return;
-      d(
-        chatHistoryLoaded({
-          peerId: this.focusedPeerId,
-          messages,
-        })
-      );
+  if (this.focusedPeerId == null) return;
+
+  const peerId = this.focusedPeerId;
+  const history = Array.isArray(messages) ? messages : [];
+
+  d(
+    chatHistoryLoaded({
+      peerId,
+      messages: history,
+    })
+  );
+
+  // Mark previously received messages as Seen
+  const incomingMessages = history.filter(
+    (message) =>
+      Number(message.receiver_id) === Number(this.currentUserId) &&
+      message.id != null
+  );
+
+  if (incomingMessages.length > 0) {
+    const latestIncoming = incomingMessages.reduce((latest, message) =>
+      new Date(message.created_at || 0).getTime() >
+      new Date(latest.created_at || 0).getTime()
+        ? message
+        : latest
+    );
+
+    s.emit("chat:read", {
+      peerId,
+      messageId: latestIncoming.id,
     });
+  }
+});
 
     s.on("chat:error", (err) => {
       if (err?.client_message_id) {
