@@ -42,7 +42,8 @@ export default function ReelsScreen({ navigation }) {
   const [expandedCaptions, setExpandedCaptions] = useState({});
 
   // ── Hooks ───────────────────────────────────────────
-  const feed = useReelsFeed();
+  // FIXED:
+  const feed = useReelsFeed(user);
   const playback = useReelsPlayback({ reels: feed.reels });
   const interactions = useReelsInteractions({
     liked: feed.liked,

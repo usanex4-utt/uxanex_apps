@@ -23,7 +23,6 @@ const FORMATS = ["MP4", "MOV", "WebM", "MKV"];
 
 const fmt = (ms) => {
   const seconds = Math.round((ms || 0) / 1000);
-
   const minutes = Math.floor(seconds / 60);
   const remainingSeconds = seconds % 60;
 

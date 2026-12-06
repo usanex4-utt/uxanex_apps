@@ -1,20 +1,64 @@
+
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import { MomentsAPI } from "../../api/moments";
 
-export const fetchStoryRow = createAsyncThunk("moments/storyRow", async () => {
-  const d = await MomentsAPI.storyRow();
-  return d.groups || [];
-});
+export const fetchStoryRow = createAsyncThunk(
+  "moments/storyRow",
+  async (userId, { rejectWithValue }) => {
+    try {
+      if (!userId) {
+        return rejectWithValue("User ID is required");
+      }
+
+      const d = await MomentsAPI.storyRow(userId);
+      return d?.groups || [];
+    } catch (error) {
+      return rejectWithValue(
+        error?.message || "Failed to fetch moments"
+      );
+    }
+  }
+);
 
 const slice = createSlice({
   name: "moments",
-  initialState: { groups: [], status: "idle", lastFetchedAt: 0 },
 
-  extraReducers: (b) => {
-    b.addCase(fetchStoryRow.pending,   (s) => { s.status = "loading"; });
-    b.addCase(fetchStoryRow.fulfilled, (s, a) => { s.groups = a.payload; s.status = "idle"; s.lastFetchedAt = Date.now(); });
-    b.addCase(fetchStoryRow.rejected,  (s) => { s.status = "idle"; });
+  initialState: {
+    groups: [],
+    status: "idle",
+    error: null,
+    lastFetchedAt: 0,
+  },
+
+  reducers: {
+    clearMoments(state) {
+      state.groups = [];
+      state.status = "idle";
+      state.error = null;
+      state.lastFetchedAt = 0;
+    },
+  },
+
+  extraReducers: (builder) => {
+    builder
+      .addCase(fetchStoryRow.pending, (state) => {
+        state.status = "loading";
+        state.error = null;
+      })
+
+      .addCase(fetchStoryRow.fulfilled, (state, action) => {
+        state.groups = action.payload;
+        state.status = "idle";
+        state.lastFetchedAt = Date.now();
+      })
+
+      .addCase(fetchStoryRow.rejected, (state, action) => {
+        state.status = "idle";
+        state.error = action.payload || action.error.message;
+      });
   },
 });
+
+export const { clearMoments } = slice.actions;
 
 export default slice.reducer;

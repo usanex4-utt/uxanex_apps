@@ -1,6 +1,4 @@
 
-// src/screens/detail/NexaScreen.js
-
 import React, { useEffect, useRef, useState } from "react";
 import {
   View,
@@ -13,6 +11,7 @@ import {
   Animated,
   Easing,
   Alert,
+  StyleSheet,
 } from "react-native";
 
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -28,7 +27,7 @@ import { useAuth } from "../../context/AuthContext";
 // ============================================================
 
 let ExpoSpeechRecognitionModule = null;
-let useSpeechRecognitionEvent = () => { };
+let useSpeechRecognitionEvent = () => {};
 
 if (Platform.OS !== "web") {
   const mod = require("expo-speech-recognition");
@@ -59,7 +58,7 @@ function createWebRecognition(onResult, onEnd, onError) {
 
   rec.onresult = (event) => {
     const transcript = Array.from(event.results)
-      .map((r) => r[0].transcript)
+      .map((result) => result[0].transcript)
       .join("")
       .trim();
 
@@ -106,7 +105,7 @@ const SUGGESTIONS = [
 
 const Orb = ({ size = 72, icon = 30 }) => (
   <View
-    className="rounded-full bg-[#4f8cff] items-center justify-center overflow-hidden shadow-2xl shadow-[#4f8cff]"
+    className="rounded-full bg-[#4f8cff] items-center justify-center overflow-hidden"
     style={{
       width: size,
       height: size,
@@ -140,7 +139,7 @@ const Orb = ({ size = 72, icon = 30 }) => (
 // ============================================================
 
 const Key = ({ icon, label, onPress }) => (
-  <View className="rounded-2xl bg-[#05080f] pb-[3px] shadow-lg shadow-black">
+  <View className="rounded-2xl bg-[#05080f] pb-[3px]">
     <Pressable
       onPress={onPress}
       className="flex-row items-center h-11 px-4 rounded-2xl bg-[#152036] border border-white/6 border-t-white/18 active:translate-y-[3px]"
@@ -164,7 +163,7 @@ const Bubble = ({ item, onRetry }) => {
 
   if (isUser) {
     return (
-      <View className="max-w-[84%] self-end rounded-[22px] rounded-br-md bg-[#2a58c4] pb-[3px] shadow-lg shadow-[#4f8cff]/40">
+      <View className="max-w-[84%] self-end rounded-[22px] rounded-br-md bg-[#2a58c4] pb-[3px]">
         <View className="px-4 py-3 rounded-[22px] rounded-br-md bg-[#4f8cff] border-t border-white/30">
           <Text
             selectable
@@ -183,15 +182,17 @@ const Bubble = ({ item, onRetry }) => {
         <Orb size={28} icon={13} />
       </View>
 
-      <View className="flex-shrink rounded-[22px] rounded-bl-md bg-[#05080f] pb-[3px] shadow-lg shadow-black">
+      <View className="flex-shrink rounded-[22px] rounded-bl-md bg-[#05080f] pb-[3px]">
         <View
-          className={`px-4 py-3 rounded-[22px] rounded-bl-md bg-[#151f32] border border-white/6 border-t-white/15 ${item.error ? "border-danger/40" : ""
-            }`}
+          className={`px-4 py-3 rounded-[22px] rounded-bl-md bg-[#151f32] border border-white/6 border-t-white/15 ${
+            item.error ? "border-danger/40" : ""
+          }`}
         >
           <Text
             selectable
-            className={`text-[15px] leading-6 ${item.error ? "text-danger" : "text-[#f3f6ff]"
-              }`}
+            className={`text-[15px] leading-6 ${
+              item.error ? "text-danger" : "text-[#f3f6ff]"
+            }`}
           >
             {messageText}
           </Text>
@@ -199,7 +200,7 @@ const Bubble = ({ item, onRetry }) => {
           {item.error && item.canRetry && (
             <Pressable
               onPress={onRetry}
-              className="mt-3 bg-[#2a58c4] rounded-xl py-2 px-4 self-start active:opacity-70 shadow-sm"
+              className="mt-3 bg-[#2a58c4] rounded-xl py-2 px-4 self-start active:opacity-70"
             >
               <Text className="text-white text-[13px] font-bold">
                 Tap to Retry
@@ -263,6 +264,101 @@ export default function NexaScreen({ navigation }) {
   }, [float]);
 
   // ==========================================================
+  // Send Message
+  // ==========================================================
+
+  const submitMessage = async (override, isRetry = false) => {
+    if (submitLockRef.current) return;
+
+    const body = String(override ?? text ?? "").trim();
+
+    if (!body) return;
+
+    submitLockRef.current = true;
+
+    setText("");
+    setLoading(true);
+    setLastUserMessage(body);
+
+    const userMsg = {
+      id: `u${Date.now()}`,
+      role: "user",
+      content: body,
+    };
+
+    setMessages((currentMessages) => [
+      ...currentMessages,
+      userMsg,
+    ]);
+
+    try {
+      // On retry, exclude the previous failed user/error pair.
+      const historyMessages = isRetry
+        ? messages.slice(0, -2)
+        : messages;
+
+      const history = historyMessages.slice(-8).map((message) => ({
+        role: message.role,
+        content: message.content ?? message.text ?? "",
+      }));
+
+      const response = await api(EP.nexaChat, {
+        method: "POST",
+        body: {
+          message: body,
+          conversation_history: history,
+        },
+      });
+
+      const reply =
+        response.reply ||
+        response.answer ||
+        "I couldn't generate a response.";
+
+      setMessages((currentMessages) => [
+        ...currentMessages,
+        {
+          id: `a${Date.now()}`,
+          role: "assistant",
+          content: reply,
+        },
+      ]);
+
+      if (autoSpeak && reply) {
+        Speech.stop();
+
+        Speech.speak(reply, {
+          language: "en-IN",
+          rate: 0.95,
+          pitch: 1.0,
+        });
+      }
+    } catch (error) {
+      const errorMessage =
+        error.message || "Could not reach NEXA";
+
+      const canRetry =
+        errorMessage.toLowerCase().includes("unavailable") ||
+        errorMessage.includes("503") ||
+        errorMessage.toLowerCase().includes("traffic");
+
+      setMessages((currentMessages) => [
+        ...currentMessages,
+        {
+          id: `e${Date.now()}`,
+          role: "assistant",
+          content: `Error: ${errorMessage}`,
+          error: true,
+          canRetry,
+        },
+      ]);
+    } finally {
+      setLoading(false);
+      submitLockRef.current = false;
+    }
+  };
+
+  // ==========================================================
   // Native Speech Recognition Events
   // ==========================================================
 
@@ -310,14 +406,14 @@ export default function NexaScreen({ navigation }) {
     return () => {
       try {
         webRecRef.current?.stop();
-      } catch { }
+      } catch {}
 
       webRecRef.current = null;
 
       if (Platform.OS !== "web") {
         try {
           ExpoSpeechRecognitionModule?.stop();
-        } catch { }
+        } catch {}
       }
 
       Speech.stop();
@@ -438,111 +534,16 @@ export default function NexaScreen({ navigation }) {
     if (Platform.OS === "web") {
       try {
         webRecRef.current?.stop();
-      } catch { }
+      } catch {}
 
       webRecRef.current = null;
     } else {
       try {
         ExpoSpeechRecognitionModule?.stop();
-      } catch { }
+      } catch {}
     }
 
     setRecording(false);
-  };
-
-  // ==========================================================
-  // Send Message
-  // ==========================================================
-
-  const submitMessage = async (override, isRetry = false) => {
-    if (submitLockRef.current) return;
-
-    const body = String(override ?? text ?? "").trim();
-
-    if (!body) return;
-
-    submitLockRef.current = true;
-
-    setText("");
-    setLoading(true);
-    setLastUserMessage(body);
-
-    const userMsg = {
-      id: `u${Date.now()}`,
-      role: "user",
-      content: body,
-    };
-
-    setMessages((currentMessages) => [
-      ...currentMessages,
-      userMsg,
-    ]);
-
-    try {
-      // On retry, exclude the previous failed user/error pair.
-      const historyMessages = isRetry
-        ? messages.slice(0, -2)
-        : messages;
-
-      const history = historyMessages.slice(-8).map((message) => ({
-        role: message.role,
-        content: message.content ?? message.text ?? "",
-      }));
-
-      const response = await api(EP.nexaChat, {
-        method: "POST",
-        body: {
-          message: body,
-          conversation_history: history,
-        },
-      });
-
-      const reply =
-        response.reply ||
-        response.answer ||
-        "I couldn't generate a response.";
-
-      setMessages((currentMessages) => [
-        ...currentMessages,
-        {
-          id: `a${Date.now()}`,
-          role: "assistant",
-          content: reply,
-        },
-      ]);
-
-      if (autoSpeak && reply) {
-        Speech.stop();
-
-        Speech.speak(reply, {
-          language: "en-IN",
-          rate: 0.95,
-          pitch: 1.0,
-        });
-      }
-    } catch (error) {
-      const errorMessage =
-        error.message || "Could not reach NEXA";
-
-      const canRetry =
-        errorMessage.toLowerCase().includes("unavailable") ||
-        errorMessage.includes("503") ||
-        errorMessage.toLowerCase().includes("traffic");
-
-      setMessages((currentMessages) => [
-        ...currentMessages,
-        {
-          id: `e${Date.now()}`,
-          role: "assistant",
-          content: `Error: ${errorMessage}`,
-          error: true,
-          canRetry,
-        },
-      ]);
-    } finally {
-      setLoading(false);
-      submitLockRef.current = false;
-    }
   };
 
   // ==========================================================
@@ -552,7 +553,6 @@ export default function NexaScreen({ navigation }) {
   const handleRetry = () => {
     if (!lastUserMessage || submitLockRef.current) return;
 
-    // Remove the previous error and failed user message.
     setMessages((currentMessages) => {
       const updatedMessages = [...currentMessages];
 
@@ -597,18 +597,14 @@ export default function NexaScreen({ navigation }) {
 
       {/* Background Glow */}
 
-      {/* Background Glow */}
       <View
         className="absolute -top-28 self-center w-80 h-80 rounded-full bg-[#4f8cff]/10"
-        style={{
-          pointerEvents: "none",
-        }}
+        style={styles.backgroundGlow}
       />
 
-
       {/* Header */}
-      <View className="h-16 flex-row items-center justify-between px-4">
 
+      <View className="h-16 flex-row items-center justify-between px-4">
         <Pressable
           onPress={() => navigation.goBack()}
           className="w-10 h-10 rounded-full bg-white/6 border border-white/10 items-center justify-center active:opacity-70"
@@ -629,7 +625,6 @@ export default function NexaScreen({ navigation }) {
         </View>
 
         <View className="flex-row items-center gap-2">
-
           <Pressable
             onPress={toggleSpeak}
             className="w-10 h-10 rounded-full bg-white/6 border border-white/10 items-center justify-center active:opacity-70"
@@ -656,16 +651,15 @@ export default function NexaScreen({ navigation }) {
               color="#9aa9c2"
             />
           </Pressable>
-
         </View>
       </View>
 
       {/* Chat Area */}
+
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         className="flex-1"
       >
-
         <FlatList
           ref={listRef}
           data={messages}
@@ -676,9 +670,7 @@ export default function NexaScreen({ navigation }) {
 
           ListEmptyComponent={
             <View className="flex-1 items-center justify-center pb-6">
-
               <View className="w-[190px] h-[190px] items-center justify-center">
-
                 <View className="absolute w-[190px] h-[190px] rounded-full bg-[#4f8cff]/6" />
 
                 <View className="absolute w-[150px] h-[150px] rounded-full bg-[#4f8cff]/10 border border-[#4f8cff]/15" />
@@ -697,7 +689,6 @@ export default function NexaScreen({ navigation }) {
                 >
                   <Orb size={96} icon={40} />
                 </Animated.View>
-
               </View>
 
               <Animated.View
@@ -737,7 +728,6 @@ export default function NexaScreen({ navigation }) {
                   />
                 ))}
               </View>
-
             </View>
           }
 
@@ -751,14 +741,12 @@ export default function NexaScreen({ navigation }) {
           ListFooterComponent={
             loading ? (
               <View className="flex-row items-center self-start mt-1">
-
                 <View className="mr-2">
                   <Orb size={28} icon={13} />
                 </View>
 
-                <View className="rounded-full bg-[#05080f] pb-[3px] shadow-lg shadow-black">
+                <View className="rounded-full bg-[#05080f] pb-[3px]">
                   <View className="flex-row items-center px-4 h-10 rounded-full bg-[#151f32] border border-white/6 border-t-white/15">
-
                     <View className="flex-row gap-1">
                       <View className="w-1.5 h-1.5 rounded-full bg-[#7fa8ff]" />
                       <View className="w-1.5 h-1.5 rounded-full bg-[#7fa8ff]/70" />
@@ -768,42 +756,40 @@ export default function NexaScreen({ navigation }) {
                     <Text className="text-[#9aa9c2] text-xs ml-2.5">
                       NEXA is thinking…
                     </Text>
-
                   </View>
                 </View>
-
               </View>
             ) : null
           }
         />
 
         {/* Recording Indicator */}
+
         {recording && (
           <View className="flex-row items-center px-4 py-2 bg-red-500/10">
-
             <View className="w-2 h-2 rounded-full bg-red-500" />
 
             <Text className="text-red-300 text-[12px] ml-2">
               Listening… tap mic to stop
             </Text>
-
           </View>
         )}
 
         {/* Message Composer */}
+
         <View className="px-3 pt-2 pb-2 bg-[#080d18]">
-
-          <View className="rounded-[30px] bg-[#04070d] pb-[3px] shadow-2xl shadow-black">
-
+          <View className="rounded-[30px] bg-[#04070d] pb-[3px]">
             <View className="flex-row items-end gap-2 p-1.5 rounded-[30px] border border-white/6 border-t-white/18 bg-[#101827]">
 
               {/* Microphone */}
+
               <Pressable
                 onPress={recording ? stopRecording : startRecording}
-                className={`w-11 h-11 rounded-full items-center justify-center ${recording
+                className={`w-11 h-11 rounded-full items-center justify-center ${
+                  recording
                     ? "bg-red-500"
                     : "bg-[#0d1527] border border-white/10"
-                  }`}
+                }`}
               >
                 <Ionicons
                   name={recording ? "stop" : "mic"}
@@ -813,6 +799,7 @@ export default function NexaScreen({ navigation }) {
               </Pressable>
 
               {/* Text Input */}
+
               <TextInput
                 value={text}
                 onChangeText={setText}
@@ -824,19 +811,20 @@ export default function NexaScreen({ navigation }) {
               />
 
               {/* Send Button */}
+
               <View
-                className={`rounded-full pb-[3px] ${canSend
-                    ? "bg-[#2a58c4] shadow-lg shadow-[#4f8cff]/50"
-                    : "bg-[#0a0f1a]"
-                  }`}
+                className={`rounded-full pb-[3px] ${
+                  canSend ? "bg-[#2a58c4]" : "bg-[#0a0f1a]"
+                }`}
               >
                 <Pressable
                   onPress={() => submitMessage()}
                   disabled={!canSend}
-                  className={`w-11 h-11 rounded-full items-center justify-center active:translate-y-[3px] ${canSend
+                  className={`w-11 h-11 rounded-full items-center justify-center active:translate-y-[3px] ${
+                    canSend
                       ? "bg-[#4f8cff] border-t border-white/35"
                       : "bg-[#182235]"
-                    }`}
+                  }`}
                 >
                   <Ionicons
                     name="arrow-up"
@@ -845,16 +833,20 @@ export default function NexaScreen({ navigation }) {
                   />
                 </Pressable>
               </View>
-
             </View>
           </View>
 
           <Text className="text-[#9aa9c2]/70 text-[11px] text-center mt-2">
             NEXA can sometimes make mistakes.
           </Text>
-
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  backgroundGlow: {
+    pointerEvents: "none",
+  },
+});

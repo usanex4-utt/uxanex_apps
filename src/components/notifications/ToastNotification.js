@@ -5,13 +5,29 @@ import {
   View,
   Text,
   Animated,
-  StyleSheet,
   Platform,
   Pressable,
 } from "react-native";
 
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+// Platform-specific shadow
+const containerShadow =
+  Platform.OS === "web"
+    ? {
+        boxShadow: "0px 4px 8px rgba(0, 0, 0, 0.3)",
+      }
+    : {
+        shadowColor: "#000",
+        shadowOffset: {
+          width: 0,
+          height: 4,
+        },
+        shadowOpacity: 0.3,
+        shadowRadius: 8,
+        elevation: 30,
+      };
 
 export default function ToastNotification({
   visible,
@@ -31,7 +47,7 @@ export default function ToastNotification({
     new Animated.Value(0)
   ).current;
 
-  // ANIMATION
+  // Animation
   useEffect(() => {
     translateY.stopAnimation();
     opacity.stopAnimation();
@@ -73,7 +89,7 @@ export default function ToastNotification({
     };
   }, [visible, translateY, opacity]);
 
-  // NOTIFICATION TYPE
+  // Notification type
   const isCouple = type === "couple";
 
   const iconName = isCouple
@@ -88,35 +104,32 @@ export default function ToastNotification({
     ? "#ff4d8d"
     : "#247cff";
 
-  // RENDER
   return (
     <Animated.View
+      pointerEvents={visible ? "auto" : "none"}
       style={[
-        styles.container,
         {
           top: Math.max(insets.top, 12) + 12,
           transform: [{ translateY }],
           opacity,
           borderLeftColor: borderColor,
-
-          // FIX: pointerEvents moved inside style
-          pointerEvents: visible ? "auto" : "none",
+          ...containerShadow,
         },
       ]}
+      className="absolute left-4 right-4 z-[999999] flex-row items-center rounded-2xl border border-slate-800 border-l-4 bg-slate-900 p-3.5"
     >
-      {/* MAIN PRESSABLE */}
+      {/* Main Pressable */}
       <Pressable
         onPress={onPress}
-        style={styles.pressable}
+        disabled={!visible}
+        className="flex-1 flex-row items-center"
       >
-        {/* ICON */}
+        {/* Icon */}
         <View
-          style={[
-            styles.iconBox,
-            {
-              backgroundColor: `${iconColor}20`,
-            },
-          ]}
+          style={{
+            backgroundColor: `${iconColor}20`,
+          }}
+          className="mr-3 h-10 w-10 items-center justify-center rounded-full"
         >
           <Ionicons
             name={iconName}
@@ -125,17 +138,17 @@ export default function ToastNotification({
           />
         </View>
 
-        {/* CONTENT */}
-        <View style={styles.content}>
+        {/* Content */}
+        <View className="flex-1">
           <Text
-            style={styles.title}
+            className="mb-0.5 text-sm font-bold text-white"
             numberOfLines={1}
           >
             {title || "New Message"}
           </Text>
 
           <Text
-            style={styles.message}
+            className="text-[13px] leading-[18px] text-slate-400"
             numberOfLines={2}
           >
             {message || "You have a new message"}
@@ -143,10 +156,11 @@ export default function ToastNotification({
         </View>
       </Pressable>
 
-      {/* CLOSE BUTTON */}
+      {/* Close Button */}
       <Pressable
         onPress={onClose}
-        style={styles.closeBtn}
+        disabled={!visible}
+        className="ml-2 p-1"
         hitSlop={10}
       >
         <Ionicons
@@ -158,82 +172,3 @@ export default function ToastNotification({
     </Animated.View>
   );
 }
-
-// STYLES
-const styles = StyleSheet.create({
-  container: {
-    position: "absolute",
-    left: 16,
-    right: 16,
-
-    backgroundColor: "#0f172a",
-
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: "#1e293b",
-    borderLeftWidth: 4,
-
-    flexDirection: "row",
-    alignItems: "center",
-
-    padding: 14,
-
-    zIndex: 999999,
-    elevation: 30,
-
-    ...Platform.select({
-      web: {
-        boxShadow: "0px 4px 8px rgba(0, 0, 0, 0.3)",
-      },
-
-      default: {
-        shadowColor: "#000",
-        shadowOffset: {
-          width: 0,
-          height: 4,
-        },
-        shadowOpacity: 0.3,
-        shadowRadius: 8,
-      },
-    }),
-  },
-
-  pressable: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-  },
-
-  iconBox: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-
-    alignItems: "center",
-    justifyContent: "center",
-
-    marginRight: 12,
-  },
-
-  content: {
-    flex: 1,
-  },
-
-  title: {
-    color: "#ffffff",
-    fontSize: 14,
-    fontWeight: "700",
-    marginBottom: 2,
-  },
-
-  message: {
-    color: "#94a3b8",
-    fontSize: 13,
-    lineHeight: 18,
-  },
-
-  closeBtn: {
-    padding: 4,
-    marginLeft: 8,
-  },
-});

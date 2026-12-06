@@ -1,4 +1,11 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+
+import React, {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+
 import {
   View,
   Text,
@@ -21,6 +28,8 @@ import { useFocusEffect } from "@react-navigation/native";
 
 import { api, absUrl } from "../../api/client";
 import { EP } from "../../api/endpoints";
+import { feedApi } from "../../api/feedClient";
+
 import { Avatar } from "../../components/ui";
 import SearchSkeleton from "../../components/home/SearchSkeleton";
 import ReelGridSkeleton from "../../components/ReelGridSkeleton";
@@ -31,19 +40,29 @@ const TILE_RATIO = 1.33;
 const GRID_COLS = 3;
 const TILE_GAP = 2;
 
-/* ── Helpers ── */
+/* =====================================================
+   HELPERS
+===================================================== */
 
 function status(u) {
-  if (u.is_self || u.connection_status === "self") return "self";
+  if (u.is_self || u.connection_status === "self") {
+    return "self";
+  }
 
-  if (u.is_connected || u.connection_status === "connected")
+  if (u.is_connected || u.connection_status === "connected") {
     return "connected";
+  }
 
-  if (u.request_sent || u.connection_status === "pending_sent")
+  if (u.request_sent || u.connection_status === "pending_sent") {
     return "pending_sent";
+  }
 
-  if (u.request_received || u.connection_status === "pending_received")
+  if (
+    u.request_received ||
+    u.connection_status === "pending_received"
+  ) {
     return "pending_received";
+  }
 
   return "none";
 }
@@ -66,14 +85,21 @@ const fmt = (n) => {
   return String(n);
 };
 
-/* ── Action Button ── */
+/* =====================================================
+   ACTION BUTTON
+===================================================== */
 
-const Action = ({ u, onConnect, onAccept, onCancel, onMessage }) => {
+const Action = ({
+  u,
+  onConnect,
+  onAccept,
+  onCancel,
+  onMessage,
+}) => {
   const s = status(u);
 
   if (s === "self") return null;
 
-  // 👇 FIX #1: "Connected" ko Pressable banaya taaki tap pe Chat khule
   if (s === "connected") {
     return (
       <Pressable
@@ -81,7 +107,11 @@ const Action = ({ u, onConnect, onAccept, onCancel, onMessage }) => {
         className="flex-row items-center h-9 pl-2.5 pr-3.5 rounded-full bg-[#3bb273]/12 border border-[#3bb273]/35 active:opacity-80"
       >
         <View className="w-5 h-5 rounded-full bg-[#3bb273] items-center justify-center">
-          <Ionicons name="chatbubble-ellipses" size={12} color="#fff" />
+          <Ionicons
+            name="chatbubble-ellipses"
+            size={12}
+            color="#fff"
+          />
         </View>
 
         <Text className="text-[#5fdc9d] text-[12px] font-bold ml-1.5">
@@ -97,7 +127,11 @@ const Action = ({ u, onConnect, onAccept, onCancel, onMessage }) => {
         onPress={() => onCancel(u)}
         className="min-w-[96px] h-9 px-3.5 rounded-2xl bg-[#0a0e15] border border-white/10 flex-row items-center justify-center active:opacity-70"
       >
-        <Ionicons name="time-outline" size={14} color="#7e8795" />
+        <Ionicons
+          name="time-outline"
+          size={14}
+          color="#7e8795"
+        />
 
         <Text className="text-[#7e8795] text-[12px] font-bold ml-1.5">
           Requested
@@ -110,15 +144,17 @@ const Action = ({ u, onConnect, onAccept, onCancel, onMessage }) => {
 
   return (
     <View
-      className={`rounded-2xl pb-[3px] ${accept ? "bg-[#1f8a5b]" : "bg-[#1b4fb8]"
-        }`}
+      className={`rounded-2xl pb-[3px] ${
+        accept ? "bg-[#1f8a5b]" : "bg-[#1b4fb8]"
+      }`}
     >
       <Pressable
         onPress={() =>
           accept ? onAccept(u) : onConnect(u)
         }
-        className={`min-w-[96px] h-9 px-3.5 rounded-2xl border-t border-white/30 flex-row items-center justify-center active:translate-y-[3px] ${accept ? "bg-[#3bb273]" : "bg-[#2f7cff]"
-          }`}
+        className={`min-w-[96px] h-9 px-3.5 rounded-2xl border-t border-white/30 flex-row items-center justify-center active:opacity-80 ${
+          accept ? "bg-[#3bb273]" : "bg-[#2f7cff]"
+        }`}
       >
         <Ionicons
           name={accept ? "checkmark" : "person-add"}
@@ -134,7 +170,9 @@ const Action = ({ u, onConnect, onAccept, onCancel, onMessage }) => {
   );
 };
 
-/* ── Reel Cell ── */
+/* =====================================================
+   REEL CELL
+===================================================== */
 
 const ReelCell = React.memo(function ReelCell({
   reel,
@@ -144,6 +182,8 @@ const ReelCell = React.memo(function ReelCell({
   onPress,
 }) {
   const videoRef = useRef(null);
+
+  const [videoErr, setVideoErr] = useState(false);
 
   const thumb =
     typeof reel?.thumbnail_url === "string"
@@ -155,21 +195,22 @@ const ReelCell = React.memo(function ReelCell({
       ? absUrl(reel.video_url)
       : null;
 
-  const [videoErr, setVideoErr] = useState(false);
-  const [ready, setReady] = useState(false);
-
   useEffect(() => {
     const ref = videoRef.current;
 
     if (!ref) return;
 
-    if (shouldPlay) {
-      ref.setIsMutedAsync(true).catch(() => { });
-      ref.playAsync().catch(() => { });
+    if (shouldPlay && !videoErr) {
+      ref.setIsMutedAsync(true).catch(() => {});
+      ref.playAsync().catch(() => {});
     } else {
-      ref.pauseAsync().catch(() => { });
+      ref.pauseAsync().catch(() => {});
     }
-  }, [shouldPlay, ready]);
+
+    return () => {
+      ref.pauseAsync().catch(() => {});
+    };
+  }, [shouldPlay, videoErr]);
 
   return (
     <Pressable
@@ -186,19 +227,19 @@ const ReelCell = React.memo(function ReelCell({
           <Video
             ref={videoRef}
             source={{ uri: videoUrl }}
-            posterSource={thumb ? { uri: thumb } : undefined}
+            posterSource={
+              thumb ? { uri: thumb } : undefined
+            }
             usePoster={!!thumb}
             style={{
               width: "100%",
               height: "100%",
             }}
             resizeMode={ResizeMode.COVER}
-            isMuted={true}
-            isLooping={true}
+            isMuted
+            isLooping
             shouldPlay={shouldPlay}
             progressUpdateIntervalMillis={800}
-            onLoad={() => setReady(true)}
-            onReadyForDisplay={() => setReady(true)}
             onError={() => setVideoErr(true)}
           />
         ) : thumb ? (
@@ -220,26 +261,30 @@ const ReelCell = React.memo(function ReelCell({
           </View>
         )}
 
-        <View className="absolute inset-x-0 bottom-0 h-12" />
+        <View className="absolute bottom-1.5 left-1.5 right-1.5 flex-row items-center">
+          <Ionicons name="play" size={12} color="#fff" />
 
-      <View className="absolute bottom-1.5 left-1.5 right-1.5 flex-row items-center">
-       <Ionicons name="play" size={12} color="#fff" />
-       <Text className="text-white text-[11px] font-bold ml-1">
-        {fmt(reel?.views_count || 0)}
-        </Text>
-       </View>
+          <Text className="text-white text-[11px] font-bold ml-1">
+            {fmt(reel?.views_count || 0)}
+          </Text>
+        </View>
       </View>
     </Pressable>
   );
 });
 
-/* ── Search Screen ── */
+/* =====================================================
+   SEARCH SCREEN
+===================================================== */
 
 export default function SearchScreen({ navigation }) {
   const [q, setQ] = useState("");
+
   const [users, setUsers] = useState([]);
+
   const [loading, setLoading] = useState(false);
   const [searching, setSearching] = useState(false);
+
   const [info, setInfo] = useState("");
   const [viewer, setViewer] = useState(null);
 
@@ -249,9 +294,8 @@ export default function SearchScreen({ navigation }) {
   const [reels, setReels] = useState([]);
   const [reelsLoading, setReelsLoading] = useState(true);
   const [reelsRefreshing, setReelsRefreshing] = useState(false);
-  const [visibleIds, setVisibleIds] = useState(() => new Set());
 
-  /* ── Responsive Grid Width ── */
+  const [visibleIds, setVisibleIds] = useState(() => new Set());
 
   const { width } = useWindowDimensions();
 
@@ -259,26 +303,43 @@ export default function SearchScreen({ navigation }) {
 
   const measuredGridWidth = gridWidth || width;
 
-  const tileSize = Math.floor(measuredGridWidth / GRID_COLS);
-  const tileHeight = Math.floor(tileSize * TILE_RATIO);
+  const tileSize = Math.floor(
+    measuredGridWidth / GRID_COLS
+  );
+
+  const tileHeight = Math.floor(
+    tileSize * TILE_RATIO
+  );
+
+  /* =====================================================
+     GRID LAYOUT
+  ===================================================== */
 
   const handleGridLayout = useCallback((event) => {
-    const nextWidth = Math.floor(event.nativeEvent.layout.width);
+    const nextWidth = Math.floor(
+      event.nativeEvent.layout.width
+    );
 
-    setGridWidth((currentWidth) =>
-      currentWidth === nextWidth ? currentWidth : nextWidth
+    setGridWidth((current) =>
+      current === nextWidth ? current : nextWidth
     );
   }, []);
 
-  /* ── Reel Visibility Tracking ── */
+  /* =====================================================
+     REEL VISIBILITY
+  ===================================================== */
 
-  const onViewableItemsChanged = useRef(({ viewableItems }) => {
-    const ids = new Set(
-      (viewableItems || []).map((v) => v.item?.id).filter(Boolean)
-    );
+  const onViewableItemsChanged = useRef(
+    ({ viewableItems }) => {
+      const ids = new Set(
+        (viewableItems || [])
+          .map((v) => v.item?.id)
+          .filter(Boolean)
+      );
 
-    setVisibleIds(ids);
-  }).current;
+      setVisibleIds(ids);
+    }
+  ).current;
 
   const viewabilityConfig = useRef({
     itemVisiblePercentThreshold: 40,
@@ -287,61 +348,92 @@ export default function SearchScreen({ navigation }) {
 
   useFocusEffect(
     useCallback(() => {
-      return () => setVisibleIds(new Set());
+      return () => {
+        setVisibleIds(new Set());
+      };
     }, [])
   );
 
   useEffect(() => {
-    const sub = AppState.addEventListener("change", (state) => {
-      if (state !== "active") {
-        setVisibleIds(new Set());
+    const sub = AppState.addEventListener(
+      "change",
+      (state) => {
+        if (state !== "active") {
+          setVisibleIds(new Set());
+        }
       }
-    });
+    );
 
     return () => sub.remove();
   }, []);
 
-  /* ── Load Reels ── */
+  /* =====================================================
+     LOAD REELS
+  ===================================================== */
 
-  const loadReels = async () => {
+  const loadReels = useCallback(async () => {
     try {
-      const d = await api(`${EP.reelsFeed}?limit=30`);
+      const d = await api(
+        `${EP.reelsFeed}?limit=30`
+      );
 
-      setReels(d?.reels || []);
+      setReels(
+        Array.isArray(d?.reels)
+          ? d.reels
+          : Array.isArray(d)
+          ? d
+          : []
+      );
     } catch (e) {
-      console.log("Reels loading error:", e?.message);
+      console.log(
+        "Reels loading error:",
+        e?.message
+      );
     } finally {
       setReelsLoading(false);
       setReelsRefreshing(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     loadReels();
-  }, []);
+  }, [loadReels]);
 
-  /* ── Update User Status ── */
+  /* =====================================================
+     PATCH USER STATUS
+  ===================================================== */
 
-  const patch = (userId, nextStatus, extra = {}) => {
-    setUsers((list) =>
-      list.map((u) => {
-        if (u.user_id !== userId) return u;
+  const patch = useCallback(
+    (userId, nextStatus, extra = {}) => {
+      setUsers((list) =>
+        list.map((u) => {
+          if (
+            String(u.user_id || u.id) !==
+            String(userId)
+          ) {
+            return u;
+          }
 
-        return {
-          ...u,
-          ...extra,
-          connection_status: nextStatus,
-          is_connected: nextStatus === "connected",
-          request_sent: nextStatus === "pending_sent",
-          request_received: nextStatus === "pending_received",
-        };
-      })
-    );
-  };
+          return {
+            ...u,
+            ...extra,
+            connection_status: nextStatus,
+            is_connected: nextStatus === "connected",
+            request_sent: nextStatus === "pending_sent",
+            request_received:
+              nextStatus === "pending_received",
+          };
+        })
+      );
+    },
+    []
+  );
 
-  /* ── Search Users ── */
+  /* =====================================================
+     SEARCH PEOPLE
+  ===================================================== */
 
-  const search = async (text) => {
+  const search = useCallback(async (text) => {
     const query = text.trim();
 
     if (!query) return;
@@ -352,31 +444,53 @@ export default function SearchScreen({ navigation }) {
     setInfo("");
 
     try {
-      const d = await api(
-        `${EP.searchPeople}?q=${encodeURIComponent(query)}`
+      // feedApi search integration
+      const d = await feedApi.search(query);
+
+      if (
+        searchIdRef.current !== currentSearchId
+      ) {
+        return;
+      }
+
+      const list = Array.isArray(d)
+        ? d
+        : d?.users || d?.results || [];
+
+      setUsers(
+        Array.isArray(list) ? list : []
       );
-
-      if (searchIdRef.current !== currentSearchId) return;
-
-      const list = d?.users || d?.results || (Array.isArray(d) ? d : []);
-
-      setUsers(list);
 
       if (!list.length) {
         setInfo("No users found");
       }
     } catch (e) {
-      if (searchIdRef.current !== currentSearchId) return;
+      if (
+        searchIdRef.current !== currentSearchId
+      ) {
+        return;
+      }
+
+      console.log(
+        "People search error:",
+        e?.message
+      );
 
       setUsers([]);
       setInfo(e?.message || "Search failed");
     } finally {
-      if (searchIdRef.current === currentSearchId) {
+      if (
+        searchIdRef.current === currentSearchId
+      ) {
         setLoading(false);
         setSearching(false);
       }
     }
-  };
+  }, []);
+
+  /* =====================================================
+     DEBOUNCE SEARCH
+  ===================================================== */
 
   useEffect(() => {
     if (timer.current) {
@@ -389,6 +503,7 @@ export default function SearchScreen({ navigation }) {
       setUsers([]);
       setInfo("");
       setSearching(false);
+      setLoading(false);
 
       return;
     }
@@ -399,87 +514,150 @@ export default function SearchScreen({ navigation }) {
       search(q);
     }, 350);
 
-    return () => clearTimeout(timer.current);
-  }, [q]);
+    return () => {
+      if (timer.current) {
+        clearTimeout(timer.current);
+      }
+    };
+  }, [q, search]);
 
-  /* ── Connect User ── */
+  /* =====================================================
+     CONNECT USER
+  ===================================================== */
 
   const connect = async (u) => {
+    const userId = u.user_id || u.id;
     const prev = status(u);
 
-    patch(u.user_id, "pending_sent");
+    if (!userId) return;
+
+    patch(userId, "pending_sent");
 
     try {
-      const d = await api(EP.connectionRequest, {
-        method: "POST",
-        body: {
-          user_id: u.user_id,
-        },
-      });
+      const d = await api(
+        EP.connectionRequest,
+        {
+          method: "POST",
+          body: {
+            user_id: userId,
+          },
+        }
+      );
 
       patch(
-        u.user_id,
-        d.status || "pending_sent",
-        { request_id: d.request_id }
+        userId,
+        d?.status || "pending_sent",
+        {
+          request_id: d?.request_id,
+        }
       );
     } catch (e) {
-      patch(u.user_id, prev);
-      setInfo(e.message || "Could not send request");
+      patch(userId, prev);
+
+      setInfo(
+        e?.message || "Could not send request"
+      );
     }
   };
 
-  /* ── Cancel Request ── */
+  /* =====================================================
+     CANCEL REQUEST
+  ===================================================== */
 
   const cancel = async (u) => {
+    const userId = u.user_id || u.id;
     const prev = status(u);
 
-    patch(u.user_id, "none");
+    if (!userId) return;
+
+    patch(userId, "none");
 
     try {
-      await api(EP.connectionCancel, {
-        method: "POST",
-        body: {
-          user_id: u.user_id,
-        },
-      });
+      await api(
+        EP.connectionCancel,
+        {
+          method: "POST",
+          body: {
+            user_id: userId,
+          },
+        }
+      );
     } catch (e) {
-      patch(u.user_id, prev);
-      setInfo(e.message || "Could not cancel request");
+      patch(userId, prev);
+
+      setInfo(
+        e?.message || "Could not cancel request"
+      );
     }
   };
 
-  /* ── Accept Request ── */
+  /* =====================================================
+     ACCEPT REQUEST
+  ===================================================== */
 
   const accept = async (u) => {
-    try {
-      const r = await api(EP.connectionRequests);
+    const userId = u.user_id || u.id;
 
-      const req = (r.requests || []).find(
-        (x) => x.sender_user_id === u.user_id || x.sender_id === u.user_id
+    if (!userId) return;
+
+    try {
+      const r = await api(
+        EP.connectionRequests
+      );
+
+      const requests = Array.isArray(r?.requests)
+        ? r.requests
+        : [];
+
+      const req = requests.find(
+        (x) =>
+          String(
+            x.sender_user_id || x.sender_id
+          ) === String(userId)
       );
 
       if (!req) {
-        return setInfo("Request not found. Pull to refresh in Alerts.");
+        setInfo(
+          "Request not found. Pull to refresh in Alerts."
+        );
+
+        return;
       }
 
-      await api(EP.connectionAccept(req.request_id || req.id), {
-        method: "POST",
-      });
+      await api(
+        EP.connectionAccept(
+          req.request_id || req.id
+        ),
+        {
+          method: "POST",
+        }
+      );
 
-      patch(u.user_id, "connected");
+      patch(userId, "connected");
     } catch (e) {
-      setInfo(e.message || "Could not accept request");
+      setInfo(
+        e?.message || "Could not accept request"
+      );
     }
   };
 
-  /* ── Open Profile ── */
+  /* =====================================================
+     OPEN PROFILE
+  ===================================================== */
 
   const openProfile = (u) => {
-    // 👇 FIX #2: Trailing navigate hata diya — ab sirf connected/self pe khulega
-    if (status(u) === "connected" || status(u) === "self") {
-      if (!u?.user_id) return;
+    const s = status(u);
+
+    if (
+      s === "connected" ||
+      s === "self"
+    ) {
+      const userId = u.user_id || u.id;
+
+      if (!userId) return;
+
       navigation.navigate("UserProfile", {
-        userId: u.user_id,
+        userId,
       });
     } else {
       setInfo(
@@ -488,20 +666,27 @@ export default function SearchScreen({ navigation }) {
     }
   };
 
-  /* ── Open Chat (for connected users) ── */
+  /* =====================================================
+     OPEN CHAT
+  ===================================================== */
+
   const openChat = (u) => {
     const targetUserId = u?.user_id ?? u?.id;
+
     if (!targetUserId) return;
 
     navigation.navigate("Chat", {
-      user: { ...u, user_id: String(targetUserId) },
+      user: {
+        ...u,
+        user_id: String(targetUserId),
+      },
       user_id: String(targetUserId),
     });
   };
 
-  
-
-  /* ── Open Reel ── */
+  /* =====================================================
+     OPEN REEL
+  ===================================================== */
 
   const openReel = (reel) => {
     setVisibleIds(new Set());
@@ -517,22 +702,35 @@ export default function SearchScreen({ navigation }) {
     });
   };
 
-  /* ── Screen Conditions ── */
+  /* =====================================================
+     SCREEN CONDITIONS
+  ===================================================== */
 
   const showExplore = !q.trim();
 
-  const showSkeletons = (searching || loading) && users.length === 0;
+  const showSkeletons =
+    (searching || loading) &&
+    users.length === 0;
 
   const noResults =
-    !searching && !loading && !!q.trim() && users.length === 0;
+    !searching &&
+    !loading &&
+    !!q.trim() &&
+    users.length === 0;
 
-  const isError = !!info && info !== "No users found";
+  const isError =
+    !!info && info !== "No users found";
 
-  /* ── UI ── */
+  /* =====================================================
+     UI
+  ===================================================== */
 
   return (
-    <SafeAreaView className="flex-1 bg-bg" edges={["top"]}>
-      {/* Search Header */}
+    <SafeAreaView
+      className="flex-1 bg-bg"
+      edges={["top"]}
+    >
+      {/* SEARCH HEADER */}
 
       <View className="px-4 pt-2 pb-3">
         <Text className="text-white text-[24px] font-extrabold tracking-tight mb-3">
@@ -540,7 +738,11 @@ export default function SearchScreen({ navigation }) {
         </Text>
 
         <View className="flex-row items-center h-12 px-3.5 rounded-2xl bg-[#0f1621] border border-white/10">
-          <Ionicons name="search" size={18} color="#7e8795" />
+          <Ionicons
+            name="search"
+            size={18}
+            color="#7e8795"
+          />
 
           <TextInput
             value={q}
@@ -549,6 +751,7 @@ export default function SearchScreen({ navigation }) {
             placeholderTextColor="#5d6a80"
             autoCapitalize="none"
             autoCorrect={false}
+            returnKeyType="search"
             className="flex-1 ml-2.5 text-white text-[15px]"
           />
 
@@ -558,38 +761,53 @@ export default function SearchScreen({ navigation }) {
                 Keyboard.dismiss();
                 setQ("");
               }}
-              hitSlop={{ top: 15, bottom: 15, left: 15, right: 15 }}
+              hitSlop={{
+                top: 15,
+                bottom: 15,
+                left: 15,
+                right: 15,
+              }}
             >
-              <Ionicons name="close-circle" size={18} color="#5d6a80" />
+              <Ionicons
+                name="close-circle"
+                size={18}
+                color="#5d6a80"
+              />
             </Pressable>
           )}
         </View>
       </View>
 
-      {/* ── EXPLORE GRID ── */}
+      {/* EXPLORE GRID */}
 
       {showExplore ? (
         reelsLoading ? (
-          /* ── Reel Skeleton Loading ── */
           <ScrollView
             style={{ flex: 1 }}
             onLayout={handleGridLayout}
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={{ paddingBottom: 40 }}
+            contentContainerStyle={{
+              paddingBottom: 40,
+            }}
           >
-            <View className="flex-row items-center justify-between px-4 mb-2 mt-1">
-              <View className="flex-row items-center">
-                <Ionicons name="compass-outline" size={16} color="#247cff" />
-                <Text className="text-white text-[15px] font-extrabold ml-2">
-                  Explore
-                </Text>
-              </View>
+            <View className="flex-row items-center px-4 mb-2 mt-1">
+              <Ionicons
+                name="compass-outline"
+                size={16}
+                color="#247cff"
+              />
+
+              <Text className="text-white text-[15px] font-extrabold ml-2">
+                Explore
+              </Text>
             </View>
 
-            <ReelGridSkeleton tileWidth={tileSize} tileHeight={tileHeight} />
+            <ReelGridSkeleton
+              tileWidth={tileSize}
+              tileHeight={tileHeight}
+            />
           </ScrollView>
         ) : (
-          /* ── Actual Reel Grid ── */
           <FlatList
             key="explore-grid"
             style={{ flex: 1 }}
@@ -597,9 +815,13 @@ export default function SearchScreen({ navigation }) {
             data={reels}
             numColumns={GRID_COLS}
             keyExtractor={(r) => String(r.id)}
-            contentContainerStyle={{ paddingBottom: 40 }}
+            contentContainerStyle={{
+              paddingBottom: 40,
+            }}
             showsVerticalScrollIndicator={false}
-            onViewableItemsChanged={onViewableItemsChanged}
+            onViewableItemsChanged={
+              onViewableItemsChanged
+            }
             viewabilityConfig={viewabilityConfig}
             removeClippedSubviews={false}
             windowSize={7}
@@ -618,7 +840,12 @@ export default function SearchScreen({ navigation }) {
             ListHeaderComponent={
               <View className="flex-row items-center justify-between px-4 mb-2 mt-1">
                 <View className="flex-row items-center">
-                  <Ionicons name="compass-outline" size={16} color="#247cff" />
+                  <Ionicons
+                    name="compass-outline"
+                    size={16}
+                    color="#247cff"
+                  />
+
                   <Text className="text-white text-[15px] font-extrabold ml-2">
                     Explore
                   </Text>
@@ -634,7 +861,11 @@ export default function SearchScreen({ navigation }) {
             ListEmptyComponent={
               <View className="items-center pt-16 px-10">
                 <View className="w-20 h-20 rounded-full bg-[#0a0f17] border border-white/10 items-center justify-center mb-4">
-                  <Ionicons name="film-outline" size={32} color="#5d6a80" />
+                  <Ionicons
+                    name="film-outline"
+                    size={32}
+                    color="#5d6a80"
+                  />
                 </View>
 
                 <Text className="text-white text-[17px] font-bold">
@@ -646,10 +877,17 @@ export default function SearchScreen({ navigation }) {
                 </Text>
 
                 <Pressable
-                  onPress={() => navigation.navigate("ReelUpload")}
+                  onPress={() =>
+                    navigation.navigate("ReelUpload")
+                  }
                   className="mt-5 h-11 px-6 rounded-full bg-brand flex-row items-center active:opacity-80"
                 >
-                  <Ionicons name="add" size={18} color="#fff" />
+                  <Ionicons
+                    name="add"
+                    size={18}
+                    color="#fff"
+                  />
+
                   <Text className="text-white font-bold ml-1.5 text-[13px]">
                     Create a reel
                   </Text>
@@ -668,7 +906,8 @@ export default function SearchScreen({ navigation }) {
           />
         )
       ) : showSkeletons ? (
-        /* ── Search User Skeleton ── */
+        /* SEARCH SKELETON */
+
         <ScrollView
           contentContainerClassName="px-4 pt-1 pb-10"
           showsVerticalScrollIndicator={false}
@@ -678,16 +917,22 @@ export default function SearchScreen({ navigation }) {
           ))}
         </ScrollView>
       ) : noResults ? (
-        /* ── No Results ── */
+        /* NO RESULTS */
+
         <View className="items-center pt-12 px-10">
           <View
-            className={`w-20 h-20 rounded-full bg-[#0a0f17] border items-center justify-center ${isError
+            className={`w-20 h-20 rounded-full bg-[#0a0f17] border items-center justify-center ${
+              isError
                 ? "border-[#ff6b6b]/40"
                 : "border-white/10"
-              }`}
+            }`}
           >
             <Ionicons
-              name={isError ? "alert-circle-outline" : "person-outline"}
+              name={
+                isError
+                  ? "alert-circle-outline"
+                  : "person-outline"
+              }
               size={30}
               color={isError ? "#ff6b6b" : "#5d6a80"}
             />
@@ -698,8 +943,11 @@ export default function SearchScreen({ navigation }) {
           </Text>
 
           <Text
-            className={`text-[13px] text-center mt-1.5 ${isError ? "text-[#ff8a8a]" : "text-[#71809a]"
-              }`}
+            className={`text-[13px] text-center mt-1.5 ${
+              isError
+                ? "text-[#ff8a8a]"
+                : "text-[#71809a]"
+            }`}
           >
             {isError
               ? info
@@ -707,64 +955,66 @@ export default function SearchScreen({ navigation }) {
           </Text>
         </View>
       ) : (
-        /* ── Search User List ── */
+        /* PEOPLE SEARCH LIST */
+
         <FlatList
           key="search-list"
           data={users}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
-          keyExtractor={(u, i) => String(u.user_id || i)}
+          keyExtractor={(u, i) =>
+            String(u.user_id || u.id || i)
+          }
           contentContainerClassName="pt-1 pb-10"
-            
           renderItem={({ item: u }) => (
-           <View className="flex-row items-center mx-0 mb-0.5 p-3.5 rounded-3xl">
-            <Pressable
-             onPress={() => setViewer(u)}
-             className="active:opacity-80"
-           >
-             <View className="rounded-full p-[3px] bg-[#2f7cff]/45 shadow-lg shadow-[#2f7cff]/50">
-              <View className="rounded-full p-0.5 bg-[#0f1621]">
-               <Avatar
-                uri={u.profile_photo}
-                name={u.name || u.username}
-                size={50}
-               />
-             </View>
-            </View>
-           </Pressable>
+            <View className="flex-row items-center mx-0 mb-0.5 p-3.5 rounded-3xl">
+              <Pressable
+                onPress={() => setViewer(u)}
+                className="active:opacity-80"
+              >
+                <View className="rounded-full p-[3px] bg-[#2f7cff]/45">
+                  <View className="rounded-full p-0.5 bg-[#0f1621]">
+                    <Avatar
+                      uri={u.profile_photo}
+                      name={u.name || u.username}
+                      size={50}
+                    />
+                  </View>
+                </View>
+              </Pressable>
 
-            <Pressable
-             className="flex-1 mx-3.5"
-             onPress={() => openProfile(u)}
-            >
-             <Text
-              className="text-white text-[16px] font-bold"
-              numberOfLines={1}
-             >
-              {u.name || u.username}
-              </Text>
+              <Pressable
+                className="flex-1 mx-3.5"
+                onPress={() => openProfile(u)}
+              >
+                <Text
+                  className="text-white text-[16px] font-bold"
+                  numberOfLines={1}
+                >
+                  {u.name || u.username}
+                </Text>
 
-             <Text
-              className="text-[#8d96a5] text-[13px] mt-0.5"
-              numberOfLines={1}
-             >
-              @{u.username}
-               </Text>
+                <Text
+                  className="text-[#8d96a5] text-[13px] mt-0.5"
+                  numberOfLines={1}
+                >
+                  @{u.username}
+                </Text>
               </Pressable>
 
               <Action
-               u={u}
-               onConnect={connect}
-               onAccept={accept}
-               onCancel={cancel}
-               onMessage={openChat}
-               />
-             </View>
+                u={u}
+                onConnect={connect}
+                onAccept={accept}
+                onCancel={cancel}
+                onMessage={openChat}
+              />
+            </View>
           )}
         />
       )}
 
-      {/* ── Fullscreen Avatar Viewer ── */}
+      {/* AVATAR VIEWER */}
 
       <Modal
         visible={!!viewer}
@@ -778,19 +1028,24 @@ export default function SearchScreen({ navigation }) {
         >
           <View className="w-[86%] aspect-square items-center justify-center">
             <View className="absolute w-full h-full rounded-full bg-[#2f7cff]/8" />
+
             <View className="absolute w-[92%] h-[92%] rounded-full bg-[#2f7cff]/10" />
 
             <View className="w-[80%] aspect-square rounded-full p-1.5 bg-[#2f7cff]/60">
               <View className="flex-1 rounded-full overflow-hidden bg-[#11161e] border-[5px] border-[#070b12] items-center justify-center">
                 {viewer?.profile_photo ? (
                   <Image
-                    source={{ uri: absUrl(viewer.profile_photo) }}
+                    source={{
+                      uri: absUrl(viewer.profile_photo),
+                    }}
                     className="w-full h-full"
                     resizeMode="cover"
                   />
                 ) : (
                   <Text className="text-white text-7xl font-extrabold">
-                    {(viewer?.name || "U").charAt(0).toUpperCase()}
+                    {(viewer?.name || "U")
+                      .charAt(0)
+                      .toUpperCase()}
                   </Text>
                 )}
               </View>

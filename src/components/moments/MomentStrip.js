@@ -1,10 +1,17 @@
-import React, { useCallback, useEffect, useState } from "react";
+
+import React, {
+  useCallback,
+  useEffect,
+  useState,
+} from "react";
+
 import {
   View,
   Text,
   ScrollView,
   Pressable,
 } from "react-native";
+
 import { useFocusEffect } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 import { useDispatch, useSelector } from "react-redux";
@@ -20,30 +27,54 @@ import MomentSkeleton from "./MomentSkeleton";
 
 export default function MomentStrip({ onCreate, refreshKey }) {
   const dispatch = useDispatch();
+
   const groups = useSelector(selectMomentGroups) || [];
-  const loading = useSelector((state) => state.moments.status === "loading");
-  const lastFetchedAt = useSelector((s) => s.moments.lastFetchedAt);
+
+  const loading = useSelector(
+    (state) => state.moments.status === "loading"
+  );
+
+  const lastFetchedAt = useSelector(
+    (state) => state.moments.lastFetchedAt
+  );
+
   const { user } = useAuth();
+
+  const userId = user?.user_id;
 
   const [viewer, setViewer] = useState(null);
 
-  // ── Single focus effect (throttled to 30s) ─────────────────
+  // Fetch moments when screen gets focus.
+  // Avoid unnecessary requests within 30 seconds.
   useFocusEffect(
     useCallback(() => {
-      if (Date.now() - lastFetchedAt < 30_000) return;
-      dispatch(fetchStoryRow());
-    }, [dispatch, lastFetchedAt])
+      if (!userId) return;
+
+      const shouldFetch =
+        !lastFetchedAt ||
+        Date.now() - lastFetchedAt >= 30_000;
+
+      if (shouldFetch) {
+        dispatch(fetchStoryRow(userId));
+      }
+    }, [dispatch, lastFetchedAt, userId])
   );
 
-  // ── Explicit refresh from parent ─────────────────────────
+  // Explicit refresh from parent.
   useEffect(() => {
-    if (!refreshKey) return;
-    dispatch(fetchStoryRow());
-  }, [dispatch, refreshKey]);
+    if (!refreshKey || !userId) return;
 
+    dispatch(fetchStoryRow(userId));
+  }, [dispatch, refreshKey, userId]);
+
+  // Open selected user's moments.
   const openGroup = useCallback((group) => {
     if (!group?.moments?.length) return;
-    const firstUnviewed = group.moments.findIndex((m) => !m.viewed);
+
+    const firstUnviewed = group.moments.findIndex(
+      (moment) => !moment.viewed
+    );
+
     setViewer({
       moments: group.moments,
       index: Math.max(0, firstUnviewed),
@@ -56,39 +87,69 @@ export default function MomentStrip({ onCreate, refreshKey }) {
     });
   }, []);
 
+  // Close viewer and refresh moments.
   const closeViewer = useCallback(() => {
     setViewer(null);
-    dispatch(fetchStoryRow());
-  }, [dispatch]);
 
+    if (userId) {
+      dispatch(fetchStoryRow(userId));
+    }
+  }, [dispatch, userId]);
+
+  // Refresh after moment mutation.
   const mutated = useCallback(() => {
-    dispatch(fetchStoryRow());
-  }, [dispatch]);
+    if (userId) {
+      dispatch(fetchStoryRow(userId));
+    }
+  }, [dispatch, userId]);
 
-  const myGroup = groups.find((g) => g.is_mine);
-  const others = groups.filter((g) => !g.is_mine);
+  const myGroup = groups.find(
+    (group) => group.is_mine
+  );
+
+  const others = groups.filter(
+    (group) => !group.is_mine
+  );
 
   return (
     <View className="py-2">
+
       {loading && groups.length === 0 ? (
         <MomentSkeleton />
       ) : (
         <>
+          {/* Header */}
           <View className="flex-row items-center justify-between px-4 mb-2">
+
             <View className="flex-row items-center">
-              <Ionicons name="sparkles" size={13} color="#247cff" />
+              <Ionicons
+                name="sparkles"
+                size={13}
+                color="#247cff"
+              />
+
               <Text className="text-white text-[13px] font-bold ml-1.5">
                 Moments
               </Text>
             </View>
-            <Text className="text-[#71809a] text-[11px]">24h</Text>
+
+            <Text className="text-[#71809a] text-[11px]">
+              24h
+            </Text>
+
           </View>
 
+          {/* Horizontal moments list */}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ paddingHorizontal: 16, gap: 16 }}
+            contentContainerStyle={{
+              paddingHorizontal: 16,
+              gap: 16,
+            }}
           >
+
+            {/* My Moment */}
             {myGroup ? (
               <MomentRing
                 group={myGroup}
@@ -101,6 +162,7 @@ export default function MomentStrip({ onCreate, refreshKey }) {
                 style={{ alignItems: "center" }}
                 className="active:opacity-80"
               >
+
                 <View
                   style={{
                     width: 74,
@@ -112,11 +174,13 @@ export default function MomentStrip({ onCreate, refreshKey }) {
                     justifyContent: "center",
                   }}
                 >
+
                   <Avatar
                     uri={user?.profile_photo}
                     name={user?.name || user?.username}
                     size={64}
                   />
+
                   <View
                     style={{
                       position: "absolute",
@@ -132,15 +196,23 @@ export default function MomentStrip({ onCreate, refreshKey }) {
                       borderColor: "#05070b",
                     }}
                   >
-                    <Ionicons name="add" size={19} color="#fff" />
+                    <Ionicons
+                      name="add"
+                      size={19}
+                      color="#fff"
+                    />
                   </View>
+
                 </View>
+
                 <Text className="text-[#8bb8ff] text-[11px] mt-1 font-semibold">
                   Add Moment
                 </Text>
+
               </Pressable>
             )}
 
+            {/* Other users' moments */}
             {others.map((group) => (
               <MomentRing
                 key={group.user_id}
@@ -149,26 +221,30 @@ export default function MomentStrip({ onCreate, refreshKey }) {
               />
             ))}
 
+            {/* Empty state */}
             {!myGroup && others.length === 0 && (
               <Text className="text-[#71809a] text-[12px] py-6 pr-4">
                 No moments yet from your network.
               </Text>
             )}
+
           </ScrollView>
         </>
       )}
 
+      {/* Moment Viewer */}
       {viewer && (
         <MomentViewer
           visible={!!viewer}
           moments={viewer.moments}
           startIndex={viewer.index}
           owner={viewer.owner}
-          viewerId={user?.user_id}
+          viewerId={userId}
           onClose={closeViewer}
           onMutated={mutated}
         />
       )}
+
     </View>
   );
 }

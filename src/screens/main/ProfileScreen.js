@@ -19,6 +19,8 @@ import { MenuItem } from "../../components/profile/ProfileMenu";
 import UserListModal from "../../components/profile/UserListModal";
 import ConfirmDialog from "../../components/moments/ConfirmDialog";
 
+import { feedApi } from "../../api/feedClient";
+
 export default function ProfileScreen({ navigation, route }) {
   const { user: me, signOut, patchUser } = useAuth();
 
@@ -90,7 +92,7 @@ export default function ProfileScreen({ navigation, route }) {
     }
   }, [uid, isMe]);
 
-    const loadTab = useCallback(async () => {
+const loadTab = useCallback(async () => {
   if (!uid) return;
 
   if (tab === "posts") {
@@ -102,13 +104,13 @@ export default function ProfileScreen({ navigation, route }) {
 
   try {
     if (tab === "reels") {
-      const d = await api(isMe ? EP.reelsMine : EP.reelsOfUser(uid));
+      const d = await feedApi.profile(uid, { isMe });   // ← CHANGED
       setReels(d.reels || []);
     } else if (tab === "saved" && isMe) {
-      const d = await api(EP.reelsSaved);
+      const d = await api(EP.reelsSaved);               // saved = FastAPI (no C++)
       setSaved(d.reels || []);
     } else if (tab === "reposts") {
-      const d = await api(EP.reelsReposts(uid));
+      const d = await feedApi.reposts(uid);             // ← CHANGED
       setReposts(d.reposts || []);
     }
   } catch {

@@ -8,19 +8,36 @@ import React, {
   useEffect,
 } from "react";
 
-import { View, Platform } from "react-native";
+import {
+  View,
+  Platform,
+  StyleSheet,
+} from "react-native";
 
 import ToastNotification from "../components/notifications/ToastNotification";
 
+// ==================================================
+// NOTIFICATION CONTEXT
+// ==================================================
+
 const NotificationCtx = createContext(null);
 
-export const useNotification = () => useContext(NotificationCtx);
+export const useNotification = () =>
+  useContext(NotificationCtx);
+
+// ==================================================
+// NOTIFICATION PROVIDER
+// ==================================================
 
 export function NotificationProvider({ children }) {
   const [toast, setToast] = useState(null);
 
   const timerRef = useRef(null);
   const seqRef = useRef(0);
+
+  // ==================================================
+  // HIDE TOAST
+  // ==================================================
 
   const hideToast = useCallback(() => {
     if (timerRef.current) {
@@ -31,14 +48,19 @@ export function NotificationProvider({ children }) {
     setToast(null);
   }, []);
 
+  // ==================================================
+  // SHOW TOAST
+  // ==================================================
+
   const showToast = useCallback((payload) => {
     if (!payload) return;
 
-    seqRef.current += 1;
-
     if (timerRef.current) {
       clearTimeout(timerRef.current);
+      timerRef.current = null;
     }
+
+    seqRef.current += 1;
 
     setToast({
       ...payload,
@@ -51,6 +73,10 @@ export function NotificationProvider({ children }) {
     }, 5000);
   }, []);
 
+  // ==================================================
+  // CLEANUP TIMER
+  // ==================================================
+
   useEffect(() => {
     return () => {
       if (timerRef.current) {
@@ -59,6 +85,10 @@ export function NotificationProvider({ children }) {
       }
     };
   }, []);
+
+  // ==================================================
+  // TOAST PRESS
+  // ==================================================
 
   const handlePress = useCallback(() => {
     const callback = toast?.onPress;
@@ -70,6 +100,19 @@ export function NotificationProvider({ children }) {
     }
   }, [toast, hideToast]);
 
+  // ==================================================
+  // PLATFORM OVERLAY
+  // ==================================================
+
+  const overlayStyle =
+    Platform.OS === "web"
+      ? styles.webOverlay
+      : styles.nativeOverlay;
+
+  // ==================================================
+  // RENDER
+  // ==================================================
+
   return (
     <NotificationCtx.Provider
       value={{
@@ -77,40 +120,21 @@ export function NotificationProvider({ children }) {
         hideToast,
       }}
     >
-      <View
-        style={{
-          flex: 1,
-          position: "relative",
-        }}
-      >
-        <View
-          style={{
-            flex: 1,
-            zIndex: 1,
-          }}
-        >
+      <View style={styles.container}>
+        {/* APP CONTENT */}
+
+        <View style={styles.content}>
           {children}
         </View>
 
+        {/* TOAST OVERLAY */}
+
         {toast ? (
           <View
-            style={{
-              pointerEvents: "box-none",
-              ...(Platform.OS === "web"
-                ? {
-                    position: "fixed",
-                    inset: 0,
-                  }
-                : {
-                    position: "absolute",
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                  }),
-              zIndex: 99999,
-              elevation: 99999,
-            }}
+            style={[
+              styles.overlay,
+              overlayStyle,
+            ]}
           >
             <ToastNotification
               key={toast._toastId}
@@ -127,3 +151,43 @@ export function NotificationProvider({ children }) {
     </NotificationCtx.Provider>
   );
 }
+
+// ==================================================
+// STYLES
+// ==================================================
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    position: "relative",
+  },
+
+  content: {
+    flex: 1,
+    zIndex: 1,
+  },
+
+  overlay: {
+    zIndex: 99999,
+    elevation: 99999,
+    pointerEvents: "box-none",
+  },
+
+  webOverlay: {
+    position: "fixed",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+  },
+
+  nativeOverlay: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+  },
+});
+
+export default NotificationProvider;

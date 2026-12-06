@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Animated, AppState } from "react-native";
+import { Animated, AppState, Platform } from "react-native";   // ← Platform added
 import { api } from "../../../api/client";
 import { EP } from "../../../api/endpoints";
 
@@ -113,7 +113,7 @@ export function useReelsPlayback({ reels }) {
       toValue: 0,
       duration: 450,
       delay: 350,
-      useNativeDriver: Platform.OS !== "web",
+      useNativeDriver: Platform.OS !== "web",   // ← ab kaam karega
     }).start();
   }, [flashAnim]);
 
@@ -126,7 +126,7 @@ export function useReelsPlayback({ reels }) {
         toValue: 0,
         duration: 300,
         delay: 500,
-        useNativeDriver: Platform.OS !== "web",
+        useNativeDriver: Platform.OS !== "web",   // ← ab kaam karega
       }).start(({ finished }) => {
         if (finished) setPauseIcon(null);
       });
@@ -158,13 +158,13 @@ export function useReelsPlayback({ reels }) {
           toValue: 1.15,
           friction: 4,
           tension: 140,
-          useNativeDriver: Platform.OS !== "web",
+          useNativeDriver: Platform.OS !== "web",   // ← ab kaam karega
         }),
         Animated.spring(heartScale, {
           toValue: 1,
           friction: 5,
           tension: 100,
-          useNativeDriver: Platform.OS !== "web",
+          useNativeDriver: Platform.OS !== "web",   // ← ab kaam karega
         }),
       ]),
       Animated.sequence([
@@ -172,7 +172,7 @@ export function useReelsPlayback({ reels }) {
         Animated.timing(heartOpacity, {
           toValue: 0,
           duration: 260,
-          useNativeDriver: Platform.OS !== "web",
+          useNativeDriver: Platform.OS !== "web",   // ← ab kaam karega
         }),
       ]),
     ]).start();

@@ -1,5 +1,6 @@
 
 import React, { useEffect, useRef } from "react";
+
 import {
   View,
   Animated,
@@ -9,12 +10,20 @@ import {
 
 import { Avatar } from "../ui";
 
+// ========================================
+// REPOSTER AVATAR
+// ========================================
+
 export default function ReposterAvatar({
   uri,
   name,
   size = 38,
 }) {
   const glow = useRef(new Animated.Value(0.45)).current;
+
+  // ========================================
+  // ANIMATED GLOW
+  // ========================================
 
   useEffect(() => {
     const animation = Animated.loop(
@@ -25,6 +34,7 @@ export default function ReposterAvatar({
           easing: Easing.inOut(Easing.ease),
           useNativeDriver: Platform.OS !== "web",
         }),
+
         Animated.timing(glow, {
           toValue: 0.35,
           duration: 650,
@@ -41,7 +51,31 @@ export default function ReposterAvatar({
     };
   }, [glow]);
 
+  // ========================================
+  // GLOW SHADOW
+  // ========================================
+
+  const glowShadow =
+    Platform.OS === "web"
+      ? {
+          boxShadow: "0px 0px 6px rgba(22, 133, 255, 0.9)",
+        }
+      : {
+          shadowColor: "#1685ff",
+          shadowOffset: {
+            width: 0,
+            height: 0,
+          },
+          shadowOpacity: 1,
+          shadowRadius: 6,
+          elevation: 6,
+        };
+
   const sides = ["left", "right"];
+
+  // ========================================
+  // RENDER
+  // ========================================
 
   return (
     <View
@@ -80,10 +114,7 @@ export default function ReposterAvatar({
                   backgroundColor: i % 2
                     ? "#bfdbfe"
                     : "#38bdf8",
-                  shadowColor: "#1685ff",
-                  shadowOpacity: 1,
-                  shadowRadius: 6,
-                  elevation: 6,
+                  ...glowShadow,
                   opacity: glow,
                   transform: [
                     {

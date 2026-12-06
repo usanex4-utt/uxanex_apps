@@ -12,6 +12,7 @@ import {
   Pressable,
   ScrollView,
   RefreshControl,
+  StyleSheet,
 } from "react-native";
 
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -88,16 +89,20 @@ export default function NotificationsScreen({ navigation }) {
   // ==========================================================
 
   const flash = useCallback((message) => {
-    if (!message) return;
+    if (!message || !mountedRef.current) return;
 
     if (toastTimer.current) {
       clearTimeout(toastTimer.current);
+      toastTimer.current = null;
     }
 
-    setToast(message);
+    setToast(String(message));
 
     toastTimer.current = setTimeout(() => {
-      setToast("");
+      if (mountedRef.current) {
+        setToast("");
+      }
+
       toastTimer.current = null;
     }, 2200);
   }, []);
@@ -129,7 +134,7 @@ export default function NotificationsScreen({ navigation }) {
     } catch (error) {
       flash(
         error?.message ||
-        error ||
+        (typeof error === "string" ? error : null) ||
         "Failed to load notifications"
       );
     } finally {
@@ -159,7 +164,7 @@ export default function NotificationsScreen({ navigation }) {
     async (request, accept) => {
       if (!request?.request_id) return;
 
-      if (busyIds[request.request_id]) return;
+      if (busyIds?.[request.request_id]) return;
 
       try {
         await dispatch(
@@ -185,7 +190,7 @@ export default function NotificationsScreen({ navigation }) {
       } catch (error) {
         flash(
           error?.message ||
-          error ||
+          (typeof error === "string" ? error : null) ||
           "Action failed"
         );
       }
@@ -236,10 +241,8 @@ export default function NotificationsScreen({ navigation }) {
     (notification) => {
       if (!notification) return;
 
-      if (!notification.is_read) {
-        dispatch(
-          markNotificationRead(notification.id)
-        );
+      if (!notification.is_read && notification.id) {
+        dispatch(markNotificationRead(notification.id));
       }
 
       openFromNotification(notification);
@@ -341,6 +344,7 @@ export default function NotificationsScreen({ navigation }) {
       edges={["top"]}
     >
       {/* Header */}
+
       <View className="h-[68px] flex-row items-center justify-between px-5">
         <View>
           <Text className="text-white text-[26px] font-extrabold tracking-tight">
@@ -349,10 +353,9 @@ export default function NotificationsScreen({ navigation }) {
 
           <Text className="text-[#71809a] text-[12px] mt-0.5">
             {unreadCount > 0
-              ? `${unreadCount} new ${unreadCount === 1
-                ? "update"
-                : "updates"
-              }`
+              ? `${unreadCount} new ${
+                  unreadCount === 1 ? "update" : "updates"
+                }`
               : "You're all caught up"}
           </Text>
         </View>
@@ -371,6 +374,7 @@ export default function NotificationsScreen({ navigation }) {
       </View>
 
       {/* Notifications List */}
+
       <ScrollView
         contentContainerClassName="px-4 pt-2 pb-28"
         showsVerticalScrollIndicator={false}
@@ -384,11 +388,11 @@ export default function NotificationsScreen({ navigation }) {
         }
       >
         {/* Loading Skeleton */}
-        {showSkeleton && (
-          <NotificationSkeleton />
-        )}
+
+        {showSkeleton && <NotificationSkeleton />}
 
         {/* Empty State */}
+
         {empty && (
           <View className="items-center pt-20 px-10">
             <View className="w-24 h-24 rounded-full bg-brand/8 items-center justify-center">
@@ -412,6 +416,7 @@ export default function NotificationsScreen({ navigation }) {
         )}
 
         {/* Connection Requests */}
+
         {requests.length > 0 && (
           <View className="mb-6">
             <SectionTitle
@@ -423,7 +428,7 @@ export default function NotificationsScreen({ navigation }) {
               <RequestCard
                 key={request.request_id}
                 request={request}
-                busy={!!busyIds[request.request_id]}
+                busy={!!busyIds?.[request.request_id]}
                 onAccept={() => handleAccept(request)}
                 onReject={() => handleReject(request)}
               />
@@ -432,6 +437,7 @@ export default function NotificationsScreen({ navigation }) {
         )}
 
         {/* Activity Notifications */}
+
         {others.length > 0 && (
           <View>
             <SectionTitle
@@ -451,24 +457,52 @@ export default function NotificationsScreen({ navigation }) {
       </ScrollView>
 
       {/* Toast */}
-      {toast ? (
-        <View
-          className="absolute bottom-8 self-center flex-row items-center px-4 py-3 rounded-full bg-[#111923] border border-white/12"
-          style={{
-            pointerEvents: "none",
-          }}
-        >
-          <Ionicons
-            name="information-circle"
-            size={16}
-            color="#6aa8ff"
-          />
 
-          <Text className="text-ink text-[13px] font-medium ml-2">
-            {toast}
-          </Text>
+      {toast ? (
+        <View style={styles.toastWrapper}>
+          <View style={styles.toastInner}>
+            <Ionicons
+              name="information-circle"
+              size={16}
+              color="#6aa8ff"
+            />
+
+            <Text className="text-ink text-[13px] font-medium ml-2">
+              {toast}
+            </Text>
+          </View>
         </View>
       ) : null}
     </SafeAreaView>
   );
 }
+
+// ============================================================
+// Styles
+// ============================================================
+
+const styles = StyleSheet.create({
+  toastWrapper: {
+    position: "absolute",
+    bottom: 32,
+    left: 0,
+    right: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 9999,
+    elevation: 20,
+    pointerEvents: "box-none",
+  },
+
+  toastInner: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 999,
+    backgroundColor: "#111923",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    pointerEvents: "none",
+  },
+});

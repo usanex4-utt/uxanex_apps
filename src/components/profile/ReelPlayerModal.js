@@ -1,5 +1,6 @@
 
 import React from "react";
+
 import {
   View,
   Text,
@@ -23,7 +24,10 @@ export default function ReelPlayerModal({
   isOwner,
   onDelete,
 }) {
+  // ==================================================
   // SHARE REEL
+  // ==================================================
+
   const onShare = async () => {
     try {
       if (!player?.video_url) return;
@@ -56,7 +60,15 @@ export default function ReelPlayerModal({
     }
   };
 
+  // ==================================================
+  // SAFE AREA
+  // ==================================================
+
   const topOffset = (insets?.top || 0) + 8;
+
+  // ==================================================
+  // RENDER
+  // ==================================================
 
   return (
     <Modal
@@ -68,6 +80,7 @@ export default function ReelPlayerModal({
       <View className="flex-1 bg-black">
 
         {/* REEL VIDEO */}
+
         {player?.video_url ? (
           <Video
             key={`vp-${player.id}`}
@@ -85,6 +98,7 @@ export default function ReelPlayerModal({
         ) : null}
 
         {/* REEL CAPTION */}
+
         {player?.caption ? (
           <View
             style={{
@@ -102,6 +116,7 @@ export default function ReelPlayerModal({
         ) : null}
 
         {/* CLOSE BUTTON */}
+
         <Pressable
           onPress={onClose}
           style={{
@@ -117,6 +132,7 @@ export default function ReelPlayerModal({
         </Pressable>
 
         {/* SHARE BUTTON */}
+
         <Pressable
           onPress={onShare}
           style={{
@@ -133,6 +149,7 @@ export default function ReelPlayerModal({
         </Pressable>
 
         {/* DELETE BUTTON */}
+
         {isOwner && onDelete && player ? (
           <Pressable
             onPress={() => onDelete(player)}

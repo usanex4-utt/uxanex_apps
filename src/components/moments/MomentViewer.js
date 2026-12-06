@@ -34,6 +34,19 @@ import ConfirmDialog from "./ConfirmDialog";
 
 const IMAGE_DURATION = 5000;
 
+const TOAST_SHADOW = Platform.select({
+  web: {
+    boxShadow: "0px 8px 28px rgba(0, 0, 0, 0.45)",
+  },
+  default: {
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.35,
+    shadowRadius: 14,
+    elevation: 12,
+  },
+});
+
 const notify = (title, msg) => {
   if (Platform.OS === "web") {
     window.alert(`${title}\n\n${msg || ""}`.trim());
@@ -909,7 +922,10 @@ export default function MomentViewer({
               pointerEvents: "none",
             }}
           >
-            <View className="bg-black/90 px-6 py-4 rounded-2xl items-center border border-white/20 shadow-xl">
+            <View
+              className="bg-black/90 px-6 py-4 rounded-2xl items-center border border-white/20"
+              style={TOAST_SHADOW}
+            >
               <Ionicons
                 name="checkmark-circle"
                 size={44}

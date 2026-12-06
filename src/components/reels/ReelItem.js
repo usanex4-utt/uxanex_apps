@@ -230,12 +230,10 @@ function ReelItem(props) {
     const reelId = item.id;
 
     return () => {
-      // Remove progress data when this reel unmounts.
       if (progress?.current) {
         delete progress.current[reelId];
       }
 
-      // Remove video reference when this reel unmounts.
       if (videoRefs?.current) {
         delete videoRefs.current[reelId];
       }
@@ -323,7 +321,6 @@ function ReelItem(props) {
               if (ref) {
                 videoRefs.current[item.id] = ref;
               } else {
-                // Avoid deleting a newer reference accidentally.
                 delete videoRefs.current[item.id];
               }
             }}
@@ -602,7 +599,6 @@ function ReelItem(props) {
           gap: isSmall ? 14 : 18,
         }}
       >
-        {/* LIKE */}
         <RailBtn
           icon={isLiked ? "heart" : "heart-outline"}
           color={isLiked ? "#ff2d55" : "#fff"}
@@ -611,7 +607,6 @@ function ReelItem(props) {
           scale={railButtonScale}
         />
 
-        {/* COMMENTS */}
         <RailBtn
           icon="chatbubble-outline"
           label={!hideCounts ? item.comment_count || 0 : undefined}
@@ -619,7 +614,6 @@ function ReelItem(props) {
           scale={railButtonScale}
         />
 
-        {/* REPOST */}
         <RailBtn
           icon="repeat-outline"
           label={!hideCounts ? item.repost_count || 0 : undefined}
@@ -631,7 +625,6 @@ function ReelItem(props) {
           scale={railButtonScale}
         />
 
-        {/* SHARE */}
         <RailBtn
           icon="paper-plane-outline"
           onPress={() => {
@@ -642,7 +635,6 @@ function ReelItem(props) {
           scale={railButtonScale}
         />
 
-        {/* SAVE */}
         <RailBtn
           icon={isSaved ? "bookmark" : "bookmark-outline"}
           color={isSaved ? "#72b0ff" : "#fff"}
@@ -651,7 +643,6 @@ function ReelItem(props) {
           scale={railButtonScale}
         />
 
-        {/* MORE OPTIONS */}
         <RailBtn
           icon="ellipsis-horizontal"
           onPress={() => {

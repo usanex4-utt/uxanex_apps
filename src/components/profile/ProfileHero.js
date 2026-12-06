@@ -22,9 +22,27 @@ const cleanUrl = (t) =>
     .replace(/^www\./i, "")
     .replace(/\/+$/, "");
 
-/* =========================================================
-   LINK CHIP
-========================================================= */
+// ==================================================
+// PLATFORM SHADOW HELPER
+// ==================================================
+
+const getGlowShadow = (size = 9) =>
+  Platform.select({
+    web: {
+      boxShadow: `0px 0px ${size}px rgba(22, 133, 255, 1)`,
+    },
+    default: {
+      shadowColor: "#1685ff",
+      shadowOffset: { width: 0, height: 0 },
+      shadowOpacity: 1,
+      shadowRadius: size,
+      elevation: 8,
+    },
+  });
+
+// ==================================================
+// LINK CHIP
+// ==================================================
 
 const LinkChip = ({ icon, text }) => {
   const display = cleanUrl(text);
@@ -46,9 +64,9 @@ const LinkChip = ({ icon, text }) => {
   );
 };
 
-/* =========================================================
-   PROFILE LINKS
-========================================================= */
+// ==================================================
+// PROFILE LINKS
+// ==================================================
 
 const LinksRow = ({ website, instagram, social }) => {
   const items = [];
@@ -92,9 +110,9 @@ const LinksRow = ({ website, instagram, social }) => {
   );
 };
 
-/* =========================================================
-   PROFILE STAT
-========================================================= */
+// ==================================================
+// PROFILE STAT
+// ==================================================
 
 const Stat = ({ n, l, last, onPress }) => (
   <Pressable
@@ -113,9 +131,9 @@ const Stat = ({ n, l, last, onPress }) => (
   </Pressable>
 );
 
-/* =========================================================
-   PROFILE STATS
-========================================================= */
+// ==================================================
+// PROFILE STATS
+// ==================================================
 
 export const ProfileStats = ({
   stats,
@@ -152,9 +170,9 @@ export const ProfileStats = ({
   </View>
 );
 
-/* =========================================================
-   ELECTRIC LIGHTNING EFFECT
-========================================================= */
+// ==================================================
+// ELECTRIC LIGHTNING EFFECT
+// ==================================================
 
 const ElectricSide = ({ side, glow }) => {
   const isLeft = side === "left";
@@ -189,19 +207,10 @@ const ElectricSide = ({ side, glow }) => {
             width: s.width,
             height: i % 2 === 0 ? 3 : 2,
             borderRadius: 5,
-            backgroundColor: i % 2 === 0 ? "#38bdf8" : "#bfdbfe",
+            backgroundColor:
+              i % 2 === 0 ? "#38bdf8" : "#bfdbfe",
 
-            ...Platform.select({
-              web: {
-                boxShadow: "0px 0px 9px rgba(22, 133, 255, 1)",
-              },
-              default: {
-                shadowColor: "#1685ff",
-                shadowOpacity: 1,
-                shadowRadius: 9,
-                elevation: 8,
-              },
-            }),
+            ...getGlowShadow(9),
 
             opacity: glow,
             transform: [
@@ -218,29 +227,21 @@ const ElectricSide = ({ side, glow }) => {
       ))}
 
       {/* Bright electric sparks */}
+
       {[0, 1, 2, 3].map((i) => (
         <Animated.View
           key={`spark-${i}`}
           style={{
             position: "absolute",
             top: 30 + i * 16,
-            [isLeft ? "left" : "right"]: i % 2 === 0 ? 0 : 20,
+            [isLeft ? "left" : "right"]:
+              i % 2 === 0 ? 0 : 20,
             width: i % 2 === 0 ? 5 : 3,
             height: i % 2 === 0 ? 5 : 3,
             borderRadius: 10,
             backgroundColor: "#e0f2fe",
 
-            ...Platform.select({
-              web: {
-                boxShadow: "0px 0px 10px rgba(22, 133, 255, 1)",
-              },
-              default: {
-                shadowColor: "#1685ff",
-                shadowOpacity: 1,
-                shadowRadius: 10,
-                elevation: 10,
-              },
-            }),
+            ...getGlowShadow(10),
 
             opacity: glow,
             transform: [
@@ -258,9 +259,9 @@ const ElectricSide = ({ side, glow }) => {
   );
 };
 
-/* =========================================================
-   PROFILE HERO
-========================================================= */
+// ==================================================
+// PROFILE HERO
+// ==================================================
 
 export const ProfileHero = ({
   u,
@@ -290,7 +291,10 @@ export const ProfileHero = ({
     ? "person-add"
     : "person-add-outline";
 
-  /* Electric animation */
+  // ==================================================
+  // ELECTRIC ANIMATION
+  // ==================================================
+
   useEffect(() => {
     if (!animationKey) return;
 
@@ -341,7 +345,8 @@ export const ProfileHero = ({
   return (
     <View className="items-center px-5 pt-2 pb-6 overflow-hidden">
 
-      {/* Background blobs - decorative only */}
+      {/* Background blobs */}
+
       <View
         className="absolute -top-24 -left-16 w-64 h-64 rounded-full bg-[#1685ff]/15"
         style={{ pointerEvents: "none" }}
@@ -353,6 +358,7 @@ export const ProfileHero = ({
       />
 
       {/* DP with electric lightning */}
+
       <Pressable
         onPress={isMe ? onChangePhoto : undefined}
         className="items-center justify-center active:opacity-90"
@@ -362,6 +368,7 @@ export const ProfileHero = ({
         <ElectricSide side="right" glow={glow} />
 
         {/* Avatar */}
+
         <View
           className="rounded-full p-[3px] bg-brand"
           style={{ width: size, height: size }}
@@ -381,17 +388,23 @@ export const ProfileHero = ({
         </View>
 
         {/* Camera button */}
+
         {isMe && (
           <View
             className="absolute bottom-1 w-8 h-8 rounded-full bg-brand items-center justify-center border-[3px] border-[#050b18]"
             style={{ right: 22 }}
           >
-            <Ionicons name="camera" size={14} color="#fff" />
+            <Ionicons
+              name="camera"
+              size={14}
+              color="#fff"
+            />
           </View>
         )}
       </Pressable>
 
       {/* Name */}
+
       <Text
         className="text-white text-[24px] font-extrabold tracking-tight mt-4"
         numberOfLines={1}
@@ -400,24 +413,33 @@ export const ProfileHero = ({
       </Text>
 
       {/* Username + ID */}
+
       <View className="flex-row items-center mt-1.5 px-3 py-1 rounded-full bg-white/6 border border-white/10">
-        <Text className="text-[#9aa7bb] text-[12px]" numberOfLines={1}>
+        <Text
+          className="text-[#9aa7bb] text-[12px]"
+          numberOfLines={1}
+        >
           @{u?.username}
         </Text>
 
         {u?.user_id ? (
-          <Text className="text-[#5d6a80] text-[12px] ml-2" numberOfLines={1}>
+          <Text
+            className="text-[#5d6a80] text-[12px] ml-2"
+            numberOfLines={1}
+          >
             ID {u.user_id}
           </Text>
         ) : null}
       </View>
 
       {/* Bio */}
+
       <Text className="text-[#b4c0d3] text-[14px] leading-[21px] text-center mt-4 px-2">
         {u?.bio || "No bio available."}
       </Text>
 
       {/* Links */}
+
       <LinksRow
         website={u?.website}
         instagram={u?.instagram}
@@ -425,6 +447,7 @@ export const ProfileHero = ({
       />
 
       {/* Actions */}
+
       {isMe ? (
         <View className="flex-row gap-2.5 mt-5 w-full">
 
@@ -432,7 +455,11 @@ export const ProfileHero = ({
             onPress={onEdit}
             className="flex-1 h-11 rounded-full bg-[#1685ff] flex-row items-center justify-center active:opacity-80"
           >
-            <Ionicons name="create-outline" size={17} color="#fff" />
+            <Ionicons
+              name="create-outline"
+              size={17}
+              color="#fff"
+            />
 
             <Text className="text-white text-[14px] font-bold ml-2">
               Edit profile
@@ -443,12 +470,17 @@ export const ProfileHero = ({
             onPress={onShare}
             className="flex-1 h-11 rounded-full bg-white/6 border border-white/12 flex-row items-center justify-center active:opacity-70"
           >
-            <Ionicons name="share-outline" size={17} color="#fff" />
+            <Ionicons
+              name="share-outline"
+              size={17}
+              color="#fff"
+            />
 
             <Text className="text-white text-[14px] font-bold ml-2">
               Share
             </Text>
           </Pressable>
+
         </View>
       ) : (
         <View className="flex-row gap-2.5 mt-5 w-full">
@@ -486,8 +518,10 @@ export const ProfileHero = ({
               Message
             </Text>
           </Pressable>
+
         </View>
       )}
+
     </View>
   );
 };
