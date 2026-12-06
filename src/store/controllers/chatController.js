@@ -203,13 +203,21 @@ class ChatController {
         })
       );
 
-      // Auto-ack: delivered + read when we are the receiver
-      if (Number(message.receiver_id) === me && message.id != null) {
-        s.emit("chat:read", {
-          peerId,
-          messageId: message.id,
-        });
-      }
+      // Receiver got the message on this device = Delivered
+if (Number(message.receiver_id) === me && message.id != null) {
+  s.emit("chat:delivered", {
+    peerId,
+    messageId: message.id,
+  });
+
+  // Mark Seen only when this exact chat is currently open
+  if (this.focusedPeerId === peerId) {
+    s.emit("chat:read", {
+      peerId,
+      messageId: message.id,
+    });
+  }
+}
     });
 
     s.on("chat:ack", (ack) => {
