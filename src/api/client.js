@@ -1,7 +1,7 @@
 
 import { Platform } from "react-native";
 import * as SecureStore from "expo-secure-store";
-import { API_BASE_URL } from "../config";
+import { API_BASE_URL, WS_URL } from "../config";
 
 // ========================================================
 // CONFIG
@@ -48,14 +48,22 @@ let onUnauthorized = () => {};
 // UNAUTHORIZED HANDLER
 // ========================================================
 
-export const setUnauthorizedHandler = (fn) => {
+export function setUnauthorizedHandler(fn) {
   onUnauthorized =
     typeof fn === "function" ? fn : () => {};
-};
+}
 
 // ========================================================
 // SESSION
 // ========================================================
+
+export const getSessionToken = async () => {
+  if (!sessionLoaded) {
+    await loadSession();
+  }
+
+  return session;
+};
 
 export async function loadSession() {
   try {
@@ -149,23 +157,32 @@ export function absUrl(path) {
 }
 
 // ========================================================
-// WEBSOCKET BASE URL
+// SOCKET.IO URL
 // ========================================================
 
-function getWebSocketBaseUrl() {
-  const apiBase = String(API_BASE_URL || "").replace(/\/+$/, "");
+export function getSocketIOUrl() {
+  const url = String(WS_URL || "").trim();
 
-  if (!apiBase) {
+  if (!url) {
     throw new Error(
-      "[WebSocket] API_BASE_URL is missing in src/config."
+      "[Socket.IO] WS_URL is missing in config.js"
     );
   }
 
-  // Convert HTTP to WS and HTTPS to WSS.
-  // Uses the same host as the API backend.
-  return apiBase
-    .replace(/^https:/i, "wss:")
-    .replace(/^http:/i, "ws:");
+  return url.replace(/\/+$/, "");
+}
+
+// ========================================================
+// LEGACY WEBSOCKET
+// ========================================================
+
+// Socket.IO is now the primary realtime transport.
+// Do not create a native WebSocket connection here.
+
+export async function openSocket() {
+  throw new Error(
+    "[WebSocket] Legacy connection disabled. Use socket.io-client."
+  );
 }
 
 // ========================================================
@@ -190,13 +207,6 @@ function errorText(data, status) {
 
 // ========================================================
 // API REQUEST
-// Supports:
-// GET, POST, PUT, PATCH, DELETE
-// JSON, FormData
-// Custom Headers
-// Authorization
-// AbortController
-// 401 Handling
 // ========================================================
 
 export async function api(
@@ -210,31 +220,25 @@ export async function api(
     headers: extraHeaders = {},
   } = {}
 ) {
-  // Load session before request.
   if (!sessionLoaded) {
     await loadSession();
   }
 
-  // Custom headers support.
   const headers = {
     Accept: "application/json",
     ...extraHeaders,
   };
 
-  // Cookie authentication.
   const cookie = cookieHeader();
 
   if (cookie && !isWeb) {
     headers.Cookie = cookie;
   }
 
-  // Bearer authentication.
   if (session) {
     headers.Authorization = `Bearer ${session}`;
   }
 
-  // JSON Content-Type.
-  // Do not set Content-Type for FormData.
   if (
     body !== undefined &&
     body !== null &&
@@ -251,7 +255,6 @@ export async function api(
     response = await fetch(absUrl(path), {
       method,
       headers,
-
       credentials: isWeb ? "include" : "omit",
 
       body:
@@ -273,10 +276,8 @@ export async function api(
     );
   }
 
-  // Capture cookie on native.
   await captureCookie(response);
 
-  // Parse response.
   let data = {};
 
   try {
@@ -285,7 +286,7 @@ export async function api(
     data = {};
   }
 
-  // Save session token.
+  // Save session token from login response
   if (
     response.ok &&
     typeof data?.session_token === "string" &&
@@ -304,67 +305,26 @@ export async function api(
     }
   }
 
-  // Unauthorized handling.
+  // Unauthorized handling
   if (response.status === 401 && !silent401) {
-    onUnauthorized();
+    try {
+      onUnauthorized();
+    } catch (error) {
+      console.error(
+        "[API] Unauthorized handler failed:",
+        error
+      );
+    }
   }
 
-  // Handle API errors.
   if (!response.ok) {
     const error = new Error(
       errorText(data, response.status)
     );
 
     error.status = response.status;
-
     throw error;
   }
 
   return data;
-}
-
-// ========================================================
-// WEBSOCKET
-// ========================================================
-
-export function openSocket(path) {
-  if (!path) {
-    throw new Error(
-      "[WebSocket] Path is required."
-    );
-  }
-
-  // Session must be loaded before opening socket.
-  if (!sessionLoaded || !session) {
-    throw new Error(
-      "[WebSocket] Session is not loaded. Load session before connecting."
-    );
-  }
-
-  if (typeof WebSocket === "undefined") {
-    throw new Error(
-      "[WebSocket] WebSocket is not available on this platform."
-    );
-  }
-
-  const cleanPath = path.startsWith("/")
-    ? path
-    : `/${path}`;
-
-  const base = getWebSocketBaseUrl();
-
-  let url = `${base}${cleanPath}`;
-
-  // Backend accepts authentication through query parameter.
-  const separator = url.includes("?") ? "&" : "?";
-
-  url += `${separator}token=${encodeURIComponent(session)}`;
-
-  // Never print token or complete URL.
-  console.log(
-    "[WebSocket] Connecting to:",
-    cleanPath
-  );
-
-  return new WebSocket(url);
 }

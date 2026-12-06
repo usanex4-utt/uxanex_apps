@@ -1,0 +1,292 @@
+// src/store/controllers/chatController.js
+
+import { getChatSocket, getNotifySocket, disconnectAll } from "../../lib/socket/socketClient";
+
+import {
+  chatMessageReceived,
+  chatAckReceived,
+  chatReceiptReceived,
+  chatTypingUpdate,
+  chatPresenceUpdate,
+  chatHistoryLoaded,
+  chatMessageFailed,
+  setChatConnected,
+  setNotifyConnected,
+} from "../slices/chatSlice";
+
+import { bumpConnectionActivity } from "../slices/connectionsSlice";
+
+// =========================================================
+// GLOBAL TOAST EMITTER
+// =========================================================
+
+let _showToastFn = null;
+
+/**
+ * Bind the NotificationContext's showToast so the controller can
+ * surface in-app toasts for messages received while the user is
+ * not viewing that chat screen.
+ *
+ * Call this ONCE from MainNavigation useEffect.
+ */
+export function bindNotificationEmitter(showToast) {
+  _showToastFn = typeof showToast === "function" ? showToast : null;
+}
+
+function _emitGlobalNotification(payload) {
+  if (typeof _showToastFn !== "function") return;
+  try {
+    _showToastFn({
+      title: payload.senderName || "New Message",
+      message: payload.message || "You have a new message",
+      type: payload.type, // "chat" | "couple"
+      onPress: payload._onPress,
+    });
+  } catch (e) {
+    console.warn("[chatController] toast failed:", e);
+  }
+}
+
+// =========================================================
+// CONTROLLER
+// =========================================================
+
+class ChatController {
+  constructor() {
+    this.dispatch = null;
+    this.currentUserId = null;
+    this.navRef = null;
+    this.focusedPeerId = null;
+    this.bound = false;
+  }
+
+  /**
+   * Start socket connections. Call once after login.
+   */
+  start({ dispatch, userId, navigationRef } = {}) {
+    if (this.bound) return;
+
+    this.dispatch = dispatch;
+    this.currentUserId = Number(userId);
+    this.navRef = navigationRef || null;
+
+    if (!this.dispatch || !this.currentUserId) {
+      console.warn("[chatController] start() missing dispatch or userId");
+      return;
+    }
+
+    this.bound = true;
+
+    this._bindChatSocket();
+    this._bindNotifySocket();
+
+    getChatSocket().connect();
+    getNotifySocket().connect();
+  }
+
+  stop() {
+    this.bound = false;
+    this.currentUserId = null;
+    this.dispatch = null;
+    this.focusedPeerId = null;
+    disconnectAll();
+  }
+
+  setFocusedPeer(peerId) {
+    this.focusedPeerId = peerId != null ? Number(peerId) : null;
+  }
+
+  // ---------------------------------------------------------
+  // ACTIONS (screens call these)
+  // ---------------------------------------------------------
+
+  loadHistory(peerId, limit = 100, offset = 0) {
+    if (!peerId) return;
+    const s = getChatSocket();
+    if (!s.connected) return;
+    s.emit("chat:history", {
+      peerId: Number(peerId),
+      limit: Number(limit),
+      offset: Number(offset),
+    });
+  }
+
+  sendMessage({
+    peerId,
+    content,
+    mediaUrl,
+    mediaType,
+    replyToMessageId,
+    clientMessageId,
+  }) {
+    if (!peerId) return { success: false, error: "no_peer" };
+
+    const s = getChatSocket();
+    if (!s.connected) return { success: false, error: "offline" };
+
+    const cid = clientMessageId || this._cid();
+
+    s.emit("chat:send", {
+      receiverId: Number(peerId),
+      content: content || "",
+      mediaUrl: mediaUrl || null,
+      mediaType: mediaType || null,
+      replyToMessageId: replyToMessageId ?? null,
+      clientMessageId: cid,
+      messageType: "text",
+    });
+
+    return { success: true, clientMessageId: cid };
+  }
+
+  setTyping(peerId, isTyping) {
+    if (!peerId) return;
+    const s = getChatSocket();
+    if (!s.connected) return;
+    s.emit("chat:typing", {
+      peerId: Number(peerId),
+      isTyping: !!isTyping,
+    });
+  }
+
+  markRead(peerId, messageId) {
+    if (!peerId || messageId == null) return;
+    const s = getChatSocket();
+    if (!s.connected) return;
+    s.emit("chat:read", {
+      peerId: Number(peerId),
+      messageId,
+    });
+  }
+
+  // ---------------------------------------------------------
+  // INTERNALS
+  // ---------------------------------------------------------
+
+  _cid() {
+    return `c_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  }
+
+  _bindChatSocket() {
+    const s = getChatSocket();
+    const d = this.dispatch;
+
+    s.on("connect", () => {
+      d(setChatConnected(true));
+      if (this.focusedPeerId != null) {
+        s.emit("chat:history", {
+          peerId: this.focusedPeerId,
+          limit: 100,
+        });
+      }
+    });
+
+    s.on("disconnect", () => {
+      d(setChatConnected(false));
+    });
+
+    s.on("chat:message", ({ message }) => {
+      const me = this.currentUserId;
+
+      // Bucket key = the other user
+      const peerId =
+        Number(message.sender_id) === me
+          ? Number(message.receiver_id)
+          : Number(message.sender_id);
+
+      d(chatMessageReceived({ message, myUserId: me, peerId }));
+
+      d(
+        bumpConnectionActivity({
+          userId: peerId,
+          lastMessageAt: message.created_at,
+        })
+      );
+
+      // Auto-ack: delivered + read when we are the receiver
+      if (Number(message.receiver_id) === me && message.id != null) {
+        s.emit("chat:read", {
+          peerId,
+          messageId: message.id,
+        });
+      }
+    });
+
+    s.on("chat:ack", (ack) => {
+      d(chatAckReceived(ack));
+    });
+
+    s.on("chat:receipt", (receipt) => {
+      d(chatReceiptReceived(receipt));
+    });
+
+    s.on("chat:typing", (p) => {
+      d(chatTypingUpdate(p));
+    });
+
+    s.on("chat:presence", (p) => {
+      d(chatPresenceUpdate(p));
+    });
+
+    s.on("chat:history", ({ messages }) => {
+      if (this.focusedPeerId == null) return;
+      d(
+        chatHistoryLoaded({
+          peerId: this.focusedPeerId,
+          messages,
+        })
+      );
+    });
+
+    s.on("chat:error", (err) => {
+      if (err?.client_message_id) {
+        d(chatMessageFailed(err.client_message_id));
+      }
+      console.warn("[chat] server error:", err);
+    });
+  }
+
+  _bindNotifySocket() {
+    const s = getNotifySocket();
+    const d = this.dispatch;
+
+    s.on("connect", () => d(setNotifyConnected(true)));
+    s.on("disconnect", () => d(setNotifyConnected(false)));
+
+    s.on("notify:global", (payload) => {
+      const isOnSameChat =
+        payload.type === "chat" &&
+        this.focusedPeerId != null &&
+        payload.peer &&
+        Number(payload.peer.id ?? payload.senderId) === this.focusedPeerId;
+
+      if (isOnSameChat) return;
+
+      _emitGlobalNotification({
+        ...payload,
+        _onPress: () => {
+          try {
+            const nav = this.navRef;
+            if (!nav) return;
+            if (payload.type === "couple") {
+              nav.navigate("CoupleChat", { user: payload.peer });
+            } else {
+              nav.navigate("Chat", {
+                user: payload.peer,
+                user_id: String(payload.peer?.user_id ?? ""),
+              });
+            }
+          } catch (e) {
+            console.warn("[chatController] nav failed:", e);
+          }
+        },
+      });
+    });
+  }
+}
+
+// =========================================================
+// SINGLETON
+// =========================================================
+
+export const chatController = new ChatController();

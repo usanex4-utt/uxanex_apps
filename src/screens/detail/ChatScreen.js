@@ -1,3 +1,4 @@
+// src/screens/detail/ChatScreen.js
 import React, {
   useCallback,
   useEffect,
@@ -19,19 +20,18 @@ import {
 
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import {
-  useFocusEffect,
-  useIsFocused,
-} from "@react-navigation/native";
+import { useFocusEffect, useIsFocused } from "@react-navigation/native";
+import { useDispatch, useSelector } from "react-redux";
 
 import { api } from "../../api/client";
 import { EP } from "../../api/endpoints";
 import { useAuth } from "../../context/AuthContext";
-import { useDispatch } from "react-redux";
+
 import {
   bumpConnectionActivity,
   clearUnreadCount,
 } from "../../store/slices/connectionsSlice";
+
 import { EMOJIS, seen } from "../../components/chat/chatUtils";
 
 import ChatHeader from "../../components/chat/ChatHeader";
@@ -39,16 +39,15 @@ import ChatMessage from "../../components/chat/ChatMessage";
 import ChatComposer from "../../components/chat/ChatComposer";
 import ChatSkeleton from "../../components/chat/ChatSkeleton";
 
-import {
-  CallSheet,
-  PrivacySheet,
-  MediaSheet,
-  MenuList,
-} from "../../components/chat/ChatSheets";
+import { CallSheet, PrivacySheet, MediaSheet, MenuList } from "../../components/chat/ChatSheets";
 
-import { useChatSocket } from "./chat/useChatSocket";
-import { useChatMedia } from "./chat/useChatMedia";
-import { useChatMessageList } from "./chat/useChatMessageList";
+import { chatController } from "../../store/controllers/chatController";
+import {
+  selectChatByPeer,
+  selectChatTyping,
+  selectChatPresence,
+  selectChatConnected,
+} from "../../store/selectors";
 
 // =====================================================
 // ID HELPERS
@@ -56,23 +55,11 @@ import { useChatMessageList } from "./chat/useChatMessageList";
 
 const getUserIds = (user) => {
   if (!user) return [];
-
-  const values = [
-    user.id,
-    user.db_id,
-    user.user_id,
-    user.uid,
-  ];
-
+  const values = [user.id, user.db_id, user.user_id, user.uid];
   return [
     ...new Set(
       values
-        .filter(
-          (id) =>
-            id !== null &&
-            id !== undefined &&
-            id !== ""
-        )
+        .filter((id) => id !== null && id !== undefined && id !== "")
         .map(String)
     ),
   ];
@@ -80,122 +67,46 @@ const getUserIds = (user) => {
 
 const getPrimaryUserId = (user) => {
   if (!user) return null;
+  return user.user_id ?? user.id ?? user.db_id ?? user.uid ?? null;
+};
 
-  return (
-    user.user_id ??
-    user.id ??
-    user.db_id ??
-    user.uid ??
-    null
-  );
+// DB integer id (for socket messages)
+const getDbUserId = (user) => {
+  if (!user) return null;
+  return user.id ?? user.db_id ?? null;
 };
 
 const getMessageSenderIds = (message) => {
   if (!message) return [];
-
   const values = [
     message.sender_id,
     message.sender?.id,
     message.sender?.db_id,
     message.sender?.user_id,
-    message.sender?.uid,
     message.user_id,
     message.user?.id,
     message.user?.user_id,
   ];
-
   return [
     ...new Set(
       values
-        .filter(
-          (id) =>
-            id !== null &&
-            id !== undefined &&
-            id !== ""
-        )
+        .filter((id) => id !== null && id !== undefined && id !== "")
         .map(String)
     ),
   ];
 };
-// App-level chat messages cache
-const CHAT_MESSAGES_CACHE = new Map();
-const sameId = (a, b) => {
-  if (
-    a === null ||
-    a === undefined ||
-    b === null ||
-    b === undefined
-  ) {
-    return false;
-  }
 
+const sameId = (a, b) => {
+  if (a === null || a === undefined || b === null || b === undefined) return false;
   return String(a) === String(b);
 };
 
 const isMyMessage = (message, currentUserIds) => {
-  if (!message || !currentUserIds?.length) {
-    return false;
-  }
-
+  if (!message || !currentUserIds?.length) return false;
   const senderIds = getMessageSenderIds(message);
-
   return senderIds.some((senderId) =>
-    currentUserIds.some((myId) =>
-      sameId(senderId, myId)
-    )
+    currentUserIds.some((myId) => sameId(senderId, myId))
   );
-};
-
-// =====================================================
-// NOTIFICATION HELPER
-// =====================================================
-
-const notifyIncomingMessage = (incoming, peer) => {
-  try {
-    const emitter = global.chatNotificationEmitter;
-
-    if (!emitter || typeof emitter.notify !== "function") {
-      return;
-    }
-
-    const senderName =
-      peer?.name ||
-      peer?.username ||
-      incoming?.sender?.name ||
-      incoming?.sender?.username ||
-      "New Message";
-
-    let messageText = incoming?.content || "";
-
-    if (!messageText.trim()) {
-      if (incoming?.media_type === "image") {
-        messageText = "📷 Photo";
-      } else if (incoming?.media_type === "video") {
-        messageText = "🎥 Video";
-      } else if (incoming?.media_type === "audio") {
-        messageText = "🎵 Audio";
-      } else if (incoming?.media_type === "document") {
-        messageText = "📎 Document";
-      } else if (incoming?.media_url) {
-        messageText = "📎 Media";
-      } else {
-        messageText = "Sent you a message";
-      }
-    }
-
-    emitter.notify({
-      type: "chat",
-      senderName,
-      message: messageText,
-      peer,
-      messageId: incoming?.id,
-    });
-  } catch (error) {
-    console.warn(
-      "Chat notification error:",
-      error?.message || error
-    );
-  }
 };
 
 // =====================================================
@@ -204,422 +115,193 @@ const notifyIncomingMessage = (incoming, peer) => {
 
 export default function ChatScreen({ navigation, route }) {
   const isFocused = useIsFocused();
-
-  const [peer, setPeer] = useState(() => {
-    if (route.params?.user) {
-      return route.params.user;
-    }
-
-    if (route.params?.user_id) {
-      return { user_id: String(route.params.user_id) };
-    }
-
-    return {};
-  });
-
   const { user } = useAuth();
   const dispatch = useDispatch();
 
-  const currentUserIds = useMemo(
-    () => getUserIds(user),
-    [user]
-  );
-
+  const currentUserIds = useMemo(() => getUserIds(user), [user]);
   const currentUserId = getPrimaryUserId(user);
+  const currentDbId = getDbUserId(user); // DB integer id — used for socket
+
+  // Peer setup
+  const [peer, setPeer] = useState(() => {
+    if (route.params?.user) return route.params.user;
+    if (route.params?.user_id) return { user_id: String(route.params.user_id) };
+    return {};
+  });
+
   const peerId = getPrimaryUserId(peer);
-  const activePeerIdRef = useRef(
-  route.params?.user_id ??
-  getPrimaryUserId(route.params?.user) ??
-  peerId
-);
+  const peerDbId = peer.id ?? peer.db_id ?? peer.user_id; // socket uses int
+  const peerNumericId = Number(peerDbId);
 
-activePeerIdRef.current =
-  route.params?.user_id ??
-  getPrimaryUserId(route.params?.user) ??
-  peerId;
+  // =====================================================
+  // REDUX — Node chat state
+  // =====================================================
 
-  const [messages, setMessages] = useState([]);
+  const messages = useSelector((s) =>
+    peerNumericId ? selectChatByPeer(s, peerNumericId) : []
+  );
+  const typing = useSelector((s) =>
+    peerNumericId ? selectChatTyping(s, peerNumericId) : false
+  );
+  const presence = useSelector((s) =>
+    peerNumericId
+      ? selectChatPresence(s, peerNumericId)
+      : { online: false, lastSeen: null }
+  );
+  const wsConnected = useSelector(selectChatConnected);
+
+  const online = presence.online;
+  const lastSeen = presence.lastSeen;
+
+  // =====================================================
+  // LOCAL STATE
+  // =====================================================
+
   const [loading, setLoading] = useState(true);
   const [text, setText] = useState("");
-
   const [replyingTo, setReplyingTo] = useState(null);
   const [selectedMessages, setSelectedMessages] = useState([]);
-
   const isSelectionMode = selectedMessages.length > 0;
-
   const [error, setError] = useState("");
-
-  const [online, setOnline] = useState(false);
-  const [lastSeen, setLastSeen] = useState(null);
-  const [typing, setTyping] = useState(false);
-    // Update chat when another person is selected
-  useEffect(() => {
-    const nextPeer = route.params?.user
-      ? route.params.user
-      : route.params?.user_id
-        ? { user_id: route.params.user_id }
-        : null;
-
-    if (!nextPeer) return;
-
-    setPeer(nextPeer);
-
-const nextPeerId =
-  route.params?.user_id ?? getPrimaryUserId(nextPeer);
-
-const cacheKey =
-  nextPeerId != null ? String(nextPeerId) : null;
-
-const hasCachedMessages =
-  cacheKey != null && CHAT_MESSAGES_CACHE.has(cacheKey);
-
-setMessages(
-  hasCachedMessages
-    ? CHAT_MESSAGES_CACHE.get(cacheKey)
-    : []
-);
-
-setLoading(!hasCachedMessages);
-        setError("");
-    setOnline(false);
-    setLastSeen(null);
-    setTyping(false);
-  }, [route.params?.user, route.params?.user_id]);
-
-  useEffect(() => {
-    if (peerId == null) return;
-
-    const key = String(peerId);
-
-    CHAT_MESSAGES_CACHE.set(key, messages);
-
-    if (CHAT_MESSAGES_CACHE.size > 20) {
-      const oldestKey = CHAT_MESSAGES_CACHE.keys().next().value;
-      CHAT_MESSAGES_CACHE.delete(oldestKey);
-    }
-  }, [peerId, messages]);
   const [sending, setSending] = useState(false);
 
   const [attachOpen, setAttachOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
-
   const [callOpen, setCallOpen] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [mediaOpen, setMediaOpen] = useState(false);
-
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-
   const [query, setQuery] = useState("");
   const [muted, setMuted] = useState(false);
   const [shareTyping, setShareTyping] = useState(true);
 
+  // =====================================================
+  // REFS
+  // =====================================================
+
   const listRef = useRef(null);
   const inputRef = useRef(null);
-
   const typingTimer = useRef(null);
-  const lastTypingSent = useRef(0);
+  const typingOn = useRef(false);
 
-  const shareTypingRef = useRef(shareTyping);
-  shareTypingRef.current = shareTyping;
+  // =====================================================
+  // PEER SWITCH HANDLING
+  // =====================================================
 
-  const isFocusedRef = useRef(isFocused);
-  isFocusedRef.current = isFocused;
-
-  const notifiedMessageIds = useRef(new Set());
-
-  const closeAll = useCallback(() => {
-    setAttachOpen(false);
-    setMenuOpen(false);
-    setMoreOpen(false);
-  }, []);
-
-  const load = useCallback(async () => {
-    if (peerId == null) {
-      setLoading(false);
-      return;
+  useEffect(() => {
+    if (route.params?.user) {
+      setPeer(route.params.user);
+    } else if (route.params?.user_id) {
+      setPeer({ user_id: String(route.params.user_id) });
     }
+  }, [route.params?.user, route.params?.user_id]);
 
-        const requestedPeerId = peerId;
-
-    try {
-      const response = await api(EP.chatHistory(peerId));
-      if (!sameId(requestedPeerId, activePeerIdRef.current)) return;
-
-      dispatch(
-        clearUnreadCount({
-          userId: String(requestedPeerId),
-        })
-      );
-
-      if (response.user) {
-        setPeer((previous) => ({
-          ...previous,
-          ...response.user,
-        }));
-      }
-
-      const backendMessages = response.messages || [];
-
-      setMessages((previous) => {
-        const now = Date.now();
-
-        const mergedMessages = backendMessages.map((message) => {
-          const existing = previous.find((item) =>
-            sameId(item.id, message.id)
-          );
-
-          if (!existing) {
-            return {
-              ...message,
-              _media_url_cached_at: message.media_url ? now : null,
-            };
-          }
-
-          const cachedAt = existing._media_url_cached_at || now;
-
-          const keepOldUrl =
-            !!existing.media_url &&
-            now - cachedAt < 50 * 60 * 1000;
-
-          return {
-            ...message,
-            media_url: keepOldUrl ? existing.media_url : message.media_url,
-            _media_url_cached_at: keepOldUrl
-              ? cachedAt
-              : message.media_url
-                ? now
-                : null,
-          };
-        });
-
-        const pendingMessages = previous.filter((message) => message.pending);
-
-        const uniquePending = pendingMessages.filter(
-          (pending) =>
-            !backendMessages.some(
-              (backend) =>
-                (backend.content || "") === (pending.content || "") &&
-                isMyMessage(backend, currentUserIds)
-            )
-        );
-
-        return [...mergedMessages, ...uniquePending];
-      });
-
-      setError("");
-        } catch (e) {
-      if (sameId(requestedPeerId, activePeerIdRef.current)) {
-        setError(e.message || "Unable to load messages.");
-      }
-    } finally {
-      if (sameId(requestedPeerId, activePeerIdRef.current)) {
-        setLoading(false);
-      }
-    }
-  }, [peerId, currentUserIds]);
-
-  const { wsConnected, send: wsSend } = useChatSocket({
-    peerUserId: peerId,
-
-    callbacks: {
-      onPresence: (message) => {
-        setOnline(!!message.online);
-        setLastSeen(message.last_seen || null);
-        if (!message.online) {
-          setTyping(false);
-        }
-      },
-
-      onTyping: (message) => {
-        setTyping(!!message.typing);
-      },
-
-      onMessage: (incoming, ws) => {
-                dispatch(
-          bumpConnectionActivity({
-            userId: peerId,
-            lastMessageAt:
-              incoming?.created_at || new Date().toISOString(),
-          })
-        );
-        const mine = isMyMessage(incoming, currentUserIds);
-        const messageId = incoming?.id;
-
-        const alreadyNotified =
-          messageId != null &&
-          notifiedMessageIds.current.has(String(messageId));
-
-        // ✅ Notification trigger
-        if (!mine && !isFocusedRef.current && !alreadyNotified) {
-          notifyIncomingMessage(incoming, peer);
-
-          if (messageId != null) {
-            notifiedMessageIds.current.add(String(messageId));
-
-            if (notifiedMessageIds.current.size > 500) {
-              const firstId = notifiedMessageIds.current.values().next().value;
-              notifiedMessageIds.current.delete(firstId);
-            }
-          }
-        }
-
-        setMessages((previous) => {
-          const existingIndex = previous.findIndex((item) =>
-            sameId(item.id, incoming.id)
-          );
-
-          if (existingIndex >= 0) {
-            const updated = [...previous];
-            updated[existingIndex] = {
-              ...updated[existingIndex],
-              ...incoming,
-              pending: false,
-            };
-            return updated;
-          }
-
-          const pendingIndex = previous.findIndex(
-            (item) =>
-              item.pending &&
-              isMyMessage(item, currentUserIds) &&
-              (item.content || "") === (incoming.content || "")
-          );
-
-          if (pendingIndex >= 0) {
-            const updated = [...previous];
-            updated[pendingIndex] = {
-              ...updated[pendingIndex],
-              ...incoming,
-              pending: false,
-            };
-            return updated;
-          }
-
-          return [...previous, incoming];
-        });
-
-        if (
-          ws &&
-          typeof WebSocket !== "undefined" &&
-          ws.readyState === WebSocket.OPEN
-        ) {
-          ws.send(
-            JSON.stringify({
-              type: "delivered",
-              message_id: incoming.id,
-            })
-          );
-          ws.send(
-            JSON.stringify({
-              type: "read",
-              message_id: incoming.id,
-            })
-          );
-        }
-      },
-
-      onDelivered: (id) => {
-        setMessages((previous) =>
-          previous.map((message) =>
-            sameId(message.id, id)
-              ? { ...message, is_delivered: true }
-              : message
-          )
-        );
-      },
-
-      onRead: (id) => {
-        setMessages((previous) =>
-          previous.map((message) =>
-            sameId(message.id, id)
-              ? { ...message, is_read: true }
-              : message
-          )
-        );
-      },
-    },
-  });
+  // =====================================================
+  // FOCUS → LOAD HISTORY + CLEAR UNREAD
+  // =====================================================
 
   useFocusEffect(
     useCallback(() => {
-      let active = true;
+      if (!peerNumericId) return;
 
-      load();
+      setLoading(true);
 
-      const intervalMs = wsConnected ? 10000 : 4000;
+      chatController.setFocusedPeer(peerNumericId);
+      chatController.loadHistory(peerNumericId, 100);
 
-      const timer = setInterval(() => {
-        if (active) load();
-      }, intervalMs);
+      dispatch(
+        clearUnreadCount({ userId: String(peerNumericId) })
+      );
+
+      const t = setTimeout(() => setLoading(false), 800);
 
       return () => {
-        active = false;
-        clearInterval(timer);
+        clearTimeout(t);
+        chatController.setFocusedPeer(null);
       };
-    }, [load, wsConnected])
+    }, [peerNumericId, dispatch])
   );
+
+  // =====================================================
+  // AUTO SCROLL
+  // =====================================================
 
   useEffect(() => {
     if (searchOpen && query) return;
-
-    const timer = setTimeout(() => {
+    const t = setTimeout(() => {
       listRef.current?.scrollToEnd({ animated: true });
     }, 80);
-
-    return () => clearTimeout(timer);
+    return () => clearTimeout(t);
   }, [messages.length, searchOpen, query]);
 
+  // =====================================================
+  // CLEANUP
+  // =====================================================
+
   useEffect(() => {
-    return () => clearTimeout(typingTimer.current);
+    return () => {
+      if (typingTimer.current) clearTimeout(typingTimer.current);
+    };
   }, []);
+
+  // =====================================================
+  // TYPING
+  // =====================================================
 
   const sendTyping = useCallback(
     (enabled) => {
-      if (!shareTypingRef.current) return;
-      wsSend({ type: "typing", typing: enabled });
+      if (!shareTyping) return;
+      if (!peerNumericId) return;
+      chatController.setTyping(peerNumericId, enabled);
     },
-    [wsSend]
+    [shareTyping, peerNumericId]
   );
 
   const onChange = useCallback(
     (value) => {
       setText(value);
+      if (!peerNumericId) return;
 
-      const now = Date.now();
-
-      if (value && now - lastTypingSent.current > 2500) {
-        lastTypingSent.current = now;
+      if (value && !typingOn.current) {
+        typingOn.current = true;
         sendTyping(true);
       }
 
-      clearTimeout(typingTimer.current);
+      if (typingTimer.current) clearTimeout(typingTimer.current);
 
       typingTimer.current = setTimeout(() => {
-        lastTypingSent.current = 0;
-        sendTyping(false);
+        if (typingOn.current) {
+          typingOn.current = false;
+          sendTyping(false);
+        }
+        typingTimer.current = null;
       }, 2000);
     },
-    [sendTyping]
+    [peerNumericId, sendTyping]
   );
+
+  // =====================================================
+  // SEND MESSAGE
+  // =====================================================
 
   const send = useCallback(
     async (file) => {
       const body = text.trim();
-
       if ((!body && !file) || sending) return;
 
-      if (currentUserId == null) {
-        Alert.alert(
-          "Authentication error",
-          "Current user ID is missing. Please login again."
-        );
+      if (!currentDbId) {
+        Alert.alert("Auth error", "Please log in again.");
+        return;
+      }
+      if (!peerNumericId) {
+        Alert.alert("Chat error", "Receiver ID is missing.");
         return;
       }
 
-      if (peerId == null) {
-        Alert.alert("Chat error", "Receiver ID is missing.");
+      if (wsConnected === false) {
+        Alert.alert("Offline", "Connecting to chat server… please retry.");
         return;
       }
 
@@ -628,171 +310,183 @@ setLoading(!hasCachedMessages);
           ? String(replyingTo.id)
           : undefined;
 
-      const temporaryId = `tmp${Date.now()}`;
-
-      const temporaryMessage = {
-        id: temporaryId,
-        sender_id: currentUserId,
-        content: body,
-        pending: true,
-        created_at: new Date().toISOString(),
-        reply_to_message_id: replyId,
-      };
-
-      setMessages((previous) => [...previous, temporaryMessage]);
-
-      setText("");
-      sendTyping(false);
       setSending(true);
       setEmojiOpen(false);
 
       try {
-        const formData = new FormData();
-
-        formData.append("receiver_id", String(peerId));
-        formData.append("content", body);
-
-        if (replyId) {
-          formData.append("reply_to_message_id", replyId);
-        }
-
         if (file) {
+          // Upload to FastAPI, then send via Node
+          const formData = new FormData();
+
           if (Platform.OS === "web") {
             const response = await fetch(file.uri);
             const blob = await response.blob();
-
             formData.append(
               "file",
               new File([blob], file.name || "upload.bin", {
-                type:
-                  file.type || blob.type || "application/octet-stream",
+                type: file.type || blob.type || "application/octet-stream",
               })
             );
           } else {
             formData.append("file", file);
           }
+
+          const upload = await api(EP.chatUpload, {
+            method: "POST",
+            form: formData,
+          });
+
+          if (!upload?.media_url) {
+            throw new Error("Upload failed");
+          }
+
+          chatController.sendMessage({
+            peerId: peerNumericId,
+            content: body || "",
+            mediaUrl: upload.media_url,
+            mediaType: upload.media_type,
+            replyToMessageId: replyId,
+          });
+        } else {
+          chatController.sendMessage({
+            peerId: peerNumericId,
+            content: body,
+            replyToMessageId: replyId,
+          });
         }
 
-        const result = await api(EP.chatSend, {
-          method: "POST",
-          form: formData,
-        });
+        setText("");
+        setReplyingTo(null);
+        typingOn.current = false;
+        sendTyping(false);
 
-        if (!result.message) {
-          throw new Error("Server did not return the sent message.");
-        }
-
-                dispatch(
+        dispatch(
           bumpConnectionActivity({
-            userId: peerId,
-            lastMessageAt:
-              result.message.created_at || new Date().toISOString(),
+            userId: peerNumericId,
+            lastMessageAt: new Date().toISOString(),
           })
         );
-
-        setMessages((previous) =>
-          previous.map((message) =>
-            sameId(message.id, temporaryId)
-              ? { ...result.message, pending: false }
-              : message
-          )
-        );
-
-        setReplyingTo(null);
       } catch (e) {
-        Alert.alert("Not sent", e.message);
-
-        setMessages((previous) =>
-          previous.filter((message) => !sameId(message.id, temporaryId))
-        );
-
-        if (body) setText(body);
+        Alert.alert("Not sent", e.message || "Could not send");
       } finally {
         setSending(false);
       }
     },
-    [text, sending, currentUserId, peerId, replyingTo, sendTyping]
+    [
+      text,
+      sending,
+      currentDbId,
+      peerNumericId,
+      wsConnected,
+      replyingTo,
+      sendTyping,
+      dispatch,
+    ]
   );
+
+  // =====================================================
+  // SELECTION
+  // =====================================================
 
   const toggleMessageSelection = useCallback((message) => {
     setSelectedMessages((previous) => {
       const exists = previous.some((item) => sameId(item.id, message.id));
-
       if (exists) {
         return previous.filter((item) => !sameId(item.id, message.id));
       }
-
       return [...previous, message];
     });
   }, []);
+
+  // =====================================================
+  // DELETE
+  // =====================================================
 
   const del = useCallback(
     (message) => {
       if (!isMyMessage(message, currentUserIds) || message.pending) return;
 
-      Alert.alert(
-        "Delete message",
-        "Delete this message for everyone?",
-        [
-          { text: "Cancel", style: "cancel" },
-          {
-            text: "Delete",
-            style: "destructive",
-            onPress: async () => {
-              try {
-                await api(EP.chatDelete(message.id), { method: "POST" });
-
-                setMessages((previous) =>
-                  previous.filter((item) => !sameId(item.id, message.id))
-                );
-              } catch (e) {
-                Alert.alert("Could not delete", e.message);
-              }
-            },
+      Alert.alert("Delete message", "Delete this message for everyone?", [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              await api(EP.chatDelete(message.id), { method: "POST" });
+              // Note: Redux will refresh on next history load
+              chatController.loadHistory(peerNumericId, 100);
+            } catch (e) {
+              Alert.alert("Could not delete", e.message);
+            }
           },
-        ]
-      );
+        },
+      ]);
     },
-    [currentUserIds]
+    [currentUserIds, peerNumericId]
   );
 
-  const media = useChatMedia({ send });
+  // =====================================================
+  // CLOSE MENUS
+  // =====================================================
 
-  const {
-    displayMessages,
-    jumpToMessage,
-    highlightedMessageId,
-  } = useChatMessageList({
-    messages,
-    query,
-    listRef,
-  });
+  const closeAll = useCallback(() => {
+    setAttachOpen(false);
+    setMenuOpen(false);
+    setMoreOpen(false);
+  }, []);
 
-  const messageById = useMemo(() => {
-    const map = new Map();
+  // =====================================================
+  // SEARCH / FILTER
+  // =====================================================
 
-    for (const message of messages) {
-      if (message?.id != null) {
-        map.set(String(message.id), message);
+  const displayMessages = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const filtered = q
+      ? messages.filter((m) => (m.content || "").toLowerCase().includes(q))
+      : messages;
+
+    const out = [];
+    let prevDay = "";
+
+    filtered.forEach((m) => {
+      const d = m.created_at ? new Date(m.created_at) : null;
+      const key = d
+        ? `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
+        : "unknown";
+      if (key !== prevDay) {
+        out.push({
+          _dateSeparator: true,
+          id: `date-${key}`,
+          label: formatDateLabel(m.created_at),
+        });
+        prevDay = key;
       }
-    }
+      out.push(m);
+    });
 
-    return map;
-  }, [messages]);
+    return out;
+  }, [messages, query]);
+
+  // =====================================================
+  // UI HELPERS
+  // =====================================================
 
   const name = peer.name || peer.username || "Chat";
-
   const status = error
-  ? ""
-  : typing
-    ? "typing…"
-    : online
-      ? "Online"
-      : seen(lastSeen).replace(/^Last seen\s*/, "");
-
+    ? ""
+    : typing
+      ? "typing…"
+      : online
+        ? "Online"
+        : seen(lastSeen).replace(/^Last seen\s*/, "");
   const live = !error && (typing || online);
 
-  const canSend = text.trim().length > 0 && !sending;
+  const canSend = text.trim().length > 0 && !sending && wsConnected;
+
+  // =====================================================
+  // RENDER
+  // =====================================================
 
   return (
     <SafeAreaView className="flex-1 bg-[#080c16]">
@@ -810,7 +504,7 @@ setLoading(!hasCachedMessages);
         onMenu={() => {
           setAttachOpen(false);
           setMoreOpen(false);
-          setMenuOpen((value) => !value);
+          setMenuOpen((v) => !v);
         }}
         onCall={() => {
           closeAll();
@@ -818,30 +512,20 @@ setLoading(!hasCachedMessages);
         }}
         onCouple={() => navigation.navigate("CoupleChat", { user: peer })}
         onBack={() => {
-         if (navigation.canGoBack()) {
-           navigation.goBack();
-         } else {
-           navigation.navigate("Tabs");
-          }
-         }}
-        onProfile={() => navigation.navigate("UserProfile", { userId: peerId })}
+          if (navigation.canGoBack()) navigation.goBack();
+          else navigation.navigate("Tabs");
+        }}
+        onProfile={() =>
+          navigation.navigate("UserProfile", { userId: peerId })
+        }
       />
 
       {error ? (
         <View className="flex-row items-center px-4 py-2.5 bg-danger/10 border-b border-danger/20">
           <Ionicons name="cloud-offline-outline" size={16} color="#ff6b6b" />
-          <Text
-            className="text-danger text-xs flex-1 mx-2.5"
-            numberOfLines={2}
-          >
+          <Text className="text-danger text-xs flex-1 mx-2.5" numberOfLines={2}>
             {error}
           </Text>
-          <Pressable
-            onPress={load}
-            className="px-3 py-1 rounded-full bg-white/10 active:opacity-70"
-          >
-            <Text className="text-white text-xs font-bold">Retry</Text>
-          </Pressable>
         </View>
       ) : null}
 
@@ -855,27 +539,15 @@ setLoading(!hasCachedMessages);
           <FlatList
             ref={listRef}
             data={displayMessages}
-            keyExtractor={(message, index) =>
-              String(message.id ?? `row-${index}`)
-            }
+            keyExtractor={(m, i) => String(m.id ?? `row-${i}`)}
             initialNumToRender={15}
             maxToRenderPerBatch={10}
             windowSize={7}
-            removeClippedSubviews={false}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
             onScrollBeginDrag={() => {
               closeAll();
               Keyboard.dismiss();
-            }}
-            onScrollToIndexFailed={(info) => {
-              setTimeout(() => {
-                listRef.current?.scrollToIndex({
-                  index: info.index,
-                  animated: true,
-                  viewPosition: 0.5,
-                });
-              }, 500);
             }}
             contentContainerClassName="px-3.5 pb-3 gap-1.5"
             ListHeaderComponent={<ChatMessage.Header peer={peer} name={name} />}
@@ -908,8 +580,8 @@ setLoading(!hasCachedMessages);
                     isMine={isMine}
                     replyMessage={
                       message.reply_to_message_id != null
-                        ? messageById.get(
-                            String(message.reply_to_message_id)
+                        ? messages.find((x) =>
+                            sameId(x.id, message.reply_to_message_id)
                           )
                         : undefined
                     }
@@ -919,13 +591,11 @@ setLoading(!hasCachedMessages);
                       setEmojiOpen(false);
                       inputRef.current?.focus();
                     }}
-                    onJumpToMessage={jumpToMessage}
                     onSelect={toggleMessageSelection}
                     isSelected={selectedMessages.some((item) =>
                       sameId(item.id, message.id)
                     )}
                     isSelectionMode={isSelectionMode}
-                    highlighted={sameId(message.id, highlightedMessageId)}
                   />
                 </View>
               );
@@ -938,7 +608,7 @@ setLoading(!hasCachedMessages);
         {emojiOpen ? (
           <ChatMessage.EmojiPicker
             emojis={EMOJIS}
-            onPick={(emoji) => setText((previous) => previous + emoji)}
+            onPick={(emoji) => setText((prev) => prev + emoji)}
           />
         ) : null}
 
@@ -957,33 +627,22 @@ setLoading(!hasCachedMessages);
           onChange={onChange}
           onSend={() => send()}
           canSend={canSend}
-          recording={media.recording}
-          recMs={media.recMs}
           emojiOpen={emojiOpen}
           attachOpen={attachOpen}
           onToggleEmoji={() => {
             closeAll();
             Keyboard.dismiss();
-            setEmojiOpen((value) => !value);
+            setEmojiOpen((v) => !v);
           }}
           onToggleAttach={() => {
             setMenuOpen(false);
             Keyboard.dismiss();
             setEmojiOpen(false);
-            setAttachOpen((value) => !value);
+            setAttachOpen((v) => !v);
           }}
-          onCamera={() => media.openCamera(closeAll)}
-          onStartRec={() => media.startRec(closeAll)}
-          onStopRec={media.stopRec}
-          onPickMedia={() =>
-            media.pickMedia(() => setAttachOpen(false))
-          }
-          onPickDocument={() =>
-            media.pickDocument(() => setAttachOpen(false))
-          }
-          onPickAudio={() =>
-            media.pickAudio(() => setAttachOpen(false))
-          }
+          onPickMedia={() => setAttachOpen(false)}
+          onPickDocument={() => setAttachOpen(false)}
+          onPickAudio={() => setAttachOpen(false)}
         />
       </KeyboardAvoidingView>
 
@@ -1011,17 +670,10 @@ setLoading(!hasCachedMessages);
               closeAll();
               setMediaOpen(true);
             }}
-            onRefresh={load}
+            onRefresh={() => chatController.loadHistory(peerNumericId, 100)}
             listRef={listRef}
           />
         </>
-      ) : null}
-
-      {muted ? (
-        <View className="absolute top-[72px] self-center px-3 py-1 rounded-full bg-[#121b2d] border border-white/8 flex-row items-center">
-          <Ionicons name="notifications-off" size={11} color="#9fb0c9" />
-          <Text className="text-[#9fb0c9] text-[11px] ml-1.5">Muted</Text>
-        </View>
       ) : null}
 
       <CallSheet
@@ -1030,7 +682,6 @@ setLoading(!hasCachedMessages);
         me={user}
         peer={peer}
       />
-
       <PrivacySheet
         visible={privacyOpen}
         onClose={() => setPrivacyOpen(false)}
@@ -1040,7 +691,6 @@ setLoading(!hasCachedMessages);
         lastSeen={lastSeen}
         name={name}
       />
-
       <MediaSheet
         visible={mediaOpen}
         onClose={() => setMediaOpen(false)}
@@ -1048,4 +698,30 @@ setLoading(!hasCachedMessages);
       />
     </SafeAreaView>
   );
+}
+
+// =====================================================
+// UTIL
+// =====================================================
+
+function formatDateLabel(iso) {
+  if (!iso) return "Earlier";
+  const d = new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(iso) ? iso : iso + "Z");
+  if (isNaN(d)) return "Earlier";
+  const today = new Date();
+  const yesterday = new Date();
+  yesterday.setDate(today.getDate() - 1);
+
+  const sameDay = (a, b) =>
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate();
+
+  if (sameDay(d, today)) return "Today";
+  if (sameDay(d, yesterday)) return "Yesterday";
+  return d.toLocaleDateString([], {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
 }

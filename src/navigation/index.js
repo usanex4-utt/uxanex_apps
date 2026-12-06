@@ -1,3 +1,4 @@
+// src/navigation/index.js
 
 import React, { useEffect } from "react";
 import {
@@ -11,6 +12,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   NavigationContainer,
   DarkTheme,
+  useNavigationContainerRef,
 } from "@react-navigation/native";
 
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
@@ -21,21 +23,22 @@ import { useDispatch, useSelector } from "react-redux";
 import * as Speech from "expo-speech";
 
 import { useAuth } from "../context/AuthContext";
+import { useNotification } from "../context/NotificationContext";
 
-import {
-  fetchNotifications,
-} from "../store/slices/notificationsSlice";
-
+import { fetchNotifications } from "../store/slices/notificationsSlice";
 import {
   clearJustLoggedIn,
   bootstrapAuth,
 } from "../store/slices/authSlice";
+import { selectUnreadCount } from "../store/selectors";
+import { setMyUserId } from "../store/slices/chatSlice";
 
+// ✅ Node chat integration
 import {
-  selectUnreadCount,
-} from "../store/selectors";
-
-import useGlobalNotificationSocket from "../hooks/useGlobalNotificationSocket";
+  chatController,
+  bindNotificationEmitter,
+} from "../store/controllers/chatController";
+import { USE_NODE_CHAT } from "../config";
 
 // AUTH SCREENS
 import LoginScreen from "../screens/auth/LoginScreen";
@@ -67,7 +70,7 @@ import MomentArchiveScreen from "../components/moments/MomentArchiveScreen";
 import MomentSettingsScreen from "../components/moments/MomentSettingsScreen";
 
 // =====================================================
-// SEPARATE NAVIGATORS
+// NAVIGATORS
 // =====================================================
 
 const MainStack = createNativeStackNavigator();
@@ -94,9 +97,7 @@ const theme = {
 // =====================================================
 
 const linking = {
-  prefixes: [
-    "https://uxanexapps.vercel.app",
-  ],
+  prefixes: ["https://uxanexapps.vercel.app"],
   config: {
     screens: {
       Tabs: {
@@ -122,7 +123,7 @@ const ICONS = {
 };
 
 // =====================================================
-// BOTTOM TABS
+// BOTTOM TABS (design unchanged)
 // =====================================================
 
 function Tabs() {
@@ -146,36 +147,70 @@ function Tabs() {
       screenOptions={({ route }) => ({
         headerShown: false,
 
-        tabBarActiveTintColor: "#247cff",
-        tabBarInactiveTintColor: "#687486",
+        tabBarActiveTintColor:
+          route.name === "Reels" ? "#247cff" : "#ffffff",
 
-        tabBarStyle: {
-          backgroundColor: "#070a0f",
-          borderTopColor: "#121923",
-          height: 56 + insets.bottom,
-          paddingBottom: Math.max(insets.bottom, 6),
-          paddingTop: 6,
-        },
+        tabBarInactiveTintColor:
+          route.name === "Reels" ? "#687486" : "#f1f3f5",
+
+        tabBarShowLabel: route.name === "Reels",
+
+        tabBarStyle:
+          route.name !== "Reels"
+            ? {
+                position: "absolute",
+                left: 14,
+                right: 14,
+                bottom: Math.max(insets.bottom, 10),
+                height: 62,
+                backgroundColor: "#171a1f",
+                borderTopWidth: 0,
+                borderRadius: 48,
+                paddingTop: 4,
+                paddingBottom: 4,
+                elevation: 12,
+                shadowColor: "#000000",
+                shadowOffset: { width: 0, height: 5 },
+                shadowOpacity: 0.3,
+                shadowRadius: 10,
+              }
+            : {
+                backgroundColor: "#070a0f",
+                borderTopColor: "#121923",
+                height: 56 + insets.bottom,
+                paddingBottom: Math.max(insets.bottom, 6),
+                paddingTop: 6,
+              },
 
         tabBarLabelStyle: {
           fontSize: 10,
           fontWeight: "500",
         },
 
+        tabBarItemStyle:
+          route.name !== "Reels"
+            ? {
+                flex: 1,
+                marginHorizontal: 4,
+                marginVertical: 5,
+                borderRadius: 40,
+                justifyContent: "center",
+                alignItems: "center",
+              }
+            : undefined,
+
+        tabBarActiveBackgroundColor:
+          route.name !== "Reels" ? "#252a32" : "transparent",
+
         tabBarHideOnKeyboard: true,
         lazy: true,
 
         tabBarIcon: ({ focused, color }) => {
           const icons = ICONS[route.name] || ICONS.Home;
-
           const iconName = icons[focused ? 0 : 1];
 
           const icon = (
-            <Ionicons
-              name={iconName}
-              size={22}
-              color={color}
-            />
+            <Ionicons name={iconName} size={22} color={color} />
           );
 
           if (route.name === "Alerts" && unreadCount > 0) {
@@ -215,26 +250,10 @@ function Tabs() {
         },
       })}
     >
-      <Tab.Screen
-        name="Home"
-        component={HomeScreen}
-      />
-
-      <Tab.Screen
-        name="Reels"
-        component={ReelsScreen}
-      />
-
-      <Tab.Screen
-        name="Search"
-        component={SearchScreen}
-      />
-
-      <Tab.Screen
-        name="Alerts"
-        component={NotificationsScreen}
-      />
-
+      <Tab.Screen name="Home" component={HomeScreen} />
+      <Tab.Screen name="Reels" component={ReelsScreen} />
+      <Tab.Screen name="Search" component={SearchScreen} />
+      <Tab.Screen name="Alerts" component={NotificationsScreen} />
       <Tab.Screen
         name="Profile"
         component={ProfileScreen}
@@ -249,42 +268,42 @@ function Tabs() {
 // =====================================================
 
 function MainNavigation() {
-  useGlobalNotificationSocket();
+  const dispatch = useDispatch();
+  const navRef = useNavigationContainerRef();
+  const { user } = useAuth();
+  const { showToast } = useNotification();
+
+  // ✅ Node chat bootstrap — replaces useGlobalNotificationSocket
+  useEffect(() => {
+    if (!USE_NODE_CHAT) return;
+    if (!user?.id) return;
+
+    dispatch(setMyUserId(user.id));
+
+    chatController.start({
+      dispatch,
+      userId: user.id,
+      navigationRef: navRef,
+    });
+
+    bindNotificationEmitter(showToast);
+
+    return () => chatController.stop();
+  }, [user?.id, dispatch, showToast, navRef]);
 
   return (
     <MainStack.Navigator
       screenOptions={{
         headerShown: false,
-        contentStyle: {
-          backgroundColor: "#05070b",
-        },
+        contentStyle: { backgroundColor: "#05070b" },
         animation: "slide_from_right",
       }}
     >
-      <MainStack.Screen
-        name="Tabs"
-        component={Tabs}
-      />
-
-      <MainStack.Screen
-        name="UserProfile"
-        component={ProfileScreen}
-      />
-
-      <MainStack.Screen
-        name="ProfileReelsViewer"
-        component={ProfileReelsViewerScreen}
-      />
-
-      <MainStack.Screen
-        name="MyReelEditor"
-        component={MyReelEditorScreen}
-      />
-
-      <MainStack.Screen
-        name="ReelAnalysis"
-        component={ReelAnalysisScreen}
-      />
+      <MainStack.Screen name="Tabs" component={Tabs} />
+      <MainStack.Screen name="UserProfile" component={ProfileScreen} />
+      <MainStack.Screen name="ProfileReelsViewer" component={ProfileReelsViewerScreen} />
+      <MainStack.Screen name="MyReelEditor" component={MyReelEditorScreen} />
+      <MainStack.Screen name="ReelAnalysis" component={ReelAnalysisScreen} />
 
       <MainStack.Screen
         name="ReelUpload"
@@ -295,25 +314,10 @@ function MainNavigation() {
         }}
       />
 
-      <MainStack.Screen
-        name="Chat"
-        component={ChatScreen}
-      />
-
-      <MainStack.Screen
-        name="CoupleChat"
-        component={CoupleChatScreen}
-      />
-
-      <MainStack.Screen
-        name="HeartFusion"
-        component={HeartFusionScreen}
-      />
-
-      <MainStack.Screen
-        name="Nexa"
-        component={NexaScreen}
-      />
+      <MainStack.Screen name="Chat" component={ChatScreen} />
+      <MainStack.Screen name="CoupleChat" component={CoupleChatScreen} />
+      <MainStack.Screen name="HeartFusion" component={HeartFusionScreen} />
+      <MainStack.Screen name="Nexa" component={NexaScreen} />
 
       <MainStack.Screen
         name="MomentCreate"
@@ -324,22 +328,14 @@ function MainNavigation() {
         }}
       />
 
-      <MainStack.Screen
-        name="MomentArchive"
-        component={MomentArchiveScreen}
-      />
-
-      <MainStack.Screen
-        name="MomentSettings"
-        component={MomentSettingsScreen}
-      />
+      <MainStack.Screen name="MomentArchive" component={MomentArchiveScreen} />
+      <MainStack.Screen name="MomentSettings" component={MomentSettingsScreen} />
 
       <MainStack.Screen
         name="BadgesComingSoon"
         component={CreatorComingSoonScreen}
         initialParams={{ title: "Badges" }}
       />
-
       <MainStack.Screen
         name="MonetizationComingSoon"
         component={CreatorComingSoonScreen}
@@ -358,22 +354,12 @@ function AuthNavigation() {
     <AuthStackNavigator.Navigator
       screenOptions={{
         headerShown: false,
-        contentStyle: {
-          backgroundColor: "#05070b",
-        },
+        contentStyle: { backgroundColor: "#05070b" },
         animation: "slide_from_right",
       }}
     >
-      <AuthStackNavigator.Screen
-        name="Login"
-        component={LoginScreen}
-      />
-
-      <AuthStackNavigator.Screen
-        name="Register"
-        component={RegisterScreen}
-      />
-
+      <AuthStackNavigator.Screen name="Login" component={LoginScreen} />
+      <AuthStackNavigator.Screen name="Register" component={RegisterScreen} />
       <AuthStackNavigator.Screen
         name="ForgotPassword"
         component={ForgotPasswordScreen}
@@ -383,7 +369,7 @@ function AuthNavigation() {
 }
 
 // =====================================================
-// LOADING SCREEN
+// LOADING
 // =====================================================
 
 function LoadingScreen() {
@@ -396,16 +382,13 @@ function LoadingScreen() {
         justifyContent: "center",
       }}
     >
-      <ActivityIndicator
-        size="large"
-        color="#247cff"
-      />
+      <ActivityIndicator size="large" color="#247cff" />
     </View>
   );
 }
 
 // =====================================================
-// BOOT ERROR SCREEN
+// BOOT ERROR
 // =====================================================
 
 function BootErrorScreen({ onRetry }) {
@@ -419,11 +402,7 @@ function BootErrorScreen({ onRetry }) {
         padding: 24,
       }}
     >
-      <Ionicons
-        name="cloud-offline-outline"
-        size={48}
-        color="#ff6b6b"
-      />
+      <Ionicons name="cloud-offline-outline" size={48} color="#ff6b6b" />
 
       <Text
         style={{
@@ -479,44 +458,25 @@ function BootErrorScreen({ onRetry }) {
 
 export default function Navigation() {
   const { user, booting } = useAuth();
-
   const dispatch = useDispatch();
 
-  const justLoggedIn = useSelector(
-    (state) => state.auth?.justLoggedIn
-  );
-
-  const bootError = useSelector(
-    (state) => state.auth?.bootError
-  );
+  const justLoggedIn = useSelector((state) => state.auth?.justLoggedIn);
+  const bootError = useSelector((state) => state.auth?.bootError);
 
   useEffect(() => {
-    if (!justLoggedIn || !user) {
-      return;
-    }
+    if (!justLoggedIn || !user) return;
 
     let cancelled = false;
 
-    const rawName =
-      user.name ||
-      user.username ||
-      "Friend";
+    const rawName = user.name || user.username || "Friend";
 
-    let cleanName = rawName
-      .split("@")[0]
-      .replace(/[0-9]/g, "")
-      .trim();
+    let cleanName = rawName.split("@")[0].replace(/[0-9]/g, "").trim();
 
-    if (!cleanName) {
-      cleanName = "Friend";
-    }
+    if (!cleanName) cleanName = "Friend";
 
-    cleanName =
-      cleanName.charAt(0).toUpperCase() +
-      cleanName.slice(1);
+    cleanName = cleanName.charAt(0).toUpperCase() + cleanName.slice(1);
 
-    const message =
-      `Hi ${cleanName}, welcome to the Usanexa social media platform`;
+    const message = `Hi ${cleanName}, welcome to the Usanexa social media platform`;
 
     const speakWelcome = async () => {
       try {
@@ -544,28 +504,15 @@ export default function Navigation() {
     };
   }, [justLoggedIn, user, dispatch]);
 
-  if (booting) {
-    return <LoadingScreen />;
-  }
+  if (booting) return <LoadingScreen />;
 
   if (bootError && !user) {
-    return (
-      <BootErrorScreen
-        onRetry={() => dispatch(bootstrapAuth())}
-      />
-    );
+    return <BootErrorScreen onRetry={() => dispatch(bootstrapAuth())} />;
   }
 
   return (
-    <NavigationContainer
-      linking={linking}
-      theme={theme}
-    >
-      {user ? (
-        <MainNavigation />
-      ) : (
-        <AuthNavigation />
-      )}
+    <NavigationContainer linking={linking} theme={theme}>
+      {user ? <MainNavigation /> : <AuthNavigation />}
     </NavigationContainer>
   );
 }

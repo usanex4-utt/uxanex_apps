@@ -5,6 +5,7 @@ import connections from "./slices/connectionsSlice";
 import notifications from "./slices/notificationsSlice";
 import reels from "./slices/reelsSlice";
 import moments from "./slices/momentsSlice";
+import chat from "./slices/chatSlice";
 
 export const store = configureStore({
   reducer: {
@@ -13,6 +14,7 @@ export const store = configureStore({
     notifications,
     reels,
     moments,
+     chat,
   },
 });
 

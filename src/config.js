@@ -1,5 +1,14 @@
 // config.js
-const FALLBACK_URL = "https://usanex-backendapps.onrender.com";
+const FALLBACK_URL = "http://127.0.0.1:8000";
 
 export const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || FALLBACK_URL;
 export const WS_BASE_URL = API_BASE_URL.replace(/^http/, "ws");
+
+
+// Node chat service — separate host/port
+export const WS_URL =
+  process.env.EXPO_PUBLIC_WS_URL ||
+  "http://127.0.0.1:8081";  // Node default dev
+
+export const USE_NODE_CHAT =
+  process.env.EXPO_PUBLIC_USE_NODE_CHAT === "true";

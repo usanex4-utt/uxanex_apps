@@ -1,22 +1,38 @@
+
 import { createSelector } from "@reduxjs/toolkit";
 
 import { connectionsAdapter } from "./slices/connectionsSlice";
 import { reelsAdapter } from "./slices/reelsSlice";
 import { notificationsActivityAdapter } from "./slices/notificationsSlice";
+import { chatAdapter } from "./slices/chatSlice";
 
 // ═══════════════════════════════════════════════
-// SAFETY: fail loud if the reels adapter is missing
+// SAFETY CHECKS
 // ═══════════════════════════════════════════════
-if (__DEV__ && (!reelsAdapter || typeof reelsAdapter.getSelectors !== "function")) {
+
+if (
+  __DEV__ &&
+  (!reelsAdapter || typeof reelsAdapter.getSelectors !== "function")
+) {
   console.error(
     "[selectors] reelsAdapter is missing. " +
-    "Make sure src/store/slices/reelsSlice.js exports `reelsAdapter` (or `adapter`)."
+      "Make sure reelsSlice.js exports reelsAdapter."
   );
 }
 
-// ─────────────────────────────────────────────
-// REELS SELECTORS (single source of truth)
-// ─────────────────────────────────────────────
+if (
+  __DEV__ &&
+  (!chatAdapter || typeof chatAdapter.getSelectors !== "function")
+) {
+  console.error(
+    "[selectors] chatAdapter is missing. " +
+      "Make sure chatSlice.js exports chatAdapter."
+  );
+}
+
+// ═══════════════════════════════════════════════
+// REELS SELECTORS
+// ═══════════════════════════════════════════════
 
 const reelSel = reelsAdapter.getSelectors((s) => s.reels);
 
@@ -42,18 +58,28 @@ export const selectLikedById = (s) => s.reels.likedById;
 export const selectSavedById = (s) => s.reels.savedById;
 export const selectFollowStates = (s) => s.reels.followStates;
 
-export const selectLiked = (s, id) => Boolean(s.reels.likedById[id]);
-export const selectSaved = (s, id) => Boolean(s.reels.savedById[id]);
+export const selectLiked = (s, id) =>
+  Boolean(s.reels.likedById[id]);
+
+export const selectSaved = (s, id) =>
+  Boolean(s.reels.savedById[id]);
+
 export const selectFollowing = (s, userId) =>
   s.reels.followStates[userId] === "following";
-export const selectLikePending = (s, id) => Boolean(s.reels.likePendingById[id]);
-export const selectSavePending = (s, id) => Boolean(s.reels.savePendingById[id]);
 
-// ─────────────────────────────────────────────
+export const selectLikePending = (s, id) =>
+  Boolean(s.reels.likePendingById[id]);
+
+export const selectSavePending = (s, id) =>
+  Boolean(s.reels.savePendingById[id]);
+
+// ═══════════════════════════════════════════════
 // CONNECTIONS SELECTORS
-// ─────────────────────────────────────────────
+// ═══════════════════════════════════════════════
 
-const connSel = connectionsAdapter.getSelectors((s) => s.connections);
+const connSel = connectionsAdapter.getSelectors(
+  (s) => s.connections
+);
 
 export const selectAllConnections = connSel.selectAll;
 export const selectConnectionById = connSel.selectById;
@@ -61,31 +87,51 @@ export const selectConnectionById = connSel.selectById;
 export const selectConnectionCounts = createSelector(
   [selectAllConnections],
   (list) => {
-    const counts = { all: list.length, friend: 0, family: 0, other: 0 };
+    const counts = {
+      all: list.length,
+      friend: 0,
+      family: 0,
+      other: 0,
+    };
+
     list.forEach((person) => {
-      const c = person.category;
-      if (c && counts[c] !== undefined) counts[c]++;
-      else if (c) counts.other++;
+      const category = person.category;
+
+      if (category === "friend") {
+        counts.friend++;
+      } else if (category === "family") {
+        counts.family++;
+      } else if (category) {
+        counts.other++;
+      }
     });
+
     return counts;
   }
 );
 
-export const selectConnectionsHasMore = (s) => s.connections.hasMore;
-export const selectConnectionsLoadingMore = (s) => s.connections.loadingMore;
-export const selectConnectionsCursor = (s) => s.connections.cursor;
+export const selectConnectionsHasMore = (s) =>
+  s.connections.hasMore;
 
-// ─────────────────────────────────────────────
+export const selectConnectionsLoadingMore = (s) =>
+  s.connections.loadingMore;
+
+export const selectConnectionsCursor = (s) =>
+  s.connections.cursor;
+
+// ═══════════════════════════════════════════════
 // NOTIFICATIONS SELECTORS
-// ─────────────────────────────────────────────
+// ═══════════════════════════════════════════════
 
-export const selectRequests = (s) => s.notifications.requests;
+export const selectRequests = (s) =>
+  s.notifications.requests;
 
 export const selectActivity = notificationsActivityAdapter.getSelectors(
   (s) => s.notifications.activity
 ).selectAll;
 
-export const selectBusyIds = (s) => s.notifications.busyIds;
+export const selectBusyIds = (s) =>
+  s.notifications.busyIds;
 
 export const selectUnreadCount = createSelector(
   [selectRequests, selectActivity],
@@ -93,8 +139,78 @@ export const selectUnreadCount = createSelector(
     requests.length + activity.filter((n) => !n.is_read).length
 );
 
-// ─────────────────────────────────────────────
+// ═══════════════════════════════════════════════
 // MOMENTS SELECTORS
-// ─────────────────────────────────────────────
+// ═══════════════════════════════════════════════
 
-export const selectMomentGroups = (s) => s.moments.groups;
+export const selectMomentGroups = (s) =>
+  s.moments.groups;
+
+// ═══════════════════════════════════════════════
+// CHAT SELECTORS
+// ═══════════════════════════════════════════════
+
+const chatSel = chatAdapter.getSelectors(
+  (s) => s.chat
+);
+
+// Get all chat messages
+export const selectAllChatMessages = chatSel.selectAll;
+
+// Get chat message by ID
+export const selectChatMessageById = (s, id) =>
+  chatSel.selectById(s, String(id));
+
+// Get chat messages for a specific peer
+export const selectChatByPeer = (s, peerId) => {
+  const bucket = s.chat.byPeer[String(peerId)];
+
+  if (!bucket || !Array.isArray(bucket.order)) {
+    return [];
+  }
+
+  return bucket.order
+    .map((id) => s.chat.entities[id])
+    .filter(Boolean);
+};
+
+// Get typing status
+export const selectChatTyping = (s, peerId) =>
+  Boolean(s.chat.typing[String(peerId)]);
+
+// Get user presence
+export const selectChatPresence = (s, peerId) =>
+  s.chat.presence[String(peerId)] || {
+    online: false,
+    lastSeen: null,
+  };
+
+// Get unread messages count
+export const selectChatUnread = (s, peerId) =>
+  s.chat.unread[String(peerId)] || 0;
+
+// Get chat connection status
+export const selectChatConnected = (s) =>
+  Boolean(s.chat.chatConnected);
+
+// Get complete chat state
+export const selectChatState = (s) =>
+  s.chat;
+
+// Get chat entities
+export const selectChatEntities = (s) =>
+  s.chat.entities;
+
+// Get chat peer buckets
+export const selectChatByPeerState = (s) =>
+  s.chat.byPeer;
+
+// Get total unread messages
+export const selectTotalChatUnread = createSelector(
+  [(s) => s.chat.unread],
+  (unread) =>
+    Object.values(unread || {}).reduce(
+      (total, count) => total + (Number(count) || 0),
+      0
+    )
+);

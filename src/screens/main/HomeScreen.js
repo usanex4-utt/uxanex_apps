@@ -256,11 +256,10 @@ export default function HomeScreen({ navigation }) {
               <Pressable
                 key={item.key}
                 onPress={() => setFilter(item.key)}
-                className={`flex-row items-center h-10 pl-3.5 pr-3 rounded-full border active:opacity-80 ${
-                  active
+                className={`flex-row items-center h-10 pl-3.5 pr-3 rounded-full border active:opacity-80 ${active
                     ? "bg-brand border-brand"
                     : "bg-white/5 border-white/10"
-                }`}
+                  }`}
               >
                 <Ionicons
                   name={item.icon}
@@ -269,26 +268,23 @@ export default function HomeScreen({ navigation }) {
                 />
 
                 <Text
-                  className={`ml-2 text-[13px] ${
-                    active
+                  className={`ml-2 text-[13px] ${active
                       ? "text-white font-bold"
                       : "text-[#9aa7bb] font-medium"
-                  }`}
+                    }`}
                 >
                   {item.chip}
                 </Text>
 
                 <View
-                  className={`ml-2 min-w-[20px] h-5 px-1.5 rounded-full items-center justify-center ${
-                    active ? "bg-white/25" : "bg-white/10"
-                  }`}
+                  className={`ml-2 min-w-[20px] h-5 px-1.5 rounded-full items-center justify-center ${active ? "bg-white/25" : "bg-white/10"
+                    }`}
                 >
                   <Text
-                    className={`text-[11px] font-bold ${
-                      active
+                    className={`text-[11px] font-bold ${active
                         ? "text-white"
                         : "text-[#9aa7bb]"
-                    }`}
+                      }`}
                   >
                     {countOf(item.key)}
                   </Text>
@@ -438,9 +434,14 @@ export default function HomeScreen({ navigation }) {
         />
       )}
 
-      {/* NEXA AI BUTTON */}
 
-      <View className="absolute right-5 bottom-5">
+
+      {/* NEXA AI BUTTON — shifted up */}
+
+      <View
+        className="absolute right-5"
+        style={{ bottom: 100 }}
+      >
         <View className="absolute -inset-1.5 rounded-full bg-brand/20" />
 
         <Pressable
@@ -448,13 +449,11 @@ export default function HomeScreen({ navigation }) {
           className="h-14 pl-4 pr-5 rounded-full bg-brand flex-row items-center active:opacity-85"
         >
           <Ionicons name="sparkles" size={20} color="#fff" />
-
           <Text className="text-white font-bold text-[14px] ml-2">
             NEXA
           </Text>
         </Pressable>
       </View>
-
       {/* CREATE SHEET */}
 
       <CreateSheet
@@ -477,7 +476,7 @@ export default function HomeScreen({ navigation }) {
         >
           <Pressable
             className="bg-[#0b1424] border border-white/10 rounded-[28px] p-5"
-            onPress={() => {}}
+            onPress={() => { }}
           >
             <View className="items-center mb-4">
               <View className="p-0.5 rounded-full border border-brand/40 mb-3">
@@ -508,11 +507,10 @@ export default function HomeScreen({ navigation }) {
                 <Pressable
                   key={String(key)}
                   onPress={() => setCategory(picked, key)}
-                  className={`py-3 flex-row items-center px-3 rounded-2xl mb-1.5 active:opacity-70 ${
-                    active
+                  className={`py-3 flex-row items-center px-3 rounded-2xl mb-1.5 active:opacity-70 ${active
                       ? "bg-[#102f4b] border border-brand/40"
                       : "bg-white/4"
-                  }`}
+                    }`}
                 >
                   <Ionicons
                     name={icon}
@@ -521,15 +519,14 @@ export default function HomeScreen({ navigation }) {
                       remove
                         ? "#ff6b6b"
                         : active
-                        ? "#6aa8ff"
-                        : "#bec8d5"
+                          ? "#6aa8ff"
+                          : "#bec8d5"
                     }
                   />
 
                   <Text
-                    className={`flex-1 ml-3 text-[14px] font-medium ${
-                      remove ? "text-danger" : "text-ink"
-                    }`}
+                    className={`flex-1 ml-3 text-[14px] font-medium ${remove ? "text-danger" : "text-ink"
+                      }`}
                   >
                     {label}
                   </Text>
