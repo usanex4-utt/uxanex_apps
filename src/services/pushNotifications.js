@@ -4,6 +4,7 @@ import * as Notifications from "expo-notifications";
 import * as Device from "expo-device";
 import * as TaskManager from "expo-task-manager";
 import { api } from "../api/client";
+import { WS_URL } from "../config";
 
 
 // =====================================================
@@ -172,11 +173,12 @@ async function acknowledgeMessageDelivery(pushData) {
     }
 
     await api(
-      `/api/chat/message/${messageId}/delivered`,
-      {
-        method: "POST",
-      }
-    );
+  `${WS_URL}/api/chat/message/${messageId}/delivered`,
+  {
+    method: "POST",
+    silent401: true,
+  }
+);
 
     console.log(
       "[push] Message delivery acknowledged:",
