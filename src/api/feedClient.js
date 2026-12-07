@@ -159,7 +159,7 @@ export const feedApi = {
 
     // Own profile.
     if (isMe) {
-      return fastapi("/api/reels/mine");
+      return fastapi("/api/reels/me/list");
     }
 
     // Other user's profile.
