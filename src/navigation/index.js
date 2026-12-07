@@ -372,30 +372,31 @@ function AuthNavigation() {
 // LOADING
 // =====================================================
 
+
 function LoadingScreen() {
   const opacity = useRef(new Animated.Value(0)).current;
-  const scale = useRef(new Animated.Value(0.88)).current;
+  const scale = useRef(new Animated.Value(0.85)).current;
 
   useEffect(() => {
     const pulse = Animated.loop(
       Animated.sequence([
         Animated.timing(scale, {
-          toValue: 1.04,
+          toValue: 1.05,
           duration: 900,
-          useNativeDriver: true,
+          useNativeDriver: false,
         }),
         Animated.timing(scale, {
-          toValue: 0.96,
+          toValue: 0.95,
           duration: 900,
-          useNativeDriver: true,
+          useNativeDriver: false,
         }),
       ])
     );
 
     Animated.timing(opacity, {
       toValue: 1,
-      duration: 700,
-      useNativeDriver: true,
+      duration: 500,
+      useNativeDriver: false,
     }).start();
 
     pulse.start();
@@ -424,15 +425,16 @@ function LoadingScreen() {
           source={require("../../assets/logo.jpeg")}
           resizeMode="contain"
           style={{
-            width: 170,
-            height: 170,
-            borderRadius: 28,
+            width: 90,
+            height: 90,
+            borderRadius: 18,
           }}
         />
       </Animated.View>
     </View>
   );
 }
+
 // =====================================================
 // BOOT ERROR
 // =====================================================
