@@ -1,10 +1,10 @@
 // src/navigation/index.js
-
-import React, { useEffect } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   View,
   Text,
-  ActivityIndicator,
+  Image,
+  Animated,
   Pressable,
 } from "react-native";
 
@@ -158,29 +158,29 @@ function Tabs() {
         tabBarStyle:
           route.name !== "Reels"
             ? {
-                position: "absolute",
-                left: 14,
-                right: 14,
-                bottom: Math.max(insets.bottom, 10),
-                height: 62,
-                backgroundColor: "#171a1f",
-                borderTopWidth: 0,
-                borderRadius: 48,
-                paddingTop: 4,
-                paddingBottom: 4,
-                elevation: 12,
-                shadowColor: "#000000",
-                shadowOffset: { width: 0, height: 5 },
-                shadowOpacity: 0.3,
-                shadowRadius: 10,
-              }
+              position: "absolute",
+              left: 14,
+              right: 14,
+              bottom: Math.max(insets.bottom, 10),
+              height: 62,
+              backgroundColor: "#171a1f",
+              borderTopWidth: 0,
+              borderRadius: 48,
+              paddingTop: 4,
+              paddingBottom: 4,
+              elevation: 12,
+              shadowColor: "#000000",
+              shadowOffset: { width: 0, height: 5 },
+              shadowOpacity: 0.3,
+              shadowRadius: 10,
+            }
             : {
-                backgroundColor: "#070a0f",
-                borderTopColor: "#121923",
-                height: 56 + insets.bottom,
-                paddingBottom: Math.max(insets.bottom, 6),
-                paddingTop: 6,
-              },
+              backgroundColor: "#070a0f",
+              borderTopColor: "#121923",
+              height: 56 + insets.bottom,
+              paddingBottom: Math.max(insets.bottom, 6),
+              paddingTop: 6,
+            },
 
         tabBarLabelStyle: {
           fontSize: 10,
@@ -190,13 +190,13 @@ function Tabs() {
         tabBarItemStyle:
           route.name !== "Reels"
             ? {
-                flex: 1,
-                marginHorizontal: 4,
-                marginVertical: 5,
-                borderRadius: 40,
-                justifyContent: "center",
-                alignItems: "center",
-              }
+              flex: 1,
+              marginHorizontal: 4,
+              marginVertical: 5,
+              borderRadius: 40,
+              justifyContent: "center",
+              alignItems: "center",
+            }
             : undefined,
 
         tabBarActiveBackgroundColor:
@@ -373,6 +373,36 @@ function AuthNavigation() {
 // =====================================================
 
 function LoadingScreen() {
+  const opacity = useRef(new Animated.Value(0)).current;
+  const scale = useRef(new Animated.Value(0.88)).current;
+
+  useEffect(() => {
+    const pulse = Animated.loop(
+      Animated.sequence([
+        Animated.timing(scale, {
+          toValue: 1.04,
+          duration: 900,
+          useNativeDriver: true,
+        }),
+        Animated.timing(scale, {
+          toValue: 0.96,
+          duration: 900,
+          useNativeDriver: true,
+        }),
+      ])
+    );
+
+    Animated.timing(opacity, {
+      toValue: 1,
+      duration: 700,
+      useNativeDriver: true,
+    }).start();
+
+    pulse.start();
+
+    return () => pulse.stop();
+  }, [opacity, scale]);
+
   return (
     <View
       style={{
@@ -382,11 +412,27 @@ function LoadingScreen() {
         justifyContent: "center",
       }}
     >
-      <ActivityIndicator size="large" color="#247cff" />
+      <Animated.View
+        style={{
+          opacity,
+          transform: [{ scale }],
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <Image
+          source={require("../../assets/logo.jpeg")}
+          resizeMode="contain"
+          style={{
+            width: 170,
+            height: 170,
+            borderRadius: 28,
+          }}
+        />
+      </Animated.View>
     </View>
   );
 }
-
 // =====================================================
 // BOOT ERROR
 // =====================================================
@@ -458,6 +504,15 @@ function BootErrorScreen({ onRetry }) {
 
 export default function Navigation() {
   const { user, booting } = useAuth();
+  const [splashDone, setSplashDone] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSplashDone(true);
+    }, 1800);
+
+    return () => clearTimeout(timer);
+  }, []);
   const dispatch = useDispatch();
 
   const justLoggedIn = useSelector((state) => state.auth?.justLoggedIn);
@@ -500,11 +555,11 @@ export default function Navigation() {
 
     return () => {
       cancelled = true;
-      Speech.stop().catch(() => {});
+      Speech.stop().catch(() => { });
     };
   }, [justLoggedIn, user, dispatch]);
 
-  if (booting) return <LoadingScreen />;
+  if (booting || !splashDone) return <LoadingScreen />;
 
   if (bootError && !user) {
     return <BootErrorScreen onRetry={() => dispatch(bootstrapAuth())} />;
