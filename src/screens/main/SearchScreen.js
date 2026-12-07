@@ -28,7 +28,7 @@ import { useFocusEffect } from "@react-navigation/native";
 
 import { api, absUrl } from "../../api/client";
 import { EP } from "../../api/endpoints";
-import { feedApi } from "../../api/feedClient";
+
 
 import { Avatar } from "../../components/ui";
 import SearchSkeleton from "../../components/home/SearchSkeleton";
@@ -433,60 +433,62 @@ export default function SearchScreen({ navigation }) {
      SEARCH PEOPLE
   ===================================================== */
 
-  const search = useCallback(async (text) => {
-    const query = text.trim();
 
-    if (!query) return;
+const search = useCallback(async (text) => {
+  const query = String(text || "").trim();
 
-    const currentSearchId = ++searchIdRef.current;
-
-    setLoading(true);
+  if (!query) {
+    setUsers([]);
     setInfo("");
+    setLoading(false);
+    setSearching(false);
+    return;
+  }
 
-    try {
-      // feedApi search integration
-      const d = await feedApi.search(query);
+  const currentSearchId = ++searchIdRef.current;
 
-      if (
-        searchIdRef.current !== currentSearchId
-      ) {
-        return;
-      }
+  setLoading(true);
+  setInfo("");
 
-      const list = Array.isArray(d)
-        ? d
-        : d?.users || d?.results || [];
+  try {
+    // Correct authenticated People Search API
+    const d = await api(
+      `${EP.searchPeople}?q=${encodeURIComponent(query)}&limit=20`
+    );
 
-      setUsers(
-        Array.isArray(list) ? list : []
-      );
-
-      if (!list.length) {
-        setInfo("No users found");
-      }
-    } catch (e) {
-      if (
-        searchIdRef.current !== currentSearchId
-      ) {
-        return;
-      }
-
-      console.log(
-        "People search error:",
-        e?.message
-      );
-
-      setUsers([]);
-      setInfo(e?.message || "Search failed");
-    } finally {
-      if (
-        searchIdRef.current === currentSearchId
-      ) {
-        setLoading(false);
-        setSearching(false);
-      }
+    // Ignore outdated search responses
+    if (searchIdRef.current !== currentSearchId) {
+      return;
     }
-  }, []);
+
+    const list = Array.isArray(d)
+      ? d
+      : d?.users || d?.results || [];
+
+    const validUsers = Array.isArray(list) ? list : [];
+
+    setUsers(validUsers);
+
+    if (!validUsers.length) {
+      setInfo("No users found");
+    }
+  } catch (e) {
+    if (searchIdRef.current !== currentSearchId) {
+      return;
+    }
+
+    console.log("People search error:", e?.message);
+
+    setUsers([]);
+    setInfo(e?.message || "Search failed");
+  } finally {
+    if (searchIdRef.current === currentSearchId) {
+      setLoading(false);
+      setSearching(false);
+    }
+  }
+}, []);
+
 
   /* =====================================================
      DEBOUNCE SEARCH
