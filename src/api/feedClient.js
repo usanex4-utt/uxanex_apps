@@ -2,6 +2,7 @@
 // src/api/feedClient.js
 
 import { FEED_URL, API_BASE_URL } from "../config";
+import { api } from "./client";
 
 // =========================================================
 // CONFIGURATION
@@ -77,41 +78,15 @@ async function fastapi(path) {
     throw new Error("[FeedClient] API_BASE_URL is not configured");
   }
 
-  const url = buildUrl(API_BASE, path);
-
-  const response = await fetch(url, {
-    method: "GET",
-    headers: {
-      Accept: "application/json",
-    },
-    credentials: "include",
-  });
-
-  if (!response.ok) {
-    let errorMessage = "";
-
-    try {
-      const errorData = await response.json();
-      errorMessage =
-        errorData?.detail ||
-        errorData?.message ||
-        "";
-    } catch {
-      // Response was not JSON.
-    }
-
-    throw new Error(
-      `[FeedClient] FastAPI request failed (${response.status}): ${
-        errorMessage || path
-      }`
-    );
-  }
-
   try {
-    return await response.json();
-  } catch {
+    return await api(path, {
+      method: "GET",
+    });
+  } catch (error) {
     throw new Error(
-      `[FeedClient] Invalid JSON response from FastAPI: ${path}`
+      `[FeedClient] FastAPI request failed: ${
+        error?.message || path
+      }`
     );
   }
 }
