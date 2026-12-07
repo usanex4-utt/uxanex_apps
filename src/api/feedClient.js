@@ -148,21 +148,32 @@ export const feedApi = {
   // -------------------------------------------------------
 
   search: async (uid, q) => {
-    const userId = encode(uid);
-    const query = encode(q);
+  const userId = encode(uid);
+  const query = String(q || "").trim();
 
-    const cached = await tryFeed(
-      `/feed/search/${userId}?q=${query}`
-    );
+  // Empty search: API request mat bhejo
+  if (!query) {
+    return {
+      reels: [],
+      count: 0,
+      cached: false,
+    };
+  }
 
-    if (cached !== null) {
-      return cached;
-    }
+  const encodedQuery = encode(query);
 
-    return fastapi(
-      `/api/reels/search?q=${query}`
-    );
-  },
+  const cached = await tryFeed(
+    `/feed/search/${userId}?q=${encodedQuery}`
+  );
+
+  if (cached !== null) {
+    return cached;
+  }
+
+  return fastapi(
+    `/api/reels/search?q=${encodedQuery}`
+  );
+},
 
   // -------------------------------------------------------
   // REPOSTS
