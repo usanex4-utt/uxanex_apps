@@ -109,6 +109,9 @@ export const EP = {
   reelDownload: (id) =>
     `/api/reels/${id}/download`,
 
+  reelDownloadStatus: (downloadId) =>
+  `/api/reels/downloads/${downloadId}`,
+
   reelDownloadPreference: (id) =>
     `/api/reels/${id}/download-preference`,
 

@@ -198,125 +198,192 @@ export function useReelsInteractions({
     [dispatch]
   );
 
-  const handleDownload = useCallback(
-    async (reel) => {
-      if (!reel?.id || downloadingId !== null) return;
+const handleDownload = useCallback(
+  async (reel) => {
+    if (!reel?.id || downloadingId !== null) return;
 
-      setDownloadingId(reel.id);
+    setDownloadingId(reel.id);
 
-      try {
-        const d = await api(EP.reelDownload(reel.id), { method: "POST" });
+    try {
+      // 1. Start download
+      const d = await api(EP.reelDownload(reel.id), {
+        method: "POST",
+      });
 
-        if (!d?.success || !d?.download_url) {
-          throw new Error("Download URL not received from server.");
+      if (!d?.success) {
+        throw new Error(d?.detail || "Download request failed.");
+      }
+
+      dispatch(
+        patchReel({
+          id: reel.id,
+          fields: {
+            download_count:
+              d.download_count ?? (reel.download_count || 0) + 1,
+          },
+        })
+      );
+
+      let downloadUrl = d.download_url;
+      let filename =
+        d.filename || `utanexa-reel-${reel.id}.mp4`;
+
+      // 2. Poll if watermark processing is pending
+      if (d.status === "pending") {
+        if (!d.download_id) {
+          throw new Error("Download ID missing from server.");
         }
 
-        const url = d.download_url;
-        const filename = d.filename || `utanexa-reel-${reel.id}.mp4`;
-
-        dispatch(
-          patchReel({
-            id: reel.id,
-            fields: {
-              download_count:
-                d.download_count ?? (reel.download_count || 0) + 1,
-            },
-          })
+        Alert.alert(
+          "Preparing download",
+          "Your watermarked Reel is being prepared. Please wait."
         );
 
-        // ── Web ───────────────────────────────
-        if (Platform.OS === "web") {
-          try {
-            const response = await fetch(url, {
-              method: "GET",
-              mode: "cors",
-            });
+        const maxAttempts = 60;
+        let completed = false;
 
-            if (!response.ok) {
-              throw new Error(`Cloudinary error: HTTP ${response.status}`);
-            }
+        for (let attempt = 0; attempt < maxAttempts; attempt++) {
+          await new Promise((resolve) => setTimeout(resolve, 2000));
 
-            const blob = await response.blob();
+          const status = await api(
+            EP.reelDownloadStatus(d.download_id)
+          );
 
-            if (!blob.size) {
-              throw new Error("Downloaded video is empty.");
-            }
+          if (status.status === "completed" && status.download_url) {
+            downloadUrl = status.download_url;
+            filename = status.filename || filename;
+            completed = true;
+            break;
+          }
 
-            const blobUrl = window.URL.createObjectURL(blob);
-
-            const link = document.createElement("a");
-            link.href = blobUrl;
-            link.download = filename;
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-
-            setTimeout(() => window.URL.revokeObjectURL(blobUrl), 3000);
-
-            Alert.alert("Success", "Reel downloaded successfully!");
-          } catch (error) {
-            console.error("Web download error:", error);
-            window.open(url, "_blank", "noopener,noreferrer");
-            Alert.alert(
-              "Opening video",
-              "Video opened in a new tab. Use the browser download option to save it."
+          if (status.status === "failed") {
+            throw new Error(
+              status.error || "Watermark processing failed."
             );
           }
-          return;
         }
 
-        // ── Native ────────────────────────────
-        const permission = await MediaLibrary.requestPermissionsAsync();
-
-        if (!permission.granted) {
-          Alert.alert(
-            "Permission required",
-            "Please allow media library access to save the reel."
+        if (!completed) {
+          throw new Error(
+            "Download is taking longer than expected. Please try again."
           );
-          return;
         }
-
-        const directory =
-          FileSystem.cacheDirectory || FileSystem.documentDirectory;
-
-        const fileUri = `${directory}${filename}`;
-
-        const result = await FileSystem.downloadAsync(url, fileUri);
-
-        if (result.status !== 200) {
-          throw new Error(`Video download failed: HTTP ${result.status}`);
-        }
-
-        const asset = await MediaLibrary.createAssetAsync(result.uri);
-
-        try {
-          let album = await MediaLibrary.getAlbumAsync("UtaNexa");
-          if (!album) {
-            await MediaLibrary.createAlbumAsync("UtaNexa", asset, false);
-          } else {
-            await MediaLibrary.addAssetsToAlbumAsync([asset], album, false);
-          }
-        } catch (albumError) {
-          console.log("Album error:", albumError);
-        }
-
-        Alert.alert(
-          "Download successful",
-          "Your reel has been saved to your gallery."
-        );
-      } catch (error) {
-        console.error("Reel download failed:", error?.response?.data || error);
-        Alert.alert(
-          "Download failed",
-          error?.message || "Unable to download reel. Please try again."
-        );
-      } finally {
-        setDownloadingId(null);
       }
-    },
-    [dispatch, downloadingId]
-  );
 
+      if (!downloadUrl) {
+        throw new Error("Download URL not received from server.");
+      }
+
+      // 3. Web download
+      if (Platform.OS === "web") {
+        try {
+          const response = await fetch(downloadUrl, {
+            method: "GET",
+            mode: "cors",
+          });
+
+          if (!response.ok) {
+            throw new Error(`Video download failed: HTTP ${response.status}`);
+          }
+
+          const blob = await response.blob();
+
+          if (!blob.size) {
+            throw new Error("Downloaded video is empty.");
+          }
+
+          const blobUrl = window.URL.createObjectURL(blob);
+          const link = document.createElement("a");
+
+          link.href = blobUrl;
+          link.download = filename;
+
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+
+          setTimeout(() => {
+            window.URL.revokeObjectURL(blobUrl);
+          }, 3000);
+
+          Alert.alert("Success", "Reel downloaded successfully!");
+        } catch (error) {
+          console.error("Web download error:", error);
+          window.open(downloadUrl, "_blank", "noopener,noreferrer");
+
+          Alert.alert(
+            "Opening video",
+            "Video opened in a new tab. Use the browser download option to save it."
+          );
+        }
+
+        return;
+      }
+
+      // 4. Native gallery download
+      const permission = await MediaLibrary.requestPermissionsAsync();
+
+      if (!permission.granted) {
+        throw new Error(
+          "Please allow media library access to save the Reel."
+        );
+      }
+
+      const directory =
+        FileSystem.cacheDirectory || FileSystem.documentDirectory;
+
+      const fileUri = `${directory}${filename}`;
+
+      const result = await FileSystem.downloadAsync(
+        downloadUrl,
+        fileUri
+      );
+
+      if (result.status !== 200) {
+        throw new Error(
+          `Video download failed: HTTP ${result.status}`
+        );
+      }
+
+      const asset = await MediaLibrary.createAssetAsync(result.uri);
+
+      try {
+        const album = await MediaLibrary.getAlbumAsync("UtaNexa");
+
+        if (!album) {
+          await MediaLibrary.createAlbumAsync("UtaNexa", asset, false);
+        } else {
+          await MediaLibrary.addAssetsToAlbumAsync(
+            [asset],
+            album,
+            false
+          );
+        }
+      } catch (albumError) {
+        console.log("Album error:", albumError);
+      }
+
+      Alert.alert(
+        "Download successful",
+        "Your Reel has been saved to your gallery."
+      );
+    } catch (error) {
+      console.error("Reel download failed:", error);
+
+      Alert.alert(
+        "Download failed",
+        error?.message || "Unable to download Reel. Please try again."
+      );
+    } finally {
+      setDownloadingId(null);
+    }
+  },
+  [dispatch, downloadingId]
+);
+
+
+
+  
   const openUser = useCallback(
     (publicId) => {
       if (!publicId) return;
