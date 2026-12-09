@@ -40,6 +40,32 @@ export const bootstrapAuth = createAsyncThunk(
 // ==========================================
 // SIGN IN
 // ==========================================
+
+export const signInThunk = createAsyncThunk(
+  "auth/signIn",
+  async ({ identifier, password }, { rejectWithValue }) => {
+    try {
+      const data = await api(EP.login, {
+        method: "POST",
+        body: { identifier, password },
+      });
+
+      if (!data?.user) {
+        return rejectWithValue(
+          data?.message || "Login response did not include a user."
+        );
+      }
+
+      // api() automatically saves the session_token returned by the backend.
+      return data.user;
+    } catch (error) {
+      return rejectWithValue(
+        error?.message || "Login failed. Please try again."
+      );
+    }
+  }
+);
+
 export const signOutThunk = createAsyncThunk(
   "auth/signOut",
   async (_, { getState }) => {
