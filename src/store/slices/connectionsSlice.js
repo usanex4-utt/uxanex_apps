@@ -236,10 +236,12 @@ const slice = createSlice({
       state.status = "idle";
       state.loadingMore = false;
 
-      if (reset) {
+      
+      if (!cursor) {
         state.lastFetchedAt = Date.now();
-      }
+       }
     });
+      
 
     builder.addCase(fetchConnections.rejected, (state, action) => {
       state.status = "idle";
