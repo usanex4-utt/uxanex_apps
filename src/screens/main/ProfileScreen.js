@@ -66,9 +66,20 @@ export default function ProfileScreen({ navigation, route }) {
     setLoading(true);
     try {
       const d = await api(isMe ? EP.myProfile : EP.profile(uid));
-      setP(d);
-      setErr("");
       const profileUser = d?.user || d;
+      const normalizedProfile = {
+        ...d,
+        user: profileUser,
+        stats: d?.stats || {
+          followers: d?.followers_count ?? profileUser?.followers_count ?? 0,
+          following: d?.following_count ?? profileUser?.following_count ?? 0,
+          connected: d?.connected_count ?? profileUser?.connected_count ?? 0,
+          posts: d?.posts_count ?? profileUser?.posts_count ?? 0,
+        },
+        content: Array.isArray(d?.content) ? d.content : [],
+      };
+      setP(normalizedProfile);
+      setErr("");
       setIsPrivate(!!profileUser?.is_private);
 
       const connectedFlag = !!(
