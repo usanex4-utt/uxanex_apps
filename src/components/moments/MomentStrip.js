@@ -17,10 +17,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useDispatch, useSelector } from "react-redux";
 
 import { useAuth } from "../../context/AuthContext";
-import {
-  fetchStoryRow,
-  hydrateMoments,
-} from "../../store/slices/momentsSlice";
+import { readHomeCache } from "../../services/homeCache";
 
 import {
   readHomeCache,
