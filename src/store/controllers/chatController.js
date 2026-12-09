@@ -4,6 +4,7 @@ import { getChatSocket, getNotifySocket, disconnectAll } from "../../lib/socket/
 
 import {
   chatMessageReceived,
+  chatMessageEdited,
   chatAckReceived,
   chatReceiptReceived,
   chatTypingUpdate,
@@ -139,6 +140,57 @@ class ChatController {
     return { success: true, clientMessageId: cid };
   }
 
+    editMessage({ peerId, messageId, content }) {
+    if (!peerId || !messageId || !String(content || "").trim()) {
+      return Promise.resolve({
+        success: false,
+        error: "invalid_payload",
+      });
+    }
+
+    const s = getChatSocket();
+
+    if (!s.connected) {
+      return Promise.resolve({
+        success: false,
+        error: "offline",
+      });
+    }
+
+    return new Promise((resolve) => {
+      s.timeout(10000).emit(
+        "chat:edit",
+        {
+          peerId: Number(peerId),
+          messageId: Number(messageId),
+          content: String(content).trim(),
+        },
+        (timeoutError, result) => {
+          if (timeoutError) {
+            resolve({
+              success: false,
+              error: "Edit request timed out",
+            });
+            return;
+          }
+
+          if (result?.status !== "edited" || !result?.message) {
+            resolve({
+              success: false,
+              error: result?.error || "Message update failed",
+            });
+            return;
+          }
+
+          resolve({
+            success: true,
+            message: result.message,
+          });
+        }
+      );
+    });
+    }
+
   setTyping(peerId, isTyping) {
     if (!peerId) return;
     const s = getChatSocket();
@@ -218,6 +270,11 @@ if (Number(message.receiver_id) === me && message.id != null) {
     });
   }
 }
+    });
+        s.on("chat:message:edited", ({ message }) => {
+      if (message) {
+        d(chatMessageEdited(message));
+      }
     });
 
     s.on("chat:ack", (ack) => {
