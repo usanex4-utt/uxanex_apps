@@ -92,12 +92,30 @@ export default function HomeScreen({ navigation }) {
   // ===================================================
 
   const load = useCallback(async () => {
-    try {
-      await dispatch(fetchConnections({ reset: false })).unwrap();
-    } catch (e) {
-      console.log("Home connections error:", e?.message || e);
+  try {
+    if (user?.user_id) {
+      const cached = await readHomeCache(
+        user.user_id,
+        "connections"
+      );
+
+      if (cached && Array.isArray(cached.list)) {
+        dispatch(
+          hydrateConnections({
+            list: cached.list,
+            fetchedAt: cached.fetchedAt,
+          })
+        );
+      }
     }
-  }, [dispatch]);
+
+    await dispatch(
+      fetchConnections({ reset: false })
+    ).unwrap();
+  } catch (e) {
+    console.log("Home connections error:", e?.message || e);
+  }
+}, [dispatch, user?.user_id]);
 
   useFocusEffect(
     useCallback(() => {
