@@ -89,7 +89,13 @@ export const signOutThunk = createAsyncThunk(
     }
 
     await clearSession();
-  }
+
+const userId = getState().auth?.user?.user_id;
+
+if (userId) {
+  await clearHomeCache(userId);
+}
+}
 );
 
 // ==========================================
