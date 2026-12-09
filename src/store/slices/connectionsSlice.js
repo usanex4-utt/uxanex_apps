@@ -146,7 +146,7 @@ const slice = createSlice({
   }),
 
   reducers: {
-        hydrateConnections(state, action) {
+      hydrateConnections(state, action) {
       const { list, fetchedAt } = action.payload || {};
 
       if (!Array.isArray(list)) return;
