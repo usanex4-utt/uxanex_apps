@@ -2,31 +2,33 @@
 import { Platform } from "react-native";
 import * as FileSystem from "expo-file-system";
 
-const getCacheKey = (userId) =>
-  `utanexa_home_cache_${String(userId)}`;
+const getCacheKey = (userId, section) =>
+  `utanexa_home_${section}_${String(userId)}`;
 
-const getFilePath = (userId) => {
+const getFilePath = (userId, section) => {
   const safeId = encodeURIComponent(String(userId)).replace(/%/g, "_");
   const directory =
-    FileSystem.cacheDirectory || FileSystem.documentDirectory;
+    FileSystem.documentDirectory || FileSystem.cacheDirectory;
 
   return directory
-    ? `${directory}home_cache_${safeId}.json`
+    ? `${directory}home_${section}_${safeId}.json`
     : null;
 };
 
-export async function readHomeCache(userId) {
-  if (!userId) return null;
-
-  const key = getCacheKey(userId);
+export async function readHomeCache(userId, section) {
+  if (!userId || !["connections", "moments"].includes(section)) {
+    return null;
+  }
 
   try {
     let raw = null;
 
     if (Platform.OS === "web") {
-      raw = window.localStorage.getItem(key);
+      raw = window.localStorage.getItem(
+        getCacheKey(userId, section)
+      );
     } else {
-      const path = getFilePath(userId);
+      const path = getFilePath(userId, section);
       if (!path) return null;
 
       const info = await FileSystem.getInfoAsync(path);
@@ -42,18 +44,21 @@ export async function readHomeCache(userId) {
   }
 }
 
-export async function writeHomeCache(userId, data) {
-  if (!userId || !data) return;
-
-  const key = getCacheKey(userId);
+export async function writeHomeCache(userId, section, data) {
+  if (!userId || !data || !["connections", "moments"].includes(section)) {
+    return;
+  }
 
   try {
     const raw = JSON.stringify(data);
 
     if (Platform.OS === "web") {
-      window.localStorage.setItem(key, raw);
+      window.localStorage.setItem(
+        getCacheKey(userId, section),
+        raw
+      );
     } else {
-      const path = getFilePath(userId);
+      const path = getFilePath(userId, section);
       if (!path) return;
 
       await FileSystem.writeAsStringAsync(path, raw);
@@ -66,18 +71,20 @@ export async function writeHomeCache(userId, data) {
 export async function clearHomeCache(userId) {
   if (!userId) return;
 
-  const key = getCacheKey(userId);
-
-  try {
-    if (Platform.OS === "web") {
-      window.localStorage.removeItem(key);
-    } else {
-      const path = getFilePath(userId);
-      if (path) {
-        await FileSystem.deleteAsync(path, { idempotent: true });
+  for (const section of ["connections", "moments"]) {
+    try {
+      if (Platform.OS === "web") {
+        window.localStorage.removeItem(
+          getCacheKey(userId, section)
+        );
+      } else {
+        const path = getFilePath(userId, section);
+        if (path) {
+          await FileSystem.deleteAsync(path, { idempotent: true });
+        }
       }
+    } catch (error) {
+      console.log("[HomeCache] Clear failed:", error?.message);
     }
-  } catch (error) {
-    console.log("[HomeCache] Clear failed:", error?.message);
   }
 }
