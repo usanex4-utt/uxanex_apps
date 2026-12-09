@@ -146,6 +146,18 @@ const slice = createSlice({
   }),
 
   reducers: {
+        hydrateConnections(state, action) {
+      const { list, fetchedAt } = action.payload || {};
+
+      if (!Array.isArray(list)) return;
+
+      adapter.setAll(state, list);
+      state.lastFetchedAt = Number(fetchedAt) || 0;
+      state.cursor = null;
+      state.hasMore = true;
+      state.status = "idle";
+      state.error = null;
+    },
     bumpConnectionActivity(state, action) {
       const { userId, lastMessageAt } = action.payload;
 
