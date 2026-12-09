@@ -160,6 +160,7 @@ export default function ChatScreen({ navigation, route }) {
   const [loading, setLoading] = useState(true);
   const [text, setText] = useState("");
   const [replyingTo, setReplyingTo] = useState(null);
+  const [editingMessage, setEditingMessage] = useState(null);
   const [selectedMessages, setSelectedMessages] = useState([]);
   const [highlightedMessageId, setHighlightedMessageId] = useState(null);
   const isSelectionMode = selectedMessages.length > 0;
@@ -286,6 +287,32 @@ export default function ChatScreen({ navigation, route }) {
   // =====================================================
   // SEND MESSAGE
   // =====================================================
+  if (editingMessage) {
+  if (!body) return;
+
+  setSending(true);
+  try {
+    const result = chatController.editMessage({
+      peerId: peerNumericId,
+      messageId: editingMessage.id,
+      content: body,
+    });
+
+    if (!result?.success) {
+      throw new Error(result?.error || "Message update failed");
+    }
+
+    setText("");
+    setEditingMessage(null);
+    typingOn.current = false;
+    sendTyping(false);
+  } catch (e) {
+    Alert.alert("Edit failed", e.message || "Could not update message");
+  } finally {
+    setSending(false);
+  }
+  return;
+  }
 
   const send = useCallback(
     async (file) => {
