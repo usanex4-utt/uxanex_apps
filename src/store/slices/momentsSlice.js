@@ -31,6 +31,16 @@ const slice = createSlice({
   },
 
   reducers: {
+    hydrateMoments(state, action) {
+      const { groups, fetchedAt } = action.payload || {};
+
+      if (!Array.isArray(groups)) return;
+
+      state.groups = groups;
+      state.lastFetchedAt = Number(fetchedAt) || 0;
+      state.status = "idle";
+      state.error = null;
+    },
     clearMoments(state) {
       state.groups = [];
       state.status = "idle";
@@ -59,6 +69,6 @@ const slice = createSlice({
   },
 });
 
-export const { clearMoments } = slice.actions;
+export const { clearMoments, hydrateMoments } = slice.actions;
 
 export default slice.reducer;
