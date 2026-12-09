@@ -268,6 +268,7 @@ const slice = createSlice({
 });
 
 export const {
+  hydrateConnections,
   bumpConnectionActivity,
   incrementUnreadCount,
   clearUnreadCount,
