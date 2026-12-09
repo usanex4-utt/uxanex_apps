@@ -285,6 +285,9 @@ const Message = memo(
   }) {
     const swipeX = useRef(new Animated.Value(0)).current;
     const highlightX = useRef(new Animated.Value(0)).current;
+    const highlightOpacity = useRef(
+  new Animated.Value(0)
+).current;
 
     const [imageViewerOpen, setImageViewerOpen] = useState(false);
 
@@ -293,30 +296,49 @@ const Message = memo(
     // -------------------------------------------------
 
     useEffect(() => {
-      if (!highlighted) return;
+  if (!highlighted) {
+    highlightOpacity.setValue(0);
+    return;
+  }
 
-      const animation = Animated.sequence([
-        Animated.timing(highlightX, {
-          toValue: 5,
-          duration: 100,
-          useNativeDriver: Platform.OS !== "web",
-        }),
-        Animated.timing(highlightX, {
-          toValue: -5,
-          duration: 100,
-          useNativeDriver: Platform.OS !== "web",
-        }),
-        Animated.timing(highlightX, {
-          toValue: 0,
-          duration: 100,
-          useNativeDriver: Platform.OS !== "web",
-        }),
-      ]);
+  highlightX.setValue(0);
 
-      animation.start();
+  const animation = Animated.parallel([
+    Animated.sequence([
+      Animated.timing(highlightX, {
+        toValue: 5,
+        duration: 100,
+        useNativeDriver: Platform.OS !== "web",
+      }),
+      Animated.timing(highlightX, {
+        toValue: -5,
+        duration: 100,
+        useNativeDriver: Platform.OS !== "web",
+      }),
+      Animated.timing(highlightX, {
+        toValue: 0,
+        duration: 100,
+        useNativeDriver: Platform.OS !== "web",
+      }),
+    ]),
+    Animated.sequence([
+      Animated.timing(highlightOpacity, {
+        toValue: 1,
+        duration: 150,
+        useNativeDriver: false,
+      }),
+      Animated.timing(highlightOpacity, {
+        toValue: 0,
+        duration: 1200,
+        useNativeDriver: false,
+      }),
+    ]),
+  ]);
 
-      return () => animation.stop();
-    }, [highlighted, highlightX]);
+  animation.start();
+
+  return () => animation.stop();
+}, [highlighted, highlightX, highlightOpacity]);
 
     // -------------------------------------------------
     // RESET SWIPE
@@ -462,11 +484,30 @@ const Message = memo(
 
     return (
       <View
-        {...swipeResponder.panHandlers}
-        className={`w-full ${
-          isSelected ? "bg-white/5" : ""
-        }`}
-      >
+  {...swipeResponder.panHandlers}
+  className="w-full"
+  style={{
+    backgroundColor: isSelected
+      ? "#FFFFFF0D"
+      : "transparent",
+    borderRadius: 12,
+    paddingVertical: 4,
+    overflow: "hidden",
+  }}
+>
+  <Animated.View
+    pointerEvents="none"
+    style={{
+      position: "absolute",
+      top: 0,
+      bottom: 0,
+      left: 0,
+      right: 0,
+      backgroundColor: "#252A32",
+      opacity: highlightOpacity,
+      borderRadius: 12,
+    }}
+  />
         {/* REPLY SWIPE ICON */}
 
         <Animated.View
