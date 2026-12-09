@@ -11,8 +11,15 @@ export const fetchStoryRow = createAsyncThunk(
         return rejectWithValue("User ID is required");
       }
 
-      const d = await MomentsAPI.storyRow(userId);
-      return d?.groups || [];
+const d = await MomentsAPI.storyRow(userId);
+const groups = d?.groups || [];
+
+writeHomeCache(userId, "moments", {
+  groups,
+  fetchedAt: Date.now(),
+});
+
+return groups;
     } catch (error) {
       return rejectWithValue(
         error?.message || "Failed to fetch moments"
