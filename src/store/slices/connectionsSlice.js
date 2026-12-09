@@ -80,6 +80,16 @@ export const fetchConnections = createAsyncThunk(
 
     const d = await api(`${EP.connections}?${params.toString()}`);
     const list = d.connections || d.users || [];
+        if (!cursor) {
+      const userId = getState().auth?.user?.user_id;
+
+      if (userId) {
+        writeHomeCache(userId, "connections", {
+          list,
+          fetchedAt: Date.now(),
+        });
+      }
+        }
 
     return {
       list,
