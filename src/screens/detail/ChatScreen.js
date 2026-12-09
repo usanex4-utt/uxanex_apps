@@ -287,32 +287,10 @@ export default function ChatScreen({ navigation, route }) {
   // =====================================================
   // SEND MESSAGE
   // =====================================================
-  if (editingMessage) {
-  if (!body) return;
-
-  setSending(true);
-  try {
-    const result = chatController.editMessage({
-      peerId: peerNumericId,
-      messageId: editingMessage.id,
-      content: body,
-    });
-
-    if (!result?.success) {
-      throw new Error(result?.error || "Message update failed");
-    }
-
-    setText("");
-    setEditingMessage(null);
-    typingOn.current = false;
-    sendTyping(false);
-  } catch (e) {
-    Alert.alert("Edit failed", e.message || "Could not update message");
-  } finally {
-    setSending(false);
-  }
-  return;
-  }
+  
+  // =====================================================
+  // SEND MESSAGE
+  // =====================================================
 
   const send = useCallback(
     async (file) => {
@@ -323,6 +301,7 @@ export default function ChatScreen({ navigation, route }) {
         Alert.alert("Auth error", "Please log in again.");
         return;
       }
+
       if (!peerNumericId) {
         Alert.alert("Chat error", "Receiver ID is missing.");
         return;
@@ -330,6 +309,35 @@ export default function ChatScreen({ navigation, route }) {
 
       if (wsConnected === false) {
         Alert.alert("Offline", "Connecting to chat server… please retry.");
+        return;
+      }
+
+      // EDIT EXISTING TEXT MESSAGE
+      if (editingMessage) {
+        if (file || !body) return;
+
+        setSending(true);
+        try {
+          const result = await chatController.editMessage({
+            peerId: peerNumericId,
+            messageId: editingMessage.id,
+            content: body,
+          });
+
+          if (!result?.success) {
+            throw new Error(result?.error || "Message update failed");
+          }
+
+          setText("");
+          setEditingMessage(null);
+          setReplyingTo(null);
+          typingOn.current = false;
+          sendTyping(false);
+        } catch (e) {
+          Alert.alert("Edit failed", e.message || "Could not update message");
+        } finally {
+          setSending(false);
+        }
         return;
       }
 
@@ -343,7 +351,6 @@ export default function ChatScreen({ navigation, route }) {
 
       try {
         if (file) {
-          // Upload to FastAPI, then send via Node
           const formData = new FormData();
 
           if (Platform.OS === "web") {
@@ -407,10 +414,13 @@ export default function ChatScreen({ navigation, route }) {
       peerNumericId,
       wsConnected,
       replyingTo,
+      editingMessage,
       sendTyping,
       dispatch,
     ]
   );
+  
+
 
   // =====================================================
   // SELECTION
