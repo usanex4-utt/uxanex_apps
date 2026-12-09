@@ -574,6 +574,20 @@ const jumpToMessage = useCallback(
             maxToRenderPerBatch={10}
             windowSize={7}
             showsVerticalScrollIndicator={false}
+          onScrollToIndexFailed={({ index, averageItemLength }) => {
+  listRef.current?.scrollToOffset({
+    offset: averageItemLength * index,
+    animated: false,
+  });
+
+  setTimeout(() => {
+    listRef.current?.scrollToIndex({
+      index,
+      animated: true,
+      viewPosition: 0.5,
+    });
+  }, 250);
+}}
             keyboardShouldPersistTaps="handled"
             onScrollBeginDrag={() => {
               closeAll();
@@ -615,6 +629,10 @@ const jumpToMessage = useCallback(
                           )
                         : undefined
                     }
+                onJumpToMessage={jumpToMessage}
+highlighted={
+  String(message.id) === highlightedMessageId
+                                 }
                     onDelete={del}
                     onReply={(replyMessage) => {
                       setReplyingTo(replyMessage);
