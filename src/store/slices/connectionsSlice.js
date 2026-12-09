@@ -89,7 +89,7 @@ export const fetchConnections = createAsyncThunk(
           fetchedAt: Date.now(),
         });
       }
-        }
+    }
 
     return {
       list,
