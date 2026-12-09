@@ -80,7 +80,7 @@ export const fetchConnections = createAsyncThunk(
 
     const d = await api(`${EP.connections}?${params.toString()}`);
     const list = d.connections || d.users || [];
-        if (!cursor) {
+    if (!cursor) {
       const userId = getState().auth?.user?.user_id;
 
       if (userId) {
