@@ -706,6 +706,11 @@ highlighted={
 
         <ChatComposer
           text={text}
+          editingMessage={editingMessage}
+            onCancelEdit={() => {
+            setEditingMessage(null);
+            setText("");
+          }}
           replyingTo={replyingTo}
           replyingToName={
             replyingTo
