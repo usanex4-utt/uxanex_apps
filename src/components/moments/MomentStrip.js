@@ -15,15 +15,16 @@ import {
 import { useFocusEffect } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 import { useDispatch, useSelector } from "react-redux";
-
 import { useAuth } from "../../context/AuthContext";
-import { readHomeCache } from "../../services/homeCache";
 
 import {
-  readHomeCache,
-  writeHomeCache,
-} from "../../services/homeCache";
+  fetchStoryRow,
+  hydrateMoments,
+} from "../../store/slices/momentsSlice";
+
+import { readHomeCache } from "../../services/homeCache";
 import { selectMomentGroups } from "../../store/selectors";
+
 
 import MomentRing from "./MomentRing";
 import MomentViewer from "./MomentViewer";
