@@ -1,6 +1,7 @@
 
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import { MomentsAPI } from "../../api/moments";
+import { writeHomeCache } from "../../services/homeCache";
 
 export const fetchStoryRow = createAsyncThunk(
   "moments/storyRow",
