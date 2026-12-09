@@ -676,6 +676,13 @@ highlighted={
                       setEmojiOpen(false);
                       inputRef.current?.focus();
                     }}
+                    onEdit={(message) => {
+                      setEditingMessage(message);
+                      setReplyingTo(null);
+                      setText(message.content || "");
+                      setEmojiOpen(false);
+                      inputRef.current?.focus();
+                    }}
                     onSelect={toggleMessageSelection}
                     isSelected={selectedMessages.some((item) =>
                       sameId(item.id, message.id)
