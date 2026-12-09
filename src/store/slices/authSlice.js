@@ -39,38 +39,28 @@ export const bootstrapAuth = createAsyncThunk(
 // ==========================================
 // SIGN IN
 // ==========================================
+export const signOutThunk = createAsyncThunk(
+  "auth/signOut",
+  async (_, { getState }) => {
+    const userId = getState().auth?.user?.user_id;
 
-export const signInThunk = createAsyncThunk(
-  "auth/signIn",
-  async ({ identifier, password }, { rejectWithValue }) => {
     try {
-      const d = await api(EP.login, {
+      await api(EP.logout, {
         method: "POST",
-        body: {
-          identifier,
-          password,
-        },
         silent401: true,
       });
-
-      if (!d?.user) {
-        throw new Error("Login failed.");
-      }
-
-      // Verify logged-in session
-      await api(EP.me, {
-        silent401: true,
-      });
-
-      return d.user;
-
     } catch (e) {
-      return rejectWithValue(
-        e?.message || "Login failed. Please try again."
-      );
+      // Continue local logout even if API fails
+    }
+
+    await clearSession();
+
+    if (userId) {
+      await clearHomeCache(userId);
     }
   }
 );
+
 
 // ==========================================
 // SIGN OUT
