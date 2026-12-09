@@ -55,18 +55,49 @@ export default function MomentStrip({ onCreate, refreshKey }) {
   // Fetch moments when screen gets focus.
   // Avoid unnecessary requests within 30 seconds.
   useFocusEffect(
-    useCallback(() => {
-      if (!userId) return;
+   useCallback(() => {
+    if (!userId) return;
 
-      const shouldFetch =
-        !lastFetchedAt ||
-        Date.now() - lastFetchedAt >= 30_000;
+    let active = true;
 
-      if (shouldFetch) {
-        dispatch(fetchStoryRow(userId));
+    const loadMoments = async () => {
+      try {
+        const cached = await readHomeCache(userId, "moments");
+
+        if (
+          active &&
+          cached &&
+          Array.isArray(cached.groups)
+        ) {
+          dispatch(hydrateMoments(cached));
+        }
+
+        if (!active) return;
+
+        const fetchedAt = cached?.fetchedAt || lastFetchedAt || 0;
+
+        if (
+          !fetchedAt ||
+          Date.now() - fetchedAt >= 30_000
+        ) {
+          dispatch(fetchStoryRow(userId));
+        }
+      } catch (error) {
+        console.log("Moments cache error:", error?.message || error);
+
+        if (active) {
+          dispatch(fetchStoryRow(userId));
+        }
       }
-    }, [dispatch, lastFetchedAt, userId])
-  );
+    };
+
+    loadMoments();
+
+    return () => {
+      active = false;
+    };
+  }, [dispatch, lastFetchedAt, userId])
+);
 
   // Explicit refresh from parent.
   useEffect(() => {
