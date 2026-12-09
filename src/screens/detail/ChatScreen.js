@@ -161,6 +161,7 @@ export default function ChatScreen({ navigation, route }) {
   const [text, setText] = useState("");
   const [replyingTo, setReplyingTo] = useState(null);
   const [selectedMessages, setSelectedMessages] = useState([]);
+  const [highlightedMessageId, setHighlightedMessageId] = useState(null);
   const isSelectionMode = selectedMessages.length > 0;
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
@@ -467,6 +468,35 @@ export default function ChatScreen({ navigation, route }) {
 
     return out;
   }, [messages, query]);
+
+const jumpToMessage = useCallback(
+  (targetMessage) => {
+    const targetId = String(targetMessage?.id ?? "");
+    if (!targetId) return;
+
+    const index = displayMessages.findIndex(
+      (item) =>
+        !item._dateSeparator &&
+        String(item.id) === targetId
+    );
+
+    if (index < 0) return;
+
+    setHighlightedMessageId(targetId);
+
+    listRef.current?.scrollToIndex({
+      index,
+      animated: true,
+      viewPosition: 0.5,
+    });
+
+    setTimeout(() => {
+      setHighlightedMessageId(null);
+    }, 1500);
+  },
+  [displayMessages]
+);
+  
 
   // =====================================================
   // UI HELPERS
