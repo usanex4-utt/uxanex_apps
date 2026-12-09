@@ -1,7 +1,7 @@
 
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import { api, loadSession, clearSession } from "../../api/client";
-import { EP } from "../../api/endpoints";
+import { clearHomeCache } from "../../services/homeCache";
 
 // ==========================================
 // BOOTSTRAP AUTH
