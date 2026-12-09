@@ -65,27 +65,7 @@ export const signOutThunk = createAsyncThunk(
 // SIGN OUT
 // ==========================================
 
-export const signOutThunk = createAsyncThunk(
-  "auth/signOut",
-  async () => {
-    try {
-      await api(EP.logout, {
-        method: "POST",
-        silent401: true,
-      });
-    } catch (e) {
-      // Continue local logout even if API fails
-    }
 
-    await clearSession();
-
-const userId = getState().auth?.user?.user_id;
-
-if (userId) {
-  await clearHomeCache(userId);
-}
-}
-);
 
 // ==========================================
 // INITIAL STATE
