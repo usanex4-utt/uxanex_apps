@@ -145,6 +145,40 @@ const slice = createSlice({
       }
     },
 
+        chatMessageEdited(state, action) {
+      const updated = action.payload;
+
+      if (!updated?.id) return;
+
+      const id = String(updated.id);
+      const existing = state.entities[id];
+
+      const peerId = String(
+        Number(updated.sender_id) === Number(state._me)
+          ? updated.receiver_id
+          : updated.sender_id
+      );
+
+      adapter.upsertOne(state, {
+        ...(existing || {}),
+        ...updated,
+        id,
+        created_at: existing?.created_at || updated.created_at,
+        is_edited: 1,
+        pending: false,
+      });
+
+      state.byPeer[peerId] = state.byPeer[peerId] || {
+        order: [],
+        loading: false,
+        loadedAt: 0,
+      };
+
+      if (!state.byPeer[peerId].order.includes(id)) {
+        state.byPeer[peerId].order.push(id);
+      }
+    },
+
     chatMessageFailed(state, action) {
       const cid = action.payload;
       const m = Object.values(state.entities).find(
@@ -180,6 +214,7 @@ export const {
   setChatConnected,
   setNotifyConnected,
   chatMessageReceived,
+  chatMessageEdited,
   chatHistoryLoaded,
   chatAckReceived,
   chatReceiptReceived,
