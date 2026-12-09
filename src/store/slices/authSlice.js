@@ -50,7 +50,7 @@ export const signOutThunk = createAsyncThunk(
         silent401: true,
       });
     } catch (e) {
-      // Continue local logout even if API fails
+      // Continue local logout
     }
 
     await clearSession();
@@ -60,7 +60,6 @@ export const signOutThunk = createAsyncThunk(
     }
   }
 );
-
 
 // ==========================================
 // SIGN OUT
