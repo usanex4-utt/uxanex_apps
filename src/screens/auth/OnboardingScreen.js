@@ -9,15 +9,15 @@ import {
 
 const PAGES = [
   {
-    image: require("../../assets/IMG-20261210-WA9111.jpg"),
+    image: require("../../../assets/IMG-20261210-WA9111.jpg"),
     button: "Get Started",
   },
   {
-    image: require("../../assets/IMG-20261210-WA0434.jpg"),
+    image: require("../../../assets/IMG-20261210-WA0434.jpg"),
     button: "Get Started",
   },
   {
-    image: require("../../assets/IMG-20261210-WA5266.jpg"),
+    image: require("../../../assets/IMG-20261210-WA5266.jpg"),
     button: "Next",
   },
 ];
