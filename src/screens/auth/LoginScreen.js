@@ -40,6 +40,11 @@ export default function LoginScreen({ navigation }) {
       return;
     }
 
+    if (!remember) {
+      setMsg("Please tick the Remember me checkbox before logging in.");
+      return;
+    }
+
     setLoading(true);
     setMsg("");
 
