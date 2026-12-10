@@ -1,105 +1,289 @@
 import React, { useState } from "react";
-import { View, Text, Pressable, StatusBar } from "react-native";
+import {
+  View,
+  Text,
+  Image,
+  Pressable,
+  ScrollView,
+  StatusBar,
+  useWindowDimensions,
+} from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 
 const PAGES = [
   {
     title: "Welcome to UtaNexa",
-    description: "Your world. Your connections. Discover a place to connect, communicate and share your moments.",
-    items: [
-      ["people-outline", "Connect with people"],
-      ["chatbubble-ellipses-outline", "Chat with friends"],
-      ["play-circle-outline", "Explore Reels"],
-      ["sparkles-outline", "Discover NEXA AI"],
-    ],
+    subtitle: "Connect • Couple • Chat • Reels • Nexa AI",
+    description:
+      "Where friendships grow, love feels special, and every moment becomes a beautiful memory.",
+    kind: "welcome",
+    button: "Get Started",
   },
   {
-    title: "Your Account & Privacy",
-    description: "Keep your account secure and stay in control of your personal information.",
-    items: [
-      ["lock-closed-outline", "Use a strong password"],
-      ["person-circle-outline", "Complete your profile"],
-      ["shield-checkmark-outline", "Review your privacy settings"],
-      ["key-outline", "Never share login details"],
-    ],
+    title: "Your Safety, Our Priority",
+    subtitle: "Private • Secure • Trusted",
+    description:
+      "Your chats, photos and moments matter. Protect your account, review your privacy settings, and choose what you share.",
+    kind: "security",
+    button: "Next",
   },
   {
-    title: "Connect & Chat",
-    description: "Stay in touch with people who matter and communicate respectfully.",
-    items: [
-      ["people-outline", "Connect with friends"],
-      ["chatbubbles-outline", "Send private messages"],
-      ["images-outline", "Share photos and videos"],
-      ["hand-left-outline", "Respect other people"],
-    ],
-  },
-  {
-    title: "Reels & NEXA AI",
-    description: "Explore short videos, share your creativity and discover the NEXA AI feature inside UtaNexa.",
-    items: [
-      ["play-outline", "Watch and explore Reels"],
-      ["videocam-outline", "Create and share content"],
-      ["sparkles-outline", "Explore NEXA AI"],
-      ["copyright-outline", "Share content responsibly"],
-    ],
-  },
-  {
-    title: "Safety & Community",
-    description: "Help make UtaNexa a safe, respectful and welcoming community for everyone.",
-    items: [
-      ["flag-outline", "Report inappropriate content"],
-      ["ban-outline", "Block unwanted accounts"],
-      ["heart-outline", "Treat everyone with respect"],
-      ["shield-outline", "Protect your privacy"],
-    ],
+    title: "Meet Nexa AI",
+    subtitle: "Smart • Helpful • Always With You",
+    description:
+      "Your smart friend who chats, helps, guides and makes every moment more fun and easy.",
+    kind: "nexa",
+    button: "Get Started",
   },
 ];
 
-export default function OnboardingScreen({ onComplete }) {
-  const [page, setPage] = useState(0);
-  const current = PAGES[page];
-  const lastPage = page === PAGES.length - 1;
+function Artwork({ kind, size }) {
+  const iconSize = Math.min(112, Math.max(82, size * 0.25));
+  const mainIcon =
+    kind === "security"
+      ? "shield-checkmark"
+      : kind === "nexa"
+      ? "sparkles"
+      : "people";
+  const accentIcons =
+    kind === "security"
+      ? ["key", "finger-print", "lock-closed", "checkmark-circle"]
+      : kind === "nexa"
+      ? ["chatbubble-ellipses", "bulb", "heart", "sparkles"]
+      : ["chatbubble-ellipses", "heart", "infinite", "sparkles"];
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#080C16", paddingHorizontal: 24, paddingTop: 22, paddingBottom: 24 }}>
-      <StatusBar barStyle="light-content" backgroundColor="#080C16" />
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-        <Text style={{ color: "#FFFFFF", fontSize: 21, fontWeight: "800", letterSpacing: 0.3 }}>UtaNexa</Text>
-        <Text style={{ color: "#929BAA", fontSize: 13 }}>{page + 1} / {PAGES.length}</Text>
+    <View
+      style={{
+        height: size,
+        width: "100%",
+        alignItems: "center",
+        justifyContent: "center",
+        position: "relative",
+        overflow: "hidden",
+      }}
+    >
+      <View
+        style={{
+          position: "absolute",
+          width: size * 0.78,
+          height: size * 0.78,
+          borderRadius: size,
+          backgroundColor: "#071D52",
+          opacity: 0.72,
+        }}
+      />
+      <View
+        style={{
+          width: size * 0.54,
+          height: size * 0.54,
+          borderRadius: size * 0.28,
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: "#0C2454",
+          borderWidth: 2,
+          borderColor: "#258BFF",
+          shadowColor: "#168BFF",
+          shadowOpacity: 0.9,
+          shadowRadius: 28,
+          elevation: 18,
+        }}
+      >
+        <LinearGradient
+          colors={["#25C8FF", "#1769F8", "#7138E8"]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={{
+            width: "88%",
+            height: "88%",
+            borderRadius: size * 0.23,
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <Ionicons name={mainIcon} size={iconSize} color="#FFFFFF" />
+        </LinearGradient>
       </View>
 
-      <View style={{ flexDirection: "row", gap: 6, marginTop: 22 }}>
-        {PAGES.map((_, index) => (
-          <View key={index} style={{ flex: 1, height: 3, borderRadius: 3, backgroundColor: index <= page ? "#FFFFFF" : "#303846" }} />
-        ))}
-      </View>
+      {accentIcons.map((name, index) => {
+        const positions = [
+          { top: "12%", left: "13%" },
+          { top: "16%", right: "13%" },
+          { bottom: "13%", left: "15%" },
+          { bottom: "12%", right: "14%" },
+        ];
+        return (
+          <View
+            key={name + index}
+            style={{
+              position: "absolute",
+              ...positions[index],
+              width: 48,
+              height: 48,
+              borderRadius: 24,
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: "#101D45",
+              borderWidth: 1,
+              borderColor: "#397FEA",
+            }}
+          >
+            <Ionicons
+              name={name}
+              size={25}
+              color={kind === "welcome" && index === 1 ? "#FF91C8" : "#9FEAFF"}
+            />
+          </View>
+        );
+      })}
+    </View>
+  );
+}
 
-      <View style={{ flex: 1, justifyContent: "center" }}>
-        <View style={{ width: 76, height: 76, borderRadius: 22, backgroundColor: "#151D2A", alignItems: "center", justifyContent: "center", marginBottom: 28 }}>
-          <Ionicons name={page === 0 ? "planet-outline" : page === 1 ? "shield-checkmark-outline" : page === 2 ? "chatbubbles-outline" : page === 3 ? "play-circle-outline" : "people-outline"} size={36} color="#FFFFFF" />
-        </View>
+export default function OnboardingScreen({ onComplete }) {
+  const [page, setPage] = useState(0);
+  const { height, width } = useWindowDimensions();
+  const current = PAGES[page];
+  const compact = height < 760;
+  const artworkSize = Math.min(compact ? 250 : 330, width * 0.82);
 
-        <Text style={{ color: "#FFFFFF", fontSize: 29, fontWeight: "800", lineHeight: 36 }}>{current.title}</Text>
-        <Text style={{ color: "#A8B1BF", fontSize: 15, lineHeight: 23, marginTop: 12 }}>{current.description}</Text>
+  const goNext = () => {
+    if (page === PAGES.length - 1) {
+      onComplete?.();
+    } else {
+      setPage((value) => Math.min(PAGES.length - 1, value + 1));
+    }
+  };
 
-        <View style={{ backgroundColor: "#111925", borderColor: "#263242", borderWidth: 1, borderRadius: 16, padding: 18, marginTop: 28 }}>
-          {current.items.map(([icon, label], index) => (
-            <View key={label} style={{ flexDirection: "row", alignItems: "center", marginBottom: index === current.items.length - 1 ? 0 : 19 }}>
-              <Ionicons name={icon} size={20} color="#DCE5F0" style={{ width: 30 }} />
-              <Text style={{ color: "#E8EDF4", fontSize: 14, fontWeight: "500" }}>{label}</Text>
-            </View>
+  return (
+    <View style={{ flex: 1, backgroundColor: "#000000" }}>
+      <StatusBar barStyle="light-content" backgroundColor="#000000" />
+      <ScrollView
+        contentContainerStyle={{
+          flexGrow: 1,
+          alignItems: "center",
+          paddingHorizontal: 24,
+          paddingTop: compact ? 24 : 38,
+          paddingBottom: 24,
+        }}
+        showsVerticalScrollIndicator={false}
+      >
+        <Image
+          source={require("../../assets/logo.jpeg")}
+          resizeMode="contain"
+          style={{
+            width: compact ? 88 : 108,
+            height: compact ? 88 : 108,
+            borderRadius: 22,
+          }}
+        />
+
+        <Text
+          style={{
+            color: "#FFFFFF",
+            fontSize: compact ? 27 : 32,
+            fontWeight: "800",
+            textAlign: "center",
+            marginTop: compact ? 20 : 28,
+            letterSpacing: 0.2,
+          }}
+        >
+          {current.title}
+        </Text>
+
+        <Text
+          style={{
+            color: "#8EA8D8",
+            fontSize: compact ? 16 : 19,
+            textAlign: "center",
+            marginTop: 18,
+            letterSpacing: 0.25,
+          }}
+        >
+          {current.subtitle}
+        </Text>
+
+        <Artwork kind={current.kind} size={artworkSize} />
+
+        <Text
+          style={{
+            color: "#D5E4FA",
+            fontSize: compact ? 17 : 19,
+            lineHeight: compact ? 25 : 29,
+            textAlign: "center",
+            marginTop: compact ? 8 : 18,
+            maxWidth: 680,
+          }}
+        >
+          {current.description}
+        </Text>
+
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "center",
+            marginTop: 22,
+            marginBottom: 18,
+            gap: 8,
+          }}
+        >
+          {PAGES.map((item, index) => (
+            <View
+              key={item.kind}
+              style={{
+                width: index === page ? 22 : 7,
+                height: 7,
+                borderRadius: 8,
+                backgroundColor: index === page ? "#42A5FF" : "#34415A",
+              }}
+            />
           ))}
         </View>
-      </View>
 
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-        <Pressable onPress={() => setPage((value) => Math.max(0, value - 1))} disabled={page === 0} style={{ paddingVertical: 14, paddingHorizontal: 8, opacity: page === 0 ? 0.25 : 1 }}>
-          <Text style={{ color: "#C4CCD7", fontSize: 15, fontWeight: "600" }}>Back</Text>
+        <Pressable
+          onPress={goNext}
+          accessibilityRole="button"
+          accessibilityLabel={current.button}
+          style={{ width: "100%", maxWidth: 620 }}
+        >
+          <LinearGradient
+            colors={["#087BFF", "#334DEB", "#873BE7"]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={{
+              minHeight: compact ? 62 : 72,
+              borderRadius: 40,
+              borderWidth: 1.5,
+              borderColor: "#B9DFFF",
+              alignItems: "center",
+              justifyContent: "center",
+              flexDirection: "row",
+              shadowColor: "#287BFF",
+              shadowOpacity: 0.55,
+              shadowRadius: 18,
+              elevation: 12,
+            }}
+          >
+            <Text
+              style={{
+                color: "#FFFFFF",
+                fontSize: compact ? 23 : 27,
+                fontWeight: "800",
+              }}
+            >
+              {current.button}
+            </Text>
+            <Ionicons
+              name="arrow-forward"
+              size={compact ? 24 : 28}
+              color="#FFFFFF"
+              style={{ marginLeft: 18 }}
+            />
+          </LinearGradient>
         </Pressable>
-        <Pressable onPress={() => (lastPage ? onComplete() : setPage((value) => Math.min(PAGES.length - 1, value + 1)))} style={{ backgroundColor: "#FFFFFF", borderRadius: 12, paddingVertical: 14, paddingHorizontal: 28, minWidth: 132, alignItems: "center" }}>
-          <Text style={{ color: "#080C16", fontSize: 15, fontWeight: "800" }}>{lastPage ? "Start Now" : "Next  →"}</Text>
-        </Pressable>
-      </View>
+      </ScrollView>
     </View>
   );
 }
