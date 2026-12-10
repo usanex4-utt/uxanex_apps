@@ -714,7 +714,6 @@ const Message = memo(
                         <Ionicons name="ellipsis-vertical" size={22} color="#FFFFFF" />
                       </Pressable>
                     </View>
-                    </View>
                     ) : null}
                     <Pressable
                       onPress={() => setImageViewerHeaderVisible((visible) => !visible)}
