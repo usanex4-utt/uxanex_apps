@@ -169,12 +169,22 @@ const slice = createSlice({
       state.error = null;
     },
     bumpConnectionActivity(state, action) {
-      const { userId, lastMessageAt } = action.payload;
+      const userId = String(action.payload?.userId ?? "");
+      const { lastMessageAt } = action.payload || {};
 
-      if (!userId || !state.entities[userId]) return;
+      if (!userId) return;
+
+      // Chat sockets use the numeric database ID, while this adapter is
+      // keyed by the public user_id. Resolve either ID safely.
+      const person = Object.values(state.entities).find(
+        (item) =>
+          String(item.id ?? "") === userId ||
+          String(item.user_id ?? "") === userId
+      );
+      if (!person) return;
 
       adapter.updateOne(state, {
-        id: userId,
+        id: person.user_id,
         changes: {
           last_message_at: lastMessageAt,
         },
@@ -183,10 +193,14 @@ const slice = createSlice({
 
     incrementUnreadCount(state, action) {
       const userId = String(action.payload?.userId ?? "");
+      if (!userId) return;
 
-      if (!userId || !state.entities[userId]) return;
-
-      const person = state.entities[userId];
+      const person = Object.values(state.entities).find(
+        (item) =>
+          String(item.id ?? "") === userId ||
+          String(item.user_id ?? "") === userId
+      );
+      if (!person) return;
 
       person.unread_count =
         (Number(person.unread_count) || 0) + 1;
@@ -194,10 +208,16 @@ const slice = createSlice({
 
     clearUnreadCount(state, action) {
       const userId = String(action.payload?.userId ?? "");
+      if (!userId) return;
 
-      if (!userId || !state.entities[userId]) return;
+      const person = Object.values(state.entities).find(
+        (item) =>
+          String(item.id ?? "") === userId ||
+          String(item.user_id ?? "") === userId
+      );
+      if (!person) return;
 
-      state.entities[userId].unread_count = 0;
+      person.unread_count = 0;
     },
 
     optimisticCategory(state, action) {
