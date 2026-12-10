@@ -188,6 +188,9 @@ export default function ChatScreen({ navigation, route }) {
   const inputRef = useRef(null);
   const typingTimer = useRef(null);
   const typingOn = useRef(false);
+  const isNearBottomRef = useRef(true);
+  const didInitialScrollRef = useRef(false);
+  const [showLatestArrow, setShowLatestArrow] = useState(false);
 
   // =====================================================
   // PEER SWITCH HANDLING
@@ -251,10 +254,15 @@ export default function ChatScreen({ navigation, route }) {
 
   useEffect(() => {
     if (searchOpen && query) return;
-    const t = setTimeout(() => {
-      listRef.current?.scrollToEnd({ animated: true });
-    }, 80);
-    return () => clearTimeout(t);
+    if (!didInitialScrollRef.current || isNearBottomRef.current) {
+      const t = setTimeout(() => {
+        listRef.current?.scrollToEnd({ animated: didInitialScrollRef.current });
+        didInitialScrollRef.current = true;
+        isNearBottomRef.current = true;
+        setShowLatestArrow(false);
+      }, 100);
+      return () => clearTimeout(t);
+    }
   }, [messages.length, searchOpen, query]);
 
   // =====================================================
@@ -651,6 +659,23 @@ const jumpToMessage = useCallback(
   }, 250);
 }}
             keyboardShouldPersistTaps="handled"
+            onScroll={(event) => {
+              const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
+              const distanceFromBottom = contentSize.height - (contentOffset.y + layoutMeasurement.height);
+              const nearBottom = distanceFromBottom < 100;
+              isNearBottomRef.current = nearBottom;
+              setShowLatestArrow(!nearBottom && messages.length > 0);
+            }}
+            onContentSizeChange={() => {
+              if (!didInitialScrollRef.current) {
+                requestAnimationFrame(() => {
+                  listRef.current?.scrollToEnd({ animated: false });
+                  didInitialScrollRef.current = true;
+                  isNearBottomRef.current = true;
+                  setShowLatestArrow(false);
+                });
+              }
+            }}
             onScrollBeginDrag={() => {
               closeAll();
               Keyboard.dismiss();
@@ -719,6 +744,22 @@ highlighted={
             }}
           />
         )}
+
+        {showLatestArrow && !searchOpen ? (
+          <Pressable
+            onPress={() => {
+              listRef.current?.scrollToEnd({ animated: true });
+              isNearBottomRef.current = true;
+              setShowLatestArrow(false);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="Jump to latest message"
+            className="absolute right-4 bottom-[88px] h-10 w-10 items-center justify-center rounded-full bg-[#101B2C] border border-[#26364d]"
+            style={{ elevation: 8 }}
+          >
+            <Ionicons name="arrow-down" size={21} color="#ffffff" />
+          </Pressable>
+        ) : null}
 
         {typing && !error ? <ChatMessage.TypingIndicator /> : null}
 
