@@ -407,6 +407,7 @@ function LoadingScreen({ onLoadingComplete }) {
         justifyContent: "center",
       }}
     >
+    
       {/* Center Logo + Shine */}
       <View
         style={{
@@ -416,6 +417,7 @@ function LoadingScreen({ onLoadingComplete }) {
           overflow: "hidden",
           backgroundColor: "#0d1117",
           boxShadow: "0px 4px 18px rgba(255,255,255,0.12)",
+          transform: [{ translateY: -40 }],   // 👈 YE line add karein (logo upar)
         }}
       >
         <Image
@@ -439,7 +441,6 @@ function LoadingScreen({ onLoadingComplete }) {
           }}
         />
       </View>
-
       {/* Bottom: Tagline + GIF */}
       <View
         style={{
@@ -453,9 +454,9 @@ function LoadingScreen({ onLoadingComplete }) {
         <Text
           style={{
             color: "#9ca3af",
-            fontSize: 13,
-            fontWeight: "600",
-            letterSpacing: 1.5,
+            fontSize: 16,
+            fontWeight: "700",
+            letterSpacing: 1.8,
           }}
         >
           From A Human Base AI
