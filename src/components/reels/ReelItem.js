@@ -1,4 +1,3 @@
-
 import React, { memo, useRef, useEffect } from "react";
 
 import {
@@ -63,11 +62,8 @@ const RailBtn = memo(function RailBtn({
       {label !== undefined && label !== null ? (
         <Text
           className="text-white text-[12px] font-semibold mt-0.5"
-          style={{
-            textShadowColor: "rgba(0,0,0,0.65)",
-            textShadowOffset: { width: 0, height: 1 },
-            textShadowRadius: 3,
-          }}
+          // ✅ FIX: textShadow* → single textShadow string
+          style={{ textShadow: "0px 1px 3px rgba(0,0,0,0.65)" }}
         >
           {fmt(label)}
         </Text>

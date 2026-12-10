@@ -1,4 +1,3 @@
-
 import React, { useEffect, useRef } from "react";
 
 import {
@@ -106,13 +105,14 @@ export default function ToastNotification({
 
   return (
     <Animated.View
-      pointerEvents={visible ? "auto" : "none"}
       style={[
         {
           top: Math.max(insets.top, 12) + 12,
           transform: [{ translateY }],
           opacity,
           borderLeftColor: borderColor,
+          // ✅ FIX: prop → style.pointerEvents
+          pointerEvents: visible ? "auto" : "none",
           ...containerShadow,
         },
       ]}

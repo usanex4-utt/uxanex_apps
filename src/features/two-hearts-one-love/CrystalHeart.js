@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 
@@ -41,8 +40,9 @@ export default function CrystalHeart({
           {
             fontSize: size,
             color: colors[1] || color,
-            textShadowColor: glow,
-            textShadowRadius: size * 0.3,
+            // ✅ FIX: textShadowColor + textShadowRadius → single textShadow string
+            // Format: "offsetX offsetY blurRadius color"
+            textShadow: `0px 0px ${size * 0.3}px ${glow}`,
           },
         ]}
       >

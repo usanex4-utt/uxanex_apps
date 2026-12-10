@@ -1,4 +1,3 @@
-
 import "./global.css";
 import "react-native-gesture-handler";
 
@@ -17,6 +16,24 @@ import { AuthProvider } from "./src/context/AuthContext";
 import { NotificationProvider } from "./src/context/NotificationContext";
 
 import Navigation from "./src/navigation/index";
+
+// =====================================================
+// 🔇 SUPPRESS HARMLESS LIBRARY WARNINGS (works on web)
+// =====================================================
+const SUPPRESSED_WARNINGS = [
+  "pointerEvents is deprecated",
+  "shadow* style props are deprecated",
+  "useNativeDriver is not supported",
+];
+
+const originalWarn = console.warn;
+console.warn = (...args) => {
+  const msg = typeof args[0] === "string" ? args[0] : "";
+  if (SUPPRESSED_WARNINGS.some((w) => msg.includes(w))) {
+    return; // skip
+  }
+  originalWarn(...args);
+};
 
 if (Platform.OS !== "web") {
   Notifications.setNotificationHandler({

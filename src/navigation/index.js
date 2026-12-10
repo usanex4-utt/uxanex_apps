@@ -6,6 +6,7 @@ import {
   Image,
   Animated,
   Pressable,
+  Platform,
 } from "react-native";
 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -70,6 +71,15 @@ import MomentArchiveScreen from "../components/moments/MomentArchiveScreen";
 import MomentSettingsScreen from "../components/moments/MomentSettingsScreen";
 
 // =====================================================
+// 🔧 GLOBAL FLAGS
+// =====================================================
+// Web pe native animated module nahi hota → warning. Native pe true rakhna better.
+const USE_NATIVE_DRIVER = Platform.OS !== "web";
+
+// Loading screen kitne second dikhe
+const SPLASH_DURATION = 10000; // 10 seconds
+
+// =====================================================
 // NAVIGATORS
 // =====================================================
 
@@ -123,7 +133,7 @@ const ICONS = {
 };
 
 // =====================================================
-// BOTTOM TABS (design unchanged)
+// BOTTOM TABS
 // =====================================================
 
 function Tabs() {
@@ -168,11 +178,8 @@ function Tabs() {
               borderRadius: 48,
               paddingTop: 4,
               paddingBottom: 4,
-              elevation: 12,
-              shadowColor: "#000000",
-              shadowOffset: { width: 0, height: 5 },
-              shadowOpacity: 0.3,
-              shadowRadius: 10,
+              // ✅ shadow* deprecated → boxShadow (RN 0.76+)
+              boxShadow: "0px 5px 10px rgba(0,0,0,0.3)",
             }
             : {
               backgroundColor: "#070a0f",
@@ -273,7 +280,6 @@ function MainNavigation() {
   const { user } = useAuth();
   const { showToast } = useNotification();
 
-  // ✅ Node chat bootstrap — replaces useGlobalNotificationSocket
   useEffect(() => {
     if (!USE_NODE_CHAT) return;
     if (!user?.id) return;
@@ -369,40 +375,52 @@ function AuthNavigation() {
 }
 
 // =====================================================
-// LOADING
+// LOADING SCREEN
 // =====================================================
+function LoadingScreen({ onLoadingComplete }) {
+  const shine = useRef(new Animated.Value(-1)).current;
 
-
-function LoadingScreen() {
-  const opacity = useRef(new Animated.Value(0)).current;
-  const scale = useRef(new Animated.Value(0.85)).current;
+  // ✅ callback ko ref mein rakha taaki timer restart na ho
+  const onCompleteRef = useRef(onLoadingComplete);
+  useEffect(() => {
+    onCompleteRef.current = onLoadingComplete;
+  }, [onLoadingComplete]);
 
   useEffect(() => {
-    const pulse = Animated.loop(
+    // ✅ Sirf shine animation — koi fade-in nahi (logo/gif turant dikhein)
+    const shineLoop = Animated.loop(
       Animated.sequence([
-        Animated.timing(scale, {
-          toValue: 1.05,
-          duration: 900,
-          useNativeDriver: false,
+        Animated.delay(600),
+        Animated.timing(shine, {
+          toValue: 1,
+          duration: 1200,
+          useNativeDriver: USE_NATIVE_DRIVER,
         }),
-        Animated.timing(scale, {
-          toValue: 0.95,
-          duration: 900,
-          useNativeDriver: false,
+        Animated.timing(shine, {
+          toValue: -1,
+          duration: 0,
+          useNativeDriver: USE_NATIVE_DRIVER,
         }),
+        Animated.delay(1000),
       ])
     );
+    shineLoop.start();
 
-    Animated.timing(opacity, {
-      toValue: 1,
-      duration: 500,
-      useNativeDriver: false,
-    }).start();
+    // ✅ 10 second baad loading complete
+    const loadingTimer = setTimeout(() => {
+      onCompleteRef.current?.();
+    }, SPLASH_DURATION);
 
-    pulse.start();
+    return () => {
+      shineLoop.stop();
+      clearTimeout(loadingTimer);
+    };
+  }, [shine]);
 
-    return () => pulse.stop();
-  }, [opacity, scale]);
+  const shineTranslate = shine.interpolate({
+    inputRange: [-1, 1],
+    outputRange: [-140, 140],
+  });
 
   return (
     <View
@@ -413,24 +431,69 @@ function LoadingScreen() {
         justifyContent: "center",
       }}
     >
-      <Animated.View
+      {/* ===== Center Logo + Shine (turant visible) ===== */}
+      <View
         style={{
-          opacity,
-          transform: [{ scale }],
-          alignItems: "center",
-          justifyContent: "center",
+          width: 90,
+          height: 90,
+          borderRadius: 20,
+          overflow: "hidden",
+          backgroundColor: "#0d1117",
+          boxShadow: "0px 4px 18px rgba(255,255,255,0.12)",
         }}
       >
         <Image
           source={require("../../assets/logo.jpeg")}
           resizeMode="contain"
+          style={{ width: 90, height: 90 }}
+        />
+
+        {/* Shine strip */}
+        <Animated.View
           style={{
-            width: 90,
-            height: 90,
-            borderRadius: 18,
+            position: "absolute",
+            pointerEvents: "none",
+            top: -10,
+            bottom: -10,
+            width: 45,
+            backgroundColor: "rgba(255,255,255,0.28)",
+            transform: [
+              { translateX: shineTranslate },
+              { skewX: "-25deg" },
+            ],
           }}
         />
-      </Animated.View>
+      </View>
+
+      {/* ===== Bottom: Tagline + GIF (turant visible) ===== */}
+      <View
+        style={{
+          position: "absolute",
+          bottom: 45,
+          left: 0,
+          right: 0,
+          alignItems: "center",
+        }}
+      >
+        <Text
+          style={{
+            color: "#9ca3af",
+            fontSize: 13,
+            fontWeight: "600",
+            letterSpacing: 1.5,
+          }}
+        >
+          From A Human Base AI
+        </Text>
+
+        <View style={{ marginTop: 12 }}>
+          <Image
+            source={require("../../assets/loading.gif")}
+            style={{ width: 100, height: 100 }}
+            resizeMode="contain"
+          />
+        </View>
+      </View>
     </View>
   );
 }
@@ -507,19 +570,12 @@ function BootErrorScreen({ onRetry }) {
 export default function Navigation() {
   const { user, booting } = useAuth();
   const [splashDone, setSplashDone] = useState(false);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setSplashDone(true);
-    }, 1800);
-
-    return () => clearTimeout(timer);
-  }, []);
   const dispatch = useDispatch();
 
   const justLoggedIn = useSelector((state) => state.auth?.justLoggedIn);
   const bootError = useSelector((state) => state.auth?.bootError);
 
+  // ✅ Welcome speech (unchanged)
   useEffect(() => {
     if (!justLoggedIn || !user) return;
 
@@ -561,7 +617,10 @@ export default function Navigation() {
     };
   }, [justLoggedIn, user, dispatch]);
 
-  if (booting || !splashDone) return <LoadingScreen />;
+  // ✅ LoadingScreen 10s khud handle karta hai — parent sirf flag set karta hai
+  if (booting || !splashDone) {
+    return <LoadingScreen onLoadingComplete={() => setSplashDone(true)} />;
+  }
 
   if (bootError && !user) {
     return <BootErrorScreen onRetry={() => dispatch(bootstrapAuth())} />;

@@ -57,7 +57,8 @@ export default function RegisterScreen({ navigation }) {
         <ScrollView contentContainerClassName="flex-grow justify-center p-4" keyboardShouldPersistTaps="handled">
           <View className="rounded-3xl border border-white/15 bg-[#0d1527]/95 px-6 pt-7 pb-7">
             <View className="items-center mb-7">
-              <Image source={Logo} style={{ width: 55, height: 55, resizeMode: "contain" }} />
+              {/* ✅ FIX: resizeMode prop mein, style se hata diya */}
+              <Image source={Logo} resizeMode="contain" style={{ width: 55, height: 55 }} />
             </View>
             <View className="mb-7"><Brand size={32} /></View>
 
