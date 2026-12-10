@@ -15,7 +15,10 @@ import {
   setNotifyConnected,
 } from "../slices/chatSlice";
 
-import { bumpConnectionActivity } from "../slices/connectionsSlice";
+import {
+  bumpConnectionActivity,
+  incrementUnreadCount,
+} from "../slices/connectionsSlice";
 
 // =========================================================
 // GLOBAL TOAST EMITTER
@@ -256,20 +259,22 @@ class ChatController {
       );
 
       // Receiver got the message on this device = Delivered
-if (Number(message.receiver_id) === me && message.id != null) {
-  s.emit("chat:delivered", {
-    peerId,
-    messageId: message.id,
-  });
+      if (Number(message.receiver_id) === me && message.id != null) {
+        s.emit("chat:delivered", {
+          peerId,
+          messageId: message.id,
+        });
 
-  // Mark Seen only when this exact chat is currently open
-  if (this.focusedPeerId === peerId) {
-    s.emit("chat:read", {
-      peerId,
-      messageId: message.id,
-    });
-  }
-}
+        // WhatsApp-style unread count: count only messages from other chats.
+        if (this.focusedPeerId === peerId) {
+          s.emit("chat:read", {
+            peerId,
+            messageId: message.id,
+          });
+        } else {
+          d(incrementUnreadCount({ userId: peerId }));
+        }
+      }
     });
         s.on("chat:message:edited", ({ message }) => {
       if (message) {
