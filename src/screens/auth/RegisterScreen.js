@@ -128,7 +128,7 @@ export default function RegisterScreen({ navigation }) {
                   <Banner msg={msg.text} type={msg.type} />
                   <SecondaryButton title="Copy Account Details" onPress={copy} />
                   <PrimaryButton title="Complete Profile" onPress={() => navigation.navigate("ProfileSetup", { user: created })} />
-                  <Pressable onPress={() => { if (created) dispatch(setUser(created)); }} className="items-center p-2"><Text className="text-[#9ba8c1] text-[12px]">Skip for now</Text></Pressable>
+                  
                 </View>
               </View>
             )}
