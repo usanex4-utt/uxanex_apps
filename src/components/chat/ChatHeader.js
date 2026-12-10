@@ -13,7 +13,7 @@ const Btn = ({ icon, onPress, active }) => (
 export default function ChatHeader({ peer, name, status, live, online, error, searchOpen, query, setQuery, setSearchOpen, onMenu, onCall, onCouple, onBack, onProfile }) {
   if (searchOpen) {
     return (
-      <View className="h-16 flex-row items-center px-3 border-b border-white/5 bg-[#0c1322]">
+      <View className="h-16 flex-row items-center px-3 border-b border-white/5 bg-[#000000]">
         <Btn icon="chevron-back" onPress={() => { setSearchOpen(false); setQuery(""); }} />
         <TextInput autoFocus value={query} onChangeText={setQuery} placeholder={`Search in chat with ${name}`}
           placeholderTextColor="#71809a" className="flex-1 mx-2 h-10 px-4 rounded-full bg-[#151e2f] text-white text-[14px]" />
@@ -23,7 +23,7 @@ export default function ChatHeader({ peer, name, status, live, online, error, se
   }
 
   return (
-    <View className="h-16 flex-row items-center px-2 border-b border-white/5 bg-[#0c1322]">
+    <View className="h-16 flex-row items-center px-2 border-b border-white/5 bg-[#000000]">
       <Btn icon="chevron-back" onPress={onBack} />
       <Pressable onPress={onProfile} className="flex-row items-center flex-1 ml-1 active:opacity-80">
         <View>
