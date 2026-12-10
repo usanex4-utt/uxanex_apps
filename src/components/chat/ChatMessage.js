@@ -683,7 +683,7 @@ const Message = memo(
                         </Text>
                       </View>
                       <Pressable
-                        onPress={() => onReply?.(m)}
+                        onPress={() => { setImageViewerOpen(false); onReply?.(m); }}
                         hitSlop={8}
                         style={{ paddingHorizontal: 8, paddingVertical: 8 }}
                       >
@@ -699,7 +699,7 @@ const Message = memo(
                       <Pressable
                         onPress={() =>
                           Alert.alert("Photo", "Choose an action", [
-                            { text: "Reply", onPress: () => onReply?.(m) },
+                            { text: "Reply", onPress: () => { setImageViewerOpen(false); onReply?.(m); } },
                             { text: imageStarred ? "Remove star" : "Star photo", onPress: () => setImageStarred((value) => !value) },
                             { text: "Cancel", style: "cancel" },
                           ])
