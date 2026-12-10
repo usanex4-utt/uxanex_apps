@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   View,
   Text,
@@ -20,7 +20,6 @@ const PAGES = [
 export default function OnboardingScreen({ onComplete }) {
   const [page, setPage] = useState(0);
   const [nextPage, setNextPage] = useState(null);
-  const [paused, setPaused] = useState(false);
   const [transitioning, setTransitioning] = useState(false);
   const { width, height } = useWindowDimensions();
   const currentX = useRef(new Animated.Value(0)).current;
@@ -66,20 +65,9 @@ export default function OnboardingScreen({ onComplete }) {
   const goBack = () => changePage((page - 1 + PAGES.length) % PAGES.length, 1);
   const startNow = () => onComplete?.();
 
-  useEffect(() => {
-    if (paused || transitioning) return undefined;
-    const timer = setTimeout(() => {
-      changePage((page + 1) % PAGES.length, -1);
-    }, 5000);
-    return () => clearTimeout(timer);
-  }, [page, paused, transitioning, width]);
-
   return (
     <View
       style={{ flex: 1, backgroundColor: "#000000", overflow: "hidden" }}
-      onTouchStart={() => setPaused(true)}
-      onTouchEnd={() => setPaused(false)}
-      onTouchCancel={() => setPaused(false)}
     >
       <StatusBar hidden />
       <Animated.View
