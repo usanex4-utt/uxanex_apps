@@ -708,6 +708,7 @@ const jumpToMessage = useCallback(
                   <ChatMessage
                     message={message}
                     me={user}
+                    peerName={peer?.name || peer?.username || "Chat"}
                     isMine={isMine}
                     replyMessage={
                       message.reply_to_message_id != null
