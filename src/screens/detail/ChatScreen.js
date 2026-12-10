@@ -754,10 +754,9 @@ highlighted={
             }}
             accessibilityRole="button"
             accessibilityLabel="Jump to latest message"
-            className="absolute right-4 bottom-[88px] h-10 w-10 items-center justify-center rounded-full bg-[#101B2C] border border-[#26364d]"
-            style={{ elevation: 8 }}
+            className="absolute right-5 bottom-[88px] p-2 items-center justify-center"
           >
-            <Ionicons name="arrow-down" size={21} color="#ffffff" />
+            <Ionicons name="arrow-down" size={27} color="#ffffff" />
           </Pressable>
         ) : null}
 
