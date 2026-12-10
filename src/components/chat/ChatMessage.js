@@ -7,6 +7,7 @@ import {
   Image,
   Linking,
   Modal,
+  Alert,
   PanResponder,
   Animated,
   Platform,
@@ -282,6 +283,7 @@ const Message = memo(
     onSelect,
     isSelected,
     isSelectionMode,
+    peerName,
   }) {
     const swipeX = useRef(new Animated.Value(0)).current;
     const highlightX = useRef(new Animated.Value(0)).current;
@@ -290,6 +292,7 @@ const Message = memo(
 ).current;
 
     const [imageViewerOpen, setImageViewerOpen] = useState(false);
+    const [imageStarred, setImageStarred] = useState(false);
 
     // -------------------------------------------------
     // HIGHLIGHT ANIMATION
@@ -641,30 +644,80 @@ const Message = memo(
                   visible={imageViewerOpen}
                   transparent
                   animationType="fade"
-                  onRequestClose={() =>
-                    setImageViewerOpen(false)
-                  }
+                  statusBarTranslucent
+                  onRequestClose={() => setImageViewerOpen(false)}
                 >
-                  <Pressable
-                    onPress={() =>
-                      setImageViewerOpen(false)
-                    }
-                    style={{
-                      flex: 1,
-                      backgroundColor: "#000",
-                      justifyContent: "center",
-                      alignItems: "center",
-                    }}
-                  >
-                    <Image
-                      source={{ uri: url }}
+                  <View style={{ flex: 1, backgroundColor: "#000000" }}>
+                    <View
                       style={{
-                        width: "100%",
-                        height: "85%",
+                        minHeight: 76,
+                        paddingTop: Platform.OS === "android" ? 28 : 8,
+                        paddingHorizontal: 12,
+                        paddingBottom: 10,
+                        backgroundColor: "#080c16",
+                        flexDirection: "row",
+                        alignItems: "center",
                       }}
-                      resizeMode="contain"
-                    />
-                  </Pressable>
+                    >
+                      <Pressable
+                        onPress={() => setImageViewerOpen(false)}
+                        hitSlop={10}
+                        style={{ width: 38, alignItems: "flex-start", justifyContent: "center" }}
+                      >
+                        <Ionicons name="arrow-back" size={25} color="#FFFFFF" />
+                      </Pressable>
+                      <View style={{ flex: 1, marginLeft: 4 }}>
+                        <Text numberOfLines={1} style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "700" }}>
+                          {isMine ? "You" : (peerName || "Chat")}
+                        </Text>
+                        <Text style={{ color: "#A0AEC0", fontSize: 12, marginTop: 2 }}>
+                          {m.created_at
+                            ? new Date(m.created_at).toLocaleString("en-IN", {
+                                day: "numeric",
+                                month: "short",
+                                hour: "2-digit",
+                                minute: "2-digit",
+                                hour12: true,
+                              })
+                            : ""}
+                        </Text>
+                      </View>
+                      <Pressable
+                        onPress={() => onReply?.(m)}
+                        hitSlop={8}
+                        style={{ paddingHorizontal: 8, paddingVertical: 8 }}
+                      >
+                        <Ionicons name="arrow-undo-outline" size={22} color="#FFFFFF" />
+                      </Pressable>
+                      <Pressable
+                        onPress={() => setImageStarred((value) => !value)}
+                        hitSlop={8}
+                        style={{ paddingHorizontal: 8, paddingVertical: 8 }}
+                      >
+                        <Ionicons name={imageStarred ? "star" : "star-outline"} size={22} color={imageStarred ? "#F5C451" : "#FFFFFF"} />
+                      </Pressable>
+                      <Pressable
+                        onPress={() =>
+                          Alert.alert("Photo", "Choose an action", [
+                            { text: "Reply", onPress: () => onReply?.(m) },
+                            { text: imageStarred ? "Remove star" : "Star photo", onPress: () => setImageStarred((value) => !value) },
+                            { text: "Cancel", style: "cancel" },
+                          ])
+                        }
+                        hitSlop={8}
+                        style={{ paddingLeft: 8, paddingVertical: 8 }}
+                      >
+                        <Ionicons name="ellipsis-vertical" size={22} color="#FFFFFF" />
+                      </Pressable>
+                    </View>
+                    <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+                      <Image
+                        source={{ uri: url }}
+                        style={{ width: "100%", height: "100%" }}
+                        resizeMode="contain"
+                      />
+                    </View>
+                  </View>
                 </Modal>
               </>
             ) : null}
