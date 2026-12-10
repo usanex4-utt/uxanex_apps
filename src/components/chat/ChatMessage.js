@@ -11,6 +11,7 @@ import {
   PanResponder,
   Animated,
   Platform,
+  StatusBar,
 } from "react-native";
 
 import { Ionicons } from "@expo/vector-icons";
@@ -293,6 +294,7 @@ const Message = memo(
 
     const [imageViewerOpen, setImageViewerOpen] = useState(false);
     const [imageStarred, setImageStarred] = useState(false);
+    const [imageViewerHeaderVisible, setImageViewerHeaderVisible] = useState(true);
 
     // -------------------------------------------------
     // HIGHLIGHT ANIMATION
@@ -629,9 +631,10 @@ const Message = memo(
             m.media_type === "image" ? (
               <>
                 <Pressable
-                  onPress={() =>
-                    setImageViewerOpen(true)
-                  }
+                  onPress={() => {
+                    setImageViewerHeaderVisible(true);
+                    setImageViewerOpen(true);
+                  }}
                 >
                   <Image
                     source={{ uri: url }}
@@ -648,10 +651,11 @@ const Message = memo(
                   onRequestClose={() => setImageViewerOpen(false)}
                 >
                   <View style={{ flex: 1, backgroundColor: "#000000" }}>
+                    {imageViewerHeaderVisible ? (
                     <View
                       style={{
-                        minHeight: 76,
-                        paddingTop: Platform.OS === "android" ? 28 : 8,
+                        minHeight: 76 + (Platform.OS === "android" ? (StatusBar.currentHeight || 24) : 0),
+                        paddingTop: Platform.OS === "android" ? (StatusBar.currentHeight || 24) : 8,
                         paddingHorizontal: 12,
                         paddingBottom: 10,
                         backgroundColor: "#080c16",
@@ -710,13 +714,18 @@ const Message = memo(
                         <Ionicons name="ellipsis-vertical" size={22} color="#FFFFFF" />
                       </Pressable>
                     </View>
-                    <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+                    </View>
+                    ) : null}
+                    <Pressable
+                      onPress={() => setImageViewerHeaderVisible((visible) => !visible)}
+                      style={{ flex: 1, width: "100%", justifyContent: "center", alignItems: "center" }}
+                    >
                       <Image
                         source={{ uri: url }}
                         style={{ width: "100%", height: "100%" }}
-                        resizeMode="contain"
+                        resizeMode="cover"
                       />
-                    </View>
+                    </Pressable>
                   </View>
                 </Modal>
               </>
