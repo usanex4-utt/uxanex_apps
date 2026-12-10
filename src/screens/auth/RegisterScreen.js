@@ -44,7 +44,8 @@ export default function RegisterScreen({ navigation }) {
     try {
       const d = await api(EP.registerVerify, { method: "POST", body: { name: f.name.trim(), mobile: f.mobile, password: f.password, otp } });
       if (d.success !== true || !d.user) throw new Error("Could not create account.");
-      timer.stop(); setCreated(d.user); setStep(3);
+      timer.stop();
+      dispatch(setUser(d.user)); // Auth state change opens the Home page immediately.
     } catch (e) { err(e.message); }
     setLoading(false);
   };
