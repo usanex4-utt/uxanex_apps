@@ -151,6 +151,33 @@ export default function OnboardingScreen({ onComplete }) {
         </Pressable>
       </View>
 
+      <View
+        accessibilityRole="progressbar"
+        accessibilityLabel={`Onboarding page ${page + 1} of 3`}
+        style={{
+          position: "absolute",
+          alignSelf: "center",
+          bottom: "14%",
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 12,
+        }}
+      >
+        {PAGES.map((_, index) => (
+          <View
+            key={index}
+            style={{
+              width: page === index ? 44 : 14,
+              height: 14,
+              borderRadius: 999,
+              backgroundColor:
+                page === index ? "#FFFFFF" : "rgba(255,255,255,0.58)",
+            }}
+          />
+        ))}
+      </View>
+
       <Pressable
         onPress={page === 2 ? startNow : goNext}
         accessibilityRole="button"
