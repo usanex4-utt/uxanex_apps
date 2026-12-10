@@ -163,17 +163,23 @@ export default function OnboardingScreen({ onComplete }) {
       </View>
 
       <Pressable
-        onPress={startNow}
+        onPress={page === 2 ? startNow : goNext}
         accessibilityRole="button"
-        accessibilityLabel="Start Now - go to login"
+        accessibilityLabel={page === 2 ? "Start Now - go to login" : "Next onboarding page"}
         style={{
           position: "absolute",
           left: "9%",
           width: "82%",
           bottom: "20.5%",
           height: "6.5%",
+          alignItems: "center",
+          justifyContent: "center",
         }}
-      />
+      >
+        <Text style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "700" }}>
+          {page === 2 ? "Start Now" : "Next"}
+        </Text>
+      </Pressable>
     </View>
   );
 }
