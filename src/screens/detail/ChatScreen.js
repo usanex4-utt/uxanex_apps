@@ -589,7 +589,7 @@ const jumpToMessage = useCallback(
   // =====================================================
 
   return (
-    <SafeAreaView className="flex-1 bg-[#080c16]">
+    <SafeAreaView className="flex-1 bg-[#000000]">
       <ChatHeader
         peer={peer}
         name={name}
