@@ -26,30 +26,26 @@ const PAGES = [
 
 export default function OnboardingScreen({ onComplete }) {
   const [page, setPage] = useState(0);
-  const [autoPlay, setAutoPlay] = useState(true);
+  const [paused, setPaused] = useState(false);
   const { width, height } = useWindowDimensions();
 
   const goNext = () => {
-    if (page === PAGES.length - 1) {
-      onComplete?.();
-    } else {
-      setPage((value) => Math.min(PAGES.length - 1, value + 1));
-    }
+    setPage((value) => (value + 1) % PAGES.length);
   };
 
   const goBack = () => {
-    setPage((value) => Math.max(0, value - 1));
+    setPage((value) => (value - 1 + PAGES.length) % PAGES.length);
   };
 
   const skip = () => onComplete?.();
 
   useEffect(() => {
-    if (!autoPlay || page === PAGES.length - 1) return undefined;
+    if (paused) return undefined;
     const timer = setTimeout(() => {
-      setPage((value) => Math.min(PAGES.length - 1, value + 1));
-    }, 8000);
+      setPage((value) => (value + 1) % PAGES.length);
+    }, 2000);
     return () => clearTimeout(timer);
-  }, [autoPlay, page]);
+  }, [page, paused]);
 
   return (
     <View style={{ flex: 1, backgroundColor: "#000000" }}>
@@ -59,58 +55,47 @@ export default function OnboardingScreen({ onComplete }) {
         resizeMode="stretch"
         style={{ width, height, backgroundColor: "#000000" }}
         fadeDuration={0}
+        onTouchStart={() => setPaused(true)}
+        onTouchEnd={() => setPaused(false)}
+        onTouchCancel={() => setPaused(false)}
       >
         <View
           pointerEvents="box-none"
           style={{
             position: "absolute",
             top: 12,
-            left: 12,
-            right: 12,
+            left: 14,
+            right: 14,
             flexDirection: "row",
             alignItems: "center",
             justifyContent: "space-between",
           }}
         >
           <Pressable
-            onPress={() => setAutoPlay((value) => !value)}
+            onPress={goBack}
             accessibilityRole="button"
-            accessibilityLabel={autoPlay ? "Turn auto scroll off" : "Turn auto scroll on"}
+            accessibilityLabel="Previous page"
+            hitSlop={10}
             style={{
-              minHeight: 36,
-              paddingHorizontal: 12,
-              borderRadius: 20,
-              backgroundColor: "rgba(10,18,35,0.78)",
-              borderWidth: 1,
-              borderColor: "rgba(130,190,255,0.55)",
-              flexDirection: "row",
+              width: 42,
+              height: 42,
               alignItems: "center",
-              gap: 6,
+              justifyContent: "center",
+              backgroundColor: "rgba(5,10,20,0.58)",
+              borderRadius: 21,
             }}
           >
-            <Ionicons name={autoPlay ? "pause" : "play"} size={15} color="#FFFFFF" />
-            <Text style={{ color: "#FFFFFF", fontSize: 12, fontWeight: "700" }}>
-              Auto {autoPlay ? "On" : "Off"}
-            </Text>
+            <Ionicons name="arrow-back" size={25} color="#FFFFFF" />
           </Pressable>
 
           <Pressable
             onPress={skip}
             accessibilityRole="button"
             accessibilityLabel="Skip onboarding"
-            hitSlop={8}
-            style={{
-              minHeight: 36,
-              paddingHorizontal: 14,
-              borderRadius: 20,
-              backgroundColor: "rgba(10,18,35,0.78)",
-              borderWidth: 1,
-              borderColor: "rgba(130,190,255,0.55)",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
+            hitSlop={12}
+            style={{ paddingHorizontal: 8, paddingVertical: 10 }}
           >
-            <Text style={{ color: "#FFFFFF", fontSize: 12, fontWeight: "700" }}>
+            <Text style={{ color: "#FFFFFF", fontSize: 15, fontWeight: "700" }}>
               Skip
             </Text>
           </Pressable>
@@ -128,30 +113,6 @@ export default function OnboardingScreen({ onComplete }) {
             height: "6.5%",
           }}
         />
-
-        {page > 0 && (
-          <Pressable
-            onPress={goBack}
-            accessibilityRole="button"
-            accessibilityLabel="Go to previous page"
-            hitSlop={10}
-            style={{
-              position: "absolute",
-              left: 18,
-              bottom: 18,
-              width: 44,
-              height: 44,
-              borderRadius: 22,
-              backgroundColor: "rgba(10,18,35,0.86)",
-              borderWidth: 1,
-              borderColor: "rgba(130,190,255,0.65)",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Ionicons name="arrow-back" size={23} color="#FFFFFF" />
-          </Pressable>
-        )}
       </ImageBackground>
     </View>
   );
