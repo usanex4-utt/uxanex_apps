@@ -42,6 +42,7 @@ import ChatSkeleton from "../../components/chat/ChatSkeleton";
 import { CallSheet, PrivacySheet, MediaSheet, MenuList } from "../../components/chat/ChatSheets";
 
 import { chatController } from "../../store/controllers/chatController";
+import { chatHistoryLoaded } from "../../store/slices/chatSlice";
 import {
   selectChatByPeer,
   selectChatTyping,
@@ -212,6 +213,24 @@ export default function ChatScreen({ navigation, route }) {
 
       chatController.setFocusedPeer(peerNumericId);
       chatController.loadHistory(peerNumericId, 100);
+
+      // REST history fallback keeps existing conversations visible even
+      // when the realtime socket is reconnecting or an older Node server
+      // responds without the newer history metadata.
+      api(`${EP.chatHistory(encodeURIComponent(String(peerId)))}?limit=500&offset=0`)
+        .then((data) => {
+          if (Array.isArray(data?.messages)) {
+            dispatch(
+              chatHistoryLoaded({
+                peerId: peerNumericId,
+                messages: data.messages,
+              })
+            );
+          }
+        })
+        .catch((historyError) => {
+          console.warn("[chat] REST history fallback failed:", historyError?.message);
+        });
 
       dispatch(
         clearUnreadCount({ userId: String(peerNumericId) })
