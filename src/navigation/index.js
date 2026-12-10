@@ -46,6 +46,7 @@ import { USE_NODE_CHAT } from "../config";
 import OnboardingScreen from "../screens/auth/OnboardingScreen";
 import LoginScreen from "../screens/auth/LoginScreen";
 import RegisterScreen from "../screens/auth/RegisterScreen";
+import ProfileSetupScreen from "../screens/auth/ProfileSetupScreen";
 import ForgotPasswordScreen from "../screens/auth/ForgotPasswordScreen";
 
 // MAIN SCREENS
@@ -346,6 +347,7 @@ function AuthNavigation() {
     >
       <AuthStackNavigator.Screen name="Login" component={LoginScreen} />
       <AuthStackNavigator.Screen name="Register" component={RegisterScreen} />
+      <AuthStackNavigator.Screen name="ProfileSetup" component={ProfileSetupScreen} />
       <AuthStackNavigator.Screen
         name="ForgotPassword"
         component={ForgotPasswordScreen}
