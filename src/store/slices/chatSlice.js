@@ -37,10 +37,9 @@ const slice = createSlice({
     chatMessageReceived(state, action) {
       const m = action.payload;
       const id = String(m.id ?? m.client_message_id);
+      const isIncoming = Number(m.receiver_id) === Number(state._me);
       const peerId = String(
-        m.receiver_id === state._me
-          ? m.sender_id
-          : m.receiver_id
+        isIncoming ? m.sender_id : m.receiver_id
       );
 
       // Replace optimistic message if client_message_id matches
@@ -65,7 +64,7 @@ const slice = createSlice({
       }
 
       // Increment unread if we're not focused there (controller filters)
-      if (m.receiver_id === state._me) {
+      if (isIncoming) {
         state.unread[peerId] = (state.unread[peerId] || 0) + 1;
       }
     },
@@ -88,10 +87,27 @@ const slice = createSlice({
         if (!order.includes(id)) order.push(id);
       });
 
-      // Preserve pending optimistic messages
+      // Merge the server snapshot with messages already received live.
+      // A history response can be older than a realtime chat:message event.
+      // Never discard those newer local messages when history finishes later.
       state.byPeer[pid].order.forEach((id) => {
-        const m = state.entities[id];
-        if (m?.pending && !order.includes(id)) order.push(id);
+        const existing = state.entities[id];
+        if (
+          existing &&
+          !existing.is_deleted &&
+          !order.includes(String(id))
+        ) {
+          order.push(String(id));
+        }
+      });
+
+      order.sort((a, b) => {
+        const ma = state.entities[a];
+        const mb = state.entities[b];
+        const ta = new Date(ma?.created_at || 0).getTime();
+        const tb = new Date(mb?.created_at || 0).getTime();
+        if (ta !== tb) return ta - tb;
+        return String(ma?.id ?? a).localeCompare(String(mb?.id ?? b), undefined, { numeric: true });
       });
 
       state.byPeer[pid].order = order;
