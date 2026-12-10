@@ -375,19 +375,25 @@ export default function ChatScreen({ navigation, route }) {
             throw new Error("Upload failed");
           }
 
-          chatController.sendMessage({
+          const sent = await chatController.sendMessage({
             peerId: peerNumericId,
             content: body || "",
             mediaUrl: upload.media_url,
             mediaType: upload.media_type,
             replyToMessageId: replyId,
           });
+          if (!sent?.success) {
+            throw new Error(sent?.error || "Message was not saved");
+          }
         } else {
-          chatController.sendMessage({
+          const sent = await chatController.sendMessage({
             peerId: peerNumericId,
             content: body,
             replyToMessageId: replyId,
           });
+          if (!sent?.success) {
+            throw new Error(sent?.error || "Message was not saved");
+          }
         }
 
         setText("");
