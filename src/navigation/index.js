@@ -22,6 +22,7 @@ import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { Ionicons } from "@expo/vector-icons";
 import { useDispatch, useSelector } from "react-redux";
 import * as Speech from "expo-speech";
+import * as SecureStore from "expo-secure-store";
 
 import { useAuth } from "../context/AuthContext";
 import { useNotification } from "../context/NotificationContext";
@@ -42,6 +43,7 @@ import {
 import { USE_NODE_CHAT } from "../config";
 
 // AUTH SCREENS
+import OnboardingScreen from "../screens/auth/OnboardingScreen";
 import LoginScreen from "../screens/auth/LoginScreen";
 import RegisterScreen from "../screens/auth/RegisterScreen";
 import ForgotPasswordScreen from "../screens/auth/ForgotPasswordScreen";
@@ -546,12 +548,53 @@ function BootErrorScreen({ onRetry }) {
 export default function Navigation() {
   const { user, booting } = useAuth();
   const [splashDone, setSplashDone] = useState(false);
+  const [onboardingChecked, setOnboardingChecked] = useState(false);
+  const [onboardingDone, setOnboardingDone] = useState(false);
   const dispatch = useDispatch();
   const navRef = useNavigationContainerRef();
   const { showToast } = useNotification();
 
   const justLoggedIn = useSelector((state) => state.auth?.justLoggedIn);
   const bootError = useSelector((state) => state.auth?.bootError);
+
+  // First-launch onboarding: SecureStore on native, localStorage on web.
+  useEffect(() => {
+    let active = true;
+
+    const readOnboardingStatus = async () => {
+      try {
+        const value =
+          Platform.OS === "web"
+            ? window.localStorage.getItem("utanexa_onboarding_complete")
+            : await SecureStore.getItemAsync("utanexa_onboarding_complete");
+
+        if (active) setOnboardingDone(value === "yes");
+      } catch (error) {
+        console.log("Onboarding status read error:", error?.message || error);
+        if (active) setOnboardingDone(false);
+      } finally {
+        if (active) setOnboardingChecked(true);
+      }
+    };
+
+    readOnboardingStatus();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const completeOnboarding = async () => {
+    try {
+      if (Platform.OS === "web") {
+        window.localStorage.setItem("utanexa_onboarding_complete", "yes");
+      } else {
+        await SecureStore.setItemAsync("utanexa_onboarding_complete", "yes");
+      }
+    } catch (error) {
+      console.log("Onboarding status save error:", error?.message || error);
+    }
+    setOnboardingDone(true);
+  };
 
   // =====================================================
   // ✅ NOTIFICATION SETUP — splash ke SAATH parallel
@@ -624,6 +667,14 @@ export default function Navigation() {
 
   if (bootError && !user) {
     return <BootErrorScreen onRetry={() => dispatch(bootstrapAuth())} />;
+  }
+
+  if (!onboardingChecked) {
+    return <LoadingScreen onLoadingComplete={() => setSplashDone(true)} />;
+  }
+
+  if (!onboardingDone) {
+    return <OnboardingScreen onComplete={completeOnboarding} />;
   }
 
   return (
