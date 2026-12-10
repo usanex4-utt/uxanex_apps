@@ -177,7 +177,7 @@ export default function OnboardingScreen({ onComplete }) {
           end={{ x: 0.5, y: 1 }}
           style={{ flex: 1, alignItems: "center", justifyContent: "center" }}
         >
-          <Text style={{ color: "#FFFFFF", fontSize: 22, fontWeight: "800" }}>
+          <Text style={{ color: "#FFFFFF", fontSize: 20, fontWeight: "800" }}>
             {page === 2 ? "Start Now  →" : "Next  →"}
           </Text>
         </LinearGradient>
