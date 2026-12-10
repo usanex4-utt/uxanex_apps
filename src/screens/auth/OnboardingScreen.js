@@ -10,6 +10,7 @@ import {
   Easing,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 
 const PAGES = [
   { image: require("../../../assets/IMG-20261210-WA9111.jpg") },
@@ -160,13 +161,26 @@ export default function OnboardingScreen({ onComplete }) {
           width: "82%",
           bottom: "20.5%",
           height: "6.5%",
-          alignItems: "center",
-          justifyContent: "center",
+          borderRadius: 999,
+          overflow: "hidden",
+          borderWidth: 1.5,
+          borderColor: "rgba(255,255,255,0.95)",
+          shadowColor: "#287BFF",
+          shadowOpacity: 0.75,
+          shadowRadius: 12,
+          elevation: 8,
         }}
       >
-        <Text style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "700" }}>
-          {page === 2 ? "Start Now" : "Next"}
-        </Text>
+        <LinearGradient
+          colors={["#167BFF", "#3159F5", "#9338E8"]}
+          start={{ x: 0.5, y: 0 }}
+          end={{ x: 0.5, y: 1 }}
+          style={{ flex: 1, alignItems: "center", justifyContent: "center" }}
+        >
+          <Text style={{ color: "#FFFFFF", fontSize: 22, fontWeight: "800" }}>
+            {page === 2 ? "Start Now  →" : "Next  →"}
+          </Text>
+        </LinearGradient>
       </Pressable>
     </View>
   );
