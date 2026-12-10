@@ -322,11 +322,16 @@ class ChatController {
     });
 
     s.on("chat:history", ({ messages, peerId: responsePeerId, requestId }) => {
-  if (this.focusedPeerId == null || responsePeerId == null || !requestId) return;
+  if (this.focusedPeerId == null) return;
 
-  const peerId = Number(responsePeerId);
-  if (peerId !== Number(this.focusedPeerId)) return;
-  if (this.latestHistoryRequestByPeer.get(peerId) !== requestId) return;
+  const peerId = Number(this.focusedPeerId);
+  const expectedRequestId = this.latestHistoryRequestByPeer.get(peerId);
+
+  // New Node servers echo peerId/requestId. Older deployed servers do not;
+  // accept their response only for the currently focused chat.
+  if (responsePeerId != null && Number(responsePeerId) !== peerId) return;
+  if (requestId && requestId !== expectedRequestId) return;
+  if (!requestId && !expectedRequestId) return;
 
   const history = Array.isArray(messages) ? messages : [];
 
