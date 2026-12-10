@@ -124,7 +124,8 @@ export default function RegisterScreen({ navigation }) {
                 <View className="self-stretch gap-3">
                   <Banner msg={msg.text} type={msg.type} />
                   <SecondaryButton title="Copy Account Details" onPress={copy} />
-                  <PrimaryButton title="Continue to Login" onPress={() => navigation.navigate("Login")} />
+                  <PrimaryButton title="Complete Profile" onPress={() => navigation.navigate("ProfileSetup", { user: created })} />
+                  <Pressable onPress={() => navigation.navigate("Login")} className="items-center p-2"><Text className="text-[#9ba8c1] text-[12px]">Skip for now</Text></Pressable>
                 </View>
               </View>
             )}
