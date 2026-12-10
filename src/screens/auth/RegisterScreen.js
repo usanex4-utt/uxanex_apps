@@ -52,10 +52,10 @@ export default function RegisterScreen({ navigation }) {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-authBg">
+    <SafeAreaView className="flex-1 bg-[#000000]">
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} className="flex-1">
         <ScrollView contentContainerClassName="flex-grow justify-center p-4" keyboardShouldPersistTaps="handled">
-          <View className="rounded-3xl border border-white/15 bg-[#0d1527]/95 px-6 pt-7 pb-7">
+          <View className="px-6 pt-7 pb-7">
             <View className="items-center mb-7">
               {/* ✅ FIX: resizeMode prop mein, style se hata diya */}
               <Image source={Logo} resizeMode="contain" style={{ width: 55, height: 55 }} />
