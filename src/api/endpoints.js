@@ -151,6 +151,7 @@ export const EP = {
   chatHistory: (id) =>
     `/api/chat/${id}`,
 
+  chatUpload: "/api/chat/upload",
   chatSend: "/api/chat/send",
 
   chatRead: (id) =>
