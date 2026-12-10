@@ -76,7 +76,7 @@ import MomentSettingsScreen from "../components/moments/MomentSettingsScreen";
 // 🔧 GLOBAL FLAGS
 // =====================================================
 const USE_NATIVE_DRIVER = Platform.OS !== "web";
-const SPLASH_DURATION = 1200; // 1.2 seconds — fast startup splash
+const SPLASH_DURATION = 300; // 0.3 seconds — minimal startup splash
 
 // =====================================================
 // NAVIGATORS
