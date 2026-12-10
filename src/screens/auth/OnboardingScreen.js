@@ -157,10 +157,10 @@ export default function OnboardingScreen({ onComplete }) {
         accessibilityLabel={page === 2 ? "Start Now - go to login" : "Next onboarding page"}
         style={{
           position: "absolute",
-          left: "9%",
-          width: "82%",
-          bottom: "20.5%",
-          height: "6.5%",
+          left: "10%",
+          width: "80%",
+          bottom: "22%",
+          height: "5.2%",
           borderRadius: 999,
           overflow: "hidden",
           borderWidth: 1.5,
