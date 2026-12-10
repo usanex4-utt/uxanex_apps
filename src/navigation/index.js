@@ -73,11 +73,8 @@ import MomentSettingsScreen from "../components/moments/MomentSettingsScreen";
 // =====================================================
 // 🔧 GLOBAL FLAGS
 // =====================================================
-// Web pe native animated module nahi hota → warning. Native pe true rakhna better.
 const USE_NATIVE_DRIVER = Platform.OS !== "web";
-
-// Loading screen kitne second dikhe
-const SPLASH_DURATION = 10000; // 10 seconds
+const SPLASH_DURATION = 10000; // 10 seconds — loading screen duration
 
 // =====================================================
 // NAVIGATORS
@@ -178,7 +175,6 @@ function Tabs() {
               borderRadius: 48,
               paddingTop: 4,
               paddingBottom: 4,
-              // ✅ shadow* deprecated → boxShadow (RN 0.76+)
               boxShadow: "0px 5px 10px rgba(0,0,0,0.3)",
             }
             : {
@@ -273,30 +269,12 @@ function Tabs() {
 // =====================================================
 // MAIN NAVIGATION
 // =====================================================
+// ⚠️ NOTE: chatController.start() aur bindNotificationEmitter()
+// yahan se hata diya hai — ab ye Navigation component mein
+// chalte hain (splash ke saath parallel) taaki notification
+// 10 second wait na kare.
 
 function MainNavigation() {
-  const dispatch = useDispatch();
-  const navRef = useNavigationContainerRef();
-  const { user } = useAuth();
-  const { showToast } = useNotification();
-
-  useEffect(() => {
-    if (!USE_NODE_CHAT) return;
-    if (!user?.id) return;
-
-    dispatch(setMyUserId(user.id));
-
-    chatController.start({
-      dispatch,
-      userId: user.id,
-      navigationRef: navRef,
-    });
-
-    bindNotificationEmitter(showToast);
-
-    return () => chatController.stop();
-  }, [user?.id, dispatch, showToast, navRef]);
-
   return (
     <MainStack.Navigator
       screenOptions={{
@@ -377,17 +355,16 @@ function AuthNavigation() {
 // =====================================================
 // LOADING SCREEN
 // =====================================================
+
 function LoadingScreen({ onLoadingComplete }) {
   const shine = useRef(new Animated.Value(-1)).current;
 
-  // ✅ callback ko ref mein rakha taaki timer restart na ho
   const onCompleteRef = useRef(onLoadingComplete);
   useEffect(() => {
     onCompleteRef.current = onLoadingComplete;
   }, [onLoadingComplete]);
 
   useEffect(() => {
-    // ✅ Sirf shine animation — koi fade-in nahi (logo/gif turant dikhein)
     const shineLoop = Animated.loop(
       Animated.sequence([
         Animated.delay(600),
@@ -406,7 +383,6 @@ function LoadingScreen({ onLoadingComplete }) {
     );
     shineLoop.start();
 
-    // ✅ 10 second baad loading complete
     const loadingTimer = setTimeout(() => {
       onCompleteRef.current?.();
     }, SPLASH_DURATION);
@@ -431,7 +407,7 @@ function LoadingScreen({ onLoadingComplete }) {
         justifyContent: "center",
       }}
     >
-      {/* ===== Center Logo + Shine (turant visible) ===== */}
+      {/* Center Logo + Shine */}
       <View
         style={{
           width: 90,
@@ -448,7 +424,6 @@ function LoadingScreen({ onLoadingComplete }) {
           style={{ width: 90, height: 90 }}
         />
 
-        {/* Shine strip */}
         <Animated.View
           style={{
             position: "absolute",
@@ -465,7 +440,7 @@ function LoadingScreen({ onLoadingComplete }) {
         />
       </View>
 
-      {/* ===== Bottom: Tagline + GIF (turant visible) ===== */}
+      {/* Bottom: Tagline + GIF */}
       <View
         style={{
           position: "absolute",
@@ -571,11 +546,36 @@ export default function Navigation() {
   const { user, booting } = useAuth();
   const [splashDone, setSplashDone] = useState(false);
   const dispatch = useDispatch();
+  const navRef = useNavigationContainerRef();
+  const { showToast } = useNotification();
 
   const justLoggedIn = useSelector((state) => state.auth?.justLoggedIn);
   const bootError = useSelector((state) => state.auth?.bootError);
 
-  // ✅ Welcome speech (unchanged)
+  // =====================================================
+  // ✅ NOTIFICATION SETUP — splash ke SAATH parallel
+  // (pehle MainNavigation ke andar tha, isliye 10s delay hota tha)
+  // =====================================================
+  useEffect(() => {
+    if (!USE_NODE_CHAT) return;
+    if (!user?.id) return;
+
+    dispatch(setMyUserId(user.id));
+
+    chatController.start({
+      dispatch,
+      userId: user.id,
+      navigationRef: navRef,
+    });
+
+    bindNotificationEmitter(showToast);
+
+    return () => chatController.stop();
+  }, [user?.id, dispatch, showToast, navRef]);
+
+  // =====================================================
+  // Welcome speech (unchanged)
+  // =====================================================
   useEffect(() => {
     if (!justLoggedIn || !user) return;
 
@@ -617,7 +617,6 @@ export default function Navigation() {
     };
   }, [justLoggedIn, user, dispatch]);
 
-  // ✅ LoadingScreen 10s khud handle karta hai — parent sirf flag set karta hai
   if (booting || !splashDone) {
     return <LoadingScreen onLoadingComplete={() => setSplashDone(true)} />;
   }
