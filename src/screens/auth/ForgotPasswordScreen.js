@@ -137,14 +137,28 @@ export default function ForgotPasswordScreen({ navigation }) {
   // BACK BUTTON
   // =====================================================
 
+  const handleBack = () => {
+    if (step === 1) {
+      navigation.goBack();
+      return;
+    }
+    if (step === 2) {
+      timer.stop();
+      err("");
+      setStep(1);
+    }
+  };
+
   const Back = ({ onPress }) => (
     <Pressable
       onPress={onPress}
-      className="w-10 h-10 rounded-xl border border-[#29323d] bg-[#11171e] items-center justify-center mb-4"
+      hitSlop={12}
+      className="items-center justify-center p-2"
+      style={{ backgroundColor: "transparent", borderWidth: 0, elevation: 0 }}
     >
       <Ionicons
         name="arrow-back"
-        size={20}
+        size={27}
         color="#dce2e8"
       />
     </Pressable>
@@ -161,6 +175,19 @@ export default function ForgotPasswordScreen({ navigation }) {
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         className="flex-1"
       >
+
+        {step !== 3 && (
+          <View
+            style={{
+              position: "absolute",
+              top: 6,
+              left: 20,
+              zIndex: 20,
+            }}
+          >
+            <Back onPress={handleBack} />
+          </View>
+        )}
 
         <ScrollView
           contentContainerClassName="flex-grow justify-center px-7 py-8"
@@ -190,10 +217,6 @@ export default function ForgotPasswordScreen({ navigation }) {
 
           {step === 1 && (
             <>
-
-              <Back
-                onPress={() => navigation.goBack()}
-              />
 
               <Text className="text-[#f4f5f7] text-[32px] font-bold">
                 Forgot{" "}
@@ -238,14 +261,6 @@ export default function ForgotPasswordScreen({ navigation }) {
 
           {step === 2 && (
             <>
-
-              <Back
-                onPress={() => {
-                  timer.stop();
-                  err("");
-                  setStep(1);
-                }}
-              />
 
               <Text className="text-[#f4f5f7] text-[32px] font-bold">
                 Verify{" "}
