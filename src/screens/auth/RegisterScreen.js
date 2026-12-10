@@ -1,4 +1,6 @@
 import React, { useState } from "react";
+import { useDispatch } from "react-redux";
+import { setUser } from "../../store/slices/authSlice";
 import { View, Text, Pressable, ScrollView, TextInput, KeyboardAvoidingView, Platform, Image } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as Clipboard from "expo-clipboard";
@@ -9,6 +11,7 @@ import { Brand, Field, Banner, PrimaryButton, SecondaryButton } from "../../comp
 import Logo from "../../../assets/logo.jpeg";
 
 export default function RegisterScreen({ navigation }) {
+  const dispatch = useDispatch();
   const [step, setStep] = useState(1);
   const [f, setF] = useState({ name: "", mobile: "", password: "", confirm: "" });
   const [otp, setOtp] = useState("");
@@ -125,7 +128,7 @@ export default function RegisterScreen({ navigation }) {
                   <Banner msg={msg.text} type={msg.type} />
                   <SecondaryButton title="Copy Account Details" onPress={copy} />
                   <PrimaryButton title="Complete Profile" onPress={() => navigation.navigate("ProfileSetup", { user: created })} />
-                  <Pressable onPress={() => navigation.navigate("Login")} className="items-center p-2"><Text className="text-[#9ba8c1] text-[12px]">Skip for now</Text></Pressable>
+                  <Pressable onPress={() => { if (created) dispatch(setUser(created)); }} className="items-center p-2"><Text className="text-[#9ba8c1] text-[12px]">Skip for now</Text></Pressable>
                 </View>
               </View>
             )}
