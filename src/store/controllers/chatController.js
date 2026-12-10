@@ -61,6 +61,8 @@ class ChatController {
     this.currentUserId = null;
     this.navRef = null;
     this.focusedPeerId = null;
+    this.historyRequestCounter = 0;
+    this.latestHistoryRequestByPeer = new Map();
     this.bound = false;
   }
 
@@ -108,8 +110,14 @@ class ChatController {
     if (!peerId) return;
     const s = getChatSocket();
     if (!s.connected) return;
+
+    const numericPeerId = Number(peerId);
+    const requestId = `history_${++this.historyRequestCounter}_${Date.now()}`;
+    this.latestHistoryRequestByPeer.set(numericPeerId, requestId);
+
     s.emit("chat:history", {
-      peerId: Number(peerId),
+      peerId: numericPeerId,
+      requestId,
       limit: Number(limit),
       offset: Number(offset),
     });
@@ -130,17 +138,35 @@ class ChatController {
 
     const cid = clientMessageId || this._cid();
 
-    s.emit("chat:send", {
-      receiverId: Number(peerId),
-      content: content || "",
-      mediaUrl: mediaUrl || null,
-      mediaType: mediaType || null,
-      replyToMessageId: replyToMessageId ?? null,
-      clientMessageId: cid,
-      messageType: "text",
+    return new Promise((resolve) => {
+      s.timeout(15000).emit(
+        "chat:send",
+        {
+          receiverId: Number(peerId),
+          content: content || "",
+          mediaUrl: mediaUrl || null,
+          mediaType: mediaType || null,
+          replyToMessageId: replyToMessageId ?? null,
+          clientMessageId: cid,
+          messageType: "text",
+        },
+        (timeoutError, result) => {
+          if (timeoutError) {
+            resolve({ success: false, error: "Message save confirmation timed out. Check the chat before retrying." });
+            return;
+          }
+          if (result?.status !== "sent" || !result?.message_id) {
+            resolve({ success: false, error: result?.error || "Message could not be saved." });
+            return;
+          }
+          resolve({
+            success: true,
+            clientMessageId: cid,
+            messageId: result.message_id,
+          });
+        }
+      );
     });
-
-    return { success: true, clientMessageId: cid };
   }
 
     editMessage({ peerId, messageId, content }) {
@@ -229,10 +255,7 @@ class ChatController {
     s.on("connect", () => {
       d(setChatConnected(true));
       if (this.focusedPeerId != null) {
-        s.emit("chat:history", {
-          peerId: this.focusedPeerId,
-          limit: 100,
-        });
+        this.loadHistory(this.focusedPeerId, 100, 0);
       }
     });
 
@@ -298,10 +321,13 @@ class ChatController {
       d(chatPresenceUpdate(p));
     });
 
-    s.on("chat:history", ({ messages }) => {
-  if (this.focusedPeerId == null) return;
+    s.on("chat:history", ({ messages, peerId: responsePeerId, requestId }) => {
+  if (this.focusedPeerId == null || responsePeerId == null || !requestId) return;
 
-  const peerId = this.focusedPeerId;
+  const peerId = Number(responsePeerId);
+  if (peerId !== Number(this.focusedPeerId)) return;
+  if (this.latestHistoryRequestByPeer.get(peerId) !== requestId) return;
+
   const history = Array.isArray(messages) ? messages : [];
 
   d(
