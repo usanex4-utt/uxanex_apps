@@ -76,7 +76,7 @@ import MomentSettingsScreen from "../components/moments/MomentSettingsScreen";
 // 🔧 GLOBAL FLAGS
 // =====================================================
 const USE_NATIVE_DRIVER = Platform.OS !== "web";
-const SPLASH_DURATION = 300; // 0.3 seconds — minimal startup splash
+const SPLASH_DURATION = 0; // No artificial splash delay
 
 // =====================================================
 // NAVIGATORS
@@ -661,20 +661,18 @@ export default function Navigation() {
     };
   }, [justLoggedIn, user, dispatch]);
 
-  if (booting || !splashDone) {
+  // Show first-launch onboarding as soon as its local flag is read.
+  // Do not make a new user wait for the authentication bootstrap.
+  if (onboardingChecked && !onboardingDone) {
+    return <OnboardingScreen onComplete={completeOnboarding} />;
+  }
+
+  if (!onboardingChecked || booting || !splashDone) {
     return <LoadingScreen onLoadingComplete={() => setSplashDone(true)} />;
   }
 
   if (bootError && !user) {
     return <BootErrorScreen onRetry={() => dispatch(bootstrapAuth())} />;
-  }
-
-  if (!onboardingChecked) {
-    return <LoadingScreen onLoadingComplete={() => setSplashDone(true)} />;
-  }
-
-  if (!onboardingDone) {
-    return <OnboardingScreen onComplete={completeOnboarding} />;
   }
 
   return (
