@@ -287,6 +287,7 @@ useEffect(() => {
         profileName: u?.username ? "@" + u.username : (u?.name || "Profile"),
         followerCount: stats.followers,
         followingCount: stats.following,
+        connectedCount: stats.connected,
       });
       return;
     }
