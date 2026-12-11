@@ -271,15 +271,26 @@ const ConnectionRow = ({ item, user, navigation, onLongPress }) => {
           <Pressable
             onPress={handleFollowToggle}
             disabled={followLoading}
-            className="min-w-[104px] h-10 px-4 rounded-[14px] items-center justify-center active:opacity-80" style={{ backgroundColor: isFollowing ? "#292d34" : "#247DFE" }}
+            className="min-w-[120px] h-11 px-5 rounded-[16px] items-center justify-center active:opacity-80"
+            style={
+              isFollowing
+                ? {
+                    backgroundColor: "transparent",
+                    borderWidth: 1.5,
+                    borderColor: "#F3F4F6",
+                  }
+                : {
+                    backgroundColor: "#247DFE",
+                    borderWidth: 1.5,
+                    borderColor: "#247DFE",
+                  }
+            }
           >
-            <Text
-              className="text-white text-[14px] font-semibold"
-            >
+            <Text className="text-white text-[14px] font-semibold">
               {followLoading
                 ? "..."
                 : isFollowing
-                ? "Unfollow"
+                ? "Following"
                 : "Follow"}
             </Text>
           </Pressable>
