@@ -124,7 +124,7 @@ export default function FollowersScreen({ navigation, route }) {
               ))}
             </ScrollView>
 
-            <View className="mt-4 h-14 rounded-[16px] bg-[#252930] flex-row items-center px-4">
+            <View className="mt-4 h-12 rounded-[14px] bg-[#252930] flex-row items-center px-4">
               <Ionicons name="search" size={23} color="#a0a4ad" />
               <TextInput value={search} onChangeText={setSearch} placeholder="Search username or display name" placeholderTextColor="#a0a4ad" className="flex-1 text-white text-[15px] ml-3" autoCapitalize="none" />
             </View>
