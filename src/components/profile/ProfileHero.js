@@ -273,6 +273,7 @@ export const ProfileHero = ({
   onMessage,
   connectionStatus = "none",
   onConnect,
+  onPromotion,
   animationKey,
 }) => {
   const size = 104;
@@ -284,12 +285,6 @@ export const ProfileHero = ({
     : isFollowedBy
     ? "Follow back"
     : "Follow";
-
-  const followIcon = following
-    ? "checkmark"
-    : isFollowedBy
-    ? "person-add"
-    : "person-add-outline";
 
   // ==================================================
   // ELECTRIC ANIMATION
@@ -480,9 +475,18 @@ export const ProfileHero = ({
               ? { backgroundColor: "transparent", borderWidth: 1.5, borderColor: "#F3F4F6" }
               : { backgroundColor: "#247DFE", borderWidth: 1.5, borderColor: "#247DFE" }}
           >
-            <Ionicons name={followIcon} size={15} color="#fff" />
             <Text className="text-white text-[12px] font-semibold ml-1.5">
               {followLabel}
+            </Text>
+          </Pressable>
+
+          <Pressable
+            onPress={onPromotion}
+            accessibilityLabel="Promotion"
+            className="flex-1 h-9 px-3 rounded-[12px] bg-[#101B2C] border border-[#247DFE] items-center justify-center active:opacity-70"
+          >
+            <Text className="text-[#69A9FF] text-[12px] font-semibold">
+              Promotion
             </Text>
           </Pressable>
 
