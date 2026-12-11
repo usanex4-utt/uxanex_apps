@@ -101,39 +101,46 @@ export default function FollowersScreen({ navigation, route }) {
         <Pressable onPress={() => navigation.navigate("Search")} hitSlop={10} className="w-10 h-10 items-end justify-center"><Ionicons name="person-add-outline" size={28} color="#fff" /></Pressable>
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} directionalLockEnabled className="border-b border-[#292d34]" contentContainerStyle={{ minWidth: "100%" }}>
-        {[
-          { label: "Followers", count: followerCount },
-          { label: "Following", count: followingCount },
-          { label: "Connected", count: connectedCount },
-        ].map((tab) => (
-          <Pressable key={tab.label} onPress={() => changeTab(tab.label)} className={"min-w-[145px] items-center justify-center px-4 py-4 border-b-[3px] " + (activeTab === tab.label ? "border-white" : "border-transparent")}>
-            <Text className={"text-[14px] font-bold " + (activeTab === tab.label ? "text-white" : "text-[#a0a4ad]")}>{tab.count} {tab.label}</Text>
-          </Pressable>
-        ))}
-      </ScrollView>
+      <FlatList
+        data={loading ? [] : visibleUsers}
+        keyExtractor={(item, index) => String(item.user_id || index)}
+        renderItem={renderUser}
+        refreshing={refreshing}
+        onRefresh={() => loadUsers(true)}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingHorizontal: 22, paddingBottom: 34, flexGrow: 1 }}
+        ListHeaderComponent={
+          <View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} directionalLockEnabled className="border-b border-[#292d34] -mx-[22px]" contentContainerStyle={{ minWidth: "100%" }}>
+              {[
+                { label: "Followers", count: followerCount },
+                { label: "Following", count: followingCount },
+                { label: "Connected", count: connectedCount },
+              ].map((tab) => (
+                <Pressable key={tab.label} onPress={() => changeTab(tab.label)} className={"min-w-[145px] items-center justify-center px-4 py-4 border-b-[3px] " + (activeTab === tab.label ? "border-white" : "border-transparent")}>
+                  <Text className={"text-[14px] font-bold " + (activeTab === tab.label ? "text-white" : "text-[#a0a4ad]")}>{tab.count} {tab.label}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
 
-      <View className="mx-4 mt-4 h-14 rounded-[16px] bg-[#252930] flex-row items-center px-4">
-        <Ionicons name="search" size={23} color="#a0a4ad" />
-        <TextInput value={search} onChangeText={setSearch} placeholder="Search username or display name" placeholderTextColor="#a0a4ad" className="flex-1 text-white text-[15px] ml-3" autoCapitalize="none" />
-      </View>
+            <View className="mt-4 h-14 rounded-[16px] bg-[#252930] flex-row items-center px-4">
+              <Ionicons name="search" size={23} color="#a0a4ad" />
+              <TextInput value={search} onChangeText={setSearch} placeholder="Search username or display name" placeholderTextColor="#a0a4ad" className="flex-1 text-white text-[15px] ml-3" autoCapitalize="none" />
+            </View>
 
-      <Pressable onPress={() => setAscending((value) => !value)} className="flex-row items-center justify-between px-8 mt-6 mb-2">
-        <Text className="text-white text-[16px]">Sorted by <Text className="font-bold">Default</Text></Text>
-        <Ionicons name="swap-vertical" size={29} color="#fff" />
-      </Pressable>
-
-      {loading ? <ActivityIndicator color="#4d5cf5" size="large" className="mt-12" /> : (
-        <FlatList
-          data={visibleUsers}
-          keyExtractor={(item, index) => String(item.user_id || index)}
-          renderItem={renderUser}
-          refreshing={refreshing}
-          onRefresh={() => loadUsers(true)}
-          contentContainerStyle={{ paddingHorizontal: 22, paddingBottom: 34, flexGrow: 1 }}
-          ListEmptyComponent={<View className="flex-1 items-center justify-center py-20"><Ionicons name="people-outline" size={42} color="#65738a" /><Text className="text-[#a0a4ad] text-[14px] mt-3">{search ? "No matching users." : "No users found."}</Text></View>}
-        />
-      )}
+            <Pressable onPress={() => setAscending((value) => !value)} className="flex-row items-center justify-between px-2 mt-6 mb-2">
+              <Text className="text-white text-[16px]">Sorted by <Text className="font-bold">Default</Text></Text>
+              <Ionicons name="swap-vertical" size={29} color="#fff" />
+            </Pressable>
+          </View>
+        }
+        ListEmptyComponent={
+          loading
+            ? <ActivityIndicator color="#4d5cf5" size="large" className="mt-12" />
+            : <View className="flex-1 items-center justify-center py-20"><Ionicons name="people-outline" size={42} color="#65738a" /><Text className="text-[#a0a4ad] text-[14px] mt-3">{search ? "No matching users." : "No users found."}</Text></View>
+        }
+      />
     </SafeAreaView>
   );
 }
