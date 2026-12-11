@@ -451,30 +451,18 @@ export const ProfileHero = ({
 
           <Pressable
             onPress={onEdit}
-            className="flex-1 h-11 rounded-full bg-[#1685ff] flex-row items-center justify-center active:opacity-80"
+            className="flex-1 h-11 rounded-[14px] bg-[#1685ff] flex-row items-center justify-center active:opacity-80"
           >
-            <Ionicons
-              name="create-outline"
-              size={17}
-              color="#fff"
-            />
-
-            <Text className="text-white text-[14px] font-bold ml-2">
+            <Text className="text-white text-[14px] font-bold">
               Edit profile
             </Text>
           </Pressable>
 
           <Pressable
             onPress={onShare}
-            className="flex-1 h-11 rounded-full bg-white/6 border border-white/12 flex-row items-center justify-center active:opacity-70"
+            className="flex-1 h-11 rounded-[14px] bg-[#1685ff] flex-row items-center justify-center active:opacity-70"
           >
-            <Ionicons
-              name="share-outline"
-              size={17}
-              color="#fff"
-            />
-
-            <Text className="text-white text-[14px] font-bold ml-2">
+            <Text className="text-white text-[14px] font-bold">
               Share
             </Text>
           </Pressable>
