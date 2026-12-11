@@ -1,5 +1,5 @@
-import React, { useCallback, useState } from "react";
-import { View, Text, Pressable, FlatList, ActivityIndicator, Alert } from "react-native";
+import React, { useCallback, useMemo, useState } from "react";
+import { View, Text, Pressable, FlatList, ActivityIndicator, Alert, TextInput } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect } from "@react-navigation/native";
@@ -9,27 +9,41 @@ import { Avatar } from "../../components/ui";
 
 export default function FollowersScreen({ navigation, route }) {
   const userId = route.params?.userId;
+  const profileName = route.params?.profileName || "Profile";
+  const followerCount = Number(route.params?.followerCount || 0);
+  const followingCount = Number(route.params?.followingCount || 0);
+  const [activeTab, setActiveTab] = useState("Followers");
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [search, setSearch] = useState("");
+  const [ascending, setAscending] = useState(true);
 
-  const loadFollowers = useCallback(async (refresh = false) => {
+  const loadUsers = useCallback(async (refresh = false, tab = activeTab) => {
     if (!userId) { setLoading(false); return; }
     if (refresh) setRefreshing(true); else setLoading(true);
     try {
-      const data = await api(EP.userFollowers(userId));
+      const endpoint = tab === "Followers" ? EP.userFollowers(userId) : EP.userFollowing(userId);
+      const data = await api(endpoint);
       setUsers(Array.isArray(data?.users) ? data.users : []);
     } catch (error) {
-      Alert.alert("Unable to load followers", error?.message || "Please try again.");
+      Alert.alert("Unable to load users", error?.message || "Please try again.");
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [userId]);
+  }, [userId, activeTab]);
 
   useFocusEffect(useCallback(() => {
-    loadFollowers();
-  }, [loadFollowers]));
+    loadUsers(false, activeTab);
+  }, [loadUsers, activeTab]));
+
+  const changeTab = (tab) => {
+    if (tab === activeTab || tab === "Subscriptions") return;
+    setActiveTab(tab);
+    setSearch("");
+    loadUsers(false, tab);
+  };
 
   const followBack = async (person) => {
     try {
@@ -42,54 +56,81 @@ export default function FollowersScreen({ navigation, route }) {
     }
   };
 
+  const visibleUsers = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return [...users]
+      .filter((item) => !q || String(item.username || "").toLowerCase().includes(q) || String(item.name || "").toLowerCase().includes(q))
+      .sort((a, b) => {
+        const aa = String(a.username || a.name || "").toLowerCase();
+        const bb = String(b.username || b.name || "").toLowerCase();
+        return (aa < bb ? -1 : aa > bb ? 1 : 0) * (ascending ? 1 : -1);
+      });
+  }, [users, search, ascending]);
+
   const renderUser = ({ item }) => (
-    <View className="flex-row items-center py-3 border-b border-white/5">
-      <Pressable
-        onPress={() => navigation.navigate("UserProfile", { userId: item.user_id })}
-        className="flex-row items-center flex-1 min-w-0 active:opacity-70"
-      >
-        <Avatar uri={item.profile_photo} name={item.name || item.username} size={46} />
-        <View className="ml-3 flex-1 min-w-0">
-          <Text className="text-white text-[15px] font-bold" numberOfLines={1}>
-            {item.name || item.username || "UtaNexa user"}
-          </Text>
-          {!!item.username && (
-            <Text className="text-[#8493ab] text-[12px]" numberOfLines={1}>@{item.username}</Text>
-          )}
+    <View className="flex-row items-center py-3">
+      <Pressable onPress={() => navigation.navigate("UserProfile", { userId: item.user_id })} className="flex-row items-center flex-1 min-w-0 active:opacity-70">
+        <Avatar uri={item.profile_photo} name={item.name || item.username} size={58} />
+        <View className="ml-4 flex-1 min-w-0">
+          <Text className="text-white text-[15px] font-extrabold" numberOfLines={1}>{item.username || item.name || "UtaNexa user"}</Text>
+          {!!item.name && !!item.username && <Text className="text-[#a0a4ad] text-[14px] mt-0.5" numberOfLines={1}>{item.name}</Text>}
+          {!!item.new_posts && <Text className="text-[#a0a4ad] text-[12px] mt-0.5">{item.new_posts} new post</Text>}
         </View>
       </Pressable>
-      {!item.is_following && (
-        <Pressable onPress={() => followBack(item)} className="ml-3 h-9 px-4 rounded-full bg-[#1685ff] items-center justify-center active:opacity-80">
-          <Text className="text-white text-[12px] font-bold">Follow back</Text>
+      {activeTab === "Followers" && !item.is_following ? (
+        <Pressable onPress={() => followBack(item)} className="ml-2 h-10 px-4 rounded-[12px] bg-[#4d5cf5] items-center justify-center active:opacity-80">
+          <Text className="text-white text-[14px] font-bold">Follow back</Text>
+        </Pressable>
+      ) : (
+        <Pressable onPress={() => navigation.navigate("Chat", { user_id: String(item.user_id) })} className="ml-2 h-10 px-5 rounded-[12px] bg-[#292d34] items-center justify-center active:opacity-80">
+          <Text className="text-white text-[14px] font-bold">Message</Text>
         </Pressable>
       )}
+      <Pressable onPress={() => navigation.navigate("UserProfile", { userId: item.user_id })} hitSlop={8} className="w-9 h-10 items-end justify-center ml-1">
+        <Ionicons name="close" size={22} color="#f2f3f5" />
+      </Pressable>
     </View>
   );
 
   return (
-    <SafeAreaView className="flex-1 bg-black" edges={["top"]}>
-      <View className="h-14 flex-row items-center px-4 border-b border-white/10">
-        <Pressable onPress={() => navigation.goBack()} hitSlop={10} className="w-10 h-10 items-start justify-center">
-          <Ionicons name="chevron-back" size={25} color="#fff" />
-        </Pressable>
-        <Text className="text-white text-[18px] font-extrabold ml-2">Followers</Text>
+    <SafeAreaView className="flex-1 bg-[#0b0e12]" edges={["top"]}>
+      <View className="h-[72px] flex-row items-center justify-between px-5">
+        <Pressable onPress={() => navigation.goBack()} hitSlop={10} className="w-10 h-10 justify-center"><Ionicons name="arrow-back" size={30} color="#fff" /></Pressable>
+        <Text className="flex-1 text-center text-white text-[18px] font-extrabold mx-2" numberOfLines={1}>{profileName}</Text>
+        <Pressable onPress={() => navigation.navigate("Search")} hitSlop={10} className="w-10 h-10 items-end justify-center"><Ionicons name="person-add-outline" size={28} color="#fff" /></Pressable>
       </View>
-      {loading ? (
-        <ActivityIndicator color="#1685ff" size="large" className="mt-12" />
-      ) : (
+
+      <View className="flex-row border-b border-[#292d34]">
+        {[
+          { label: "Followers", count: followerCount },
+          { label: "Following", count: followingCount },
+          { label: "Subscriptions", count: 0 },
+        ].map((tab) => (
+          <Pressable key={tab.label} onPress={() => changeTab(tab.label)} className={"flex-1 items-center justify-center py-4 border-b-[3px] " + (activeTab === tab.label ? "border-white" : "border-transparent")}>
+            <Text className={"text-[14px] font-bold " + (activeTab === tab.label ? "text-white" : "text-[#a0a4ad]")}>{tab.count} {tab.label}</Text>
+          </Pressable>
+        ))}
+      </View>
+
+      <View className="mx-4 mt-4 h-14 rounded-[16px] bg-[#252930] flex-row items-center px-4">
+        <Ionicons name="search" size={23} color="#a0a4ad" />
+        <TextInput value={search} onChangeText={setSearch} placeholder="Search username or display name" placeholderTextColor="#a0a4ad" className="flex-1 text-white text-[15px] ml-3" autoCapitalize="none" />
+      </View>
+
+      <Pressable onPress={() => setAscending((value) => !value)} className="flex-row items-center justify-between px-8 mt-6 mb-2">
+        <Text className="text-white text-[16px]">Sorted by <Text className="font-bold">Default</Text></Text>
+        <Ionicons name="swap-vertical" size={29} color="#fff" />
+      </Pressable>
+
+      {loading ? <ActivityIndicator color="#4d5cf5" size="large" className="mt-12" /> : (
         <FlatList
-          data={users}
+          data={visibleUsers}
           keyExtractor={(item, index) => String(item.user_id || index)}
           renderItem={renderUser}
           refreshing={refreshing}
-          onRefresh={() => loadFollowers(true)}
-          contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 32, flexGrow: 1 }}
-          ListEmptyComponent={
-            <View className="flex-1 items-center justify-center py-20">
-              <Ionicons name="people-outline" size={42} color="#65738a" />
-              <Text className="text-[#9aa6b8] text-[14px] mt-3">No followers yet.</Text>
-            </View>
-          }
+          onRefresh={() => loadUsers(true)}
+          contentContainerStyle={{ paddingHorizontal: 22, paddingBottom: 34, flexGrow: 1 }}
+          ListEmptyComponent={<View className="flex-1 items-center justify-center py-20"><Ionicons name="people-outline" size={42} color="#65738a" /><Text className="text-[#a0a4ad] text-[14px] mt-3">{search ? "No matching users." : "No users found."}</Text></View>}
         />
       )}
     </SafeAreaView>
