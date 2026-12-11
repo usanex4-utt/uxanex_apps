@@ -8,14 +8,18 @@ import type { ChatSocket } from "./types";
 let chatSocket: ChatSocket | null = null;
 let notifySocket: ChatSocket | null = null;
 
-type SessionData = {
-  token?: string | null;
-};
+
 
 /**
  * Get authentication token whenever Socket.IO connects or reconnects.
  */
-async function getSocketAuth(
+
+interface SessionData {
+  token?: string;
+  session_token?: string;
+}
+
+export async function getSocketAuth(
   callback: (data: { token: string | null }) => void
 ): Promise<void> {
   try {
@@ -23,24 +27,47 @@ async function getSocketAuth(
 
     let token: string | null = null;
 
+    // Case 1: Session directly returns a token string
     if (typeof session === "string") {
       token = session;
-    } else if (
+    }
+
+    // Case 2: Session returns an object
+    else if (
       session !== null &&
-      typeof session === "object" &&
-      "token" in session
+      typeof session === "object"
     ) {
       const sessionData = session as SessionData;
 
-      token =
-        typeof sessionData.token === "string"
-          ? sessionData.token
-          : null;
+      if (typeof sessionData.token === "string") {
+        token = sessionData.token;
+      } else if (
+        typeof sessionData.session_token === "string"
+      ) {
+        token = sessionData.session_token;
+      }
     }
 
+    // Debug logging
+    console.log(
+      "🎫 Token sent to socket:",
+      token ? token.substring(0, 15) + "..." : "NULL"
+    );
+
+    console.log(
+      "[Socket Auth] Sending token:",
+      token ? "✅ Yes" : "❌ No (Null)"
+    );
+
+    // Send callback only once
     callback({ token });
+
   } catch (error) {
-    console.warn("[Socket] Failed to load session:", error);
+    console.warn(
+      "[Socket] Failed to load session:",
+      error
+    );
+
     callback({ token: null });
   }
 }

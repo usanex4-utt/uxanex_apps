@@ -154,6 +154,10 @@ const chatSel = chatAdapter.getSelectors(
   (s) => s.chat
 );
 
+// Define static empty references to prevent unnecessary re-renders
+const EMPTY_ARRAY = [];
+const EMPTY_PRESENCE = Object.freeze({ online: false, lastSeen: null });
+
 // Get all chat messages
 export const selectAllChatMessages = chatSel.selectAll;
 
@@ -161,29 +165,31 @@ export const selectAllChatMessages = chatSel.selectAll;
 export const selectChatMessageById = (s, id) =>
   chatSel.selectById(s, String(id));
 
-// Get chat messages for a specific peer
-export const selectChatByPeer = (s, peerId) => {
-  const bucket = s.chat.byPeer[String(peerId)];
-
-  if (!bucket || !Array.isArray(bucket.order)) {
-    return [];
+// Get chat messages for a specific peer (Memoized)
+export const selectChatByPeer = createSelector(
+  [
+    (s, peerId) => s.chat.byPeer[String(peerId)],
+    (s) => s.chat.entities,
+  ],
+  (bucket, entities) => {
+    if (!bucket || !Array.isArray(bucket.order)) {
+      return EMPTY_ARRAY;
+    }
+    return bucket.order
+      .map((id) => entities[id])
+      .filter(Boolean);
   }
-
-  return bucket.order
-    .map((id) => s.chat.entities[id])
-    .filter(Boolean);
-};
+);
 
 // Get typing status
 export const selectChatTyping = (s, peerId) =>
   Boolean(s.chat.typing[String(peerId)]);
 
-// Get user presence
-export const selectChatPresence = (s, peerId) =>
-  s.chat.presence[String(peerId)] || {
-    online: false,
-    lastSeen: null,
-  };
+// Get user presence (Memoized)
+export const selectChatPresence = createSelector(
+  [(s, peerId) => s.chat.presence[String(peerId)]],
+  (presence) => presence || EMPTY_PRESENCE
+);
 
 // Get unread messages count
 export const selectChatUnread = (s, peerId) =>
@@ -205,7 +211,7 @@ export const selectChatEntities = (s) =>
 export const selectChatByPeerState = (s) =>
   s.chat.byPeer;
 
-// Get total unread messages
+// Get total unread messages (Memoized)
 export const selectTotalChatUnread = createSelector(
   [(s) => s.chat.unread],
   (unread) =>

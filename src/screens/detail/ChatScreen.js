@@ -55,7 +55,8 @@ import {
 // =====================================================
 // ID HELPERS
 // =====================================================
-
+const EMPTY_ARRAY = [];
+const EMPTY_PRESENCE = { online: false, lastSeen: null };
 const getUserIds = (user) => {
   if (!user) return [];
   const values = [user.id, user.db_id, user.user_id, user.uid];
@@ -141,7 +142,7 @@ export default function ChatScreen({ navigation, route }) {
   // =====================================================
 
   const messages = useSelector((s) =>
-    peerNumericId ? selectChatByPeer(s, peerNumericId) : []
+    peerNumericId ? selectChatByPeer(s, peerNumericId) : EMPTY_ARRAY
   );
   const typing = useSelector((s) =>
     peerNumericId ? selectChatTyping(s, peerNumericId) : false
@@ -149,7 +150,7 @@ export default function ChatScreen({ navigation, route }) {
   const presence = useSelector((s) =>
     peerNumericId
       ? selectChatPresence(s, peerNumericId)
-      : { online: false, lastSeen: null }
+      : EMPTY_PRESENCE
   );
   const wsConnected = useSelector(selectChatConnected);
 

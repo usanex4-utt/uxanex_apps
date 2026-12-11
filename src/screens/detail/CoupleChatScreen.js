@@ -61,7 +61,8 @@ import { useCoupleMedia } from "./couple/useCoupleMedia";  // rehne do — media
 // =====================================================
 // HELPERS
 // =====================================================
-
+const EMPTY_ARRAY = [];
+const EMPTY_PRESENCE = { online: false, lastSeen: null };
 const MEDIA_CACHE_TTL_MS = 50 * 60 * 1000;
 const PENDING_MAX_AGE_MS = 30000;
 
@@ -147,7 +148,7 @@ export default function CoupleChatScreen({ navigation, route }) {
   const peerNumericId = Number(peerId);
 
   const reduxMessages = useSelector((s) =>
-    peerNumericId ? selectChatByPeer(s, peerNumericId) : []
+    peerNumericId ? selectChatByPeer(s, peerNumericId) : EMPTY_ARRAY
   );
   const typing = useSelector((s) =>
     peerNumericId ? selectChatTyping(s, peerNumericId) : false
@@ -155,7 +156,7 @@ export default function CoupleChatScreen({ navigation, route }) {
   const presence = useSelector((s) =>
     peerNumericId
       ? selectChatPresence(s, peerNumericId)
-      : { online: false, lastSeen: null }
+      : EMPTY_PRESENCE
   );
   const wsConnected = useSelector(selectChatConnected);
 

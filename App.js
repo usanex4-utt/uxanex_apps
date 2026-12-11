@@ -22,7 +22,7 @@ import Navigation from "./src/navigation/index";
 // =====================================================
 const SUPPRESSED_WARNINGS = [
   "pointerEvents is deprecated",
-  "shadow* style props are deprecated",
+  '"shadow*" style props are deprecated', 
   "useNativeDriver is not supported",
   "style.resizeMode is deprecated",
   "textShadow* style props are deprecated",
