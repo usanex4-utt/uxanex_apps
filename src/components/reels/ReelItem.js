@@ -566,7 +566,7 @@ function ReelItem(props) {
                     }
               }
             >
-              <Text className="text-white text-[14px] font-semibold">
+              <Text className="text-white text-[12px] font-semibold">
                 {followLabel}
               </Text>
             </Pressable>
