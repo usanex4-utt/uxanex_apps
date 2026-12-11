@@ -281,11 +281,17 @@ useEffect(() => {
 
   /* ── User list modal ── */
   const openList = async (type) => {
+    if (type === "Followers") {
+      navigation.navigate("Followers", {
+        userId: uid,
+        profileName: u?.name || u?.username || "User",
+      });
+      return;
+    }
     setListModal({ visible: true, title: type, users: [], loading: true });
     try {
       let endpoint = "";
-      if (type === "Followers") endpoint = EP.userFollowers(uid);
-      else if (type === "Following") endpoint = EP.userFollowing(uid);
+      if (type === "Following") endpoint = EP.userFollowing(uid);
       else if (type === "Connected") endpoint = EP.connections;
       const d = await api(endpoint);
       setListModal((prev) => ({ ...prev, users: d.users || d.connections || [], loading: false }));
