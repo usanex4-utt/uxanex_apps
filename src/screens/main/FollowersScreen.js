@@ -46,14 +46,18 @@ export default function FollowersScreen({ navigation, route }) {
     loadUsers(false, tab);
   };
 
-  const followBack = async (person) => {
+  const toggleFollow = async (person) => {
+    const currentlyFollowing = !!person.is_following;
     try {
-      await api(EP.follow, { method: "POST", body: { user_id: person.user_id } });
+      await api(currentlyFollowing ? EP.unfollow : EP.follow, {
+        method: "POST",
+        body: { user_id: person.user_id },
+      });
       setUsers((current) => current.map((item) =>
-        item.user_id === person.user_id ? { ...item, is_following: true } : item
+        item.user_id === person.user_id ? { ...item, is_following: !currentlyFollowing } : item
       ));
     } catch (error) {
-      Alert.alert("Failed", error?.message || "Could not follow this user.");
+      Alert.alert("Failed", error?.message || (currentlyFollowing ? "Could not unfollow this user." : "Could not follow this user."));
     }
   };
 
@@ -78,9 +82,12 @@ export default function FollowersScreen({ navigation, route }) {
           {!!item.new_posts && <Text className="text-[#a0a4ad] text-[12px] mt-0.5">{item.new_posts} new post</Text>}
         </View>
       </Pressable>
-      {activeTab === "Followers" && !item.is_following ? (
-        <Pressable onPress={() => followBack(item)} className="ml-2 h-10 px-4 rounded-[12px] bg-[#4d5cf5] items-center justify-center active:opacity-80">
-          <Text className="text-white text-[14px] font-bold">Follow back</Text>
+      {activeTab === "Followers" ? (
+        <Pressable
+          onPress={() => toggleFollow(item)}
+          className={"ml-2 h-10 px-4 rounded-[12px] items-center justify-center active:opacity-80 " + (item.is_following ? "bg-[#292d34]" : "bg-[#4d5cf5]")}
+        >
+          <Text className="text-white text-[14px] font-bold">{item.is_following ? "Unfollow" : "Follow back"}</Text>
         </Pressable>
       ) : (
         <Pressable onPress={() => navigation.navigate("Chat", { user_id: String(item.user_id) })} className="ml-2 h-10 px-5 rounded-[12px] bg-[#292d34] items-center justify-center active:opacity-80">
