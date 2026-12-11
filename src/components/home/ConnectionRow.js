@@ -271,23 +271,15 @@ const ConnectionRow = ({ item, user, navigation, onLongPress }) => {
           <Pressable
             onPress={handleFollowToggle}
             disabled={followLoading}
-            className={`px-3 py-2 rounded-full ${
-              isFollowing
-                ? "border border-white/20 bg-white/5"
-                : "bg-brand"
-            }`}
+            className="min-w-[104px] h-10 px-4 rounded-[14px] bg-[#292d34] items-center justify-center active:opacity-80"
           >
             <Text
-              className={`text-[12px] font-bold ${
-                isFollowing
-                  ? "text-ink"
-                  : "text-white"
-              }`}
+              className="text-white text-[14px] font-extrabold"
             >
               {followLoading
                 ? "..."
                 : isFollowing
-                ? "Following"
+                ? "Unfollow"
                 : "Follow"}
             </Text>
           </Pressable>
