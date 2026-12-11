@@ -25,8 +25,9 @@ import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useIsFocused } from "@react-navigation/native";
 import { useDispatch, useSelector } from "react-redux";
 
-import { api } from "../../api/client";
+import { api, getSessionToken } from "../../api/client";
 import { EP } from "../../api/endpoints";
+import { WS_BASE_URL } from "../../config";
 import { useAuth } from "../../context/AuthContext";
 
 import {
@@ -44,7 +45,11 @@ import ChatSkeleton from "../../components/chat/ChatSkeleton";
 import { CallSheet, PrivacySheet, MediaSheet, MenuList } from "../../components/chat/ChatSheets";
 
 import { chatController } from "../../store/controllers/chatController";
-import { chatHistoryLoaded } from "../../store/slices/chatSlice";
+import {
+  chatHistoryLoaded,
+  chatTypingUpdate,
+  chatPresenceUpdate,
+} from "../../store/slices/chatSlice";
 import {
   selectChatByPeer,
   selectChatTyping,
@@ -191,6 +196,8 @@ export default function ChatScreen({ navigation, route }) {
   const inputRef = useRef(null);
   const typingTimer = useRef(null);
   const typingOn = useRef(false);
+  const presenceSocketRef = useRef(null);
+  const presencePingRef = useRef(null);
   const isNearBottomRef = useRef(true);
   const didInitialScrollRef = useRef(false);
   const [showLatestArrow, setShowLatestArrow] = useState(false);
@@ -261,6 +268,104 @@ export default function ChatScreen({ navigation, route }) {
   );
 
   // =====================================================
+  // PRESENCE + TYPING WEBSOCKET (FastAPI chat presence route)
+  // =====================================================
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!peerNumericId) return undefined;
+
+      let cancelled = false;
+      let socket = null;
+
+      const connectPresence = async () => {
+        try {
+          const session = await getSessionToken();
+          const token =
+            typeof session === "string"
+              ? session
+              : session?.token || session?.session_token || null;
+
+          const base = String(WS_BASE_URL || "").replace(/\\/+$/, "");
+          const path = EP.chatWs(peerNumericId);
+          const url = base + path + (token ? `?token=${encodeURIComponent(token)}` : "");
+
+          if (cancelled) return;
+          socket = new WebSocket(url);
+          presenceSocketRef.current = socket;
+
+          socket.onmessage = (event) => {
+            try {
+              const payload = JSON.parse(event.data || "{}");
+              if (Number(payload.user_id) !== Number(peerNumericId)) return;
+
+              if (payload.type === "presence") {
+                dispatch(chatPresenceUpdate({
+                  userId: payload.user_id,
+                  online: payload.online === true,
+                  lastSeen: payload.last_seen || null,
+                }));
+              } else if (payload.type === "typing") {
+                dispatch(chatTypingUpdate({
+                  userId: payload.user_id,
+                  isTyping: payload.typing === true,
+                }));
+              }
+            } catch (eventError) {
+              console.warn("[chat presence] Invalid event:", eventError?.message);
+            }
+          };
+
+          socket.onerror = (event) => {
+            console.warn("[chat presence] WebSocket error", event?.message || "");
+          };
+
+          socket.onopen = () => {
+            if (cancelled) {
+              socket?.close();
+              return;
+            }
+            presencePingRef.current = setInterval(() => {
+              if (socket?.readyState === WebSocket.OPEN) {
+                socket.send(JSON.stringify({ type: "ping" }));
+              }
+            }, 25000);
+          };
+
+          socket.onclose = () => {
+            if (presencePingRef.current) {
+              clearInterval(presencePingRef.current);
+              presencePingRef.current = null;
+            }
+            if (presenceSocketRef.current === socket) {
+              presenceSocketRef.current = null;
+            }
+          };
+        } catch (presenceError) {
+          console.warn("[chat presence] Connection setup failed:", presenceError?.message);
+        }
+      };
+
+      connectPresence();
+
+      return () => {
+        cancelled = true;
+        if (socket?.readyState === WebSocket.OPEN && typingOn.current) {
+          socket.send(JSON.stringify({ type: "typing", typing: false }));
+        }
+        if (presencePingRef.current) {
+          clearInterval(presencePingRef.current);
+          presencePingRef.current = null;
+        }
+        if (presenceSocketRef.current === socket) {
+          presenceSocketRef.current = null;
+        }
+        socket?.close();
+      };
+    }, [peerNumericId, dispatch])
+  );
+
+  // =====================================================
   // AUTO SCROLL
   // =====================================================
 
@@ -295,7 +400,10 @@ export default function ChatScreen({ navigation, route }) {
     (enabled) => {
       if (!shareTyping) return;
       if (!peerNumericId) return;
-      chatController.setTyping(peerNumericId, enabled);
+      const socket = presenceSocketRef.current;
+      if (socket?.readyState === WebSocket.OPEN) {
+        socket.send(JSON.stringify({ type: "typing", typing: !!enabled }));
+      }
     },
     [shareTyping, peerNumericId]
   );
