@@ -101,14 +101,9 @@ export default function App() {
   useEffect(() => {
     if (Platform.OS === "web") return;
 
-    // 1. Cold start — app notification se khula ho
-    Notifications.getLastNotificationResponseAsync()
-      .then((response) => {
-        if (response) {
-          handleNotificationTap(response.notification);
-        }
-      })
-      .catch(() => {});
+    // 1. Clear any old notification response on normal app startup.
+    // Replaying a stale response here can open the website every time the app launches.
+    Notifications.clearLastNotificationResponseAsync?.().catch(() => {});
 
     // 2. App running — notification pe tap
     const sub = Notifications.addNotificationResponseReceivedListener(
