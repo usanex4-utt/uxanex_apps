@@ -271,7 +271,7 @@ const ConnectionRow = ({ item, user, navigation, onLongPress }) => {
           <Pressable
             onPress={handleFollowToggle}
             disabled={followLoading}
-            className="min-w-[120px] h-11 px-5 rounded-[16px] items-center justify-center active:opacity-80"
+            className="min-w-0 h-9 px-3 rounded-[12px] items-center justify-center self-end active:opacity-80"
             style={
               isFollowing
                 ? {
