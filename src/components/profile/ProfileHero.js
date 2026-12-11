@@ -1,10 +1,11 @@
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   View,
   Text,
   Pressable,
   Image,
+  Modal,
   ScrollView,
   Animated,
   Easing,
@@ -12,6 +13,7 @@ import {
 } from "react-native";
 
 import { Ionicons } from "@expo/vector-icons";
+import { BlurView } from "expo-blur";
 import { absUrl } from "../../api/client";
 import { fmt } from "../../lib/fmt";
 
@@ -277,6 +279,7 @@ export const ProfileHero = ({
   animationKey,
 }) => {
   const size = 104;
+  const [showProfilePhoto, setShowProfilePhoto] = useState(false);
 
   const glow = useRef(new Animated.Value(0)).current;
 
@@ -355,7 +358,7 @@ export const ProfileHero = ({
       {/* DP with electric lightning */}
 
       <Pressable
-        onPress={isMe ? onChangePhoto : undefined}
+        onPress={isMe ? onChangePhoto : () => setShowProfilePhoto(true)}
         className="items-center justify-center active:opacity-90"
         style={{ width: 164, height: 112 }}
       >
@@ -397,6 +400,51 @@ export const ProfileHero = ({
           </View>
         )}
       </Pressable>
+
+      {/* Full-screen profile photo preview */}
+      <Modal
+        visible={showProfilePhoto && !isMe}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={() => setShowProfilePhoto(false)}
+      >
+        <Pressable
+          onPress={() => setShowProfilePhoto(false)}
+          style={{ flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: "rgba(0,0,0,0.28)" }}
+        >
+          <BlurView
+            intensity={Platform.OS === "web" ? 18 : 75}
+            tint="dark"
+            style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0 }}
+          />
+          <Pressable
+            onPress={() => {}}
+            style={{ width: "88%", maxWidth: 420, alignItems: "center", justifyContent: "center" }}
+          >
+            {u?.profile_photo ? (
+              <Image
+                source={{ uri: absUrl(u.profile_photo) }}
+                resizeMode="contain"
+                style={{ width: "100%", aspectRatio: 1, borderRadius: 18 }}
+              />
+            ) : (
+              <View style={{ width: 240, height: 240, borderRadius: 120, backgroundColor: "#0d1729", alignItems: "center", justifyContent: "center" }}>
+                <Text className="text-white text-7xl font-extrabold">
+                  {(u?.name || "U").charAt(0).toUpperCase()}
+                </Text>
+              </View>
+            )}
+          </Pressable>
+          <Pressable
+            onPress={() => setShowProfilePhoto(false)}
+            accessibilityLabel="Close profile photo"
+            style={{ position: "absolute", top: 54, right: 22, width: 42, height: 42, borderRadius: 21, backgroundColor: "rgba(0,0,0,0.65)", alignItems: "center", justifyContent: "center" }}
+          >
+            <Ionicons name="close" size={25} color="#fff" />
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       {/* Name */}
 
