@@ -284,7 +284,9 @@ useEffect(() => {
     if (type === "Followers") {
       navigation.navigate("Followers", {
         userId: uid,
-        profileName: u?.name || u?.username || "User",
+        profileName: u?.username ? "@" + u.username : (u?.name || "Profile"),
+        followerCount: stats.followers,
+        followingCount: stats.following,
       });
       return;
     }
