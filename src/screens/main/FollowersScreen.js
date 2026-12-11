@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from "react";
-import { View, Text, Pressable, FlatList, ActivityIndicator, Alert, TextInput } from "react-native";
+import { View, Text, Pressable, FlatList, ActivityIndicator, Alert, TextInput, ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect } from "@react-navigation/native";
@@ -101,17 +101,17 @@ export default function FollowersScreen({ navigation, route }) {
         <Pressable onPress={() => navigation.navigate("Search")} hitSlop={10} className="w-10 h-10 items-end justify-center"><Ionicons name="person-add-outline" size={28} color="#fff" /></Pressable>
       </View>
 
-      <View className="flex-row border-b border-[#292d34]">
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} directionalLockEnabled className="border-b border-[#292d34]" contentContainerStyle={{ minWidth: "100%" }}>
         {[
           { label: "Followers", count: followerCount },
           { label: "Following", count: followingCount },
           { label: "Connected", count: connectedCount },
         ].map((tab) => (
-          <Pressable key={tab.label} onPress={() => changeTab(tab.label)} className={"flex-1 items-center justify-center py-4 border-b-[3px] " + (activeTab === tab.label ? "border-white" : "border-transparent")}>
+          <Pressable key={tab.label} onPress={() => changeTab(tab.label)} className={"min-w-[145px] items-center justify-center px-4 py-4 border-b-[3px] " + (activeTab === tab.label ? "border-white" : "border-transparent")}>
             <Text className={"text-[14px] font-bold " + (activeTab === tab.label ? "text-white" : "text-[#a0a4ad]")}>{tab.count} {tab.label}</Text>
           </Pressable>
         ))}
-      </View>
+      </ScrollView>
 
       <View className="mx-4 mt-4 h-14 rounded-[16px] bg-[#252930] flex-row items-center px-4">
         <Ionicons name="search" size={23} color="#a0a4ad" />
