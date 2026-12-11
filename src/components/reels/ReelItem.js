@@ -551,7 +551,7 @@ function ReelItem(props) {
           {!isSelf && c.user_id ? (
             <Pressable
               onPress={() => toggleFollow(c.user_id)}
-              className="ml-2 min-w-[120px] h-11 px-5 rounded-[16px] items-center justify-center active:opacity-80"
+              className="ml-2 min-w-0 h-9 px-3 rounded-[12px] items-center justify-center flex-shrink-0 active:opacity-80"
               style={
                 fState === "following"
                   ? {
