@@ -219,32 +219,41 @@ export default function ChatScreen({ navigation, route }) {
       chatController.setFocusedPeer(peerNumericId);
       chatController.loadHistory(peerNumericId, 500);
 
-      // REST history fallback keeps existing conversations visible even
-      // when the realtime socket is reconnecting or an older Node server
-      // responds without the newer history metadata.
-      api(`${EP.chatHistory(encodeURIComponent(String(peerId)))}?limit=500&offset=0`)
-        .then((data) => {
-          if (Array.isArray(data?.messages)) {
-            dispatch(
-              chatHistoryLoaded({
-                peerId: peerNumericId,
-                messages: data.messages,
-              })
-            );
+      // Fetch every page of history. The API allows at most 500 messages
+      // per request, so 500 is the page size, not a total history limit.
+      let cancelled = false;
+      const loadAllHistory = async () => {
+        try {
+          const allMessages = [];
+          const pageSize = 500;
+          let offset = 0;
+          while (!cancelled) {
+            const data = await api(`${EP.chatHistory(encodeURIComponent(String(peerId)))}?limit=${pageSize}&offset=${offset}`);
+            const page = Array.isArray(data?.messages) ? data.messages : [];
+            allMessages.push(...page);
+            if (page.length < pageSize) break;
+            offset += page.length;
           }
-        })
-        .catch((historyError) => {
-          console.warn("[chat] REST history fallback failed:", historyError?.message);
-        });
+          if (!cancelled) {
+            dispatch(chatHistoryLoaded({
+              peerId: peerNumericId,
+              messages: allMessages,
+            }));
+          }
+        } catch (historyError) {
+          console.warn("[chat] Full REST history load failed:", historyError?.message);
+        } finally {
+          if (!cancelled) setLoading(false);
+        }
+      };
+      loadAllHistory();
 
       dispatch(
         clearUnreadCount({ userId: String(peerNumericId) })
       );
 
-      const t = setTimeout(() => setLoading(false), 800);
-
       return () => {
-        clearTimeout(t);
+        cancelled = true;
         chatController.setFocusedPeer(null);
       };
     }, [peerNumericId, dispatch])
