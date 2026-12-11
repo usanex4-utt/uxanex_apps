@@ -12,6 +12,7 @@ export default function FollowersScreen({ navigation, route }) {
   const profileName = route.params?.profileName || "Profile";
   const followerCount = Number(route.params?.followerCount || 0);
   const followingCount = Number(route.params?.followingCount || 0);
+  const connectedCount = Number(route.params?.connectedCount || 0);
   const [activeTab, setActiveTab] = useState("Followers");
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -23,9 +24,9 @@ export default function FollowersScreen({ navigation, route }) {
     if (!userId) { setLoading(false); return; }
     if (refresh) setRefreshing(true); else setLoading(true);
     try {
-      const endpoint = tab === "Followers" ? EP.userFollowers(userId) : EP.userFollowing(userId);
+      const endpoint = tab === "Followers" ? EP.userFollowers(userId) : tab === "Following" ? EP.userFollowing(userId) : EP.connections;
       const data = await api(endpoint);
-      setUsers(Array.isArray(data?.users) ? data.users : []);
+      setUsers(Array.isArray(data?.users) ? data.users : Array.isArray(data?.connections) ? data.connections : []);
     } catch (error) {
       Alert.alert("Unable to load users", error?.message || "Please try again.");
     } finally {
@@ -39,7 +40,7 @@ export default function FollowersScreen({ navigation, route }) {
   }, [loadUsers, activeTab]));
 
   const changeTab = (tab) => {
-    if (tab === activeTab || tab === "Subscriptions") return;
+    if (tab === activeTab) return;
     setActiveTab(tab);
     setSearch("");
     loadUsers(false, tab);
@@ -93,7 +94,7 @@ export default function FollowersScreen({ navigation, route }) {
   );
 
   return (
-    <SafeAreaView className="flex-1 bg-[#0b0e12]" edges={["top"]}>
+    <SafeAreaView className="flex-1 bg-black" edges={["top"]}>
       <View className="h-[72px] flex-row items-center justify-between px-5">
         <Pressable onPress={() => navigation.goBack()} hitSlop={10} className="w-10 h-10 justify-center"><Ionicons name="arrow-back" size={30} color="#fff" /></Pressable>
         <Text className="flex-1 text-center text-white text-[18px] font-extrabold mx-2" numberOfLines={1}>{profileName}</Text>
@@ -104,7 +105,7 @@ export default function FollowersScreen({ navigation, route }) {
         {[
           { label: "Followers", count: followerCount },
           { label: "Following", count: followingCount },
-          { label: "Subscriptions", count: 0 },
+          { label: "Connected", count: connectedCount },
         ].map((tab) => (
           <Pressable key={tab.label} onPress={() => changeTab(tab.label)} className={"flex-1 items-center justify-center py-4 border-b-[3px] " + (activeTab === tab.label ? "border-white" : "border-transparent")}>
             <Text className={"text-[14px] font-bold " + (activeTab === tab.label ? "text-white" : "text-[#a0a4ad]")}>{tab.count} {tab.label}</Text>
