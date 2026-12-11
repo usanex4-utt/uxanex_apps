@@ -24,9 +24,28 @@ export default function FollowersScreen({ navigation, route }) {
     if (!userId) { setLoading(false); return; }
     if (refresh) setRefreshing(true); else setLoading(true);
     try {
-      const endpoint = tab === "Followers" ? EP.userFollowers(userId) : tab === "Following" ? EP.userFollowing(userId) : EP.connections;
-      const data = await api(endpoint);
-      setUsers(Array.isArray(data?.users) ? data.users : Array.isArray(data?.connections) ? data.connections : []);
+      if (tab === "Following") {
+        const [followingData, connectedData] = await Promise.all([
+          api(EP.userFollowing(userId)),
+          api(EP.connections),
+        ]);
+        const followingUsers = Array.isArray(followingData?.users) ? followingData.users : [];
+        const connectedUsers = Array.isArray(connectedData?.users)
+          ? connectedData.users
+          : Array.isArray(connectedData?.connections) ? connectedData.connections : [];
+        const connectedIds = new Set(connectedUsers.map((person) =>
+          String(person.user_id || person.id || person.user?.user_id || person.user?.id || "")
+        ));
+        setUsers(followingUsers.map((person) => ({
+          ...person,
+          is_connected: !!person.is_connected || person.connection_status === "connected" ||
+            connectedIds.has(String(person.user_id || person.id || "")),
+        })));
+      } else {
+        const endpoint = tab === "Followers" ? EP.userFollowers(userId) : EP.connections;
+        const data = await api(endpoint);
+        setUsers(Array.isArray(data?.users) ? data.users : Array.isArray(data?.connections) ? data.connections : []);
+      }
     } catch (error) {
       Alert.alert("Unable to load users", error?.message || "Please try again.");
     } finally {
@@ -44,6 +63,29 @@ export default function FollowersScreen({ navigation, route }) {
     setActiveTab(tab);
     setSearch("");
     loadUsers(false, tab);
+  };
+
+  const sendConnectionRequest = async (person) => {
+    const targetId = person.user_id || person.id;
+    if (!targetId || person.request_sent || person.connection_status === "pending_sent") return;
+    setUsers((current) => current.map((item) =>
+      String(item.user_id || item.id) === String(targetId)
+        ? { ...item, request_sent: true, connection_status: "pending_sent" }
+        : item
+    ));
+    try {
+      await api(EP.connectionRequest, {
+        method: "POST",
+        body: { user_id: targetId },
+      });
+    } catch (error) {
+      setUsers((current) => current.map((item) =>
+        String(item.user_id || item.id) === String(targetId)
+          ? { ...item, request_sent: false, connection_status: "none" }
+          : item
+      ));
+      Alert.alert("Failed", error?.message || "Could not send connection request.");
+    }
   };
 
   const toggleFollow = async (person) => {
@@ -89,8 +131,16 @@ export default function FollowersScreen({ navigation, route }) {
         >
           <Text className="text-white text-[14px] font-bold">{item.is_following ? "Unfollow" : "Follow back"}</Text>
         </Pressable>
+      ) : activeTab === "Following" && !item.is_connected ? (
+        <Pressable
+          onPress={() => sendConnectionRequest(item)}
+          disabled={!!item.request_sent || item.connection_status === "pending_sent"}
+          className="ml-2 h-10 px-5 rounded-[12px] bg-[#4d5cf5] items-center justify-center active:opacity-80"
+        >
+          <Text className="text-white text-[14px] font-bold">{item.request_sent || item.connection_status === "pending_sent" ? "Requested" : "Connect"}</Text>
+        </Pressable>
       ) : (
-        <Pressable onPress={() => navigation.navigate("Chat", { user_id: String(item.user_id) })} className="ml-2 h-10 px-5 rounded-[12px] bg-[#292d34] items-center justify-center active:opacity-80">
+        <Pressable onPress={() => navigation.navigate("Chat", { user_id: String(item.user_id || item.id) })} className="ml-2 h-10 px-5 rounded-[12px] bg-[#292d34] items-center justify-center active:opacity-80">
           <Text className="text-white text-[14px] font-bold">Message</Text>
         </Pressable>
       )}
