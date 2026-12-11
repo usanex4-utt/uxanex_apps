@@ -252,7 +252,7 @@ function ReelItem(props) {
 
   const followLabel =
     fState === "following"
-      ? "Following"
+      ? "Unfollow"
       : fState === "pending"
       ? "Requested"
       : "Follow";
@@ -551,13 +551,9 @@ function ReelItem(props) {
           {!isSelf && c.user_id ? (
             <Pressable
               onPress={() => toggleFollow(c.user_id)}
-              className={`ml-2 px-3 h-7 rounded-full items-center justify-center border ${
-                fState === "following"
-                  ? "bg-white/15 border-white/40"
-                  : "bg-brand border-brand"
-              }`}
+              className="ml-2 min-w-[104px] h-10 px-4 rounded-[14px] bg-[#292d34] items-center justify-center active:opacity-80"
             >
-              <Text className="text-white text-[12px] font-semibold">
+              <Text className="text-white text-[14px] font-extrabold">
                 {followLabel}
               </Text>
             </Pressable>
