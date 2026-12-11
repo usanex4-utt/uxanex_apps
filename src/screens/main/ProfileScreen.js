@@ -279,28 +279,16 @@ useEffect(() => {
   const sharePro = () =>
     Share.share({ message: `Connect with ${u?.username || "me"} on UtaNexa (${u?.user_id})` });
 
-  /* ── User list modal ── */
-  const openList = async (type) => {
-    if (type === "Followers") {
-      navigation.navigate("Followers", {
-        userId: uid,
-        profileName: u?.username ? "@" + u.username : (u?.name || "Profile"),
-        followerCount: stats.followers,
-        followingCount: stats.following,
-        connectedCount: stats.connected,
-      });
-      return;
-    }
-    setListModal({ visible: true, title: type, users: [], loading: true });
-    try {
-      let endpoint = "";
-      if (type === "Following") endpoint = EP.userFollowing(uid);
-      else if (type === "Connected") endpoint = EP.connections;
-      const d = await api(endpoint);
-      setListModal((prev) => ({ ...prev, users: d.users || d.connections || [], loading: false }));
-    } catch {
-      setListModal((prev) => ({ ...prev, loading: false }));
-    }
+  /* ── Open full-page follower / following / connected list ── */
+  const openList = (type) => {
+    navigation.navigate("Followers", {
+      userId: uid,
+      profileName: u?.username ? "@" + u.username : (u?.name || "Profile"),
+      followerCount: stats.followers,
+      followingCount: stats.following,
+      connectedCount: stats.connected,
+      initialTab: type,
+    });
   };
 
   const handleFollowBack = async (user) => {
