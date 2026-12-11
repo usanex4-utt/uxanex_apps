@@ -42,7 +42,9 @@ export default function ProfileScreen({ navigation, route }) {
   const [saving, setSaving] = useState(false);
 
   const [following, setFollowing] = useState(false);
-  const [isConnected, setIsConnected] = useState(false);\n  const [connectionStatus, setConnectionStatus] = useState("none");\n  const [connectionBusy, setConnectionBusy] = useState(false);
+  const [isConnected, setIsConnected] = useState(false);
+  const [connectionStatus, setConnectionStatus] = useState("none");
+  const [connectionBusy, setConnectionBusy] = useState(false);
   const [isPrivate, setIsPrivate] = useState(false);
   const [privacyUpdating, setPrivacyUpdating] = useState(false);
 
