@@ -140,7 +140,7 @@ export default function FollowersScreen({ navigation, route }) {
           <Text className="text-white text-[14px] font-bold">{item.request_sent || item.connection_status === "pending_sent" ? "Requested" : "Connect"}</Text>
         </Pressable>
       ) : (
-        <Pressable onPress={() => navigation.navigate("Chat", { user_id: String(item.user_id || item.id) })} className="ml-2 h-10 px-5 rounded-[12px] bg-[#292d34] items-center justify-center active:opacity-80">
+        <Pressable onPress={() => navigation.navigate("Chat", { user: { ...item, id: item.id ?? item.db_id, user_id: String(item.user_id || item.id) }, user_id: String(item.user_id || item.id) })} className="ml-2 h-10 px-5 rounded-[12px] bg-[#292d34] items-center justify-center active:opacity-80">
           <Text className="text-white text-[14px] font-bold">Message</Text>
         </Pressable>
       )}
