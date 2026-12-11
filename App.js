@@ -2,7 +2,7 @@ import "./global.css";
 import "react-native-gesture-handler";
 
 import React, { useEffect } from "react";
-import { Platform, Linking } from "react-native";
+import { Platform } from "react-native";
 
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -38,49 +38,7 @@ console.warn = function (...args) {
   _originalWarn.apply(console, args);
 };
 
-// =====================================================
-// 📲 NOTIFICATION → BROWSER SITE
-// =====================================================
-const SITE_URL = "https://uxanexapps.vercel.app";
-
-function buildNotificationUrl(data = {}) {
-  // 1. Agar backend ne seedha URL bheja hai
-  if (data.url && typeof data.url === "string") {
-    return data.url;
-  }
-
-  // 2. Chat / message notification
-  const type = String(data.type || "").toLowerCase();
-
-  if (
-    (type === "chat" || type === "message" || type === "couple") &&
-    data.user_id
-  ) {
-    return `${SITE_URL}/chat/${encodeURIComponent(String(data.user_id))}`;
-  }
-
-  // 3. Default → home (web pe login ho to seedha feed)
-  return `${SITE_URL}/home`;
-}
-
-async function handleNotificationTap(notification) {
-  if (!notification) return;
-
-  try {
-    const data = notification?.request?.content?.data || {};
-    const url = buildNotificationUrl(data);
-
-    const canOpen = await Linking.canOpenURL(url);
-    if (!canOpen) {
-      console.log("Cannot open URL:", url);
-      return;
-    }
-
-    await Linking.openURL(url);
-  } catch (err) {
-    console.log("Notification tap error:", err?.message || err);
-  }
-}
+// Notification taps must never redirect users to the Vercel website.
 
 if (Platform.OS !== "web") {
   Notifications.setNotificationHandler({
@@ -95,24 +53,10 @@ if (Platform.OS !== "web") {
 }
 
 export default function App() {
-  // =====================================================
-  // 📲 NOTIFICATION TAP HANDLING
-  // =====================================================
+  // Clear any stale notification response. Do not open external URLs.
   useEffect(() => {
     if (Platform.OS === "web") return;
-
-    // 1. Clear any old notification response on normal app startup.
-    // Replaying a stale response here can open the website every time the app launches.
     Notifications.clearLastNotificationResponseAsync?.().catch(() => {});
-
-    // 2. App running — notification pe tap
-    const sub = Notifications.addNotificationResponseReceivedListener(
-      (response) => {
-        handleNotificationTap(response.notification);
-      }
-    );
-
-    return () => sub.remove();
   }, []);
 
   return (
