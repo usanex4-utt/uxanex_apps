@@ -42,7 +42,7 @@ export default function ProfileScreen({ navigation, route }) {
   const [saving, setSaving] = useState(false);
 
   const [following, setFollowing] = useState(false);
-  const [isConnected, setIsConnected] = useState(false);
+  const [isConnected, setIsConnected] = useState(false);\n  const [connectionStatus, setConnectionStatus] = useState("none");\n  const [connectionBusy, setConnectionBusy] = useState(false);
   const [isPrivate, setIsPrivate] = useState(false);
   const [privacyUpdating, setPrivacyUpdating] = useState(false);
 
@@ -82,13 +82,16 @@ export default function ProfileScreen({ navigation, route }) {
       setErr("");
       setIsPrivate(!!profileUser?.is_private);
 
-      const connectedFlag = !!(
-        d?.is_connected ||
-        d?.user?.is_connected ||
-        d?.connection_status === "connected" ||
-        d?.user?.connection_status === "connected"
-      );
+      const profileStatus =
+        d?.connection_status ||
+        d?.user?.connection_status ||
+        (d?.is_connected || d?.user?.is_connected ? "connected" : null) ||
+        (d?.request_sent || d?.user?.request_sent ? "pending_sent" : null) ||
+        (d?.request_received || d?.user?.request_received ? "pending_received" : null) ||
+        "none";
+      const connectedFlag = profileStatus === "connected";
       setIsConnected(isMe ? true : connectedFlag);
+      setConnectionStatus(isMe ? "self" : profileStatus);
 
       if (!isMe) {
         try {
@@ -260,6 +263,27 @@ useEffect(() => {
       setTimeout(() => setToast(null), 1500);
     } catch (e) {
       Alert.alert("Upload failed", e.message || "Please try again.");
+    }
+  };
+
+  /* ── Send connection request ── */
+  const sendConnectionRequest = async () => {
+    if (!uid || connectionBusy || connectionStatus === "connected" || connectionStatus === "pending_sent") return;
+    setConnectionBusy(true);
+    setConnectionStatus("pending_sent");
+    try {
+      const d = await api(EP.connectionRequest, {
+        method: "POST",
+        body: { user_id: uid },
+      });
+      const nextStatus = d?.status || "pending_sent";
+      setConnectionStatus(nextStatus === "connected" ? "connected" : "pending_sent");
+      setIsConnected(nextStatus === "connected");
+    } catch (e) {
+      setConnectionStatus("none");
+      Alert.alert("Request failed", e?.message || "Could not send connection request.");
+    } finally {
+      setConnectionBusy(false);
     }
   };
 
