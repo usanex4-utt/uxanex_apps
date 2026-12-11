@@ -217,7 +217,7 @@ export default function ChatScreen({ navigation, route }) {
       setLoading(true);
 
       chatController.setFocusedPeer(peerNumericId);
-      chatController.loadHistory(peerNumericId, 100);
+      chatController.loadHistory(peerNumericId, 500);
 
       // REST history fallback keeps existing conversations visible even
       // when the realtime socket is reconnecting or an older Node server
