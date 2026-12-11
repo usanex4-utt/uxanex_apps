@@ -464,6 +464,7 @@ const openReelInFeed = useCallback((reel) => {
             onShare={sharePro}
             onFollow={toggleFollow}
             onChangePhoto={changePhoto}
+            onPromotion={() => navigation.navigate("MonetizationComingSoon", { title: "Promotion" })}
             onMessage={() => {
               if (isMe) return;
               if (!isConnected) {
