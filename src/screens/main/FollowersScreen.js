@@ -13,7 +13,7 @@ export default function FollowersScreen({ navigation, route }) {
   const followerCount = Number(route.params?.followerCount || 0);
   const followingCount = Number(route.params?.followingCount || 0);
   const connectedCount = Number(route.params?.connectedCount || 0);
-  const [activeTab, setActiveTab] = useState("Followers");
+  const [activeTab, setActiveTab] = useState(route.params?.initialTab || "Followers");
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
