@@ -117,9 +117,7 @@ const LinksRow = ({ website, instagram, social }) => {
 const Stat = ({ n, l, last, onPress }) => (
   <Pressable
     onPress={onPress}
-    className={`flex-1 items-center py-2 active:opacity-60 ${
-      last ? "" : "border-r border-white/8"
-    }`}
+    className="flex-1 items-center py-2 active:opacity-60"
   >
     <Text className="text-white text-[19px] font-extrabold tracking-tight">
       {fmt(n)}
@@ -142,7 +140,7 @@ export const ProfileStats = ({
   onPressFollowing,
   onPressPosts,
 }) => (
-  <View className="flex-row mx-4 py-2 rounded-3xl bg-[#0a1424] border border-white/10">
+  <View className="flex-row mx-4 py-2 rounded-3xl bg-black border-0">
     <Stat
       n={stats.followers}
       l="Followers"
