@@ -198,6 +198,7 @@ export default function ChatScreen({ navigation, route }) {
   const typingOn = useRef(false);
   const presenceSocketRef = useRef(null);
   const presencePingRef = useRef(null);
+  const presenceReconnectRef = useRef(null);
   const isNearBottomRef = useRef(true);
   const didInitialScrollRef = useRef(false);
   const [showLatestArrow, setShowLatestArrow] = useState(false);
@@ -340,6 +341,12 @@ export default function ChatScreen({ navigation, route }) {
             if (presenceSocketRef.current === socket) {
               presenceSocketRef.current = null;
             }
+            if (!cancelled && !presenceReconnectRef.current) {
+              presenceReconnectRef.current = setTimeout(() => {
+                presenceReconnectRef.current = null;
+                connectPresence();
+              }, 2500);
+            }
           };
         } catch (presenceError) {
           console.warn("[chat presence] Connection setup failed:", presenceError?.message);
@@ -356,6 +363,10 @@ export default function ChatScreen({ navigation, route }) {
         if (presencePingRef.current) {
           clearInterval(presencePingRef.current);
           presencePingRef.current = null;
+        }
+        if (presenceReconnectRef.current) {
+          clearTimeout(presenceReconnectRef.current);
+          presenceReconnectRef.current = null;
         }
         if (presenceSocketRef.current === socket) {
           presenceSocketRef.current = null;
