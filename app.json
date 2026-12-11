@@ -1,62 +1,58 @@
-
 {
   "expo": {
     "name": "UtaNexa",
     "slug": "utanexa",
     "version": "1.0.0",
-
     "runtimeVersion": {
       "policy": "appVersion"
     },
-
     "updates": {
       "url": "https://u.expo.dev/034c7db9-4079-4f6d-8eaa-345ca8560874",
       "enabled": true,
       "checkAutomatically": "ON_LOAD",
       "fallbackToCacheTimeout": 0
     },
-
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#05070b",
-
     "splash": {
       "image": "./assets/utanexa-logo.png",
       "resizeMode": "contain",
       "backgroundColor": "#05070b"
     },
-
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.utanexa.app",
       "infoPlist": {
-        "NSMicrophoneUsageDescription": "Allow UtaNexa to use the microphone for NEXA voice input.",
+        "NSMicrophoneUsageDescription": "Allow UtaNexa to use the microphone for voice and audio calls.",
+        "NSCameraUsageDescription": "Allow UtaNexa to use the camera for video calls.",
         "NSSpeechRecognitionUsageDescription": "Allow UtaNexa to recognize your voice for NEXA."
       }
     },
-
     "android": {
       "package": "com.utanexa.app",
       "googleServicesFile": "./google-services.json",
       "permissions": [
-        "android.permission.RECORD_AUDIO"
+        "android.permission.RECORD_AUDIO",
+        "android.permission.CAMERA",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.BLUETOOTH",
+        "android.permission.BLUETOOTH_CONNECT"
       ],
       "adaptiveIcon": {
         "foregroundImage": "./assets/utanexa-logo.png",
         "backgroundColor": "#05070b"
       }
     },
-
-    "plugins": [
+      "plugins": [
       [
         "expo-image-picker",
         {
-          "photosPermission": "UtaNexa needs photo access to upload media."
+          "photosPermission": "UtaNexa needs photo access to upload media.",
+          "cameraPermission": "UtaNexa needs camera access for video calls and capturing media."
         }
       ],
-
       "expo-system-ui",
-
       [
         "expo-speech-recognition",
         {
@@ -67,7 +63,6 @@
           ]
         }
       ],
-
       [
         "expo-notifications",
         {
@@ -75,21 +70,31 @@
             "./assets/sounds/notification.wav"
           ]
         }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "deploymentTarget": "15.1"
+          },
+          "android": {
+            "minSdkVersion": 24,
+            "compileSdkVersion": 34,
+            "targetSdkVersion": 34
+          }
+        }
       ]
     ],
-
     "platforms": [
       "ios",
       "android",
       "web"
     ],
-
     "web": {
       "bundler": "metro",
       "output": "single",
       "favicon": "./assets/utanexa-logo.png"
     },
-
     "extra": {
       "eas": {
         "projectId": "034c7db9-4079-4f6d-8eaa-345ca8560874"

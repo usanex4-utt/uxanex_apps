@@ -1,4 +1,6 @@
 // src/screens/detail/ChatScreen.js
+import { Share,  } from "react-native";
+import {  callDeepLink } from "../../components/chat/chatUtils";
 import React, {
   useCallback,
   useEffect,
@@ -314,7 +316,7 @@ export default function ChatScreen({ navigation, route }) {
   // =====================================================
   // SEND MESSAGE
   // =====================================================
-  
+
   // =====================================================
   // SEND MESSAGE
   // =====================================================
@@ -452,7 +454,7 @@ export default function ChatScreen({ navigation, route }) {
       dispatch,
     ]
   );
-  
+
 
 
   // =====================================================
@@ -507,6 +509,41 @@ export default function ChatScreen({ navigation, route }) {
     setMoreOpen(false);
   }, []);
 
+
+const openCall = useCallback(
+  (mode) => {
+    const numericPeerId = Number(peer.id ?? peer.db_id);
+    if (!numericPeerId) {
+      Alert.alert("Call unavailable", "Missing peer id. Reopen the chat.");
+      return;
+    }
+    navigation.navigate("Call", {
+      peerUserId: numericPeerId,
+      peerName: peer?.name || peer?.username || "Chat",
+      mode,
+      isIncoming: false,
+      myUserId: currentDbId,   // ← NEW: numeric DB id
+    });
+  },
+  [peer, navigation, currentDbId]
+);
+
+  const shareCallLink = useCallback(async () => {
+    const link = callDeepLink(user);
+    if (!link) {
+      Alert.alert("Share unavailable", "Your user id is missing.");
+      return;
+    }
+    try {
+      await Share.share({
+        message: `📞 Call me on UtaNexa: ${link}`,
+      });
+    } catch {
+      // user cancelled
+    }
+  }, [user]);
+
+
   // =====================================================
   // SEARCH / FILTER
   // =====================================================
@@ -539,34 +576,34 @@ export default function ChatScreen({ navigation, route }) {
     return out;
   }, [messages, query]);
 
-const jumpToMessage = useCallback(
-  (targetMessage) => {
-    const targetId = String(targetMessage?.id ?? "");
-    if (!targetId) return;
+  const jumpToMessage = useCallback(
+    (targetMessage) => {
+      const targetId = String(targetMessage?.id ?? "");
+      if (!targetId) return;
 
-    const index = displayMessages.findIndex(
-      (item) =>
-        !item._dateSeparator &&
-        String(item.id) === targetId
-    );
+      const index = displayMessages.findIndex(
+        (item) =>
+          !item._dateSeparator &&
+          String(item.id) === targetId
+      );
 
-    if (index < 0) return;
+      if (index < 0) return;
 
-    setHighlightedMessageId(targetId);
+      setHighlightedMessageId(targetId);
 
-    listRef.current?.scrollToIndex({
-      index,
-      animated: true,
-      viewPosition: 0.5,
-    });
+      listRef.current?.scrollToIndex({
+        index,
+        animated: true,
+        viewPosition: 0.5,
+      });
 
-    setTimeout(() => {
-      setHighlightedMessageId(null);
-    }, 1500);
-  },
-  [displayMessages]
-);
-  
+      setTimeout(() => {
+        setHighlightedMessageId(null);
+      }, 1500);
+    },
+    [displayMessages]
+  );
+
 
   // =====================================================
   // UI HELPERS
@@ -644,20 +681,20 @@ const jumpToMessage = useCallback(
             maxToRenderPerBatch={10}
             windowSize={7}
             showsVerticalScrollIndicator={false}
-          onScrollToIndexFailed={({ index, averageItemLength }) => {
-  listRef.current?.scrollToOffset({
-    offset: averageItemLength * index,
-    animated: false,
-  });
+            onScrollToIndexFailed={({ index, averageItemLength }) => {
+              listRef.current?.scrollToOffset({
+                offset: averageItemLength * index,
+                animated: false,
+              });
 
-  setTimeout(() => {
-    listRef.current?.scrollToIndex({
-      index,
-      animated: true,
-      viewPosition: 0.5,
-    });
-  }, 250);
-}}
+              setTimeout(() => {
+                listRef.current?.scrollToIndex({
+                  index,
+                  animated: true,
+                  viewPosition: 0.5,
+                });
+              }, 250);
+            }}
             keyboardShouldPersistTaps="handled"
             onScroll={(event) => {
               const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
@@ -713,14 +750,14 @@ const jumpToMessage = useCallback(
                     replyMessage={
                       message.reply_to_message_id != null
                         ? messages.find((x) =>
-                            sameId(x.id, message.reply_to_message_id)
-                          )
+                          sameId(x.id, message.reply_to_message_id)
+                        )
                         : undefined
                     }
-                onJumpToMessage={jumpToMessage}
-highlighted={
-  String(message.id) === highlightedMessageId
-                                 }
+                    onJumpToMessage={jumpToMessage}
+                    highlighted={
+                      String(message.id) === highlightedMessageId
+                    }
                     onDelete={del}
                     onReply={(replyMessage) => {
                       setReplyingTo(replyMessage);
@@ -773,7 +810,7 @@ highlighted={
         <ChatComposer
           text={text}
           editingMessage={editingMessage}
-            onCancelEdit={() => {
+          onCancelEdit={() => {
             setEditingMessage(null);
             setText("");
           }}
@@ -842,8 +879,9 @@ highlighted={
       <CallSheet
         visible={callOpen}
         onClose={() => setCallOpen(false)}
-        me={user}
-        peer={peer}
+        onVoiceCall={() => openCall("voice")}
+        onVideoCall={() => openCall("video")}
+        onShareLink={shareCallLink}
       />
       <PrivacySheet
         visible={privacyOpen}

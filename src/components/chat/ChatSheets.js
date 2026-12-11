@@ -30,17 +30,19 @@ const Row = ({ title, sub, onPress }) => (
   </Pressable>
 );
 
-export const CallSheet = ({ visible, onClose, me, peer }) => {
-  const start = (voice) => { onClose(); Linking.openURL(callUrl(me, peer, voice)).catch(() => Alert.alert("Could not open call", "No app available.")); };
-  const share = async () => { onClose(); try { await Share.share({ message: `Join my call on UtaNexa: ${callUrl(me, peer, false)}` }); } catch {} };
-  return (
-    <Sheet visible={visible} onClose={onClose} title="Connect with this person">
-      <Row title="Voice call" sub="Opens a private audio room" onPress={() => start(true)} />
-      <Row title="Video call" sub="Opens a private video room" onPress={() => start(false)} />
-      <Row title="Share call link" sub="Send a call URL to anyone" onPress={share} />
-    </Sheet>
-  );
-};
+export const CallSheet = ({
+  visible,
+  onClose,
+  onVoiceCall,
+  onVideoCall,
+  onShareLink,
+}) => (
+  <Sheet visible={visible} onClose={onClose} title="Connect with this person">
+    <Row title="Voice call" sub="Private audio call" onPress={() => { onClose(); onVoiceCall(); }} />
+    <Row title="Video call" sub="Private video call" onPress={() => { onClose(); onVideoCall(); }} />
+    <Row title="Share meeting link" sub="Send a link so they can call you back" onPress={() => { onClose(); onShareLink(); }} />
+  </Sheet>
+);
 
 export const PrivacySheet = ({ visible, onClose, shareTyping, setShareTyping, online, lastSeen, name }) => (
   <Sheet visible={visible} onClose={onClose} title="Privacy">

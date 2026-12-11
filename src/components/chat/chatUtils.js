@@ -38,8 +38,8 @@ export const URL_RE = /(https?:\/\/[^\s]+)/gi;
 export const EMOJIS = ("😀 😃 😄 😁 😆 😅 😂 🤣 🙂 😉 😊 😇 🥰 😍 🤩 😘 😋 😛 😜 🤪 🤗 🤔 🤐 😐 😴 😎 🥳 😢 😭 😡 🥺 😱 " +
   "👍 👎 👏 🙌 🙏 💪 👋 🤝 ✌️ 🤞 👌 🔥 ✨ 🎉 💯 ❤️ 🧡 💛 💚 💙 💜 🖤 💔 💕 💖 🌹 ☕ 🍕 🎂 🎁 ✅ ❌").split(" ");
 
-export const callUrl = (me, peer, voiceOnly) => {
-  const room = `UtaNexa-${[me.id, peer.user_id].map(String).sort().join("-")}`;
-  const cfg = voiceOnly ? "#config.startWithVideoMuted=true" : "";
-  return `https://meet.jit.si/${room}${cfg}`;
+export const callDeepLink = (me) => {
+  const uid = String(me?.user_id ?? me?.id ?? "").trim();
+  if (!uid) return null;
+  return `https://uxanexapps.vercel.app/chat/${encodeURIComponent(uid)}`;
 };

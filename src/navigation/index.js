@@ -1,5 +1,8 @@
 // src/navigation/index.js
 import React, { useEffect, useRef, useState } from "react";
+import CallScreen from "../screens/detail/CallScreen";
+import { getChatSocket } from "../lib/socket/socketClient";
+import { Alert } from "react-native";    // merge into existing RN import
 import {
   View,
   Text,
@@ -306,6 +309,11 @@ function MainNavigation() {
       />
 
       <MainStack.Screen name="Chat" component={ChatScreen} />
+      <MainStack.Screen
+        name="Call"
+        component={CallScreen}
+        options={{ presentation: "fullScreenModal", animation: "slide_from_bottom" }}
+      />
       <MainStack.Screen name="CoupleChat" component={CoupleChatScreen} />
       <MainStack.Screen name="HeartFusion" component={HeartFusionScreen} />
       <MainStack.Screen name="Nexa" component={NexaScreen} />
@@ -678,6 +686,46 @@ export default function Navigation() {
 
     return () => chatController.stop();
   }, [user?.id, dispatch, showToast, navRef]);
+
+
+
+useEffect(() => {
+  if (!user?.id) return;
+
+  const socket = getChatSocket();
+  socket.connect();
+
+ const onIncoming = ({ fromUserId, mode, callerName, channel }) => {
+  if (navRef.current?.getCurrentRoute()?.name === "Call") return;
+
+  Alert.alert(
+    mode === "video" ? "Incoming video call" : "Incoming voice call",
+    `${callerName || "Someone"} is calling…`,
+    [
+      {
+        text: "Decline",
+        style: "cancel",
+        onPress: () => socket.emit("call:reject", { toUserId: fromUserId }),
+      },
+      {
+        text: "Accept",
+        onPress: () =>
+          navRef.current?.navigate("Call", {
+            peerUserId: Number(fromUserId),
+            peerName: callerName || "Caller",
+            mode,
+            isIncoming: true,
+            channel,
+            myUserId: user?.id,
+          }),
+      },
+    ]
+  );
+};
+  socket.on("call:incoming", onIncoming);
+  return () => socket.off("call:incoming", onIncoming);
+}, [user?.id, navRef]);
+
 
   // =====================================================
   // Welcome speech (unchanged)
