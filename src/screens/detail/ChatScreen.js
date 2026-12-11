@@ -286,7 +286,7 @@ export default function ChatScreen({ navigation, route }) {
               ? session
               : session?.token || session?.session_token || null;
 
-          const base = String(WS_BASE_URL || "").replace(/\\/+$/, "");
+          const base = String(WS_BASE_URL || "").replace(new RegExp("/+$"), "");
           const path = EP.chatWs(peerNumericId);
           const url = base + path + (token ? `?token=${encodeURIComponent(token)}` : "");
 
