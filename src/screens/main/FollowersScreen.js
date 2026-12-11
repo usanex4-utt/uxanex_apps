@@ -115,10 +115,10 @@ export default function FollowersScreen({ navigation, route }) {
   }, [users, search, ascending]);
 
   const renderUser = ({ item }) => (
-    <View className="flex-row items-center py-3">
+    <View className="flex-row items-center py-3 border-b border-[#20242b]">
       <Pressable onPress={() => navigation.navigate("UserProfile", { userId: item.user_id })} className="flex-row items-center flex-1 min-w-0 active:opacity-70">
-        <Avatar uri={item.profile_photo} name={item.name || item.username} size={58} />
-        <View className="ml-4 flex-1 min-w-0">
+        <Avatar uri={item.profile_photo} name={item.name || item.username} size={52} />
+        <View className="ml-3 flex-1 min-w-0">
           <Text className="text-white text-[15px] font-extrabold" numberOfLines={1}>{item.username || item.name || "UtaNexa user"}</Text>
           {!!item.name && !!item.username && <Text className="text-[#a0a4ad] text-[14px] mt-0.5" numberOfLines={1}>{item.name}</Text>}
           {!!item.new_posts && <Text className="text-[#a0a4ad] text-[12px] mt-0.5">{item.new_posts} new post</Text>}
@@ -144,9 +144,6 @@ export default function FollowersScreen({ navigation, route }) {
           <Text className="text-white text-[14px] font-bold">Message</Text>
         </Pressable>
       )}
-      <Pressable onPress={() => navigation.navigate("UserProfile", { userId: item.user_id })} hitSlop={8} className="w-9 h-10 items-end justify-center ml-1">
-        <Ionicons name="close" size={22} color="#f2f3f5" />
-      </Pressable>
     </View>
   );
 
@@ -169,17 +166,17 @@ export default function FollowersScreen({ navigation, route }) {
         contentContainerStyle={{ paddingHorizontal: 22, paddingBottom: 34, flexGrow: 1 }}
         ListHeaderComponent={
           <View>
-            <View className="flex-row border-b border-[#292d34] -mx-[22px]">
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} nestedScrollEnabled contentContainerStyle={{ paddingHorizontal: 12 }} className="-mx-[22px] border-b border-[#292d34]">
               {[
                 { label: "Followers", count: followerCount },
                 { label: "Following", count: followingCount },
                 { label: "Connected", count: connectedCount },
               ].map((tab) => (
-                <Pressable key={tab.label} onPress={() => changeTab(tab.label)} className={"flex-1 min-w-0 items-center justify-center px-1 py-4 border-b-[3px] " + (activeTab === tab.label ? "border-white" : "border-transparent")}>
-                  <Text numberOfLines={1} adjustsFontSizeToFit className={"text-[13px] font-bold " + (activeTab === tab.label ? "text-white" : "text-[#a0a4ad]")}>{tab.count} {tab.label}</Text>
+                <Pressable key={tab.label} onPress={() => changeTab(tab.label)} className={"items-center justify-center px-5 py-4 border-b-[3px] " + (activeTab === tab.label ? "border-white" : "border-transparent")}>
+                  <Text numberOfLines={1} className={"text-[14px] font-bold " + (activeTab === tab.label ? "text-white" : "text-[#a0a4ad]")}>{tab.count} {tab.label}</Text>
                 </Pressable>
               ))}
-            </View>
+            </ScrollView>
 
             <View className="mt-4 h-12 rounded-[14px] bg-[#252930] flex-row items-center px-4">
               <Ionicons name="search" size={23} color="#a0a4ad" />
