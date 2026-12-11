@@ -407,7 +407,7 @@ const openReelInFeed = useCallback((reel) => {
         </Text>
 
         <Pressable
-          onPress={() => setMenu(true)}
+          onPress={() => navigation.navigate("Settings")}
           hitSlop={10}
           className="w-10 h-10 rounded-full bg-white/6 border border-white/10 items-center justify-center active:opacity-70"
         >
