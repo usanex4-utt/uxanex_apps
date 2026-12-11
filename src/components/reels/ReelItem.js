@@ -551,9 +551,9 @@ function ReelItem(props) {
           {!isSelf && c.user_id ? (
             <Pressable
               onPress={() => toggleFollow(c.user_id)}
-              className="ml-2 min-w-[104px] h-10 px-4 rounded-[14px] items-center justify-center active:opacity-80" style={{ backgroundColor: fState === "following" ? "#247DFE" : "#292d34" }}
+              className="ml-2 min-w-[104px] h-10 px-4 rounded-[14px] items-center justify-center active:opacity-80" style={{ backgroundColor: fState === "following" ? "#292d34" : "#247DFE" }}
             >
-              <Text className="text-white text-[14px] font-extrabold">
+              <Text className="text-white text-[14px] font-semibold">
                 {followLabel}
               </Text>
             </Pressable>
