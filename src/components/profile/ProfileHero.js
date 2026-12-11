@@ -271,6 +271,8 @@ export const ProfileHero = ({
   onFollow,
   onChangePhoto,
   onMessage,
+  connectionStatus = "none",
+  onConnect,
   animationKey,
 }) => {
   const size = 104;
@@ -473,37 +475,39 @@ export const ProfileHero = ({
 
           <Pressable
             onPress={onFollow}
-            className={`flex-1 h-11 rounded-full flex-row items-center justify-center active:opacity-80 ${
-              following
-                ? "bg-white/8 border border-white/15"
-                : "bg-[#1685ff]"
-            }`}
+            className="flex-1 h-9 px-3 rounded-[12px] flex-row items-center justify-center active:opacity-80"
+            style={following
+              ? { backgroundColor: "transparent", borderWidth: 1.5, borderColor: "#F3F4F6" }
+              : { backgroundColor: "#247DFE", borderWidth: 1.5, borderColor: "#247DFE" }}
           >
-            <Ionicons
-              name={followIcon}
-              size={17}
-              color="#fff"
-            />
-
-            <Text className="text-white text-[14px] font-bold ml-2">
+            <Ionicons name={followIcon} size={15} color="#fff" />
+            <Text className="text-white text-[12px] font-semibold ml-1.5">
               {followLabel}
             </Text>
           </Pressable>
 
-          <Pressable
-            onPress={onMessage}
-            className="flex-1 h-11 rounded-full bg-white/6 border border-white/12 flex-row items-center justify-center active:opacity-70"
-          >
-            <Ionicons
-              name="chatbubble-ellipses-outline"
-              size={17}
-              color="#fff"
-            />
-
-            <Text className="text-white text-[14px] font-bold ml-2">
-              Message
-            </Text>
-          </Pressable>
+          {connectionStatus === "connected" ? (
+            <Pressable
+              onPress={onMessage}
+              accessibilityLabel="Message"
+              className="w-10 h-9 rounded-[12px] bg-[#247DFE] items-center justify-center active:opacity-70"
+            >
+              <Ionicons name="chatbubble-ellipses-outline" size={18} color="#fff" />
+            </Pressable>
+          ) : (
+            <Pressable
+              onPress={connectionStatus === "pending_sent" ? undefined : onConnect}
+              disabled={connectionStatus === "pending_sent"}
+              className="min-w-[104px] h-9 px-3 rounded-[12px] items-center justify-center active:opacity-80"
+              style={connectionStatus === "pending_sent"
+                ? { backgroundColor: "transparent", borderWidth: 1.5, borderColor: "#737B88" }
+                : { backgroundColor: "#247DFE", borderWidth: 1.5, borderColor: "#247DFE" }}
+            >
+              <Text className={connectionStatus === "pending_sent" ? "text-[#A0A7B2] text-[12px] font-semibold" : "text-white text-[12px] font-semibold"}>
+                {connectionStatus === "pending_sent" ? "Requested" : "Connect"}
+              </Text>
+            </Pressable>
+          )}
 
         </View>
       )}
