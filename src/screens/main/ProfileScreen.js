@@ -483,6 +483,8 @@ const openReelInFeed = useCallback((reel) => {
             isMe={isMe}
             isFollowedBy={u?.is_followed_by}
             following={following}
+            connectionStatus={connectionStatus}
+            onConnect={sendConnectionRequest}
             onEdit={openEdit}
             onShare={sharePro}
             onAnalysis={() => navigation.navigate("ReelAnalysis")}
@@ -499,8 +501,14 @@ const openReelInFeed = useCallback((reel) => {
               }
               const targetUserId = u?.user_id ?? u?.id;
               if (!targetUserId) return;
+              // Pass the complete profile user so ChatScreen has both the
+              // public user id and DB id needed for history and realtime chat.
               navigation.navigate("Chat", {
-               user_id: String(targetUserId),
+                user: {
+                  ...u,
+                  user_id: String(targetUserId),
+                },
+                user_id: String(targetUserId),
               });
             }}
           />
