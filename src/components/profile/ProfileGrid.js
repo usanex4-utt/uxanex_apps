@@ -163,7 +163,7 @@ export default function ProfileGrid({
     <View className="mt-4">
 
       {/* Profile tabs */}
-      <View className="mx-4 flex-row p-1 rounded-2xl bg-[#3a3a3a]">
+      <View className="mx-4 flex-row p-1 rounded-2xl bg-[#171a1f]">
         {tabs.map((t) => {
           const on = tab === t;
 
@@ -173,7 +173,7 @@ export default function ProfileGrid({
               onPress={() => setTab(t)}
               accessibilityLabel={LABEL[t]}
               className={`flex-1 h-12 rounded-xl flex-row items-center justify-center ${
-                on ? "bg-[#414141]" : ""
+                on ? "bg-[#252a32]" : ""
               }`}
             >
               <Ionicons
