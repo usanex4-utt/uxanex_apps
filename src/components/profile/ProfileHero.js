@@ -556,7 +556,7 @@ export const ProfileHero = ({
                 ? { backgroundColor: "#000000", borderWidth: 1.5, borderColor: "#F3F4F6" }
                 : { backgroundColor: "#247DFE", borderWidth: 1.5, borderColor: "#247DFE" }}
             >
-              <Text className={connectionStatus === "pending_sent" ? "text-[#A0A7B2] text-[12px] font-semibold" : "text-white text-[12px] font-semibold"}>
+              <Text className="text-white text-[12px] font-semibold">
                 {connectionStatus === "pending_sent" ? "Requested" : "Connect"}
               </Text>
             </Pressable>
