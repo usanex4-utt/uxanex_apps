@@ -121,15 +121,17 @@ export const feedApi = {
   // PROFILE FEED
   // -------------------------------------------------------
 
-  profile: async (uid, { isMe = false } = {}) => {
+  profile: async (uid, { isMe = false, fresh = false } = {}) => {
     const userId = encode(uid);
 
-    const cached = await tryFeed(
-      `/feed/profile/${userId}`
-    );
+    if (!fresh) {
+      const cached = await tryFeed(
+        `/feed/profile/${userId}`
+      );
 
-    if (cached !== null) {
-      return cached;
+      if (cached !== null) {
+        return cached;
+      }
     }
 
     // Own profile.
