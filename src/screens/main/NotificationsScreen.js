@@ -84,6 +84,8 @@ export default function NotificationsScreen({ navigation }) {
   const [toast, setToast] = useState("");
   const [firstLoadDone, setFirstLoadDone] = useState(false);
   const [search, setSearch] = useState("");
+  const [activityRange, setActivityRange] = useState("7d");
+  const [rangeMenuOpen, setRangeMenuOpen] = useState(false);
 
   const toastTimer = useRef(null);
   const mountedRef = useRef(true);
@@ -311,9 +313,26 @@ export default function NotificationsScreen({ navigation }) {
     const value = `${request?.sender_name || ""} ${request?.sender_username || ""}`.toLowerCase();
     return value.includes(normalizedSearch);
   });
+  const rangeOptions = [
+    { label: "Last 7d", value: "7d" },
+    { label: "Last 1 month", value: "1m" },
+    { label: "Last 3 months", value: "3m" },
+    { label: "Last 6 months", value: "6m" },
+  ];
+  const rangeStart = new Date();
+  if (activityRange === "7d") rangeStart.setDate(rangeStart.getDate() - 7);
+  else if (activityRange === "1m") rangeStart.setMonth(rangeStart.getMonth() - 1);
+  else if (activityRange === "3m") rangeStart.setMonth(rangeStart.getMonth() - 3);
+  else rangeStart.setMonth(rangeStart.getMonth() - 6);
+
   const visibleOthers = others.filter((notification) => {
     const value = `${notification?.sender_name || ""} ${notification?.sender_username || ""} ${notification?.message || ""}`.toLowerCase();
-    return value.includes(normalizedSearch);
+    const rawDate = notification?.created_at;
+    const notificationDate = typeof rawDate === "number"
+      ? new Date(rawDate < 1000000000000 ? rawDate * 1000 : rawDate)
+      : new Date(rawDate);
+    const isInRange = !rawDate || (!Number.isNaN(notificationDate.getTime()) && notificationDate >= rangeStart);
+    return value.includes(normalizedSearch) && isInRange;
   });
 
   const hasData =
@@ -433,11 +452,42 @@ export default function NotificationsScreen({ navigation }) {
 
         {visibleOthers.length > 0 && (
           <View>
-            <SectionTitle
-              title="Activity"
-              count={visibleOthers.length}
-            />
+            <View className="flex-row items-center mb-3 px-1 relative" style={{ zIndex: 20 }}>
+              <Text className="text-white text-[17px] font-extrabold tracking-tight">Activity</Text>
+              <View className="ml-2.5 min-w-[22px] h-[22px] px-1.5 rounded-full bg-brand/15 border border-brand/30 items-center justify-center">
+                <Text className="text-brand text-[11px] font-bold">{visibleOthers.length}</Text>
+              </View>
+              <Pressable
+                onPress={() => setRangeMenuOpen((open) => !open)}
+                hitSlop={10}
+                className="ml-1 h-7 w-7 items-center justify-center rounded-full active:bg-white/10"
+                accessibilityRole="button"
+                accessibilityLabel="Choose notification date range"
+              >
+                <Ionicons name={rangeMenuOpen ? "chevron-up" : "chevron-down"} size={16} color="#d1d5db" />
+              </Pressable>
+              <Text className="ml-1 text-[#9ca3af] text-[11px]">
+                {rangeOptions.find((option) => option.value === activityRange)?.label}
+              </Text>
+              {rangeMenuOpen && (
+                <View className="absolute left-[74px] top-8 w-40 rounded-xl bg-[#202630] border border-white/10 py-1 shadow-lg" style={{ zIndex: 50, elevation: 12 }}>
+                  {rangeOptions.map((option) => (
+                    <Pressable
+                      key={option.value}
+                      onPress={() => { setActivityRange(option.value); setRangeMenuOpen(false); }}
+                      className="px-3 py-2.5 flex-row items-center justify-between active:bg-white/10"
+                    >
+                      <Text className={activityRange === option.value ? "text-white font-bold text-[13px]" : "text-[#cbd5e1] text-[13px]"}>{option.label}</Text>
+                      {activityRange === option.value ? <Ionicons name="checkmark" size={15} color="#60a5fa" /> : null}
+                    </Pressable>
+                  ))}
+                </View>
+              )}
+            </View>
 
+            {visibleOthers.length === 0 ? (
+              <Text className="text-[#9ca3af] text-[13px] py-3">No notifications in this period.</Text>
+            ) : null}
             {visibleOthers.map((notification) => (
               <ActivityCard
                 key={notification.id}
