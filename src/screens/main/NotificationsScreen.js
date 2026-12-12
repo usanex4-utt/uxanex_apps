@@ -13,9 +13,11 @@ import {
   ScrollView,
   RefreshControl,
   StyleSheet,
+  TextInput,
 } from "react-native";
 
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useAuth } from "../../context/AuthContext";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect } from "@react-navigation/native";
 import { useDispatch, useSelector } from "react-redux";
@@ -69,6 +71,7 @@ const SectionTitle = ({ title, count }) => (
 
 export default function NotificationsScreen({ navigation }) {
   const dispatch = useDispatch();
+  const { user } = useAuth();
 
   // Redux selectors
   const requests = useSelector(selectRequests);
@@ -80,6 +83,7 @@ export default function NotificationsScreen({ navigation }) {
   const [refreshing, setRefreshing] = useState(false);
   const [toast, setToast] = useState("");
   const [firstLoadDone, setFirstLoadDone] = useState(false);
+  const [search, setSearch] = useState("");
 
   const toastTimer = useRef(null);
   const mountedRef = useRef(true);
@@ -324,6 +328,16 @@ export default function NotificationsScreen({ navigation }) {
   // Derived States
   // ==========================================================
 
+  const normalizedSearch = search.trim().toLowerCase();
+  const visibleRequests = requests.filter((request) => {
+    const value = `${request?.sender_name || ""} ${request?.sender_username || ""}`.toLowerCase();
+    return value.includes(normalizedSearch);
+  });
+  const visibleOthers = others.filter((notification) => {
+    const value = `${notification?.sender_name || ""} ${notification?.sender_username || ""} ${notification?.message || ""}`.toLowerCase();
+    return value.includes(normalizedSearch);
+  });
+
   const hasData =
     requests.length > 0 ||
     others.length > 0;
@@ -345,38 +359,41 @@ export default function NotificationsScreen({ navigation }) {
     >
       {/* Header */}
 
-      <View className="h-[68px] flex-row items-center justify-between px-5">
-        <View>
-          <Text className="text-white text-[26px] font-extrabold tracking-tight">
-            Notifications
+      <View className="px-5 pt-2 pb-3">
+        <View className="h-12 flex-row items-center justify-between">
+          <Text className="text-white text-[20px] font-extrabold" numberOfLines={1}>
+            @{user?.username || user?.user_name || user?.name || "UtaNexa User"}
           </Text>
-
-          <Text className="text-[#71809a] text-[12px] mt-0.5">
-            {unreadCount > 0
-              ? `${unreadCount} new ${
-                  unreadCount === 1 ? "update" : "updates"
-                }`
-              : "You're all caught up"}
-          </Text>
+          <Pressable onPress={markAll} hitSlop={10} className="w-10 h-10 items-center justify-center active:opacity-70">
+            <Ionicons name="checkmark-done" size={23} color="#f4f4f5" />
+          </Pressable>
         </View>
-
-        <Pressable
-          onPress={markAll}
-          hitSlop={10}
-          className="w-11 h-11 rounded-full bg-white/6 border border-white/10 items-center justify-center active:opacity-70"
-        >
-          <Ionicons
-            name="checkmark-done"
-            size={20}
-            color="#8fb4ff"
+        <View className="mt-3 h-[52px] rounded-full bg-[#24272d] flex-row items-center px-4">
+          <Ionicons name="search-outline" size={21} color="#d1d5db" />
+          <TextInput
+            value={search}
+            onChangeText={setSearch}
+            placeholder="Search notifications"
+            placeholderTextColor="#9ca3af"
+            className="flex-1 ml-3 text-white text-[16px]"
+            returnKeyType="search"
           />
-        </Pressable>
+          {!!search && <Pressable onPress={() => setSearch("")} hitSlop={8}><Ionicons name="close-circle" size={19} color="#9ca3af" /></Pressable>}
+        </View>
+        <View className="mt-6 flex-row items-center justify-between">
+          <View>
+            <Text className="text-white text-[25px] font-extrabold tracking-tight">Notifications</Text>
+            <Text className="text-[#9ca3af] text-[12px] mt-0.5">
+              {unreadCount > 0 ? `${unreadCount} new ${unreadCount === 1 ? "update" : "updates"}` : "You're all caught up"}
+            </Text>
+          </View>
+        </View>
       </View>
 
       {/* Notifications List */}
 
       <ScrollView
-        contentContainerClassName="px-4 pt-2 pb-28"
+        contentContainerClassName="px-5 pt-1 pb-28"
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         refreshControl={
@@ -393,7 +410,7 @@ export default function NotificationsScreen({ navigation }) {
 
         {/* Empty State */}
 
-        {empty && (
+        {empty && !normalizedSearch && (
           <View className="items-center pt-20 px-10">
             <View className="w-24 h-24 rounded-full bg-brand/8 items-center justify-center">
               <View className="w-16 h-16 rounded-full bg-brand/15 border border-brand/30 items-center justify-center">
@@ -417,14 +434,14 @@ export default function NotificationsScreen({ navigation }) {
 
         {/* Connection Requests */}
 
-        {requests.length > 0 && (
+        {visibleRequests.length > 0 && (
           <View className="mb-6">
             <SectionTitle
               title="Connection requests"
-              count={requests.length}
+              count={visibleRequests.length}
             />
 
-            {requests.map((request) => (
+            {visibleRequests.map((request) => (
               <RequestCard
                 key={request.request_id}
                 request={request}
@@ -438,14 +455,14 @@ export default function NotificationsScreen({ navigation }) {
 
         {/* Activity Notifications */}
 
-        {others.length > 0 && (
+        {visibleOthers.length > 0 && (
           <View>
             <SectionTitle
               title="Activity"
-              count={others.length}
+              count={visibleOthers.length}
             />
 
-            {others.map((notification) => (
+            {visibleOthers.map((notification) => (
               <ActivityCard
                 key={notification.id}
                 notification={notification}
@@ -455,6 +472,10 @@ export default function NotificationsScreen({ navigation }) {
           </View>
         )}
       </ScrollView>
+
+      {firstLoadDone && !hasData && normalizedSearch ? (
+        <View className="items-center pt-12"><Text className="text-[#9ca3af] text-[14px]">No matching notifications</Text></View>
+      ) : null}
 
       {/* Toast */}
 
