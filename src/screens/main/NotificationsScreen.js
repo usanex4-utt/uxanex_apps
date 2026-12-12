@@ -314,7 +314,7 @@ export default function NotificationsScreen({ navigation }) {
     return value.includes(normalizedSearch);
   });
   const rangeOptions = [
-    { label: "Last 7d", value: "7d" },
+    { label: "Last 7 Days", value: "7d" },
     { label: "Last 1 month", value: "1m" },
     { label: "Last 3 months", value: "3m" },
     { label: "Last 6 months", value: "6m" },
