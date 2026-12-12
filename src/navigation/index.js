@@ -304,7 +304,6 @@ function Tabs() {
         lazy: true,
         lazyPreloadDistance: 1,
         swipeEnabled: true,
-        animationEnabled: true,
       }}
     >
       <Tab.Screen name="Home" component={HomeScreen} />
