@@ -35,7 +35,6 @@ import {
   fetchNotifications,
   respondToRequest,
   markNotificationRead,
-  markAllRead,
 } from "../../store/slices/notificationsSlice";
 
 import {
@@ -46,6 +45,7 @@ import {
 } from "../../store/selectors";
 
 import { fetchConnections } from "../../store/slices/connectionsSlice";
+import { markReadOptimistic } from "../../store/slices/notificationsSlice";
 
 // ============================================================
 // Section Title
@@ -246,7 +246,10 @@ export default function NotificationsScreen({ navigation }) {
       if (!notification) return;
 
       if (!notification.is_read && notification.id) {
-        dispatch(markNotificationRead(notification.id));
+        dispatch(markReadOptimistic(notification.id));
+        dispatch(markNotificationRead(notification.id)).catch((error) => {
+          console.log("Notification read update failed:", error?.message || error);
+        });
       }
 
       openFromNotification(notification);
@@ -282,31 +285,6 @@ export default function NotificationsScreen({ navigation }) {
     },
     [respond]
   );
-
-  // ==========================================================
-  // Mark All as Read
-  // ==========================================================
-
-  const markAll = useCallback(async () => {
-    const unread = others.filter(
-      (notification) => !notification.is_read
-    );
-
-    if (!unread.length) {
-      flash("Nothing to mark");
-      return;
-    }
-
-    try {
-      await dispatch(markAllRead()).unwrap();
-
-      flash("All marked as read");
-    } catch (error) {
-      flash("Could not mark all as read");
-
-      await load();
-    }
-  }, [others, dispatch, flash, load]);
 
   // ==========================================================
   // Pull to Refresh
@@ -364,9 +342,7 @@ export default function NotificationsScreen({ navigation }) {
           <Text className="text-white text-[20px] font-extrabold" numberOfLines={1}>
             @{user?.username || user?.user_name || user?.name || "UtaNexa User"}
           </Text>
-          <Pressable onPress={markAll} hitSlop={10} className="w-10 h-10 items-center justify-center active:opacity-70">
-            <Ionicons name="checkmark-done" size={23} color="#f4f4f5" />
-          </Pressable>
+
         </View>
         <View className="mt-3 h-[52px] rounded-full bg-[#24272d] flex-row items-center px-4">
           <Ionicons name="search-outline" size={21} color="#d1d5db" />
