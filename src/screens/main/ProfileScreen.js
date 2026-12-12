@@ -118,10 +118,10 @@ const loadTab = useCallback(async () => {
   }
 
   setTabLoading(true);
+  const uploadedReel = tab === "reels" && isMe ? route.params?.uploadedReel : null;
 
   try {
     if (tab === "reels") {
-      const uploadedReel = isMe ? route.params?.uploadedReel : null;
       if (uploadedReel?.id) {
         setReels((current) => [
           uploadedReel,
@@ -143,7 +143,7 @@ const loadTab = useCallback(async () => {
       setReposts(d.reposts || []);
     }
   } catch {
-    if (tab === "reels") setReels([]);
+    if (tab === "reels") setReels(uploadedReel?.id ? [uploadedReel] : []);
     else if (tab === "saved") setSaved([]);
     else if (tab === "reposts") setReposts([]);
   } finally {
