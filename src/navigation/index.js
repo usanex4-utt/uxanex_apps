@@ -73,6 +73,7 @@ import CoupleChatScreen from "../screens/detail/CoupleChatScreen";
 import HeartFusionScreen from "../screens/detail/HeartFusionScreen";
 import ReelUploadScreen from "../screens/detail/ReelUploadScreen";
 import NexaScreen from "../screens/detail/NexaScreen";
+import AiSpiritScreen from "../screens/detail/AiSpiritScreen";
 
 // MOMENT SCREENS
 import MomentEditorScreen from "../components/moments/MomentEditorScreen";
@@ -230,19 +231,19 @@ function Tabs() {
                   style={
                     route.name !== "Reels"
                       ? {
-                          flex: 1,
-                          marginHorizontal: 4,
-                          marginVertical: 5,
-                          borderRadius: 40,
-                          justifyContent: "center",
-                          alignItems: "center",
-                          backgroundColor: focused ? "#252a32" : "transparent",
-                        }
+                        flex: 1,
+                        marginHorizontal: 4,
+                        marginVertical: 5,
+                        borderRadius: 40,
+                        justifyContent: "center",
+                        alignItems: "center",
+                        backgroundColor: focused ? "#252a32" : "transparent",
+                      }
                       : {
-                          flex: 1,
-                          justifyContent: "center",
-                          alignItems: "center",
-                        }
+                        flex: 1,
+                        justifyContent: "center",
+                        alignItems: "center",
+                      }
                   }
                 >
                   <View>
@@ -340,6 +341,11 @@ function MainNavigation() {
       <MainStack.Screen name="HeartFusion" component={HeartFusionScreen} />
       <MainStack.Screen name="Nexa" component={NexaScreen} />
 
+      <MainStack.Screen
+        name="AiSpirit"
+        component={AiSpiritScreen}
+        options={{ animation: "slide_from_right" }}
+      />
       <MainStack.Screen
         name="MomentCreate"
         component={MomentEditorScreen}
@@ -711,42 +717,42 @@ export default function Navigation() {
 
 
 
-useEffect(() => {
-  if (!user?.id) return;
+  useEffect(() => {
+    if (!user?.id) return;
 
-  const socket = getChatSocket();
-  socket.connect();
+    const socket = getChatSocket();
+    socket.connect();
 
- const onIncoming = ({ fromUserId, mode, callerName, channel }) => {
-  if (navRef.current?.getCurrentRoute()?.name === "Call") return;
+    const onIncoming = ({ fromUserId, mode, callerName, channel }) => {
+      if (navRef.current?.getCurrentRoute()?.name === "Call") return;
 
-  Alert.alert(
-    mode === "video" ? "Incoming video call" : "Incoming voice call",
-    `${callerName || "Someone"} is calling…`,
-    [
-      {
-        text: "Decline",
-        style: "cancel",
-        onPress: () => socket.emit("call:reject", { toUserId: fromUserId }),
-      },
-      {
-        text: "Accept",
-        onPress: () =>
-          navRef.current?.navigate("Call", {
-            peerUserId: Number(fromUserId),
-            peerName: callerName || "Caller",
-            mode,
-            isIncoming: true,
-            channel,
-            myUserId: user?.id,
-          }),
-      },
-    ]
-  );
-};
-  socket.on("call:incoming", onIncoming);
-  return () => socket.off("call:incoming", onIncoming);
-}, [user?.id, navRef]);
+      Alert.alert(
+        mode === "video" ? "Incoming video call" : "Incoming voice call",
+        `${callerName || "Someone"} is calling…`,
+        [
+          {
+            text: "Decline",
+            style: "cancel",
+            onPress: () => socket.emit("call:reject", { toUserId: fromUserId }),
+          },
+          {
+            text: "Accept",
+            onPress: () =>
+              navRef.current?.navigate("Call", {
+                peerUserId: Number(fromUserId),
+                peerName: callerName || "Caller",
+                mode,
+                isIncoming: true,
+                channel,
+                myUserId: user?.id,
+              }),
+          },
+        ]
+      );
+    };
+    socket.on("call:incoming", onIncoming);
+    return () => socket.off("call:incoming", onIncoming);
+  }, [user?.id, navRef]);
 
 
   // =====================================================

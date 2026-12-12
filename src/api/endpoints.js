@@ -229,6 +229,18 @@ export const EP = {
     `/api/couple/heart-fusion/sessions/${id}/rating`,
 
   // =====================================================
+  // AI SPIRIT
+  // =====================================================
+  aiSpiritConsent: "/api/ai-spirit/consent",
+  aiSpiritEnable: "/api/ai-spirit/enable",
+  aiSpiritDisable: "/api/ai-spirit/disable",
+  aiSpiritSettings: "/api/ai-spirit/settings",
+  aiSpiritProfile: "/api/ai-spirit/profile",
+  aiSpiritChat: "/api/ai-spirit/chat",
+  aiSpiritConversations: "/api/ai-spirit/conversations",
+
+
+  // =====================================================
   // NEXA AI
   // =====================================================
   nexaChat: "/api/ai-assistant/chat",

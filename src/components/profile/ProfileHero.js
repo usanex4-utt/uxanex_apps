@@ -278,6 +278,8 @@ export const ProfileHero = ({
   onConnect,
   onCancel,
   animationKey,
+  showAiSpirit = false,
+  onOpenAiSpirit,
 }) => {
   const size = 104;
   const [showProfilePhoto, setShowProfilePhoto] = useState(false);
@@ -287,8 +289,8 @@ export const ProfileHero = ({
   const followLabel = following
     ? "Following"
     : isFollowedBy
-    ? "Follow back"
-    : "Follow";
+      ? "Follow back"
+      : "Follow";
 
   // ==================================================
   // ELECTRIC ANIMATION
@@ -420,7 +422,7 @@ export const ProfileHero = ({
             style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0 }}
           />
           <Pressable
-            onPress={() => {}}
+            onPress={() => { }}
             style={{ width: "88%", maxWidth: 420, alignItems: "center", justifyContent: "center" }}
           >
             {u?.profile_photo ? (
@@ -474,6 +476,47 @@ export const ProfileHero = ({
             ID {u.user_id}
           </Text>
         ) : null}
+
+        {showAiSpirit && (
+          <Pressable
+            onPress={onOpenAiSpirit}
+            hitSlop={10}
+            className="ml-2 w-8 h-8 rounded-full items-center justify-center bg-[#8b5cf6]/20 border border-[#a78bfa]/50"
+            style={{
+              shadowColor: "#a78bfa",
+              shadowOpacity: 0.65,
+              shadowRadius: 7,
+              elevation: 5,
+            }}
+          >
+            <Image
+              source={require("../../../assets/loading.gif")}
+              style={{
+                width: 27,
+                height: 27,
+              }}
+              resizeMode="contain"
+            />
+             <Text
+                style={{
+                  position: "absolute",
+                  right: -16,
+                  top: 8,
+                  fontSize: 9,
+                  fontWeight: "900",
+                  color: "#ffffff",
+                  backgroundColor: "#8b5cf6",
+                  paddingHorizontal: 4,
+                  paddingVertical: 2,
+                  borderRadius: 6,
+                  borderWidth: 1,
+                  borderColor: "#c4b5fd",
+                }}
+              >
+                AI
+              </Text>
+          </Pressable>
+        )}
       </View>
 
       {/* Bio */}

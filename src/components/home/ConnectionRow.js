@@ -1,9 +1,9 @@
-
 import React, { memo, useEffect, useState } from "react";
-import { View, Text, Pressable } from "react-native";
+import { View, Text, Pressable, Image } from "react-native";
 import { Avatar } from "../ui";
 import { api } from "../../api/client";
 import { EP } from "../../api/endpoints";
+
 
 // Normalize IDs to avoid number/string mismatch
 const normalizeId = (id) => {
@@ -36,10 +36,10 @@ const ConnectionRow = ({ item, user, navigation, onLongPress }) => {
     if (!dateValue) return "";
 
     const normalizedDate =
-     typeof dateValue === "string" &&
-     !/(Z|[+-]\d{2}:\d{2})$/i.test(dateValue)
-      ? `${dateValue}Z`
-      : dateValue;
+      typeof dateValue === "string" &&
+        !/(Z|[+-]\d{2}:\d{2})$/i.test(dateValue)
+        ? `${dateValue}Z`
+        : dateValue;
 
     const date = new Date(normalizedDate);
 
@@ -134,19 +134,19 @@ const ConnectionRow = ({ item, user, navigation, onLongPress }) => {
       });
     }
   };
-    const openChat = () => {
-  if (!targetUserId) return;
+  const openChat = () => {
+    if (!targetUserId) return;
 
-  navigation.navigate("Chat", {
-    user_id: String(targetUserId),
-    user: {
-      ...item,
+    navigation.navigate("Chat", {
       user_id: String(targetUserId),
-    },
-  });
-};
+      user: {
+        ...item,
+        user_id: String(targetUserId),
+      },
+    });
+  };
 
-  
+
 
   return (
     <Pressable
@@ -176,48 +176,101 @@ const ConnectionRow = ({ item, user, navigation, onLongPress }) => {
         </View>
       </Pressable>
 
-      {/* User Information */}
-      <View className="flex-1 ml-3.5">
+     {/* User Information */}
+<View className="flex-1 ml-3.5">
+  <View className="flex-row items-center">
+    <Text
+      className="text-ink text-[16px] font-bold"
+      numberOfLines={1}
+    >
+      {item.name || item.username}
+    </Text>
+
+    {!!item.ai_spirit_available && (
+     <Pressable
+  onPress={() =>
+    navigation.navigate("AiSpirit", {
+      ownerId: targetUserId,
+      ownerName: item.name || item.username,
+      isOwner: false,
+    })
+  }
+  hitSlop={10}
+  className="ml-2 w-9 h-9 rounded-full items-center justify-center"
+  style={{
+    backgroundColor: "rgba(139,92,246,0.16)",
+    borderWidth: 1,
+    borderColor: "rgba(167,139,250,0.65)",
+    shadowColor: "#a78bfa",
+    shadowOpacity: 0.7,
+    shadowRadius: 9,
+    shadowOffset: { width: 0, height: 0 },
+    elevation: 7,
+    overflow: "visible",
+    marginRight: 10,
+  }}
+>
+  <Image
+    source={require("../../../assets/loading.gif")}
+    style={{
+      width: 29,
+      height: 29,
+    }}
+    resizeMode="contain"
+  />
+
+  <Text
+    style={{
+      position: "absolute",
+      right: -16,
+      top: 8,
+      fontSize: 9,
+      fontWeight: "900",
+      color: "#ffffff",
+      backgroundColor: "#8b5cf6",
+      paddingHorizontal: 4,
+      paddingVertical: 2,
+      borderRadius: 6,
+      borderWidth: 1,
+      borderColor: "#c4b5fd",
+    }}
+  >
+    AI
+  </Text>
+</Pressable>
+    )}
+  </View>
+
+  <View className="flex-row items-center mt-1">
+    <Text
+      className="text-muted text-[12px] flex-shrink"
+      numberOfLines={1}
+    >
+      @{item.username}
+    </Text>
+
+    {item.category ? (
+      <View
+        className={`ml-2 px-2 py-0.5 rounded-full border ${
+          fam
+            ? "bg-[#ed80dc]/12 border-[#ed80dc]/30"
+            : "bg-brand/12 border-brand/30"
+        }`}
+      >
         <Text
-          className="text-ink text-[16px] font-bold"
-          numberOfLines={1}
+          className={`text-[10px] font-bold capitalize ${
+            fam ? "text-[#f29be4]" : "text-[#6aa8ff]"
+          }`}
         >
-          {item.name || item.username}
+          {item.category}
         </Text>
-
-        <View className="flex-row items-center mt-1">
-          <Text
-            className="text-muted text-[12px] flex-shrink"
-            numberOfLines={1}
-          >
-            @{item.username}
-          </Text>
-
-          {item.category ? (
-            <View
-              className={`ml-2 px-2 py-0.5 rounded-full border ${
-                fam
-                  ? "bg-[#ed80dc]/12 border-[#ed80dc]/30"
-                  : "bg-brand/12 border-brand/30"
-              }`}
-            >
-              <Text
-                className={`text-[10px] font-bold capitalize ${
-                  fam
-                    ? "text-[#f29be4]"
-                    : "text-[#6aa8ff]"
-                }`}
-              >
-                {item.category}
-              </Text>
-            </View>
-          ) : null}
-        </View>
       </View>
-
+    ) : null}
+  </View>
+</View>
       {/* Right Side: Time, Unread Count & Follow */}
       <View className="items-end ml-2">
-        
+
         <View className="flex-row items-center mb-2">
           {!!item.last_message_at && (
             <Text
@@ -275,23 +328,23 @@ const ConnectionRow = ({ item, user, navigation, onLongPress }) => {
             style={
               isFollowing
                 ? {
-                    backgroundColor: "transparent",
-                    borderWidth: 1.5,
-                    borderColor: "#F3F4F6",
-                  }
+                  backgroundColor: "transparent",
+                  borderWidth: 1.5,
+                  borderColor: "#F3F4F6",
+                }
                 : {
-                    backgroundColor: "#247DFE",
-                    borderWidth: 1.5,
-                    borderColor: "#247DFE",
-                  }
+                  backgroundColor: "#247DFE",
+                  borderWidth: 1.5,
+                  borderColor: "#247DFE",
+                }
             }
           >
             <Text className="text-white text-[12px] font-semibold">
               {followLoading
                 ? "..."
                 : isFollowing
-                ? "Following"
-                : "Follow"}
+                  ? "Following"
+                  : "Follow"}
             </Text>
           </Pressable>
         )}

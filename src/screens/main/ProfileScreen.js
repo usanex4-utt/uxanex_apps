@@ -524,6 +524,14 @@ const openReelInFeed = useCallback((reel) => {
         <ScrollView contentContainerClassName="pb-24" showsVerticalScrollIndicator={false}>
           <ProfileHero
             u={u}
+            showAiSpirit={isMe || !!p?.ai_spirit_available}
+            onOpenAiSpirit={() =>
+              navigation.navigate("AiSpirit", {
+                ownerId: u?.id ?? u?.user_id,
+                ownerName: u?.name || u?.username,
+                isOwner: isMe,
+              })
+            }
             animationKey={profileOpenKey}
             isMe={isMe}
             isFollowedBy={u?.is_followed_by}
