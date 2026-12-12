@@ -485,6 +485,7 @@ const openReelInFeed = useCallback((reel) => {
             following={following}
             onEdit={openEdit}
             onShare={sharePro}
+            onAnalysis={() => navigation.navigate("ReelAnalysis")}
             onFollow={toggleFollow}
             onChangePhoto={changePhoto}
             onPromotion={() => navigation.navigate("MonetizationComingSoon", { title: "Promotion" })}
@@ -563,16 +564,6 @@ const openReelInFeed = useCallback((reel) => {
               onPress={() => { setMenu(false); sharePro(); }}
             />
 
-            {isMe && (
-              <MenuItem
-                icon="stats-chart-outline"
-                label="Reel Analysis"
-                onPress={() => {
-                 setMenu(false);
-                 navigation.navigate("ReelAnalysis");
-                }}
-               />
-              )}
 
             {isMe && (
               <>
