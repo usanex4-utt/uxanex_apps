@@ -85,7 +85,7 @@ export function Avatar({ uri, name, size = 52, ring }) {
   const initial = (name || "U").trim().charAt(0).toUpperCase();
   return (
     <View
-      style={{ width: size, height: size, borderRadius: size / 2, borderWidth: ring ? 2 : 1, borderColor: ring ? "#247cff" : "#27303d" }}
+      style={{ width: size, height: size, borderRadius: size / 2, borderWidth: ring ? 2 : 1, borderColor: "#27303d" }}
       className="bg-[#18202b] items-center justify-center overflow-hidden"
     >
       {uri ? <Image source={{ uri: absUrl(uri) }} style={{ width: "100%", height: "100%" }} />
