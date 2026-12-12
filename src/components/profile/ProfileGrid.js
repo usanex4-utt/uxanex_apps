@@ -14,7 +14,7 @@ import { Empty } from "../ui";
 import { fmt } from "../../lib/fmt";
 
 const TAB_ICONS = {
-  reels: "film-outline",
+  reels: "videocam-outline",
   reposts: "repeat-outline",
   saved: "bookmark-outline",
   posts: "grid-outline",
@@ -163,7 +163,7 @@ export default function ProfileGrid({
     <View className="mt-4">
 
       {/* Profile tabs */}
-      <View className="mx-4 flex-row p-1 rounded-full bg-[#0a1424] border border-white/10">
+      <View className="mx-4 flex-row p-1 rounded-2xl bg-[#292929]">
         {tabs.map((t) => {
           const on = tab === t;
 
@@ -172,14 +172,14 @@ export default function ProfileGrid({
               key={t}
               onPress={() => setTab(t)}
               accessibilityLabel={LABEL[t]}
-              className={`flex-1 h-12 rounded-full flex-row items-center justify-center ${
-                on ? "bg-[#1685ff]" : ""
+              className={`flex-1 h-12 rounded-xl flex-row items-center justify-center ${
+                on ? "bg-[#414141]" : ""
               }`}
             >
               <Ionicons
                 name={TAB_ICONS[t]}
                 size={24}
-                color={on ? "#fff" : "#647a96"}
+                color={on ? "#fff" : "#a0a0a0"}
               />
             </Pressable>
           );
