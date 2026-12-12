@@ -85,15 +85,33 @@ export default function ProfileScreen({ navigation, route }) {
       setErr("");
       setIsPrivate(!!profileUser?.is_private);
 
-      const profileStatus =
-        d?.connection_status ||
-        d?.user?.connection_status ||
-        (d?.is_connected || d?.user?.is_connected ? "connected" : null) ||
-        (d?.request_sent || d?.user?.request_sent ? "pending_sent" : null) ||
-        (d?.request_received || d?.user?.request_received ? "pending_received" : null) ||
-        "none";
-      const connectedFlag = profileStatus === "connected";
-      setIsConnected(isMe ? true : connectedFlag);
+      const profilePendingStatus =
+        (d?.request_sent || profileUser?.request_sent ? "pending_sent" : null) ||
+        (d?.request_received || profileUser?.request_received ? "pending_received" : null);
+
+      // The accepted Connections list is the source of truth for the Message button.
+      // /api/connections returns only rows whose UserConnection.status is "connected".
+      let isInConnectedList = false;
+      if (!isMe) {
+        try {
+          const connectionsData = await api(EP.connections);
+          const connectedUsers = Array.isArray(connectionsData?.users)
+            ? connectionsData.users
+            : Array.isArray(connectionsData?.connections)
+            ? connectionsData.connections
+            : [];
+          isInConnectedList = connectedUsers.some((person) =>
+            String(person?.user_id ?? person?.id ?? "") === String(uid)
+          );
+        } catch (connectionError) {
+          console.warn("[Profile] Could not verify connected list:", connectionError?.message);
+        }
+      }
+
+      const profileStatus = isInConnectedList
+        ? "connected"
+        : profilePendingStatus || "none";
+      setIsConnected(isMe ? true : isInConnectedList);
       setConnectionStatus(isMe ? "self" : profileStatus);
 
       if (!isMe) {
