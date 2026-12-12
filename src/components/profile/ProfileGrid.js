@@ -1,8 +1,9 @@
 
-import React, { memo, useCallback, useMemo } from "react";
+import React, { memo, useCallback, useEffect, useMemo, useRef } from "react";
 import {
   View,
   Text,
+  Animated,
   Pressable,
   Image,
   PanResponder,
@@ -146,6 +147,36 @@ export default function ProfileGrid({
   loading = false,
 }) {
   const { width } = useWindowDimensions();
+  const slideX = useRef(new Animated.Value(0)).current;
+  const contentOpacity = useRef(new Animated.Value(1)).current;
+  const previousTabIndex = useRef(Array.isArray(tabs) ? tabs.indexOf(tab) : 0);
+
+  // Slide the new section in from the direction of navigation.
+  useEffect(() => {
+    if (!Array.isArray(tabs)) return;
+    const nextIndex = tabs.indexOf(tab);
+    if (nextIndex < 0) return;
+    const previousIndex = previousTabIndex.current;
+    previousTabIndex.current = nextIndex;
+    if (previousIndex === nextIndex) return;
+
+    slideX.stopAnimation();
+    contentOpacity.stopAnimation();
+    slideX.setValue(nextIndex > previousIndex ? width * 0.22 : -width * 0.22);
+    contentOpacity.setValue(0.72);
+    Animated.parallel([
+      Animated.timing(slideX, {
+        toValue: 0,
+        duration: 230,
+        useNativeDriver: true,
+      }),
+      Animated.timing(contentOpacity, {
+        toValue: 1,
+        duration: 230,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, [tab, tabs, width, slideX, contentOpacity]);
 
   // Horizontal swipe switches profile sections in the same order as the tabs.
   const swipeResponder = useMemo(
@@ -207,6 +238,9 @@ export default function ProfileGrid({
         })}
       </View>
 
+      <Animated.View
+        style={{ transform: [{ translateX: slideX }], opacity: contentOpacity }}
+      >
       {/* Loading skeleton */}
       {loading ? (
         <View
@@ -275,6 +309,7 @@ export default function ProfileGrid({
           ))}
         </View>
       )}
+      </Animated.View>
 
     </View>
   );
