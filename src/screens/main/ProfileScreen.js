@@ -85,12 +85,21 @@ export default function ProfileScreen({ navigation, route }) {
       setErr("");
       setIsPrivate(!!profileUser?.is_private);
 
-      const profilePendingStatus =
-        (d?.request_sent || profileUser?.request_sent ? "pending_sent" : null) ||
-        (d?.request_received || profileUser?.request_received ? "pending_received" : null);
+      // Read request state from backend so it survives leaving and reopening this profile.
+      let backendRequestStatus = "none";
+      if (!isMe) {
+        try {
+          const statusData = await api(EP.connectionStatus(uid));
+          backendRequestStatus = statusData?.status || "none";
+        } catch (statusError) {
+          console.warn("[Profile] Could not load connection request status:", statusError?.message);
+          backendRequestStatus =
+            (d?.request_sent || profileUser?.request_sent) ? "pending_sent" :
+            (d?.request_received || profileUser?.request_received) ? "pending_received" : "none";
+        }
+      }
 
-      // The accepted Connections list is the source of truth for the Message button.
-      // /api/connections returns only rows whose UserConnection.status is "connected".
+      // Accepted Connections list remains the source of truth for Message access.
       let isInConnectedList = false;
       if (!isMe) {
         try {
@@ -108,9 +117,7 @@ export default function ProfileScreen({ navigation, route }) {
         }
       }
 
-      const profileStatus = isInConnectedList
-        ? "connected"
-        : profilePendingStatus || "none";
+      const profileStatus = isInConnectedList ? "connected" : backendRequestStatus;
       setIsConnected(isMe ? true : isInConnectedList);
       setConnectionStatus(isMe ? "self" : profileStatus);
 
@@ -318,11 +325,31 @@ useEffect(() => {
         body: { user_id: uid },
       });
       const nextStatus = d?.status || "pending_sent";
-      setConnectionStatus(nextStatus === "connected" ? "connected" : "pending_sent");
+      setConnectionStatus(nextStatus);
       setIsConnected(nextStatus === "connected");
     } catch (e) {
       setConnectionStatus("none");
       Alert.alert("Request failed", e?.message || "Could not send connection request.");
+    } finally {
+      setConnectionBusy(false);
+    }
+  };
+
+  /* ── Cancel outgoing connection request ── */
+  const cancelConnectionRequest = async () => {
+    if (!uid || connectionBusy || connectionStatus !== "pending_sent") return;
+    setConnectionBusy(true);
+    try {
+      const result = await api(EP.connectionCancel, {
+        method: "POST",
+        body: { user_id: uid },
+      });
+      if (result?.status === "none") {
+        setConnectionStatus("none");
+        setIsConnected(false);
+      }
+    } catch (e) {
+      Alert.alert("Cancel failed", e?.message || "Could not cancel connection request.");
     } finally {
       setConnectionBusy(false);
     }
@@ -503,6 +530,7 @@ const openReelInFeed = useCallback((reel) => {
             following={following}
             connectionStatus={connectionStatus}
             onConnect={sendConnectionRequest}
+            onCancel={cancelConnectionRequest}
             onEdit={openEdit}
             onShare={sharePro}
             onAnalysis={() => navigation.navigate("ReelAnalysis")}
