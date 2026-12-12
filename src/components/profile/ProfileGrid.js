@@ -193,24 +193,60 @@ export default function ProfileGrid({
     }).start();
   }, [tab, tabs, tabBarWidth, tabIndicatorX]);
 
-  // Horizontal swipe switches profile sections in the same order as the tabs.
+  // Follow the finger while swiping; only claim gestures when a tab exists
+  // in that direction so an edge swipe cannot pull the whole screen.
   const swipeResponder = useMemo(
     () =>
       PanResponder.create({
-        onMoveShouldSetPanResponder: (_, gesture) =>
-          Math.abs(gesture.dx) > 14 &&
-          Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.35,
-        onPanResponderRelease: (_, gesture) => {
-          if (Math.abs(gesture.dx) < 55 || !Array.isArray(tabs)) return;
+        onMoveShouldSetPanResponder: (_, gesture) => {
+          if (!Array.isArray(tabs) || !tabs.length) return false;
+          if (Math.abs(gesture.dx) <= 8 || Math.abs(gesture.dx) <= Math.abs(gesture.dy) * 1.35) return false;
           const currentIndex = tabs.indexOf(tab);
-          if (currentIndex < 0) return;
+          const nextIndex = gesture.dx < 0 ? currentIndex + 1 : currentIndex - 1;
+          return currentIndex >= 0 && nextIndex >= 0 && nextIndex < tabs.length;
+        },
+        onPanResponderGrant: () => {
+          slideX.stopAnimation();
+          contentOpacity.stopAnimation();
+          slideX.setValue(0);
+        },
+        onPanResponderMove: (_, gesture) => {
+          const currentIndex = tabs.indexOf(tab);
           const nextIndex = gesture.dx < 0 ? currentIndex + 1 : currentIndex - 1;
           if (nextIndex >= 0 && nextIndex < tabs.length) {
-            setTab(tabs[nextIndex]);
+            slideX.setValue(gesture.dx);
+            contentOpacity.setValue(Math.max(0.72, 1 - Math.abs(gesture.dx) / Math.max(width, 1) * 0.28));
           }
         },
+        onPanResponderRelease: (_, gesture) => {
+          const currentIndex = tabs.indexOf(tab);
+          const nextIndex = gesture.dx < 0 ? currentIndex + 1 : currentIndex - 1;
+          const shouldSwitch = Math.abs(gesture.dx) >= 55 || Math.abs(gesture.vx) >= 0.45;
+          if (shouldSwitch && nextIndex >= 0 && nextIndex < tabs.length) {
+            Animated.timing(slideX, {
+              toValue: gesture.dx < 0 ? -width : width,
+              duration: 100,
+              useNativeDriver: true,
+            }).start(() => {
+              slideX.setValue(0);
+              contentOpacity.setValue(1);
+              setTab(tabs[nextIndex]);
+            });
+          } else {
+            Animated.parallel([
+              Animated.spring(slideX, { toValue: 0, speed: 22, bounciness: 3, useNativeDriver: true }),
+              Animated.timing(contentOpacity, { toValue: 1, duration: 140, useNativeDriver: true }),
+            ]).start();
+          }
+        },
+        onPanResponderTerminate: () => {
+          Animated.parallel([
+            Animated.spring(slideX, { toValue: 0, speed: 22, bounciness: 3, useNativeDriver: true }),
+            Animated.timing(contentOpacity, { toValue: 1, duration: 140, useNativeDriver: true }),
+          ]).start();
+        },
       }),
-    [tabs, tab, setTab]
+    [tabs, tab, setTab, slideX, contentOpacity, width]
   );
 
   const tileW = Math.floor(width / GRID_COLS);
