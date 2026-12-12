@@ -371,7 +371,7 @@ export const ProfileHero = ({
         {/* Avatar */}
 
         <View
-          className="rounded-full p-[3px] bg-brand"
+          className="rounded-full"
           style={{ width: size, height: size }}
         >
           {u?.profile_photo ? (
