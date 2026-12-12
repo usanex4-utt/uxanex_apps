@@ -276,6 +276,7 @@ export const ProfileHero = ({
   onMessage,
   connectionStatus = "none",
   onConnect,
+  onCancel,
   animationKey,
 }) => {
   const size = 104;
@@ -549,11 +550,10 @@ export const ProfileHero = ({
             </Pressable>
           ) : (
             <Pressable
-              onPress={connectionStatus === "pending_sent" ? undefined : onConnect}
-              disabled={connectionStatus === "pending_sent"}
-              className="min-w-[104px] h-9 px-3 rounded-[12px] items-center justify-center active:opacity-80"
+              onPress={connectionStatus === "pending_sent" ? onCancel : onConnect}
+              className="flex-1 h-9 px-3 rounded-[12px] items-center justify-center active:opacity-80"
               style={connectionStatus === "pending_sent"
-                ? { backgroundColor: "transparent", borderWidth: 1.5, borderColor: "#737B88" }
+                ? { backgroundColor: "#000000", borderWidth: 1.5, borderColor: "#F3F4F6" }
                 : { backgroundColor: "#247DFE", borderWidth: 1.5, borderColor: "#247DFE" }}
             >
               <Text className={connectionStatus === "pending_sent" ? "text-[#A0A7B2] text-[12px] font-semibold" : "text-white text-[12px] font-semibold"}>
