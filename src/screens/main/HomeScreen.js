@@ -500,13 +500,11 @@ export default function HomeScreen({ navigation }) {
             onPress={() => { }}
           >
             <View className="items-center mb-4">
-              <View className="p-0.5 rounded-full border border-brand/40 mb-3">
-                <Avatar
-                  uri={picked?.profile_photo}
-                  name={picked?.name || picked?.username}
-                  size={56}
-                />
-              </View>
+              <Avatar
+                uri={picked?.profile_photo}
+                name={picked?.name || picked?.username}
+                size={56}
+              />
 
               <Text
                 className="text-white text-[17px] font-bold"
