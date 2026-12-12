@@ -45,9 +45,12 @@ const ActivityCard = memo(function ActivityCard({
       className={`
         flex-row
         items-center
-        py-3.5
+        py-4
+        px-3
         mb-2
+        rounded-2xl
         active:opacity-80
+        ${isRead ? "bg-transparent" : "bg-[#303438]"}
       `}
     >
       {/* Avatar and notification icon */}
