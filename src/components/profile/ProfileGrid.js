@@ -8,6 +8,7 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { Video, ResizeMode } from "expo-av";
 import { absUrl } from "../../api/client";
 import { Empty } from "../ui";
 import { fmt } from "../../lib/fmt";
@@ -41,9 +42,15 @@ const ReelCell = memo(function ReelCell({
   onPress,
   onLongPress,
   isPost,
+  autoPlayVideo = false,
 }) {
+  const videoUrl = typeof item?.video_url === "string" && item.video_url
+    ? absUrl(item.video_url)
+    : typeof item?.media_url === "string" && String(item.media_type || "").startsWith("video")
+      ? absUrl(item.media_url)
+      : null;
   const thumb =
-    typeof item?.thumbnail_url === "string"
+    typeof item?.thumbnail_url === "string" && item.thumbnail_url
       ? absUrl(item.thumbnail_url)
       : typeof item?.media_url === "string" &&
           String(item.media_type || "").startsWith("image")
@@ -64,8 +71,18 @@ const ReelCell = memo(function ReelCell({
     >
       <View className="flex-1 bg-[#0d1729] overflow-hidden">
 
-        {/* Display thumbnail only - never autoplay */}
-        {thumb ? (
+        {/* Reels tab: play the actual reel silently; no thumbnail required. */}
+        {!isPost && autoPlayVideo && videoUrl ? (
+          <Video
+            source={{ uri: videoUrl }}
+            style={{ width: "100%", height: "100%" }}
+            resizeMode={ResizeMode.COVER}
+            shouldPlay
+            isMuted
+            isLooping
+            useNativeControls={false}
+          />
+        ) : thumb ? (
           <Image
             source={{ uri: thumb }}
             style={{
@@ -215,7 +232,7 @@ export default function ProfileGrid({
         </View>
       ) : (
 
-        /* Profile grid - no autoplay */
+        /* Profile grid */
         <View
           style={{
             flexDirection: "row",
@@ -230,6 +247,7 @@ export default function ProfileGrid({
               width={tileW}
               height={tileH}
               isPost={tab === "posts"}
+              autoPlayVideo={tab === "reels"}
               onPress={() => onPressItem(item)}
               onLongPress={() => onLongPressItem?.(item)}
             />
