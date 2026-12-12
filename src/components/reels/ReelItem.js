@@ -632,6 +632,7 @@ function ReelItem(props) {
 
         <RailBtn
           icon="paper-plane-outline"
+          label={item.share_count ?? 0}
           onPress={() => {
             if (typeof handleShare === "function") {
               handleShare(item);
