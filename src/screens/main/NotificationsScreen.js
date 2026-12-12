@@ -457,32 +457,31 @@ export default function NotificationsScreen({ navigation }) {
               <View className="ml-2.5 min-w-[22px] h-[22px] px-1.5 rounded-full bg-brand/15 border border-brand/30 items-center justify-center">
                 <Text className="text-brand text-[11px] font-bold">{visibleOthers.length}</Text>
               </View>
-              <Pressable
-                onPress={() => setRangeMenuOpen((open) => !open)}
-                hitSlop={10}
-                className="ml-1 h-7 w-7 items-center justify-center rounded-full active:bg-white/10"
-                accessibilityRole="button"
-                accessibilityLabel="Choose notification date range"
-              >
-                <Ionicons name={rangeMenuOpen ? "chevron-up" : "chevron-down"} size={16} color="#d1d5db" />
-              </Pressable>
-              <Text className="ml-1 text-[#9ca3af] text-[11px]">
-                {rangeOptions.find((option) => option.value === activityRange)?.label}
-              </Text>
-              {rangeMenuOpen && (
-                <View className="absolute left-[74px] top-8 w-40 rounded-xl bg-[#202630] border border-white/10 py-1 shadow-lg" style={{ zIndex: 50, elevation: 12 }}>
-                  {rangeOptions.map((option) => (
-                    <Pressable
-                      key={option.value}
-                      onPress={() => { setActivityRange(option.value); setRangeMenuOpen(false); }}
-                      className="px-3 py-2.5 flex-row items-center justify-between active:bg-white/10"
-                    >
-                      <Text className={activityRange === option.value ? "text-white font-bold text-[13px]" : "text-[#cbd5e1] text-[13px]"}>{option.label}</Text>
-                      {activityRange === option.value ? <Ionicons name="checkmark" size={15} color="#60a5fa" /> : null}
-                    </Pressable>
-                  ))}
-                </View>
-              )}
+              <View className="ml-auto relative">
+                <Pressable
+                  onPress={() => setRangeMenuOpen((open) => !open)}
+                  hitSlop={10}
+                  className="h-8 w-8 items-center justify-center rounded-full active:bg-white/10"
+                  accessibilityRole="button"
+                  accessibilityLabel="Choose notification date range"
+                >
+                  <Ionicons name={rangeMenuOpen ? "chevron-up" : "chevron-down"} size={18} color="#d1d5db" />
+                </Pressable>
+                {rangeMenuOpen && (
+                  <View className="absolute right-0 top-9 w-40 rounded-xl bg-[#202630] border border-white/10 py-1 shadow-lg" style={{ zIndex: 50, elevation: 12 }}>
+                    {rangeOptions.map((option) => (
+                      <Pressable
+                        key={option.value}
+                        onPress={() => { setActivityRange(option.value); setRangeMenuOpen(false); }}
+                        className="px-3 py-2.5 flex-row items-center justify-between active:bg-white/10"
+                      >
+                        <Text className={activityRange === option.value ? "text-white font-bold text-[13px]" : "text-[#cbd5e1] text-[13px]"}>{option.label}</Text>
+                        {activityRange === option.value ? <Ionicons name="checkmark" size={15} color="#60a5fa" /> : null}
+                      </Pressable>
+                    ))}
+                  </View>
+                )}
+              </View>
             </View>
 
             {visibleOthers.length === 0 ? (
