@@ -1,5 +1,5 @@
 
-import React, { memo, useCallback, useEffect, useMemo, useRef } from "react";
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -149,6 +149,8 @@ export default function ProfileGrid({
   const { width } = useWindowDimensions();
   const slideX = useRef(new Animated.Value(0)).current;
   const contentOpacity = useRef(new Animated.Value(1)).current;
+  const [tabBarWidth, setTabBarWidth] = useState(0);
+  const tabIndicatorX = useRef(new Animated.Value(0)).current;
   const previousTabIndex = useRef(Array.isArray(tabs) ? tabs.indexOf(tab) : 0);
 
   // Slide the new section in from the direction of navigation.
@@ -177,6 +179,19 @@ export default function ProfileGrid({
       }),
     ]).start();
   }, [tab, tabs, width, slideX, contentOpacity]);
+
+  // Animate the selected background beneath the matching top icon.
+  useEffect(() => {
+    if (!Array.isArray(tabs) || !tabs.length || !tabBarWidth) return;
+    const index = tabs.indexOf(tab);
+    if (index < 0) return;
+    Animated.spring(tabIndicatorX, {
+      toValue: index * ((tabBarWidth - 8) / tabs.length),
+      speed: 22,
+      bounciness: 4,
+      useNativeDriver: true,
+    }).start();
+  }, [tab, tabs, tabBarWidth, tabIndicatorX]);
 
   // Horizontal swipe switches profile sections in the same order as the tabs.
   const swipeResponder = useMemo(
@@ -215,7 +230,10 @@ export default function ProfileGrid({
     <View className="mt-4" {...swipeResponder.panHandlers}>
 
       {/* Profile tabs */}
-      <View className="mx-4 flex-row p-1 rounded-2xl bg-[#171a1f]">
+      <View onLayout={(event) => setTabBarWidth(event.nativeEvent.layout.width)} className="mx-4 flex-row p-1 rounded-2xl bg-[#171a1f] relative">
+        {tabBarWidth > 0 && tabs.length > 0 && (
+          <Animated.View pointerEvents="none" style={{ position: "absolute", left: 4, top: 4, bottom: 4, width: (tabBarWidth - 8) / tabs.length, borderRadius: 12, backgroundColor: "#252a32", transform: [{ translateX: tabIndicatorX }] }} />
+        )}
         {tabs.map((t) => {
           const on = tab === t;
 
@@ -224,9 +242,7 @@ export default function ProfileGrid({
               key={t}
               onPress={() => setTab(t)}
               accessibilityLabel={LABEL[t]}
-              className={`flex-1 h-12 rounded-xl flex-row items-center justify-center ${
-                on ? "bg-[#252a32]" : ""
-              }`}
+              className="flex-1 h-12 rounded-xl flex-row items-center justify-center" style={{ zIndex: 1 }}
             >
               <Ionicons
                 name={TAB_ICONS[t]}
