@@ -29,7 +29,7 @@ export default function EditProfileModal({ visible, onClose, form, setForm, savi
           <ScrollView contentContainerClassName="px-4 pt-6 pb-16" keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             <View className="items-center mb-6">
               <Pressable onPress={onChangePhoto} disabled={saving} className="items-center justify-center active:opacity-90">
-                <View className="rounded-full p-[3px] bg-brand" style={{ width: 96, height: 96 }}>
+                <View className="rounded-full" style={{ width: 96, height: 96 }}>
                   {u?.profile_photo ? (
                     <Image source={{ uri: absUrl(u.profile_photo) }} className="w-full h-full rounded-full bg-[#0d1729]" />
                   ) : (
