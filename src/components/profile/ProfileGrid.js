@@ -163,7 +163,7 @@ export default function ProfileGrid({
     <View className="mt-4">
 
       {/* Profile tabs */}
-      <View className="mx-4 flex-row p-1 rounded-2xl bg-[#292929]">
+      <View className="mx-4 flex-row p-1 rounded-2xl bg-[#3a3a3a]">
         {tabs.map((t) => {
           const on = tab === t;
 
