@@ -490,7 +490,6 @@ const openReelInFeed = useCallback((reel) => {
             onAnalysis={() => navigation.navigate("ReelAnalysis")}
             onFollow={toggleFollow}
             onChangePhoto={changePhoto}
-            onPromotion={() => navigation.navigate("MonetizationComingSoon", { title: "Promotion" })}
             onMessage={() => {
               if (isMe) return;
               if (!isConnected) {
