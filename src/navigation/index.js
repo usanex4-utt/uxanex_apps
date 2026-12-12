@@ -223,11 +223,6 @@ function Tabs() {
                 }
               };
 
-              const label =
-                descriptors[route.key]?.options?.tabBarLabel ??
-                descriptors[route.key]?.options?.title ??
-                route.name;
-
               return (
                 <Pressable
                   key={route.key}
@@ -282,17 +277,6 @@ function Tabs() {
                       </View>
                     ) : null}
                   </View>
-                  {route.name === "Reels" ? (
-                    <Text
-                      style={{
-                        color,
-                        fontSize: 10,
-                        fontWeight: "500",
-                      }}
-                    >
-                      {label}
-                    </Text>
-                  ) : null}
                 </Pressable>
               );
             })}
