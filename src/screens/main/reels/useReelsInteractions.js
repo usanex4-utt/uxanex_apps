@@ -35,6 +35,7 @@ export function useReelsInteractions({
   const singleTapTimer = useRef(null);
   const followRequestVersion = useRef({});
   const followPending = useRef({});
+  const sharePending = useRef({});
 
   const setLike = useCallback(
     (reel, on) => {
@@ -119,15 +120,35 @@ export function useReelsInteractions({
 
   const handleShare = useCallback(
     async (reel, type = "direct") => {
-      if (!reel?.id) return;
-      try {
-        dispatch(
-          patchReel({
-            id: reel.id,
-            fields: { share_count: (reel.share_count || 0) + 1 },
-          })
-        );
+      if (!reel?.id || sharePending.current[reel.id]) return;
 
+      sharePending.current[reel.id] = true;
+      try {
+        // Open the share target first. A cancelled share must not increase
+        // the database counter.
+        if (type === "direct") {
+          const url = absUrl(reel.video_url);
+          const msg = `Check out this reel on UtaNexa: ${url}`;
+
+          if (Platform.OS === "web") {
+            if (typeof navigator !== "undefined" && navigator.share) {
+              try {
+                await navigator.share({ title: "UtaNexa", text: msg });
+              } catch (error) {
+                if (error?.name === "AbortError") return;
+                throw error;
+              }
+            } else {
+              await Clipboard.setStringAsync(msg);
+              Alert.alert("Link copied", "Reel link copied to clipboard.");
+            }
+          } else {
+            const result = await Share.share({ message: msg });
+            if (result?.action === Share.dismissedAction) return;
+          }
+        }
+
+        // Record one share only after the share action has completed.
         const d = await api(EP.reelShare(reel.id), {
           method: "POST",
           body: { share_type: type },
@@ -142,32 +163,13 @@ export function useReelsInteractions({
           );
         }
 
-        if (type === "direct") {
-          const url = absUrl(reel.video_url);
-          const msg = `Check out this reel on UtaNexa: ${url}`;
-          if (Platform.OS === "web") {
-            if (typeof navigator !== "undefined" && navigator.share) {
-              try {
-                await navigator.share({ title: "UtaNexa", text: msg });
-              } catch {}
-            } else {
-              await Clipboard.setStringAsync(msg);
-              Alert.alert("Link copied", "Reel link copied to clipboard.");
-            }
-          } else {
-            await Share.share({ message: msg });
-          }
-        } else {
+        if (type !== "direct") {
           Alert.alert("Reshared", "This reel has been reshared to your feed.");
         }
       } catch (e) {
-        dispatch(
-          patchReel({
-            id: reel.id,
-            fields: { share_count: Math.max(0, (reel.share_count || 0) - 1) },
-          })
-        );
         Alert.alert("Share failed", e?.message || "Please try again.");
+      } finally {
+        sharePending.current[reel.id] = false;
       }
     },
     [dispatch]
