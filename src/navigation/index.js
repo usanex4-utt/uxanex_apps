@@ -191,7 +191,7 @@ function Tabs() {
               height: isReelsScreen ? 56 + insets.bottom : 62,
               flexDirection: "row",
               alignItems: "stretch",
-              backgroundColor: isReelsScreen ? "#070a0f" : "#171a1f",
+              backgroundColor: "#171a1f",
               borderTopWidth: isReelsScreen ? 1 : 0,
               borderTopColor: "#121923",
               borderRadius: isReelsScreen ? 0 : 48,
