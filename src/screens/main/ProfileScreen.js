@@ -120,8 +120,20 @@ const loadTab = useCallback(async () => {
 
   try {
     if (tab === "reels") {
+      const uploadedReel = isMe ? route.params?.uploadedReel : null;
+      if (uploadedReel?.id) {
+        setReels((current) => [
+          uploadedReel,
+          ...current.filter((item) => item?.id !== uploadedReel.id),
+        ]);
+      }
       const d = await feedApi.profile(uid, { isMe, fresh: !!route.params?.reelUploadedAt });
-      setReels(d.reels || []);
+      const serverReels = d.reels || [];
+      setReels(
+        uploadedReel?.id && !serverReels.some((item) => item?.id === uploadedReel.id)
+          ? [uploadedReel, ...serverReels]
+          : serverReels
+      );
     } else if (tab === "saved" && isMe) {
       const d = await api(EP.reelsSaved);               // saved = FastAPI (no C++)
       setSaved(d.reels || []);
@@ -136,7 +148,7 @@ const loadTab = useCallback(async () => {
   } finally {
     setTabLoading(false);
   }
-}, [uid, tab, isMe, route.params?.reelUploadedAt]);
+}, [uid, tab, isMe, route.params?.reelUploadedAt, route.params?.uploadedReel]);
 
   useFocusEffect(
   useCallback(() => {
