@@ -1,10 +1,11 @@
 
-import React, { memo, useCallback } from "react";
+import React, { memo, useCallback, useMemo } from "react";
 import {
   View,
   Text,
   Pressable,
   Image,
+  PanResponder,
   useWindowDimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -146,6 +147,26 @@ export default function ProfileGrid({
 }) {
   const { width } = useWindowDimensions();
 
+  // Horizontal swipe switches profile sections in the same order as the tabs.
+  const swipeResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_, gesture) =>
+          Math.abs(gesture.dx) > 14 &&
+          Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.35,
+        onPanResponderRelease: (_, gesture) => {
+          if (Math.abs(gesture.dx) < 55 || !Array.isArray(tabs)) return;
+          const currentIndex = tabs.indexOf(tab);
+          if (currentIndex < 0) return;
+          const nextIndex = gesture.dx < 0 ? currentIndex + 1 : currentIndex - 1;
+          if (nextIndex >= 0 && nextIndex < tabs.length) {
+            setTab(tabs[nextIndex]);
+          }
+        },
+      }),
+    [tabs, tab, setTab]
+  );
+
   const tileW = Math.floor(width / GRID_COLS);
   const tileH = Math.floor(tileW * TILE_RATIO);
 
@@ -160,7 +181,7 @@ export default function ProfileGrid({
   );
 
   return (
-    <View className="mt-4">
+    <View className="mt-4" {...swipeResponder.panHandlers}>
 
       {/* Profile tabs */}
       <View className="mx-4 flex-row p-1 rounded-2xl bg-[#171a1f]">
