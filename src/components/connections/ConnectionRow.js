@@ -184,13 +184,11 @@ const ConnectionRow = ({
         className="active:opacity-80"
         hitSlop={5}
       >
-        <View className="p-0.5 rounded-full border border-brand/40">
-          <Avatar
-            uri={item.profile_photo}
-            name={item.name || item.username}
-            size={50}
-          />
-        </View>
+        <Avatar
+          uri={item.profile_photo}
+          name={item.name || item.username}
+          size={50}
+        />
       </Pressable>
 
       <View className="flex-1 ml-3.5">
