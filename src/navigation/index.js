@@ -1,5 +1,5 @@
 // src/navigation/index.js
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import CallScreen from "../screens/detail/CallScreen";
 import { getChatSocket } from "../lib/socket/socketClient";
 import { Alert } from "react-native";    // merge into existing RN import
@@ -10,6 +10,7 @@ import {
   Animated,
   Pressable,
   Platform,
+  PanResponder,
 } from "react-native";
 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -138,6 +139,42 @@ const ICONS = {
 };
 
 // =====================================================
+// MAIN TAB SWIPE NAVIGATION
+// =====================================================
+
+const MAIN_TAB_ORDER = ["Home", "Reels", "Search", "Alerts", "Profile"];
+
+function SwipeableTabScreen({ ScreenComponent, navigation, route, ...screenProps }) {
+  const currentIndex = MAIN_TAB_ORDER.indexOf(route.name);
+
+  const panResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponderCapture: (_, gesture) =>
+          Math.abs(gesture.dx) > 28 &&
+          Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.3,
+        onPanResponderRelease: (_, gesture) => {
+          if (Math.abs(gesture.dx) < 70) return;
+
+          const nextIndex =
+            gesture.dx < 0 ? currentIndex + 1 : currentIndex - 1;
+          const nextTab = MAIN_TAB_ORDER[nextIndex];
+
+          if (nextTab) navigation.navigate(nextTab);
+        },
+        onPanResponderTerminationRequest: () => false,
+      }),
+    [currentIndex, navigation]
+  );
+
+  return (
+    <View style={{ flex: 1 }} {...panResponder.panHandlers}>
+      <ScreenComponent navigation={navigation} route={route} {...screenProps} />
+    </View>
+  );
+}
+
+// =====================================================
 // BOTTOM TABS
 // =====================================================
 
@@ -261,15 +298,31 @@ function Tabs() {
         },
       })}
     >
-      <Tab.Screen name="Home" component={HomeScreen} />
-      <Tab.Screen name="Reels" component={ReelsScreen} />
-      <Tab.Screen name="Search" component={SearchScreen} />
-      <Tab.Screen name="Alerts" component={NotificationsScreen} />
-      <Tab.Screen
-        name="Profile"
-        component={ProfileScreen}
-        initialParams={{ me: true }}
-      />
+      <Tab.Screen name="Home">
+        {(props) => (
+          <SwipeableTabScreen {...props} ScreenComponent={HomeScreen} />
+        )}
+      </Tab.Screen>
+      <Tab.Screen name="Reels">
+        {(props) => (
+          <SwipeableTabScreen {...props} ScreenComponent={ReelsScreen} />
+        )}
+      </Tab.Screen>
+      <Tab.Screen name="Search">
+        {(props) => (
+          <SwipeableTabScreen {...props} ScreenComponent={SearchScreen} />
+        )}
+      </Tab.Screen>
+      <Tab.Screen name="Alerts">
+        {(props) => (
+          <SwipeableTabScreen {...props} ScreenComponent={NotificationsScreen} />
+        )}
+      </Tab.Screen>
+      <Tab.Screen name="Profile" initialParams={{ me: true }}>
+        {(props) => (
+          <SwipeableTabScreen {...props} ScreenComponent={ProfileScreen} />
+        )}
+      </Tab.Screen>
     </Tab.Navigator>
   );
 }
