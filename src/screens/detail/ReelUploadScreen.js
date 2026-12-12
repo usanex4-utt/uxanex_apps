@@ -56,13 +56,20 @@ export default function ReelUploadScreen({ navigation }) {
     
     try {
       const fd = await buildFormData();
-      await api(EP.reelUpload, { method: "POST", form: fd, signal: ctrl.signal });
+      const uploadResponse = await api(EP.reelUpload, {
+        method: "POST",
+        form: fd,
+        signal: ctrl.signal,
+      });
+      const uploadedReel = uploadResponse?.reel || null;
 
-      // Return to own profile as soon as the upload API accepts the Reel.
-      // Thumbnail/transcode/AI jobs continue in the background.
+      // Show the saved Reel on Profile immediately; media jobs continue in background.
       navigation.navigate("Tabs", {
         screen: "Profile",
-        params: { reelUploadedAt: Date.now() },
+        params: {
+          reelUploadedAt: Date.now(),
+          uploadedReel,
+        },
       });
 
     } catch (e) {
