@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   View, Text, Pressable, ScrollView, Modal, Share, Alert, Platform,
 } from "react-native";
@@ -34,6 +34,7 @@ export default function ProfileScreen({ navigation, route }) {
   const [reels, setReels] = useState([]);
   const [saved, setSaved] = useState([]);
   const [reposts, setReposts] = useState([]);
+  const thumbnailBackfillRequested = useRef(false);
 
   const [err, setErr] = useState("");
   const [menu, setMenu] = useState(false);
@@ -160,6 +161,14 @@ const loadTab = useCallback(async () => {
 useEffect(() => {
   loadTab();
 }, [loadTab]);
+
+useEffect(() => {
+  if (!isMe || thumbnailBackfillRequested.current) return;
+  thumbnailBackfillRequested.current = true;
+  api("/api/reels/me/thumbnails/backfill", { method: "POST" }).catch((error) => {
+    console.warn("[Profile] Thumbnail backfill request failed:", error?.message || error);
+  });
+}, [isMe]);
 
   useFocusEffect(
     useCallback(() => { setProfileOpenKey((prev) => prev + 1); }, [])
