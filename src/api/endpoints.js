@@ -21,6 +21,7 @@ export const EP = {
   // =====================================================
   connections: "/api/connections",
   connectionRequest: "/api/connections/request",
+  connectionStatus: (id) => `/api/connections/request/status/${encodeURIComponent(String(id))}`,
   connectionRequests: "/api/connections/requests",
   connectionCancel: "/api/connections/request/cancel",
 
