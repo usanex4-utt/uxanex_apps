@@ -45,16 +45,9 @@ const ActivityCard = memo(function ActivityCard({
       className={`
         flex-row
         items-center
-        p-3.5
-        mb-2.5
-        rounded-3xl
-        border
+        py-3.5
+        mb-2
         active:opacity-80
-        ${
-          isRead
-            ? "bg-surface border-white/8"
-            : "bg-brand/8 border-brand/35"
-        }
       `}
     >
       {/* Avatar and notification icon */}
@@ -62,7 +55,7 @@ const ActivityCard = memo(function ActivityCard({
         <Avatar
           uri={photo}
           name={senderName}
-          size={46}
+          size={52}
         />
 
         {/* Notification type badge */}
@@ -74,7 +67,7 @@ const ActivityCard = memo(function ActivityCard({
             w-[22px]
             h-[22px]
             rounded-full
-            bg-[#070b12]
+            bg-black
             items-center
             justify-center
           "
