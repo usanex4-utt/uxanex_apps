@@ -542,7 +542,8 @@ export const ProfileHero = ({
             <Pressable
               onPress={onMessage}
               accessibilityLabel="Message"
-              className="w-10 h-9 rounded-[12px] bg-[#247DFE] items-center justify-center active:opacity-70"
+              className="flex-1 h-9 px-3 rounded-[12px] items-center justify-center active:opacity-70"
+              style={{ backgroundColor: "#000000", borderWidth: 1.5, borderColor: "#F3F4F6" }}
             >
               <Ionicons name="chatbubble-ellipses-outline" size={18} color="#fff" />
             </Pressable>
