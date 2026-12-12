@@ -66,12 +66,12 @@ const RequestCard = memo(function RequestCard({
   const time = getRequestTime(r?.created_at, now);
 
   return (
-    <View className="mb-3 overflow-hidden rounded-[22px] border border-[#2459a5]/50 bg-[#0b1427]">
+    <View className="mb-2 overflow-hidden">
 
       {/* Collapsed notification */}
       <Pressable
         onPress={() => setExpanded((value) => !value)}
-        className="flex-row items-center px-3.5 py-4 active:bg-[#142542]"
+        className="flex-row items-center py-4 active:opacity-75"
       >
         <View className="mr-3 rounded-full border border-[#398cff]/50 p-0.5">
           <Avatar
@@ -109,7 +109,7 @@ const RequestCard = memo(function RequestCard({
 
       {/* Expanded notification */}
       {expanded && (
-        <View className="border-t border-[#244574]/60 px-4 pb-4 pt-3">
+        <View className="pt-3 pb-4">
 
           {/* UtaNexa branding */}
           <View className="mb-4 flex-row items-center justify-between">
@@ -131,7 +131,7 @@ const RequestCard = memo(function RequestCard({
           </View>
 
           {/* Sender details */}
-          <View className="items-center rounded-2xl border border-[#2459a5]/40 bg-[#101f39] px-3 py-5">
+          <View className="items-center px-3 py-5">
             <View className="rounded-full border-2 border-[#398cff] p-1">
               <Avatar
                 uri={r?.sender_profile_photo}
