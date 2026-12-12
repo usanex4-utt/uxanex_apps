@@ -205,8 +205,6 @@ export default function MomentStrip({ onCreate, refreshKey }) {
                     width: 74,
                     height: 74,
                     borderRadius: 37,
-                    borderWidth: 3,
-                    borderColor: "rgba(36,124,255,0.35)",
                     alignItems: "center",
                     justifyContent: "center",
                   }}
