@@ -1,5 +1,5 @@
 // src/navigation/index.js
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import CallScreen from "../screens/detail/CallScreen";
 import { getChatSocket } from "../lib/socket/socketClient";
 import { Alert } from "react-native";    // merge into existing RN import
@@ -10,7 +10,7 @@ import {
   Animated,
   Pressable,
   Platform,
-  PanResponder,
+  Keyboard,
 } from "react-native";
 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -21,7 +21,7 @@ import {
 } from "@react-navigation/native";
 
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
+import { createMaterialTopTabNavigator } from "@react-navigation/material-top-tabs";
 
 import { Ionicons } from "@expo/vector-icons";
 import { useDispatch, useSelector } from "react-redux";
@@ -91,7 +91,7 @@ const SPLASH_DURATION = 0; // No artificial splash delay
 
 const MainStack = createNativeStackNavigator();
 const AuthStackNavigator = createNativeStackNavigator();
-const Tab = createBottomTabNavigator();
+const Tab = createMaterialTopTabNavigator();
 
 // =====================================================
 // THEME
@@ -139,50 +139,14 @@ const ICONS = {
 };
 
 // =====================================================
-// MAIN TAB SWIPE NAVIGATION
-// =====================================================
-
-const MAIN_TAB_ORDER = ["Home", "Reels", "Search", "Alerts", "Profile"];
-
-function SwipeableTabScreen({ ScreenComponent, navigation, route, ...screenProps }) {
-  const currentIndex = MAIN_TAB_ORDER.indexOf(route.name);
-
-  const panResponder = useMemo(
-    () =>
-      PanResponder.create({
-        onMoveShouldSetPanResponderCapture: (_, gesture) =>
-          Math.abs(gesture.dx) > 28 &&
-          Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.3,
-        onPanResponderRelease: (_, gesture) => {
-          if (Math.abs(gesture.dx) < 70) return;
-
-          const nextIndex =
-            gesture.dx < 0 ? currentIndex + 1 : currentIndex - 1;
-          const nextTab = MAIN_TAB_ORDER[nextIndex];
-
-          if (nextTab) navigation.navigate(nextTab);
-        },
-        onPanResponderTerminationRequest: () => false,
-      }),
-    [currentIndex, navigation]
-  );
-
-  return (
-    <View style={{ flex: 1 }} {...panResponder.panHandlers}>
-      <ScreenComponent navigation={navigation} route={route} {...screenProps} />
-    </View>
-  );
-}
-
-// =====================================================
-// BOTTOM TABS
+// BOTTOM TABS + FINGER-FOLLOWING SWIPE PAGER
 // =====================================================
 
 function Tabs() {
   const dispatch = useDispatch();
   const insets = useSafeAreaInsets();
-
   const unreadCount = useSelector(selectUnreadCount);
+  const [keyboardVisible, setKeyboardVisible] = useState(false);
 
   useEffect(() => {
     dispatch(fetchNotifications());
@@ -194,135 +158,160 @@ function Tabs() {
     return () => clearInterval(intervalId);
   }, [dispatch]);
 
+  useEffect(() => {
+    const showSubscription = Keyboard.addListener("keyboardDidShow", () => {
+      setKeyboardVisible(true);
+    });
+    const hideSubscription = Keyboard.addListener("keyboardDidHide", () => {
+      setKeyboardVisible(false);
+    });
+
+    return () => {
+      showSubscription.remove();
+      hideSubscription.remove();
+    };
+  }, []);
+
   return (
     <Tab.Navigator
-      screenOptions={({ route }) => ({
-        headerShown: false,
+      tabBarPosition="bottom"
+      tabBar={({ state, descriptors, navigation }) => {
+        if (keyboardVisible) return null;
 
-        tabBarActiveTintColor:
-          route.name === "Reels" ? "#247cff" : "#ffffff",
+        const activeRoute = state.routes[state.index];
+        const isReelsScreen = activeRoute?.name === "Reels";
 
-        tabBarInactiveTintColor:
-          route.name === "Reels" ? "#687486" : "#f1f3f5",
-
-        tabBarShowLabel: route.name === "Reels",
-
-        tabBarStyle:
-          route.name !== "Reels"
-            ? {
+        return (
+          <View
+            style={{
               position: "absolute",
-              left: 14,
-              right: 14,
-              bottom: Math.max(insets.bottom, 10),
-              height: 62,
-              backgroundColor: "#171a1f",
-              borderTopWidth: 0,
-              borderRadius: 48,
-              paddingTop: 4,
-              paddingBottom: 4,
-              boxShadow: "0px 5px 10px rgba(0,0,0,0.3)",
-            }
-            : {
-              backgroundColor: "#070a0f",
+              left: isReelsScreen ? 0 : 14,
+              right: isReelsScreen ? 0 : 14,
+              bottom: isReelsScreen ? 0 : Math.max(insets.bottom, 10),
+              height: isReelsScreen ? 56 + insets.bottom : 62,
+              flexDirection: "row",
+              alignItems: "stretch",
+              backgroundColor: isReelsScreen ? "#070a0f" : "#171a1f",
+              borderTopWidth: isReelsScreen ? 1 : 0,
               borderTopColor: "#121923",
-              height: 56 + insets.bottom,
-              paddingBottom: Math.max(insets.bottom, 6),
-              paddingTop: 6,
-            },
+              borderRadius: isReelsScreen ? 0 : 48,
+              paddingTop: isReelsScreen ? 6 : 4,
+              paddingBottom: isReelsScreen ? Math.max(insets.bottom, 6) : 4,
+              boxShadow: isReelsScreen ? undefined : "0px 5px 10px rgba(0,0,0,0.3)",
+              zIndex: 20,
+              elevation: 12,
+            }}
+          >
+            {state.routes.map((route, index) => {
+              const focused = state.index === index;
+              const icons = ICONS[route.name] || ICONS.Home;
+              const iconName = icons[focused ? 0 : 1];
+              const color =
+                route.name === "Reels"
+                  ? focused ? "#247cff" : "#687486"
+                  : focused ? "#ffffff" : "#f1f3f5";
 
-        tabBarLabelStyle: {
-          fontSize: 10,
-          fontWeight: "500",
-        },
+              const onPress = () => {
+                const event = navigation.emit({
+                  type: "tabPress",
+                  target: route.key,
+                  canPreventDefault: true,
+                });
 
-        tabBarItemStyle:
-          route.name !== "Reels"
-            ? {
-              flex: 1,
-              marginHorizontal: 4,
-              marginVertical: 5,
-              borderRadius: 40,
-              justifyContent: "center",
-              alignItems: "center",
-            }
-            : undefined,
+                if (!focused && !event.defaultPrevented) {
+                  navigation.navigate(route.name, route.params);
+                }
+              };
 
-        tabBarActiveBackgroundColor:
-          route.name !== "Reels" ? "#252a32" : "transparent",
+              const label =
+                descriptors[route.key]?.options?.tabBarLabel ??
+                descriptors[route.key]?.options?.title ??
+                route.name;
 
-        tabBarHideOnKeyboard: true,
-        lazy: true,
-
-        tabBarIcon: ({ focused, color }) => {
-          const icons = ICONS[route.name] || ICONS.Home;
-          const iconName = icons[focused ? 0 : 1];
-
-          const icon = (
-            <Ionicons name={iconName} size={22} color={color} />
-          );
-
-          if (route.name === "Alerts" && unreadCount > 0) {
-            return (
-              <View>
-                {icon}
-
-                <View
-                  style={{
-                    position: "absolute",
-                    top: -4,
-                    right: -8,
-                    minWidth: 16,
-                    height: 16,
-                    borderRadius: 8,
-                    backgroundColor: "#ff3b5c",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    paddingHorizontal: 3,
-                  }}
+              return (
+                <Pressable
+                  key={route.key}
+                  onPress={onPress}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: focused }}
+                  accessibilityLabel={descriptors[route.key]?.options?.tabBarAccessibilityLabel}
+                  style={
+                    route.name !== "Reels"
+                      ? {
+                          flex: 1,
+                          marginHorizontal: 4,
+                          marginVertical: 5,
+                          borderRadius: 40,
+                          justifyContent: "center",
+                          alignItems: "center",
+                          backgroundColor: focused ? "#252a32" : "transparent",
+                        }
+                      : {
+                          flex: 1,
+                          justifyContent: "center",
+                          alignItems: "center",
+                        }
+                  }
                 >
-                  <Text
-                    style={{
-                      color: "#fff",
-                      fontSize: 9,
-                      fontWeight: "800",
-                    }}
-                  >
-                    {unreadCount > 99 ? "99+" : unreadCount}
-                  </Text>
-                </View>
-              </View>
-            );
-          }
-
-          return icon;
-        },
-      })}
+                  <View>
+                    <Ionicons name={iconName} size={22} color={color} />
+                    {route.name === "Alerts" && unreadCount > 0 ? (
+                      <View
+                        style={{
+                          position: "absolute",
+                          top: -4,
+                          right: -8,
+                          minWidth: 16,
+                          height: 16,
+                          borderRadius: 8,
+                          backgroundColor: "#ff3b5c",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          paddingHorizontal: 3,
+                        }}
+                      >
+                        <Text
+                          style={{
+                            color: "#fff",
+                            fontSize: 9,
+                            fontWeight: "800",
+                          }}
+                        >
+                          {unreadCount > 99 ? "99+" : unreadCount}
+                        </Text>
+                      </View>
+                    ) : null}
+                  </View>
+                  {route.name === "Reels" ? (
+                    <Text
+                      style={{
+                        color,
+                        fontSize: 10,
+                        fontWeight: "500",
+                      }}
+                    >
+                      {label}
+                    </Text>
+                  ) : null}
+                </Pressable>
+              );
+            })}
+          </View>
+        );
+      }}
+      screenOptions={{
+        headerShown: false,
+        lazy: true,
+        lazyPreloadDistance: 1,
+        swipeEnabled: true,
+        animationEnabled: true,
+      }}
     >
-      <Tab.Screen name="Home">
-        {(props) => (
-          <SwipeableTabScreen {...props} ScreenComponent={HomeScreen} />
-        )}
-      </Tab.Screen>
-      <Tab.Screen name="Reels">
-        {(props) => (
-          <SwipeableTabScreen {...props} ScreenComponent={ReelsScreen} />
-        )}
-      </Tab.Screen>
-      <Tab.Screen name="Search">
-        {(props) => (
-          <SwipeableTabScreen {...props} ScreenComponent={SearchScreen} />
-        )}
-      </Tab.Screen>
-      <Tab.Screen name="Alerts">
-        {(props) => (
-          <SwipeableTabScreen {...props} ScreenComponent={NotificationsScreen} />
-        )}
-      </Tab.Screen>
-      <Tab.Screen name="Profile" initialParams={{ me: true }}>
-        {(props) => (
-          <SwipeableTabScreen {...props} ScreenComponent={ProfileScreen} />
-        )}
-      </Tab.Screen>
+      <Tab.Screen name="Home" component={HomeScreen} />
+      <Tab.Screen name="Reels" component={ReelsScreen} />
+      <Tab.Screen name="Search" component={SearchScreen} />
+      <Tab.Screen name="Alerts" component={NotificationsScreen} />
+      <Tab.Screen name="Profile" component={ProfileScreen} initialParams={{ me: true }} />
     </Tab.Navigator>
   );
 }
