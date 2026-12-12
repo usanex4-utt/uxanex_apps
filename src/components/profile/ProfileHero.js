@@ -545,7 +545,7 @@ export const ProfileHero = ({
               className="flex-1 h-9 px-3 rounded-[12px] items-center justify-center active:opacity-70"
               style={{ backgroundColor: "#000000", borderWidth: 1.5, borderColor: "#F3F4F6" }}
             >
-              <Ionicons name="chatbubble-ellipses-outline" size={18} color="#fff" />
+              <Text className="text-white text-[12px] font-semibold">Message</Text>
             </Pressable>
           ) : (
             <Pressable
