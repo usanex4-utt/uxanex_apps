@@ -270,6 +270,7 @@ export const ProfileHero = ({
   isFollowedBy,
   onEdit,
   onShare,
+  onAnalysis,
   onFollow,
   onChangePhoto,
   onMessage,
@@ -509,6 +510,16 @@ export const ProfileHero = ({
           >
             <Text className="text-white text-[14px] font-bold">
               Share
+            </Text>
+          </Pressable>
+
+          <Pressable
+            onPress={onAnalysis}
+            className="flex-1 h-11 rounded-[14px] bg-[#1685ff] flex-row items-center justify-center active:opacity-70"
+          >
+            <Ionicons name="stats-chart-outline" size={15} color="#fff" />
+            <Text className="text-white text-[14px] font-bold ml-1">
+              Analysis
             </Text>
           </Pressable>
 
