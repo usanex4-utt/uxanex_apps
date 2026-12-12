@@ -206,10 +206,7 @@ function Tabs() {
               const focused = state.index === index;
               const icons = ICONS[route.name] || ICONS.Home;
               const iconName = icons[focused ? 0 : 1];
-              const color =
-                route.name === "Reels"
-                  ? focused ? "#247cff" : "#687486"
-                  : focused ? "#ffffff" : "#f1f3f5";
+              const color = focused ? "#ffffff" : "#f1f3f5";
 
               const onPress = () => {
                 const event = navigation.emit({
