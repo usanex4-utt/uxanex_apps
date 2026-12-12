@@ -73,7 +73,7 @@ const RequestCard = memo(function RequestCard({
         onPress={() => setExpanded((value) => !value)}
         className="flex-row items-center py-4 active:opacity-75"
       >
-        <View className="mr-3 rounded-full border border-[#398cff]/50 p-0.5">
+        <View className="mr-3">
           <Avatar
             uri={r?.sender_profile_photo}
             name={name}
@@ -132,13 +132,11 @@ const RequestCard = memo(function RequestCard({
 
           {/* Sender details */}
           <View className="items-center px-3 py-5">
-            <View className="rounded-full border-2 border-[#398cff] p-1">
-              <Avatar
-                uri={r?.sender_profile_photo}
-                name={name}
-                size={70}
-              />
-            </View>
+            <Avatar
+              uri={r?.sender_profile_photo}
+              name={name}
+              size={70}
+            />
 
             <Text className="mt-3 text-[#82b5ff] text-[13px] font-bold">
               @{username}
