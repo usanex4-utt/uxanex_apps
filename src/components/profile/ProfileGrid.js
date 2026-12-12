@@ -15,7 +15,7 @@ import { fmt } from "../../lib/fmt";
 
 const TAB_ICONS = {
   reels: "film-outline",
-  reposts: "repeat",
+  reposts: "repeat-outline",
   saved: "bookmark-outline",
   posts: "grid-outline",
 };
