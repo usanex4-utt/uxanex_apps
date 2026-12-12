@@ -57,13 +57,13 @@ export default function ReelUploadScreen({ navigation }) {
     try {
       const fd = await buildFormData();
       await api(EP.reelUpload, { method: "POST", form: fd, signal: ctrl.signal });
-      
-      // SUCCESS TOAST
-      setToast({ type: "success", msg: "Reel posted successfully!" });
-      setTimeout(() => {
-        setToast(null);
-        navigation.navigate("Tabs", { screen: "Reels", params: { refresh: Date.now() } });
-      }, 1500);
+
+      // Return to own profile as soon as the upload API accepts the Reel.
+      // Thumbnail/transcode/AI jobs continue in the background.
+      navigation.navigate("Tabs", {
+        screen: "Profile",
+        params: { reelUploadedAt: Date.now() },
+      });
 
     } catch (e) {
       if (e?.name === "AbortError") return;
