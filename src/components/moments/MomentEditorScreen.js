@@ -7,7 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
-import { Audio } from "expo-av";
+import { Audio, Video } from "expo-av";
 import { MomentsAPI } from "../../api/moments";
 import AudienceSheet from "./AudienceSheet";
 import { THEME_COLORS } from "./momentUtils";
@@ -69,6 +69,8 @@ export default function MomentEditorScreen({ navigation, route }) {
   const [busy, setBusy] = useState(false);
   const [audioAsset, setAudioAsset] = useState(null);
   const [audioPlaying, setAudioPlaying] = useState(false);
+  const [videoPlaying, setVideoPlaying] = useState(true);
+  const videoRef = useRef(null);
   const audioRef = useRef(null);
   const textInputRef = useRef(null);
   
@@ -88,6 +90,7 @@ export default function MomentEditorScreen({ navigation, route }) {
       });
       if (r.canceled) return;
       setAsset(r.assets[0]);
+      if (mediaType === "video") setVideoPlaying(true);
     } catch (e) { Alert.alert("Picker failed", e.message); }
   };
 
@@ -245,7 +248,15 @@ export default function MomentEditorScreen({ navigation, route }) {
             {type === "image" && <Pressable onPress={() => pickMedia("image")} className="flex-1 items-center justify-center">
               {asset ? <Image source={{ uri: asset.uri }} style={{ width: "100%", height: "75%", borderRadius: 20 }} resizeMode="cover" /> : <><Ionicons name="image-outline" size={48} color="#fff" /><Text className="text-white mt-3">Select photo</Text></>}
             </Pressable>}
-            {type === "video" && <Pressable onPress={() => pickMedia("video")} className="flex-1 items-center justify-center"><Ionicons name="videocam-outline" size={48} color="#fff" /><Text className="text-white mt-3">{asset?.fileName || "Select video"}</Text></Pressable>}
+            {type === "video" && (asset?.uri ? <View className="flex-1 items-center justify-center">
+              <Video ref={videoRef} source={{ uri: asset.uri }} style={{ width: "100%", height: "100%", borderRadius: 18 }} resizeMode="contain" shouldPlay={videoPlaying} isLooping onPlaybackStatusUpdate={(status) => { if (status.isLoaded && status.didJustFinish) setVideoPlaying(true); }} />
+              <Pressable onPress={async () => { const next = !videoPlaying; setVideoPlaying(next); try { if (next) await videoRef.current?.playAsync(); else await videoRef.current?.pauseAsync(); } catch (_) {} }} style={{ position: "absolute", width: 58, height: 58, borderRadius: 29, backgroundColor: "#0009", alignItems: "center", justifyContent: "center" }}>
+                <Ionicons name={videoPlaying ? "pause" : "play"} size={32} color="#fff" />
+              </Pressable>
+              <Pressable onPress={() => pickMedia("video")} style={{ position: "absolute", right: 12, bottom: 12, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 20, backgroundColor: "#17213b" }}>
+                <Text style={{ color: "#fff", fontWeight: "700" }}>Change video</Text>
+              </Pressable>
+            </View> : <Pressable onPress={() => pickMedia("video")} className="flex-1 items-center justify-center"><Ionicons name="videocam-outline" size={48} color="#fff" /><Text className="text-white mt-3">Select video</Text></Pressable>)}
             {type === "gif" && <TextInput value={gifUrl} onChangeText={setGifUrl} placeholder="GIF URL" placeholderTextColor="#fff8" className="text-white bg-black/20 rounded-xl p-4" />}
             {type === "countdown" && <View className="gap-3"><TextInput value={countdownTitle} onChangeText={setCountdownTitle} placeholder="Countdown title" placeholderTextColor="#fff8" className="text-white bg-black/20 rounded-xl p-4" /><TextInput value={countdownDate} onChangeText={setCountdownDate} placeholder="Target date (YYYY-MM-DD)" placeholderTextColor="#fff8" className="text-white bg-black/20 rounded-xl p-4" /></View>}
             {type === "emoji_slider" && <View className="items-center gap-5"><Text style={{ fontSize: 76 }}>{sliderEmoji}</Text><View className="flex-row gap-3">{["❤️", "😂", "😮", "😢", "🔥"].map((e) => <Pressable key={e} onPress={() => setSliderEmoji(e)}><Text style={{ fontSize: 32 }}>{e}</Text></Pressable>)}</View></View>}
