@@ -230,8 +230,8 @@ export default function MomentEditorScreen({ navigation, route }) {
             <Ionicons name="arrow-back" size={28} color="#fff" />
           </Pressable>
           {type === "video" && asset?.uri ? (
-            <Pressable onPress={() => pickMedia("video")} disabled={busy} className="w-12 h-12 items-center justify-center">
-              <Ionicons name="videocam-outline" size={27} color="#fff" />
+            <Pressable onPress={() => pickMedia("video")} disabled={busy} className="px-3 h-12 items-center justify-center">
+              <Text className="text-white text-[15px] font-semibold">Select</Text>
             </Pressable>
           ) : <View className="w-12" />}
           {audioAsset ? (
