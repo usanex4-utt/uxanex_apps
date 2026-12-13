@@ -249,8 +249,8 @@ export default function MomentEditorScreen({ navigation, route }) {
             {type === "image" && <Pressable onPress={() => pickMedia("image")} className="flex-1 items-center justify-center">
               {asset ? <Image source={{ uri: asset.uri }} style={{ width: "100%", height: "75%", borderRadius: 20 }} resizeMode="cover" /> : <><Ionicons name="image-outline" size={48} color="#fff" /><Text className="text-white mt-3">Select photo</Text></>}
             </Pressable>}
-            {type === "video" && (asset?.uri ? <View className="flex-1 items-center justify-center">
-              <Video ref={videoRef} source={{ uri: asset.uri }} style={{ width: "100%", height: "100%", borderRadius: 18 }} resizeMode="contain" shouldPlay={videoPlaying} isLooping onPlaybackStatusUpdate={(status) => { if (status.isLoaded && status.didJustFinish) setVideoPlaying(true); }} />
+            {type === "video" && (asset?.uri ? <View className="flex-1 items-center justify-center" style={{ paddingTop: 22, zIndex: 0 }}>
+              <Video ref={videoRef} source={{ uri: asset.uri }} style={{ width: "100%", height: "92%", borderRadius: 18 }} resizeMode="contain" shouldPlay={videoPlaying} isLooping onPlaybackStatusUpdate={(status) => { if (status.isLoaded && status.didJustFinish) setVideoPlaying(true); }} />
               <Pressable onPress={async () => { const next = !videoPlaying; setVideoPlaying(next); try { if (next) await videoRef.current?.playAsync(); else await videoRef.current?.pauseAsync(); } catch (_) {} }} style={{ position: "absolute", width: 58, height: 58, borderRadius: 29, backgroundColor: "#0009", alignItems: "center", justifyContent: "center" }}>
                 <Ionicons name={videoPlaying ? "pause" : "play"} size={32} color="#fff" />
               </Pressable>
