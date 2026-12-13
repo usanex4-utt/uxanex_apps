@@ -20,7 +20,12 @@ const TYPES = [
 ];
 
 export default function MomentEditorScreen({ navigation, route }) {
-  const [type, setType] = useState("text");
+  const initialType = route?.params?.initialType;
+  const [type, setType] = useState(
+    ["text", "image", "video", "gif", "countdown", "emoji_slider"].includes(initialType)
+      ? initialType
+      : "text"
+  );
   const [caption, setCaption] = useState("");
   const [themeIdx, setThemeIdx] = useState(0);
   const [asset, setAsset] = useState(null);
