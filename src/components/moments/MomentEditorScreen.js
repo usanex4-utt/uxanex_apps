@@ -230,9 +230,11 @@ export default function MomentEditorScreen({ navigation, route }) {
             <Ionicons name="arrow-back" size={28} color="#fff" />
           </Pressable>
           {type === "video" && asset?.uri ? (
-            <Pressable onPress={() => pickMedia("video")} disabled={busy} className="px-3 h-12 items-center justify-center">
-              <Text className="text-white text-[15px] font-semibold">Select</Text>
-            </Pressable>
+            <View pointerEvents="box-none" className="absolute left-0 right-0 items-center justify-center">
+              <Pressable onPress={() => pickMedia("video")} disabled={busy} className="px-5 h-12 items-center justify-center">
+                <Text className="text-white text-[19px] font-bold">Select</Text>
+              </Pressable>
+            </View>
           ) : <View className="w-12" />}
           {audioAsset ? (
             <View className="flex-row items-center max-w-[58%] px-3 py-2 rounded-2xl bg-[#10182e]">
