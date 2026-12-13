@@ -257,18 +257,19 @@ export default function MomentEditorScreen({ navigation, route }) {
             {type === "video" && (asset?.uri ? <View className="flex-1" style={{ position: "absolute", top: "5%", bottom: "20%", left: 0, right: 0, zIndex: 0 }}>
               <Video ref={videoRef} source={{ uri: asset.uri }} style={{ width: "100%", height: "100%" }} resizeMode="cover" shouldPlay={videoPlaying} isLooping onPlaybackStatusUpdate={(status) => { if (status.isLoaded && status.didJustFinish) setVideoPlaying(true); }} />
               <Pressable onPress={async () => { const next = !videoPlaying; setVideoPlaying(next); try { if (next) await videoRef.current?.playAsync(); else await videoRef.current?.pauseAsync(); } catch (_) {} }} style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: "transparent" }} />
+              <TextInput
+                ref={textInputRef}
+                value={caption}
+                onChangeText={setCaption}
+                multiline
+                maxLength={500}
+                placeholder="Add to caption..."
+                placeholderTextColor="#ffffffcc"
+                textAlignVertical="center"
+                style={{ position: "absolute", bottom: "6%", left: "8%", width: "84%", minHeight: 48, maxHeight: 110, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12, backgroundColor: "rgba(0,0,0,0.55)", color: "#fff", fontSize: 17, textAlign: "center", zIndex: 15, elevation: 15 }}
+              />
             </View> : <Pressable onPress={() => pickMedia("video")} className="flex-1 items-center justify-center"><Ionicons name="videocam-outline" size={48} color="#fff" /><Text className="text-white mt-3">Select video</Text></Pressable>)}
-            {type === "video" && asset?.uri && <TextInput
-              ref={textInputRef}
-              value={caption}
-              onChangeText={setCaption}
-              multiline
-              maxLength={500}
-              placeholder="Add to caption..."
-              placeholderTextColor="#ffffffcc"
-              textAlignVertical="center"
-              style={{ position: "absolute", bottom: "12%", left: "8%", width: "84%", minHeight: 48, maxHeight: 110, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12, backgroundColor: "rgba(0,0,0,0.55)", color: "#fff", fontSize: 17, textAlign: "center", zIndex: 15, elevation: 15 }}
-            />}
+
             {type === "gif" && <TextInput value={gifUrl} onChangeText={setGifUrl} placeholder="GIF URL" placeholderTextColor="#fff8" className="text-white bg-black/20 rounded-xl p-4" />}
             {type === "countdown" && <View className="gap-3"><TextInput value={countdownTitle} onChangeText={setCountdownTitle} placeholder="Countdown title" placeholderTextColor="#fff8" className="text-white bg-black/20 rounded-xl p-4" /><TextInput value={countdownDate} onChangeText={setCountdownDate} placeholder="Target date (YYYY-MM-DD)" placeholderTextColor="#fff8" className="text-white bg-black/20 rounded-xl p-4" /></View>}
             {type === "emoji_slider" && <View className="items-center gap-5"><Text style={{ fontSize: 76 }}>{sliderEmoji}</Text><View className="flex-row gap-3">{["❤️", "😂", "😮", "😢", "🔥"].map((e) => <Pressable key={e} onPress={() => setSliderEmoji(e)}><Text style={{ fontSize: 32 }}>{e}</Text></Pressable>)}</View></View>}
