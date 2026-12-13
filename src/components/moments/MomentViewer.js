@@ -17,7 +17,7 @@ import {
 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import { Video, ResizeMode } from "expo-av";
+import { Audio, Video, ResizeMode } from "expo-av";
 import * as Clipboard from "expo-clipboard";
 
 import { Avatar } from "../ui";
@@ -119,6 +119,7 @@ export default function MomentViewer({
   const [failedUrl, setFailedUrl] = useState(null);
 
   const videoRef = useRef(null);
+  const musicSoundRef = useRef(null);
   const timerRef = useRef(null);
   const finishedRef = useRef(false);
 
@@ -254,6 +255,51 @@ export default function MomentViewer({
     current?.moment_type,
     next,
   ]);
+
+  // ==================================================
+  // MOMENT BACKGROUND MUSIC
+  // ==================================================
+
+  useEffect(() => {
+    let cancelled = false;
+    const startMusic = async () => {
+      const track = current?.metadata?.music;
+      if (!visible || !track?.audio_url) return;
+      try {
+        const { sound } = await Audio.Sound.createAsync(
+          { uri: track.audio_url },
+          { shouldPlay: true, isLooping: true, volume: muted ? 0 : 1 }
+        );
+        if (cancelled) {
+          await sound.unloadAsync();
+          return;
+        }
+        musicSoundRef.current = sound;
+      } catch (error) {
+        console.warn("[Moments] Music playback unavailable:", error?.message || error);
+      }
+    };
+
+    const stopMusic = async () => {
+      const sound = musicSoundRef.current;
+      musicSoundRef.current = null;
+      if (sound) {
+        try { await sound.stopAsync(); } catch {}
+        try { await sound.unloadAsync(); } catch {}
+      }
+    };
+
+    stopMusic().then(startMusic);
+    return () => {
+      cancelled = true;
+      stopMusic();
+    };
+  }, [visible, current?.id, current?.metadata?.music?.audio_url]);
+
+  useEffect(() => {
+    const sound = musicSoundRef.current;
+    if (sound) sound.setVolumeAsync(muted ? 0 : 1).catch(() => {});
+  }, [muted]);
 
   // ==================================================
   // VIEW API
