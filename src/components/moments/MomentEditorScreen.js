@@ -260,7 +260,7 @@ export default function MomentEditorScreen({ navigation, route }) {
           <Pressable onPress={() => Alert.alert("More options", "More text tools will be added next.")} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: "#17213b", alignItems: "center", justifyContent: "center", borderWidth: 0, elevation: 0 }}><Ionicons name="expand-outline" size={26} color="#fff" /></Pressable>
         </View>}
 
-        {type !== "text" && <ScrollView horizontal showsHorizontalScrollIndicator={false} className="absolute top-3 left-3 right-3" contentContainerStyle={{ gap: 8 }}>
+        {type !== "text" && <ScrollView horizontal showsHorizontalScrollIndicator={false} className="absolute top-[5px] left-3 right-3" contentContainerStyle={{ gap: 8 }}>
           {TYPES.map(([k, label, icon]) => <Pressable key={k} onPress={() => setType(k)} className={`px-3 h-9 rounded-full flex-row items-center ${type === k ? "bg-[#247cff]" : "bg-[#17213b]"}`}><Ionicons name={icon} size={15} color="#fff" /><Text className="text-white ml-1 text-xs">{label}</Text></Pressable>)}
         </ScrollView>}
 
