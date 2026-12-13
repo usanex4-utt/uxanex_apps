@@ -85,6 +85,19 @@ const WebImg = ({ src, onErr, onLoad }) => {
 // MOMENT VIEWER
 // ==================================================
 
+const MOMENT_FONT_STYLES = {
+  classic:{family:"sans-serif",weight:"700"}, clean:{family:"sans-serif",weight:"400"},
+  bold:{family:"sans-serif",weight:"900"}, thin:{family:"sans-serif-light",weight:"300"},
+  medium:{family:"sans-serif-medium",weight:"500"}, black:{family:"sans-serif-black",weight:"900"},
+  serif:{family:"serif",weight:"700"}, serif_regular:{family:"serif",weight:"400"},
+  serif_italic:{family:"serif",weight:"700",italic:true}, serif_bold_italic:{family:"serif",weight:"900",italic:true},
+  mono:{family:"monospace",weight:"400"}, mono_bold:{family:"monospace",weight:"700"},
+  condensed:{family:"sans-serif-condensed",weight:"700"}, condensed_light:{family:"sans-serif-condensed",weight:"300"},
+  italic:{family:"sans-serif",weight:"500",italic:true}, italic_bold:{family:"sans-serif",weight:"900",italic:true},
+  serif_heavy:{family:"serif",weight:"900"}, mono_italic:{family:"monospace",weight:"400",italic:true},
+  round:{family:"sans-serif",weight:"600"}, display:{family:"sans-serif-black",weight:"900",italic:true},
+};
+
 export default function MomentViewer({
   visible,
   moments: initial,
@@ -523,7 +536,9 @@ export default function MomentViewer({
               color:
                 current.metadata?.color || "#f8fafc",
               fontSize: 28,
-              fontWeight: "700",
+              fontFamily: MOMENT_FONT_STYLES[current.metadata?.font_style]?.family || "sans-serif",
+              fontWeight: MOMENT_FONT_STYLES[current.metadata?.font_style]?.weight || "700",
+              fontStyle: MOMENT_FONT_STYLES[current.metadata?.font_style]?.italic ? "italic" : "normal",
               textAlign: "center",
             }}
           >
