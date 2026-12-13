@@ -85,6 +85,7 @@ export default function HomeScreen({ navigation }) {
   const [filter, setFilter] = useState("all");
   const [menu, setMenu] = useState(false);
   const [create, setCreate] = useState(false);
+  const [momentCreateOpen, setMomentCreateOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [picked, setPicked] = useState(null);
 
@@ -263,7 +264,7 @@ export default function HomeScreen({ navigation }) {
       <View className="pt-1">
         <MomentStrip
           refreshKey={refreshing}
-          onCreate={() => navigation.navigate("MomentCreate")}
+          onCreate={() => setMomentCreateOpen(true)}
         />
 
         <ScrollView
@@ -409,6 +410,69 @@ export default function HomeScreen({ navigation }) {
           <Ionicons name="add" size={24} color="#fff" />
         </Pressable>
       </View>
+
+      {/* MOMENT CREATE BOTTOM SHEET */}
+      <Modal
+        visible={momentCreateOpen}
+        transparent
+        animationType="slide"
+        statusBarTranslucent
+        onRequestClose={() => setMomentCreateOpen(false)}
+      >
+        <View style={{ flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.58)" }}>
+          <Pressable
+            onPress={() => setMomentCreateOpen(false)}
+            style={{ flex: 1 }}
+            accessibilityRole="button"
+            accessibilityLabel="Close create moment menu"
+          />
+          <View
+            style={{
+              height: "88%",
+              backgroundColor: "#191E21",
+              borderTopLeftRadius: 34,
+              borderTopRightRadius: 34,
+              paddingTop: 18,
+              paddingHorizontal: 22,
+              paddingBottom: 28,
+            }}
+          >
+            <View style={{ alignItems: "center", marginBottom: 24 }}>
+              <View style={{ width: 48, height: 5, borderRadius: 3, backgroundColor: "#A7ADB6", marginBottom: 26 }} />
+              <Text style={{ color: "#F5F6F7", fontSize: 28, fontWeight: "700" }}>Create Moment</Text>
+            </View>
+            <View style={{ height: 1, backgroundColor: "#30363A", marginHorizontal: -22 }} />
+            {[
+              ["text", "Text", "text-outline"],
+              ["image", "Photo", "image-outline"],
+              ["video", "Video", "videocam-outline"],
+              ["gif", "GIF", "film-outline"],
+              ["countdown", "Countdown", "timer-outline"],
+              ["emoji_slider", "Emoji Slider", "happy-outline"],
+            ].map(([type, label, icon]) => (
+              <Pressable
+                key={type}
+                onPress={() => {
+                  setMomentCreateOpen(false);
+                  navigation.navigate("MomentCreate", { initialType: type });
+                }}
+                style={({ pressed }) => ({
+                  minHeight: 98,
+                  flexDirection: "row",
+                  alignItems: "center",
+                  paddingHorizontal: 4,
+                  opacity: pressed ? 0.65 : 1,
+                  borderBottomWidth: 1,
+                  borderBottomColor: "#30363A",
+                })}
+              >
+                <Ionicons name={icon} size={38} color="#F4F5F6" style={{ width: 58 }} />
+                <Text style={{ color: "#F4F5F6", fontSize: 23, fontWeight: "500" }}>{label}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+      </Modal>
 
       {/* CONNECTION LIST */}
 
