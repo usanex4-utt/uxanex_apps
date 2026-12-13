@@ -283,25 +283,27 @@ export default function MomentEditorScreen({ navigation, route }) {
             })}
           </ScrollView>
 
-          <Pressable
-            onPress={() => { setMusicOpen(true); if (!musicTracks.length) searchMusic("Indian instrumental"); }}
-            className="mt-3 flex-row items-center rounded-2xl px-4 py-3 bg-[#151d2b] border border-white/10"
-          >
-            <Ionicons name="musical-notes-outline" size={22} color="#9dbbff" />
-            <View className="flex-1 ml-3">
-              <Text className="text-white font-semibold text-[14px]">
-                {selectedMusic ? selectedMusic.title : "Add music"}
-              </Text>
-              <Text className="text-[#8996aa] text-[11px]">
-                {selectedMusic ? selectedMusic.creator : "Search free, licensed tracks"}
-              </Text>
-            </View>
-            {selectedMusic ? (
-              <Pressable onPress={() => setSelectedMusic(null)} hitSlop={10}>
-                <Ionicons name="close-circle" size={22} color="#aab4c4" />
-              </Pressable>
-            ) : <Ionicons name="chevron-forward" size={18} color="#aab4c4" />}
-          </Pressable>
+          {type !== "image" && type !== "video" && (
+            <Pressable
+              onPress={() => { setMusicOpen(true); if (!musicTracks.length) searchMusic("Indian instrumental"); }}
+              className="mt-3 flex-row items-center rounded-2xl px-4 py-3 bg-[#151d2b] border border-white/10"
+            >
+              <Ionicons name="musical-notes-outline" size={22} color="#9dbbff" />
+              <View className="flex-1 ml-3">
+                <Text className="text-white font-semibold text-[14px]">
+                  {selectedMusic ? selectedMusic.title : "Add music"}
+                </Text>
+                <Text className="text-[#8996aa] text-[11px]">
+                  {selectedMusic ? selectedMusic.creator : "Search free, licensed tracks"}
+                </Text>
+              </View>
+              {selectedMusic ? (
+                <Pressable onPress={() => setSelectedMusic(null)} hitSlop={10}>
+                  <Ionicons name="close-circle" size={22} color="#aab4c4" />
+                </Pressable>
+              ) : <Ionicons name="chevron-forward" size={18} color="#aab4c4" />}
+            </Pressable>
+          )}
 
           {type === "text" && (
             <View style={{
