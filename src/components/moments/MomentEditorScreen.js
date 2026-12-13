@@ -58,7 +58,7 @@ export default function MomentEditorScreen({ navigation, route }) {
   const [fontModalOpen, setFontModalOpen] = useState(false);
   const [typeMenuOpen, setTypeMenuOpen] = useState(false);
   const [themeIdx, setThemeIdx] = useState(-1);
-  const [asset, setAsset] = useState(null);
+  const [asset, setAsset] = useState(route?.params?.selectedAsset || null);
   const [gifUrl, setGifUrl] = useState("");
   const [countdownTitle, setCountdownTitle] = useState("");
   const [countdownDate, setCountdownDate] = useState("");
