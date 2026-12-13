@@ -1,7 +1,7 @@
 import React, { useRef, useState } from "react";
 import {
   View, Text, TextInput, Pressable, ScrollView, Alert, Image,
-  ActivityIndicator, Platform, KeyboardAvoidingView,
+  ActivityIndicator, Platform, KeyboardAvoidingView, Modal,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -11,6 +11,30 @@ import { Audio } from "expo-av";
 import { MomentsAPI } from "../../api/moments";
 import AudienceSheet from "./AudienceSheet";
 import { THEME_COLORS } from "./momentUtils";
+import { useAuth } from "../../context/AuthContext";
+
+const FONT_STYLES = [
+  { id:"classic", label:"Classic", family:"sans-serif", weight:"700" },
+  { id:"clean", label:"Clean", family:"sans-serif", weight:"400" },
+  { id:"bold", label:"Bold", family:"sans-serif", weight:"900" },
+  { id:"thin", label:"Thin", family:"sans-serif-light", weight:"300" },
+  { id:"medium", label:"Medium", family:"sans-serif-medium", weight:"500" },
+  { id:"black", label:"Heavy", family:"sans-serif-black", weight:"900" },
+  { id:"serif", label:"Serif", family:"serif", weight:"700" },
+  { id:"serif_regular", label:"Serif Light", family:"serif", weight:"400" },
+  { id:"serif_italic", label:"Serif Italic", family:"serif", weight:"700", italic:true },
+  { id:"serif_bold_italic", label:"Bold Italic", family:"serif", weight:"900", italic:true },
+  { id:"mono", label:"Mono", family:"monospace", weight:"400" },
+  { id:"mono_bold", label:"Mono Bold", family:"monospace", weight:"700" },
+  { id:"condensed", label:"Condensed", family:"sans-serif-condensed", weight:"700" },
+  { id:"condensed_light", label:"Narrow", family:"sans-serif-condensed", weight:"300" },
+  { id:"italic", label:"Italic", family:"sans-serif", weight:"500", italic:true },
+  { id:"italic_bold", label:"Bold Slant", family:"sans-serif", weight:"900", italic:true },
+  { id:"serif_heavy", label:"Classic Bold", family:"serif", weight:"900" },
+  { id:"mono_italic", label:"Mono Italic", family:"monospace", weight:"400", italic:true },
+  { id:"round", label:"Soft", family:"sans-serif", weight:"600" },
+  { id:"display", label:"Display", family:"sans-serif-black", weight:"900", italic:true },
+];
 
 const TYPES = [
   ["text",         "Text",       "text-outline"],
@@ -21,14 +45,14 @@ const TYPES = [
   ["emoji_slider", "Emoji slider","happy-outline"],
 ];
 
-export default function MomentEditorScreen({ navigation, route }) {
+export default function MomentEditorScreen({ navigation, route }) {\n  const { user } = useAuth();
   const initialType = route?.params?.initialType;
   const [type, setType] = useState(
     ["text", "image", "video", "gif", "countdown", "emoji_slider"].includes(initialType)
       ? initialType
       : "text"
   );
-  const [caption, setCaption] = useState("");
+  const [caption, setCaption] = useState("");\n  const [fontStyleId, setFontStyleId] = useState("classic");\n  const [fontModalOpen, setFontModalOpen] = useState(false);
   const [themeIdx, setThemeIdx] = useState(-1);
   const [asset, setAsset] = useState(null);
   const [gifUrl, setGifUrl] = useState("");
@@ -213,7 +237,7 @@ export default function MomentEditorScreen({ navigation, route }) {
           <View className="flex-1 justify-center px-6 pb-20">
             {type === "text" && <TextInput ref={textInputRef} value={caption} onChangeText={setCaption} multiline maxLength={500}
               placeholder="Add a caption..." placeholderTextColor="#ffffff99" textAlignVertical="center"
-              style={{ color: themeIdx >= 0 ? THEME_COLORS[themeIdx][1] : "#ffffff", fontSize: 25, fontWeight: "700", textAlign: "center", minHeight: 180, width: "100%" }} />}
+              style={{ color: themeIdx >= 0 ? THEME_COLORS[themeIdx][1] : "#ffffff", fontSize: 25, fontFamily: FONT_STYLES.find((f) => f.id === fontStyleId)?.family || "sans-serif", fontWeight: FONT_STYLES.find((f) => f.id === fontStyleId)?.weight || "700", fontStyle: FONT_STYLES.find((f) => f.id === fontStyleId)?.italic ? "italic" : "normal", textAlign: "center", minHeight: 180, width: "100%" }} />}
             {type === "image" && <Pressable onPress={() => pickMedia("image")} className="flex-1 items-center justify-center">
               {asset ? <Image source={{ uri: asset.uri }} style={{ width: "100%", height: "75%", borderRadius: 20 }} resizeMode="cover" /> : <><Ionicons name="image-outline" size={48} color="#fff" /><Text className="text-white mt-3">Select photo</Text></>}
             </Pressable>}
@@ -225,7 +249,7 @@ export default function MomentEditorScreen({ navigation, route }) {
         </KeyboardAvoidingView>
 
         {type === "text" && <View className="absolute right-3 top-5 items-center gap-3">
-          <Pressable onPress={() => textInputRef.current?.focus()} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: "#17213b", alignItems: "center", justifyContent: "center", borderWidth: 0, elevation: 0 }}><Text style={{ color: "#ffffff", fontSize: 26 }}>Aa</Text></Pressable>
+          <Pressable onPress={() => setFontModalOpen(true)} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: "#17213b", alignItems: "center", justifyContent: "center", borderWidth: 0, elevation: 0 }}><Text style={{ color: "#ffffff", fontSize: 26 }}>Aa</Text></Pressable>
           <Pressable onPress={() => Alert.alert("Stickers", "Sticker selection will be added next.")} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: "#17213b", alignItems: "center", justifyContent: "center", borderWidth: 0, elevation: 0 }}><Ionicons name="happy-outline" size={27} color="#fff" /></Pressable>
           <Pressable onPress={pickAudio} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: "#17213b", alignItems: "center", justifyContent: "center", borderWidth: 0, elevation: 0 }}><Ionicons name="musical-notes" size={28} color="#fff" /></Pressable>
           <Pressable onPress={() => setThemeIdx((themeIdx + 1) % THEME_COLORS.length)} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: "#17213b", alignItems: "center", justifyContent: "center", borderWidth: 0, elevation: 0 }}><Ionicons name="color-wand-outline" size={27} color="#fff" /></Pressable>
@@ -237,11 +261,32 @@ export default function MomentEditorScreen({ navigation, route }) {
         </ScrollView>}
 
         <View className="absolute bottom-3 left-3 right-3 flex-row items-center gap-2">
-          <Pressable className="flex-1 h-[54px] rounded-full bg-[#20272b] flex-row items-center justify-center"><Ionicons name="person-circle-outline" size={27} color="#fff" /><Text className="text-white text-[15px] font-bold ml-2">Your Moment</Text></Pressable>
+          <Pressable className="flex-1 h-[54px] rounded-full bg-[#20272b] flex-row items-center justify-center">{(user?.avatar_url || user?.profile_picture || user?.profile_image || user?.photo_url || user?.dp) ? <Image source={{ uri: user.avatar_url || user.profile_picture || user.profile_image || user.photo_url || user.dp }} style={{ width: 30, height: 30, borderRadius: 15 }} /> : <Ionicons name="person-circle-outline" size={30} color="#fff" />}<Text className="text-white text-[15px] font-bold ml-2">Your Moment</Text></Pressable>
           <Pressable onPress={() => setAudienceOpen(true)} className="flex-1 h-[54px] rounded-full bg-[#20272b] flex-row items-center justify-center"><Ionicons name="people" size={23} color="#35d985" /><Text className="text-white text-[15px] font-bold ml-2">Connections</Text></Pressable>
           <Pressable onPress={publish} disabled={!canPublish || busy} className="w-[54px] h-[54px] rounded-full bg-[#4055ff] items-center justify-center">{busy ? <ActivityIndicator color="#fff" /> : <Ionicons name="arrow-forward" size={27} color="#fff" />}</Pressable>
         </View>
       </View>
+
+      <Modal visible={fontModalOpen} transparent animationType="slide" onRequestClose={() => setFontModalOpen(false)}>
+        <Pressable onPress={() => setFontModalOpen(false)} style={{ flex:1, backgroundColor:"rgba(0,0,0,0.55)", justifyContent:"flex-end" }}>
+          <Pressable onPress={() => {}} style={{ backgroundColor:"#171b24", borderTopLeftRadius:24, borderTopRightRadius:24, padding:18, maxHeight:"72%" }}>
+            <View style={{ width:42, height:4, borderRadius:3, backgroundColor:"#667085", alignSelf:"center", marginBottom:14 }} />
+            <Text style={{ color:"#fff", fontSize:19, fontWeight:"800", marginBottom:14 }}>Choose font style</Text>
+            <ScrollView showsVerticalScrollIndicator={false}>
+              <View style={{ flexDirection:"row", flexWrap:"wrap", justifyContent:"space-between" }}>
+                {FONT_STYLES.map((font, index) => (
+                  <Pressable key={font.id} onPress={() => { setFontStyleId(font.id); setFontModalOpen(false); textInputRef.current?.focus(); }}
+                    style={{ width:"48%", minHeight:70, marginBottom:10, padding:10, borderRadius:13, borderWidth:fontStyleId===font.id?2:1, borderColor:fontStyleId===font.id?"#536dfe":"#343b49", backgroundColor:fontStyleId===font.id?"#27345a":"#202632", justifyContent:"center" }}>
+                    <Text style={{ color:"#fff", fontSize:19, fontFamily:font.family, fontWeight:font.weight, fontStyle:font.italic?"italic":"normal" }}>Aa Bb</Text>
+                    <Text style={{ color:"#b9c1d0", fontSize:11, marginTop:4 }}>{index+1}. {font.label}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            </ScrollView>
+            <Pressable onPress={() => setFontModalOpen(false)} style={{ padding:13, alignItems:"center" }}><Text style={{ color:"#fff", fontWeight:"700" }}>Done</Text></Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       <AudienceSheet visible={audienceOpen} initialAudience={audience} initialSelected={selected}
         onClose={() => setAudienceOpen(false)}
