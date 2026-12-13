@@ -542,6 +542,21 @@ const openReelInFeed = useCallback((reel) => {
         <ScrollView contentContainerClassName="pb-24" showsVerticalScrollIndicator={false}>
           <ProfileHero
             u={u}
+            momentGroup={profileMomentGroup}
+            onMomentPress={() => {
+              if (!profileMomentGroup?.moments?.length) return;
+              const firstUnviewed = profileMomentGroup.moments.findIndex((moment) => !moment.viewed);
+              setProfileMomentViewer({
+                moments: profileMomentGroup.moments,
+                index: Math.max(0, firstUnviewed),
+                owner: {
+                  user_id: profileMomentGroup.user_id,
+                  name: profileMomentGroup.name,
+                  username: profileMomentGroup.username,
+                  profile_photo: profileMomentGroup.profile_photo,
+                },
+              });
+            }}
             showAiSpirit={isMe || !!p?.ai_spirit_available}
             onOpenAiSpirit={() =>
               navigation.navigate("AiSpirit", {
@@ -658,6 +673,21 @@ const openReelInFeed = useCallback((reel) => {
           </Pressable>
         </Pressable>
       </Modal>
+
+      {profileMomentViewer && (
+        <MomentViewer
+          visible={!!profileMomentViewer}
+          moments={profileMomentViewer.moments}
+          startIndex={profileMomentViewer.index}
+          owner={profileMomentViewer.owner}
+          viewerId={me?.user_id}
+          onClose={() => {
+            setProfileMomentViewer(null);
+            loadProfileMoments();
+          }}
+          onMutated={loadProfileMoments}
+        />
+      )}
 
       <EditProfileModal
         visible={editing}
