@@ -29,7 +29,7 @@ export default function MomentEditorScreen({ navigation, route }) {
       : "text"
   );
   const [caption, setCaption] = useState("");
-  const [themeIdx, setThemeIdx] = useState(0);
+  const [themeIdx, setThemeIdx] = useState(-1);
   const [asset, setAsset] = useState(null);
   const [gifUrl, setGifUrl] = useState("");
   const [countdownTitle, setCountdownTitle] = useState("");
@@ -192,7 +192,7 @@ export default function MomentEditorScreen({ navigation, route }) {
 
   return (
     <SafeAreaView className="flex-1 bg-black">
-      <View className="flex-1 rounded-t-[28px] overflow-hidden" style={{ backgroundColor: type === "text" ? THEME_COLORS[themeIdx][0] : "#080c16" }}>
+      <View className="flex-1 overflow-hidden" style={{ backgroundColor: type === "text" ? (themeIdx >= 0 ? THEME_COLORS[themeIdx][0] : "#000000") : "#080c16" }}>
         <View className="h-[76px] flex-row items-center justify-between px-4">
           <Pressable onPress={() => navigation.goBack()} disabled={busy} className="w-12 h-12 rounded-full bg-[#17213b] items-center justify-center">
             <Ionicons name="arrow-back" size={28} color="#fff" />
@@ -213,7 +213,7 @@ export default function MomentEditorScreen({ navigation, route }) {
           <View className="flex-1 justify-center px-6 pb-20">
             {type === "text" && <TextInput ref={textInputRef} value={caption} onChangeText={setCaption} multiline maxLength={500}
               placeholder="Add a caption..." placeholderTextColor="#ffffff99" textAlignVertical="center"
-              style={{ color: THEME_COLORS[themeIdx][1], fontSize: 25, fontWeight: "700", textAlign: "center", minHeight: 180, width: "100%" }} />}
+              style={{ color: themeIdx >= 0 ? THEME_COLORS[themeIdx][1] : "#ffffff", fontSize: 25, fontWeight: "700", textAlign: "center", minHeight: 180, width: "100%" }} />}
             {type === "image" && <Pressable onPress={() => pickMedia("image")} className="flex-1 items-center justify-center">
               {asset ? <Image source={{ uri: asset.uri }} style={{ width: "100%", height: "75%", borderRadius: 20 }} resizeMode="cover" /> : <><Ionicons name="image-outline" size={48} color="#fff" /><Text className="text-white mt-3">Select photo</Text></>}
             </Pressable>}
@@ -225,11 +225,11 @@ export default function MomentEditorScreen({ navigation, route }) {
         </KeyboardAvoidingView>
 
         {type === "text" && <View className="absolute right-3 top-5 items-center gap-3">
-          <Pressable onPress={() => textInputRef.current?.focus()} className="w-12 h-12 rounded-full bg-[#17213b] items-center justify-center"><Text className="text-white text-[26px]">Aa</Text></Pressable>
-          <Pressable onPress={() => Alert.alert("Stickers", "Sticker selection will be added next.")} className="w-12 h-12 rounded-full bg-[#17213b] items-center justify-center"><Ionicons name="happy-outline" size={27} color="#fff" /></Pressable>
-          <Pressable onPress={pickAudio} className="w-12 h-12 rounded-full bg-[#17213b] items-center justify-center"><Ionicons name="musical-notes" size={28} color="#fff" /></Pressable>
-          <Pressable onPress={() => setThemeIdx((themeIdx + 1) % THEME_COLORS.length)} className="w-12 h-12 rounded-full bg-[#17213b] items-center justify-center"><Ionicons name="color-wand-outline" size={27} color="#fff" /></Pressable>
-          <Pressable onPress={() => Alert.alert("More options", "More text tools will be added next.")} className="w-12 h-12 rounded-full bg-[#17213b] items-center justify-center"><Ionicons name="expand-outline" size={26} color="#fff" /></Pressable>
+          <Pressable onPress={() => textInputRef.current?.focus()} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: "#17213b", alignItems: "center", justifyContent: "center", borderWidth: 0, elevation: 0 }}><Text style={{ color: "#ffffff", fontSize: 26 }}>Aa</Text></Pressable>
+          <Pressable onPress={() => Alert.alert("Stickers", "Sticker selection will be added next.")} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: "#17213b", alignItems: "center", justifyContent: "center", borderWidth: 0, elevation: 0 }}><Ionicons name="happy-outline" size={27} color="#fff" /></Pressable>
+          <Pressable onPress={pickAudio} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: "#17213b", alignItems: "center", justifyContent: "center", borderWidth: 0, elevation: 0 }}><Ionicons name="musical-notes" size={28} color="#fff" /></Pressable>
+          <Pressable onPress={() => setThemeIdx((themeIdx + 1) % THEME_COLORS.length)} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: "#17213b", alignItems: "center", justifyContent: "center", borderWidth: 0, elevation: 0 }}><Ionicons name="color-wand-outline" size={27} color="#fff" /></Pressable>
+          <Pressable onPress={() => Alert.alert("More options", "More text tools will be added next.")} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: "#17213b", alignItems: "center", justifyContent: "center", borderWidth: 0, elevation: 0 }}><Ionicons name="expand-outline" size={26} color="#fff" /></Pressable>
         </View>}
 
         {type !== "text" && <ScrollView horizontal showsHorizontalScrollIndicator={false} className="absolute top-3 left-3 right-3" contentContainerStyle={{ gap: 8 }}>
