@@ -577,8 +577,8 @@ export default function HomeScreen({ navigation }) {
               transform: [{ translateY: momentSheetY }],
             }}
           >
-            <View {...momentSheetPan.panHandlers} className="items-center pb-5">
-              <View className="w-11 h-1.5 rounded-full mb-7" style={{ backgroundColor: "#697176" }} />
+            <View {...momentSheetPan.panHandlers} className="items-center pb-3">
+              <View className="w-11 h-1.5 rounded-full mb-3" style={{ backgroundColor: "#697176" }} />
               <Text className="text-white text-[25px] font-bold self-start">Create Moment</Text>
             </View>
             {[
@@ -596,7 +596,7 @@ export default function HomeScreen({ navigation }) {
                     momentSheetY.setValue(0);
                     navigation.navigate("MomentCreate", { initialType: type });
                   }}
-                  className="flex-row items-center py-[17px] active:opacity-60"
+                  className="flex-row items-center py-2 active:opacity-60"
                 >
                   <Ionicons name={icon} size={27} color="#FFFFFF" style={{ width: 48 }} />
                   <Text className="text-white text-[17px] font-medium ml-2">{label}</Text>
