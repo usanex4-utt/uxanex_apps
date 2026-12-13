@@ -220,7 +220,7 @@ export default function MomentEditorScreen({ navigation, route }) {
 
   return (
     <SafeAreaView className="flex-1 bg-black">
-      <View className="flex-1 overflow-hidden" style={{ backgroundColor: type === "text" ? (themeIdx >= 0 ? THEME_COLORS[themeIdx][0] : "#000000") : "#080c16" }}>
+      <View className="flex-1 overflow-hidden" style={{ backgroundColor: type === "text" && themeIdx >= 0 ? THEME_COLORS[themeIdx][0] : "#000000" }}>
         <View className="h-[76px] flex-row items-center justify-between px-4">
           <Pressable onPress={() => navigation.goBack()} disabled={busy} className="w-12 h-12 rounded-full bg-[#17213b] items-center justify-center">
             <Ionicons name="arrow-back" size={28} color="#fff" />
