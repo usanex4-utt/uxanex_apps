@@ -1,6 +1,7 @@
 import React from "react";
 import { View, Text, Pressable, Image } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import { Avatar } from "../ui";
 import { absUrl } from "../../api/client";
 
@@ -15,22 +16,46 @@ export default function MomentRing({ group, onPress, onAdd, isFirst }) {
         <View
           style={{
             width: 70, height: 70, borderRadius: 35, padding: 2.5,
-            backgroundColor: !hasMoments
-              ? "rgba(255,255,255,0.12)"
-              : unviewed ? "#ff6b9d" : "#5a6675",
+            backgroundColor: !hasMoments ? "rgba(255,255,255,0.12)" : "#09265D",
           }}
         >
-          <View style={{ flex: 1, borderRadius: 32, overflow: "hidden",
-                         backgroundColor: "#0f172a", borderWidth: 3,
-                         borderColor: "#05070b" }}>
-            {group?.profile_photo
-              ? <Image source={{ uri: absUrl(group.profile_photo) }}
-                       style={{ width: "100%", height: "100%" }} />
-              : <View className="flex-1 items-center justify-center">
-                  <Text className="text-white font-bold" style={{ fontSize: 24 }}>
-                    {(group?.name || group?.username || "?").charAt(0).toUpperCase()}
-                  </Text>
-                </View>}
+          {hasMoments ? (
+            <LinearGradient
+              colors={["#FFFFFF", "#DCEBFF", "#244D8D", "#09265D", "#416DB0", "#FFFFFF"]}
+              locations={[0, 0.2, 0.42, 0.68, 0.88, 1]}
+              start={{ x: 0.05, y: 0 }}
+              end={{ x: 0.95, y: 1 }}
+              style={{ flex: 1, borderRadius: 32, padding: 2.5 }}
+            >
+              <View style={{ flex: 1, borderRadius: 30, overflow: "hidden",
+                             backgroundColor: "#0f172a", borderWidth: 2,
+                             borderColor: "#05070b" }}>
+                {group?.profile_photo
+                  ? <Image source={{ uri: absUrl(group.profile_photo) }}
+                           style={{ width: "100%", height: "100%" }} />
+                  : <View className="flex-1 items-center justify-center">
+                      <Text className="text-white font-bold" style={{ fontSize: 24 }}>
+                        {(group?.name || group?.username || "?").charAt(0).toUpperCase()}
+                      </Text>
+                    </View>}
+              </View>
+            </LinearGradient>
+          ) : (
+            <View style={{ flex: 1, borderRadius: 32, overflow: "hidden",
+                           backgroundColor: "#0f172a", borderWidth: 3,
+                           borderColor: "#05070b" }}>
+              {group?.profile_photo
+                ? <Image source={{ uri: absUrl(group.profile_photo) }}
+                         style={{ width: "100%", height: "100%" }} />
+                : <View className="flex-1 items-center justify-center">
+                    <Text className="text-white font-bold" style={{ fontSize: 24 }}>
+                      {(group?.name || group?.username || "?").charAt(0).toUpperCase()}
+                    </Text>
+                  </View>}
+            </View>
+          )}
+        </View>
+             </View>}
           </View>
         </View>
         {isMine && onAdd && (
