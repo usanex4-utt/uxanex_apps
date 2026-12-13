@@ -45,7 +45,8 @@ const TYPES = [
   ["emoji_slider", "Emoji slider","happy-outline"],
 ];
 
-export default function MomentEditorScreen({ navigation, route }) {\n  const { user } = useAuth();
+export default function MomentEditorScreen({ navigation, route }) {
+  const { user } = useAuth();
   const initialType = route?.params?.initialType;
   const [type, setType] = useState(
     ["text", "image", "video", "gif", "countdown", "emoji_slider"].includes(initialType)
