@@ -56,6 +56,7 @@ export default function MomentEditorScreen({ navigation, route }) {
   const [caption, setCaption] = useState("");
   const [fontStyleId, setFontStyleId] = useState("classic");
   const [fontModalOpen, setFontModalOpen] = useState(false);
+  const [typeMenuOpen, setTypeMenuOpen] = useState(false);
   const [themeIdx, setThemeIdx] = useState(-1);
   const [asset, setAsset] = useState(null);
   const [gifUrl, setGifUrl] = useState("");
@@ -235,8 +236,8 @@ export default function MomentEditorScreen({ navigation, route }) {
               <Pressable onPress={() => { setAudioAsset(null); setAudioPlaying(false); if (audioRef.current) { audioRef.current.unloadAsync().catch(() => {}); audioRef.current = null; } }}><Ionicons name="close-circle" size={23} color="#fff" /></Pressable>
             </View>
           ) : <View />}
-          <Pressable onPress={publish} disabled={!canPublish || busy} className="px-4 h-11 rounded-full bg-[#354cff] items-center justify-center">
-            {busy ? <ActivityIndicator color="#fff" size="small" /> : <Ionicons name="arrow-forward" size={24} color="#fff" />}
+          <Pressable onPress={() => setTypeMenuOpen(true)} disabled={busy} className="w-12 h-12 rounded-full bg-[#17213b] items-center justify-center">
+            <Ionicons name="add-circle-outline" size={29} color="#fff" />
           </Pressable>
         </View>
 
@@ -281,6 +282,26 @@ export default function MomentEditorScreen({ navigation, route }) {
           <Pressable onPress={publish} disabled={!canPublish || busy} className="w-[54px] h-[54px] rounded-full bg-[#4055ff] items-center justify-center">{busy ? <ActivityIndicator color="#fff" /> : <Ionicons name="arrow-forward" size={27} color="#fff" />}</Pressable>
         </View>
       </View>
+
+      <Modal visible={typeMenuOpen} transparent animationType="fade" onRequestClose={() => setTypeMenuOpen(false)}>
+        <Pressable onPress={() => setTypeMenuOpen(false)} style={{ flex:1, backgroundColor:"rgba(0,0,0,0.58)", justifyContent:"flex-start", alignItems:"flex-end", paddingTop:78, paddingRight:16 }}>
+          <Pressable onPress={() => {}} style={{ width:210, backgroundColor:"#17213b", borderRadius:18, padding:10, borderWidth:1, borderColor:"#34415c" }}>
+            {[
+              ["text","Aa","Text"],["image","image-outline","Photo"],["video","videocam-outline","Video"],
+              ["gif","film-outline","GIF"],["countdown","timer-outline","Countdown"],["emoji_slider","happy-outline","Emoji"]
+            ].map(([key,icon,label]) => (
+              <Pressable key={key} onPress={() => {
+                setTypeMenuOpen(false);
+                if (key === "image" || key === "video") { setType(key); pickMedia(key); }
+                else setType(key);
+              }} style={{ flexDirection:"row", alignItems:"center", paddingVertical:12, paddingHorizontal:10, borderRadius:11 }}>
+                {key === "text" ? <Text style={{ color:"#fff", fontSize:21, fontWeight:"700", width:30 }}>Aa</Text> : <Ionicons name={icon} size={22} color="#fff" style={{ width:30 }} />}
+                <Text style={{ color:"#fff", fontSize:15, fontWeight:"600", marginLeft:8 }}>{label}</Text>
+              </Pressable>
+            ))}
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       <Modal visible={fontModalOpen} transparent animationType="slide" onRequestClose={() => setFontModalOpen(false)}>
         <Pressable onPress={() => setFontModalOpen(false)} style={{ flex:1, backgroundColor:"rgba(0,0,0,0.55)", justifyContent:"flex-end" }}>
