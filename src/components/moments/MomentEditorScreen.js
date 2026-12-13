@@ -297,7 +297,7 @@ export default function MomentEditorScreen({ navigation, route }) {
                 <Text style={{ color: "#fff", fontSize: 13, fontWeight: "800", textShadowColor: "#000", textShadowRadius: 4 }}>A+</Text>
                 <View style={{ position: "absolute", top: 25, bottom: 25, left: 7, right: 7, justifyContent: "space-between", alignItems: "center" }}>
                   {Array.from({ length: 15 }, (_, i) => {
-                    const progress = i / 14;
+                    const progress = 1 - i / 14;
                     const active = progress <= (fontSize - 12) / 36;
                     const width = 3 + progress * 10;
                     return <View key={i} style={{ width, height: 3, borderRadius: 3, backgroundColor: active ? "#ffffff" : "#858585" }} />;
