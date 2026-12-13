@@ -8,6 +8,7 @@ import React, {
 import {
   View,
   Text,
+  Image,
   Pressable,
   FlatList,
   RefreshControl,
@@ -457,24 +458,79 @@ export default function HomeScreen({ navigation }) {
 
 
 
-      {/* NEXA AI BUTTON — shifted up */}
+      {/* NEXA AI BUTTON â€” shifted up */}
 
-      <View
-        className="absolute right-5"
-        style={{ bottom: 100 }}
-      >
-        <View className="absolute -inset-1.5 rounded-full bg-brand/20" />
+    
+<View
+  className="absolute right-4"
+  style={{
+    bottom: 100,
+    zIndex: 50,
+  }}
+>
+  {/* Subtle outer glow */}
+  <View
+    className="absolute rounded-full"
+    style={{
+      top: -3,
+      bottom: -3,
+      left: -3,
+      right: -3,
+      backgroundColor: "rgba(139,92,246,0.16)",
+    }}
+  />
 
-        <Pressable
-          onPress={() => navigation.navigate("Nexa")}
-          className="h-14 pl-4 pr-5 rounded-full bg-brand flex-row items-center active:opacity-85"
-        >
-          <Ionicons name="sparkles" size={20} color="#fff" />
-          <Text className="text-white font-bold text-[14px] ml-2">
-            NEXA
-          </Text>
-        </Pressable>
-      </View>
+  <Pressable
+    onPress={() => navigation.navigate("Nexa")}
+    className="flex-row items-center justify-center rounded-full"
+    style={{
+      height: 44,
+      paddingLeft: 8,
+      paddingRight: 14,
+      backgroundColor: "#09090B",
+      borderWidth: 1,
+      borderColor: "rgba(167,139,250,0.65)",
+      elevation: 8,
+      shadowColor: "#8B5CF6",
+      shadowOpacity: 0.35,
+      shadowRadius: 9,
+      shadowOffset: { width: 0, height: 3 },
+    }}
+    activeOpacity={0.85}
+  >
+    <Image
+      source={require("../../../assets/loading.gif")}
+      style={{
+        width: 29,
+        height: 29,
+        marginRight: 6,
+      }}
+      resizeMode="contain"
+    />
+
+    <Text
+      style={{
+        color: "#EDE9FE",
+        fontSize: 12,
+        fontWeight: "800",
+        letterSpacing: 0.3,
+      }}
+    >
+      AI Assist
+    </Text>
+    
+    <View
+      style={{
+        width: 5,
+        height: 5,
+        borderRadius: 3,
+        backgroundColor: "#A78BFA",
+        marginLeft: 7,
+      }}
+    />
+  </Pressable>
+</View>
+
       {/* CREATE SHEET */}
 
       <CreateSheet

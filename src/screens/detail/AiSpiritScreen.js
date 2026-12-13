@@ -1,16 +1,12 @@
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   View,
   Text,
   Image,
   Pressable,
   FlatList,
-  TextInput,
-  KeyboardAvoidingView,
-  Platform,
   ActivityIndicator,
-  Alert,
 } from "react-native";
 
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -18,9 +14,11 @@ import { Ionicons } from "@expo/vector-icons";
 
 import { api } from "../../api/client";
 import { EP } from "../../api/endpoints";
+import { useAuth } from "../../context/AuthContext";
+import NexaScreen from "./NexaScreen";
 
 // ============================================================
-// AI SPIRIT ORB - ANIMATED GIF
+// AI SPIRIT ORB
 // ============================================================
 
 function SpiritOrb({ size = 54 }) {
@@ -136,58 +134,22 @@ function SettingRow({
 }
 
 // ============================================================
-// CHAT BUBBLE
-// ============================================================
-
-function ChatBubble({ item, ownerName = "Profile Owner" }) {
-  const isUser = item.role === "user";
-
-  return (
-    <View
-      className={`w-full mb-4 ${
-        isUser ? "items-end" : "items-start"
-      }`}
-    >
-      {!isUser && (
-        <View className="flex-row items-center mb-2 ml-1">
-          <SpiritOrb size={29} />
-
-          <Text className="text-[#c4b5fd] text-[12px] font-bold ml-2">
-            {ownerName} AI Spirit
-          </Text>
-        </View>
-      )}
-
-      <View
-        className={`max-w-[86%] px-4 py-3 rounded-[22px] ${
-          isUser
-            ? "bg-[#6845bf] rounded-br-md"
-            : "bg-[#151f32] border border-white/10 rounded-bl-md"
-        }`}
-      >
-        <Text
-          selectable
-          className={`text-[14px] leading-[22px] ${
-            isUser ? "text-white" : "text-[#edf0fa]"
-          }`}
-        >
-          {item.content}
-        </Text>
-      </View>
-    </View>
-  );
-}
-
-// ============================================================
 // MAIN SCREEN
 // ============================================================
 
 export default function AiSpiritScreen({ navigation, route }) {
+  const { user } = useAuth();
+
   const {
     ownerId,
     ownerName = "Profile Owner",
     isOwner = false,
   } = route?.params || {};
+
+  const effectiveOwnerId = ownerId || user?.id;
+  const effectiveOwnerName = user?.name || ownerName || "You";
+
+  const [showOwnerChat, setShowOwnerChat] = useState(false);
 
   const [settings, setSettings] = useState({
     enabled: false,
@@ -201,15 +163,9 @@ export default function AiSpiritScreen({ navigation, route }) {
   const [saving, setSaving] = useState(false);
   const [settingsError, setSettingsError] = useState("");
 
-  const [messages, setMessages] = useState([]);
-  const [message, setMessage] = useState("");
-  const [sending, setSending] = useState(false);
-
-  const listRef = useRef(null);
-
-  // ----------------------------------------------------------
-  // LOAD OWNER SETTINGS
-  // ----------------------------------------------------------
+  // ==========================================================
+  // LOAD SETTINGS
+  // ==========================================================
 
   const loadSettings = useCallback(async () => {
     setSettingsLoading(true);
@@ -240,9 +196,9 @@ export default function AiSpiritScreen({ navigation, route }) {
     }
   }, [isOwner, loadSettings]);
 
-  // ----------------------------------------------------------
+  // ==========================================================
   // UPDATE SETTINGS
-  // ----------------------------------------------------------
+  // ==========================================================
 
   const updateSettings = async (payload) => {
     if (saving) return false;
@@ -272,16 +228,18 @@ export default function AiSpiritScreen({ navigation, route }) {
 
       return true;
     } catch (error) {
-      setSettingsError(error.message || "Settings update failed.");
+      setSettingsError(
+        error.message || "Settings update failed."
+      );
       return false;
     } finally {
       setSaving(false);
     }
   };
 
-  // ----------------------------------------------------------
+  // ==========================================================
   // UPDATE CONSENT
-  // ----------------------------------------------------------
+  // ==========================================================
 
   const updateConsent = async (learning, connectedUsers) => {
     if (saving) return;
@@ -300,73 +258,33 @@ export default function AiSpiritScreen({ navigation, route }) {
 
       await loadSettings();
     } catch (error) {
-      setSettingsError(error.message || "Consent update failed.");
+      setSettingsError(
+        error.message || "Consent update failed."
+      );
     } finally {
       setSaving(false);
     }
   };
 
-  // ----------------------------------------------------------
-  // VISITOR CHAT
-  // ----------------------------------------------------------
+  // ==========================================================
+  // OWNER CHAT SCREEN
+  // ==========================================================
 
-  const sendMessage = async () => {
-    const content = message.trim();
-
-    if (!content || sending) return;
-
-    if (!ownerId || !Number.isInteger(Number(ownerId))) {
-      Alert.alert("AI Spirit", "Invalid profile owner.");
-      return;
-    }
-
-    const userMessage = {
-      id: `user-${Date.now()}`,
-      role: "user",
-      content,
-    };
-
-    setMessages((previous) => [...previous, userMessage]);
-    setMessage("");
-    setSending(true);
-
-    try {
-      const response = await api(EP.aiSpiritChat, {
-        method: "POST",
-        body: {
-          spirit_owner_id: Number(ownerId),
-          message: content,
-        },
-      });
-
-      setMessages((previous) => [
-        ...previous,
-        {
-          id: `spirit-${Date.now()}`,
-          role: "assistant",
-          content:
-            response.message || "AI Spirit could not generate a response.",
-        },
-      ]);
-        } catch (error) {
-      console.log(
-        "AI SPIRIT ERROR:",
-        error?.response?.status,
-        error?.response?.data || error.message
-      );
-
-      setMessages((previous) => [
-        ...previous,
-        {
-          id: `error-${Date.now()}`,
-          role: "assistant",
-          content: error.message || "Message could not be sent.",
-        },
-      ]);
-    } finally {
-      setSending(false);
-    }
-  };
+  if (isOwner && showOwnerChat) {
+    return (
+      <NexaScreen
+        navigation={navigation}
+        onBack={() => setShowOwnerChat(false)}
+        route={{
+          params: {
+            mode: "spirit",
+            ownerId: effectiveOwnerId,
+            ownerName: effectiveOwnerName,
+          },
+        }}
+      />
+    );
+  }
 
   // ==========================================================
   // OWNER SETTINGS SCREEN
@@ -375,9 +293,19 @@ export default function AiSpiritScreen({ navigation, route }) {
   if (isOwner) {
     return (
       <SafeAreaView className="flex-1 bg-[#070d18]">
+        {/* HEADER */}
+
         <View className="flex-row items-center px-4 py-3 border-b border-white/8">
           <Pressable
-            onPress={() => navigation.goBack()}
+            onPress={() => {
+              if (navigation.canGoBack()) {
+                navigation.goBack();
+              } else {
+                navigation.navigate("Tabs", {
+                  screen: "Home",
+                });
+              }
+            }}
             className="w-10 h-10 rounded-full bg-white/5 items-center justify-center"
           >
             <Ionicons name="chevron-back" size={23} color="#fff" />
@@ -406,6 +334,8 @@ export default function AiSpiritScreen({ navigation, route }) {
             }}
             renderItem={() => (
               <View>
+                {/* HERO */}
+
                 <View className="items-center py-6">
                   <SpiritOrb size={86} />
 
@@ -419,6 +349,23 @@ export default function AiSpiritScreen({ navigation, route }) {
                   </Text>
                 </View>
 
+                {/* OWNER CHAT BUTTON */}
+
+                <View className="mb-5">
+                  <ActionButton
+                    title="Chat with My AI Spirit"
+                    icon="chatbubbles"
+                    onPress={() => setShowOwnerChat(true)}
+                    disabled={!effectiveOwnerId}
+                  />
+
+                  <Text className="text-[#8290a8] text-[11px] text-center mt-2">
+                    Talk to your AI Spirit using text or voice.
+                  </Text>
+                </View>
+
+                {/* ERROR */}
+
                 {settingsError ? (
                   <View className="p-3 rounded-xl bg-red-500/10 border border-red-400/20 mb-4">
                     <Text className="text-red-300 text-[12px]">
@@ -426,6 +373,8 @@ export default function AiSpiritScreen({ navigation, route }) {
                     </Text>
                   </View>
                 ) : null}
+
+                {/* PRIVACY */}
 
                 <View className="bg-[#101a2b] rounded-3xl px-4 border border-white/8">
                   <Text className="text-[#c4b5fd] font-extrabold text-[13px] pt-4">
@@ -461,6 +410,8 @@ export default function AiSpiritScreen({ navigation, route }) {
                   />
                 </View>
 
+                {/* STATUS */}
+
                 <View className="bg-[#101a2b] rounded-3xl px-4 border border-white/8 mt-4">
                   <Text className="text-[#c4b5fd] font-extrabold text-[13px] pt-4">
                     AI SPIRIT STATUS
@@ -475,7 +426,9 @@ export default function AiSpiritScreen({ navigation, route }) {
                       (!settings.learning_enabled && !settings.enabled)
                     }
                     onPress={() =>
-                      updateSettings({ enabled: !settings.enabled })
+                      updateSettings({
+                        enabled: !settings.enabled,
+                      })
                     }
                   />
 
@@ -492,17 +445,20 @@ export default function AiSpiritScreen({ navigation, route }) {
                       {
                         value: "offline_only",
                         title: "When I'm offline",
-                        description: "Available only when you are offline.",
+                        description:
+                          "Available only when you are offline.",
                       },
                       {
                         value: "manual",
                         title: "Manual availability",
-                        description: "You decide when your AI Spirit is available.",
+                        description:
+                          "You decide when your AI Spirit is available.",
                       },
                       {
                         value: "always",
                         title: "Always available",
-                        description: "Available anytime when enabled.",
+                        description:
+                          "Available anytime when enabled.",
                       },
                     ].map((option) => {
                       const selected =
@@ -557,12 +513,15 @@ export default function AiSpiritScreen({ navigation, route }) {
                       disabled={saving || !settings.enabled}
                       onPress={() =>
                         updateSettings({
-                          manually_available: !settings.manually_available,
+                          manually_available:
+                            !settings.manually_available,
                         })
                       }
                     />
                   )}
                 </View>
+
+                {/* PRIVACY NOTE */}
 
                 <View className="mt-5 p-4 rounded-2xl bg-[#7950d8]/10 border border-[#a78bfa]/20">
                   <View className="flex-row items-center mb-2">
@@ -584,12 +543,18 @@ export default function AiSpiritScreen({ navigation, route }) {
                   </Text>
                 </View>
 
+                {/* REFRESH */}
+
                 <Pressable
                   onPress={loadSettings}
                   disabled={saving}
                   className="mt-5 h-11 rounded-2xl bg-white/5 border border-white/10 flex-row items-center justify-center"
                 >
-                  <Ionicons name="refresh" size={16} color="#c4b5fd" />
+                  <Ionicons
+                    name="refresh"
+                    size={16}
+                    color="#c4b5fd"
+                  />
 
                   <Text className="text-white font-bold text-[13px] ml-2">
                     Refresh settings
@@ -604,134 +569,19 @@ export default function AiSpiritScreen({ navigation, route }) {
   }
 
   // ==========================================================
-  // VISITOR CHAT SCREEN
+  // VISITOR CHAT
   // ==========================================================
 
   return (
-    <SafeAreaView className="flex-1 bg-[#070d18]">
-      <KeyboardAvoidingView
-        className="flex-1"
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        keyboardVerticalOffset={Platform.OS === "ios" ? 8 : 0}
-      >
-        {/* HEADER */}
-        <View className="flex-row items-center px-4 py-3 border-b border-white/8">
-          <Pressable
-            onPress={() => navigation.goBack()}
-            className="w-10 h-10 rounded-full bg-white/5 items-center justify-center"
-          >
-            <Ionicons name="chevron-back" size={23} color="#fff" />
-          </Pressable>
-
-
-          <View className="flex-1 ml-3">
-            <Text className="text-white font-extrabold text-[15px]">
-              {ownerName}'s AI Spirit
-            </Text>
-
-            <Text className="text-[#b49af5] text-[11px] mt-0.5">
-              AI Spirit
-            </Text>
-          </View>
-        </View>
-
-        {/* CHAT MESSAGES */}
-        <FlatList
-          ref={listRef}
-          data={messages}
-          keyExtractor={(item) => item.id}
-          renderItem={({ item }) => (
-            <ChatBubble item={item} ownerName={ownerName} />
-          )}
-          contentContainerStyle={{
-            paddingHorizontal: 16,
-            paddingTop: 18,
-            paddingBottom: 18,
-            flexGrow: 1,
-          }}
-          keyboardShouldPersistTaps="handled"
-          onContentSizeChange={() =>
-            listRef.current?.scrollToEnd({ animated: true })
-          }
-          ListEmptyComponent={
-            <View className="flex-1 items-center justify-center px-7">
-              <SpiritOrb size={82} />
-
-              <Text className="text-white text-[20px] font-extrabold mt-5 text-center">
-                Meet {ownerName}'s AI Spirit
-              </Text>
-
-              <Text className="text-[#8290a8] text-[13px] text-center leading-6 mt-3">
-                Start a conversation with this profile's AI Spirit.
-                Ask something and get a response based on the
-                information shared with it.
-              </Text>
-
-              <View className="mt-6 px-4 py-3 rounded-2xl bg-white/5 border border-white/8">
-                <Text className="text-[#c4b5fd] text-[12px] text-center">
-                  Your conversation is with AI Spirit, not directly
-                  with the profile owner.
-                </Text>
-              </View>
-            </View>
-          }
-        />
-
-        {/* THINKING INDICATOR */}
-        {sending ? (
-          <View className="flex-row items-center px-5 pb-2">
-            <ActivityIndicator size="small" color="#a78bfa" />
-
-            <Text className="text-[#a78bfa] text-[12px] ml-2">
-              AI Spirit is thinking...
-            </Text>
-          </View>
-        ) : null}
-
-        {/* MESSAGE INPUT */}
-        <View className="px-3 py-3 border-t border-white/8 bg-[#0b1424]">
-          <View className="flex-row items-end rounded-[24px] bg-[#152036] border border-white/10 px-3 py-2">
-            <TextInput
-              value={message}
-              onChangeText={setMessage}
-              placeholder="Message AI Spirit..."
-              placeholderTextColor="#71809a"
-              multiline
-              maxLength={4000}
-              editable={!sending}
-              className="flex-1 text-white text-[14px] px-2 py-2 max-h-28"
-              style={{
-                minHeight: 40,
-                textAlignVertical: "center",
-              }}
-            />
-
-            <Pressable
-              onPress={sendMessage}
-              disabled={!message.trim() || sending}
-              className={`w-10 h-10 rounded-full items-center justify-center mb-0.5 ${
-                message.trim() && !sending
-                  ? "bg-[#7950d8]"
-                  : "bg-white/10"
-              }`}
-            >
-              {sending ? (
-                <ActivityIndicator size="small" color="#fff" />
-              ) : (
-                <Ionicons
-                  name="send"
-                  size={17}
-                  color={message.trim() ? "#fff" : "#71809a"}
-                />
-              )}
-            </Pressable>
-          </View>
-
-          <Text className="text-[#64748b] text-[10px] text-center mt-2">
-            AI-generated responses may not always be accurate.
-          </Text>
-        </View>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+    <NexaScreen
+      navigation={navigation}
+      route={{
+        params: {
+          mode: "spirit",
+          ownerId,
+          ownerName,
+        },
+      }}
+    />
   );
 }

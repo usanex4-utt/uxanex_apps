@@ -123,6 +123,7 @@ const linking = {
         },
       },
       Chat: "chat/:user_id",
+      Nexa: "ai_spirit",
     },
   },
 };
@@ -339,7 +340,7 @@ function MainNavigation() {
       />
       <MainStack.Screen name="CoupleChat" component={CoupleChatScreen} />
       <MainStack.Screen name="HeartFusion" component={HeartFusionScreen} />
-      <MainStack.Screen name="Nexa" component={NexaScreen} />
+      <MainStack.Screen name="Nexa" component={NexaScreen} options={{ title: "AI Spirit" }} />
 
       <MainStack.Screen
         name="AiSpirit"
@@ -814,7 +815,16 @@ export default function Navigation() {
   }
 
   return (
-    <NavigationContainer linking={linking} theme={theme}>
+    <NavigationContainer
+      linking={linking}
+      theme={theme}
+      documentTitle={{
+        formatter: (options, route) =>
+          route?.name === "Nexa"
+            ? "AI Spirit"
+            : options?.title || "UtaNexa",
+      }}
+    >
       {user ? <MainNavigation /> : <AuthNavigation />}
     </NavigationContainer>
   );

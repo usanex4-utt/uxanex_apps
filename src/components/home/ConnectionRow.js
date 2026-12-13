@@ -188,7 +188,7 @@ const ConnectionRow = ({ item, user, navigation, onLongPress }) => {
      <Pressable
   onPress={() =>
     navigation.navigate("AiSpirit", {
-      ownerId: targetUserId,
+      ownerId: item.id,
       ownerName: item.name || item.username,
       isOwner: false,
     })
