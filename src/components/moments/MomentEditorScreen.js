@@ -53,7 +53,9 @@ export default function MomentEditorScreen({ navigation, route }) {
       ? initialType
       : "text"
   );
-  const [caption, setCaption] = useState("");\n  const [fontStyleId, setFontStyleId] = useState("classic");\n  const [fontModalOpen, setFontModalOpen] = useState(false);
+  const [caption, setCaption] = useState("");
+  const [fontStyleId, setFontStyleId] = useState("classic");
+  const [fontModalOpen, setFontModalOpen] = useState(false);
   const [themeIdx, setThemeIdx] = useState(-1);
   const [asset, setAsset] = useState(null);
   const [gifUrl, setGifUrl] = useState("");
