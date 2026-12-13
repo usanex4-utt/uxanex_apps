@@ -950,6 +950,7 @@ export default function MomentViewer({
 
 const CountdownBody = ({ current }) => {
   const [left, setLeft] = useState("");
+  const [started, setStarted] = useState(false);
 
   useEffect(() => {
     const target = new Date(
@@ -957,24 +958,32 @@ const CountdownBody = ({ current }) => {
     ).getTime();
 
     const tick = () => {
+      if (!Number.isFinite(target)) {
+        setLeft("Invalid date");
+        setStarted(false);
+        return;
+      }
+
       const ms = Math.max(0, target - Date.now());
 
+      if (ms <= 0) {
+        setLeft("0d 00h 00m 00s");
+        setStarted(true);
+        return;
+      }
+
       const d = Math.floor(ms / 86400000);
+      const h = Math.floor((ms % 86400000) / 3600000);
+      const m = Math.floor((ms % 3600000) / 60000);
+      const s = Math.floor((ms % 60000) / 1000);
 
-      const h = Math.floor(
-        (ms % 86400000) / 3600000
-      );
-
-      const m = Math.floor(
-        (ms % 3600000) / 60000
-      );
-
-      setLeft(`${d}d ${h}h ${m}m`);
+      setLeft(`${d}d ${String(h).padStart(2, "0")}h ${String(m).padStart(2, "0")}m ${String(s).padStart(2, "0")}s`);
+      setStarted(false);
     };
 
     tick();
 
-    const t = setInterval(tick, 60000);
+    const t = setInterval(tick, 1000);
 
     return () => clearInterval(t);
   }, [current.metadata?.target_date]);
@@ -986,10 +995,10 @@ const CountdownBody = ({ current }) => {
       </Text>
 
       <Text
-        className="text-white text-[38px] font-extrabold text-center"
+        className="text-white text-[34px] font-extrabold text-center"
         style={{ letterSpacing: 1 }}
       >
-        {left}
+        {started ? "Event Started" : left}
       </Text>
     </View>
   );
