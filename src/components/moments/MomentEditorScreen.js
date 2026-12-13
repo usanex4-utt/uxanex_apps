@@ -249,18 +249,16 @@ export default function MomentEditorScreen({ navigation, route }) {
         </View>
 
         <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} className="flex-1">
-          <View className="flex-1 justify-center px-6 pb-20">
+          <View className={type === "video" ? "flex-1" : "flex-1 justify-center px-6 pb-20"}>
             {type === "text" && <TextInput ref={textInputRef} value={caption} onChangeText={setCaption} multiline maxLength={500}
               placeholder="Add a caption..." placeholderTextColor="#ffffff99" textAlignVertical="center"
               style={{ color: themeIdx >= 0 ? THEME_COLORS[themeIdx][1] : "#ffffff", fontSize: 25, fontFamily: FONT_STYLES.find((f) => f.id === fontStyleId)?.family || "sans-serif", fontWeight: FONT_STYLES.find((f) => f.id === fontStyleId)?.weight || "700", fontStyle: FONT_STYLES.find((f) => f.id === fontStyleId)?.italic ? "italic" : "normal", textAlign: "center", minHeight: 180, width: "100%" }} />}
             {type === "image" && <Pressable onPress={() => pickMedia("image")} className="flex-1 items-center justify-center">
               {asset ? <Image source={{ uri: asset.uri }} style={{ width: "100%", height: "75%", borderRadius: 20 }} resizeMode="cover" /> : <><Ionicons name="image-outline" size={48} color="#fff" /><Text className="text-white mt-3">Select photo</Text></>}
             </Pressable>}
-            {type === "video" && (asset?.uri ? <View className="flex-1 items-center justify-start" style={{ zIndex: 0 }}>
-              <Video ref={videoRef} source={{ uri: asset.uri }} style={{ width: "100%", height: "80%" }} resizeMode="cover" shouldPlay={videoPlaying} isLooping onPlaybackStatusUpdate={(status) => { if (status.isLoaded && status.didJustFinish) setVideoPlaying(true); }} />
-              <Pressable onPress={async () => { const next = !videoPlaying; setVideoPlaying(next); try { if (next) await videoRef.current?.playAsync(); else await videoRef.current?.pauseAsync(); } catch (_) {} }} style={{ position: "absolute", width: 58, height: 58, borderRadius: 29, backgroundColor: "#0009", alignItems: "center", justifyContent: "center" }}>
-                <Ionicons name={videoPlaying ? "pause" : "play"} size={32} color="#fff" />
-              </Pressable>
+            {type === "video" && (asset?.uri ? <View className="flex-1" style={{ position: "absolute", top: "5%", bottom: "20%", left: 0, right: 0, zIndex: 0 }}>
+              <Video ref={videoRef} source={{ uri: asset.uri }} style={{ width: "100%", height: "100%" }} resizeMode="cover" shouldPlay={videoPlaying} isLooping onPlaybackStatusUpdate={(status) => { if (status.isLoaded && status.didJustFinish) setVideoPlaying(true); }} />
+              <Pressable onPress={async () => { const next = !videoPlaying; setVideoPlaying(next); try { if (next) await videoRef.current?.playAsync(); else await videoRef.current?.pauseAsync(); } catch (_) {} }} style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: "transparent" }} />
             </View> : <Pressable onPress={() => pickMedia("video")} className="flex-1 items-center justify-center"><Ionicons name="videocam-outline" size={48} color="#fff" /><Text className="text-white mt-3">Select video</Text></Pressable>)}
             {type === "gif" && <TextInput value={gifUrl} onChangeText={setGifUrl} placeholder="GIF URL" placeholderTextColor="#fff8" className="text-white bg-black/20 rounded-xl p-4" />}
             {type === "countdown" && <View className="gap-3"><TextInput value={countdownTitle} onChangeText={setCountdownTitle} placeholder="Countdown title" placeholderTextColor="#fff8" className="text-white bg-black/20 rounded-xl p-4" /><TextInput value={countdownDate} onChangeText={setCountdownDate} placeholder="Target date (YYYY-MM-DD)" placeholderTextColor="#fff8" className="text-white bg-black/20 rounded-xl p-4" /></View>}
