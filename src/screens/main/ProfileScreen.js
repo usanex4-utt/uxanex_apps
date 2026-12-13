@@ -20,6 +20,8 @@ import UserListModal from "../../components/profile/UserListModal";
 import ConfirmDialog from "../../components/moments/ConfirmDialog";
 
 import { feedApi } from "../../api/feedClient";
+import { MomentsAPI } from "../../api/moments";
+import MomentViewer from "../../components/moments/MomentViewer";
 
 export default function ProfileScreen({ navigation, route }) {
   const { user: me, signOut, patchUser } = useAuth();
@@ -30,6 +32,8 @@ export default function ProfileScreen({ navigation, route }) {
   const uid = isMe ? me?.user_id : route.params?.userId;
 
   const [p, setP] = useState(null);
+  const [profileMomentGroup, setProfileMomentGroup] = useState(null);
+  const [profileMomentViewer, setProfileMomentViewer] = useState(null);
   const [tab, setTab] = useState("reels");
   const [reels, setReels] = useState([]);
   const [saved, setSaved] = useState([]);
@@ -62,6 +66,20 @@ export default function ProfileScreen({ navigation, route }) {
   const [listModal, setListModal] = useState({
     visible: false, title: "", users: [], loading: false,
   });
+
+  const loadProfileMoments = useCallback(async () => {
+    if (!uid) { setProfileMomentGroup(null); return; }
+    try {
+      const data = await MomentsAPI.storyRow();
+      const group = (data?.groups || []).find((item) => String(item.user_id) === String(uid)) || null;
+      setProfileMomentGroup(group);
+    } catch (error) {
+      console.warn("[Profile] Moment ring load failed:", error?.message || error);
+      setProfileMomentGroup(null);
+    }
+  }, [uid]);
+
+  useFocusEffect(useCallback(() => { loadProfileMoments(); return () => {}; }, [loadProfileMoments]));
 
   /* ── Load profile ── */
   const load = useCallback(async () => {
