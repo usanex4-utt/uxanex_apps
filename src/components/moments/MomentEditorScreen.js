@@ -305,6 +305,15 @@ export default function MomentEditorScreen({ navigation, route }) {
           </Pressable>
         )}
 
+        {type === "video" && asset?.uri && (
+          <View pointerEvents="none" style={{ position: "absolute", top: 132, right: 27, zIndex: 40, alignItems: "center", gap: 24 }}>
+            <Ionicons name="color-filter-outline" size={26} color="#fff" />
+            <Ionicons name="download-outline" size={26} color="#fff" />
+            <Ionicons name="volume-high-outline" size={26} color="#fff" />
+            <Ionicons name="brush-outline" size={26} color="#fff" />
+          </View>
+        )}
+
         <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} className="flex-1">
           <View className={type === "video" ? "flex-1" : "flex-1 justify-center px-6 pb-20"}>
             {type === "text" && <TextInput ref={textInputRef} value={caption} onChangeText={setCaption} multiline maxLength={500}
