@@ -229,6 +229,11 @@ export default function MomentEditorScreen({ navigation, route }) {
           <Pressable onPress={() => navigation.goBack()} disabled={busy} className="w-12 h-12 items-center justify-center">
             <Ionicons name="arrow-back" size={28} color="#fff" />
           </Pressable>
+          {type === "video" && asset?.uri ? (
+            <Pressable onPress={() => pickMedia("video")} disabled={busy} className="w-12 h-12 items-center justify-center">
+              <Ionicons name="videocam-outline" size={27} color="#fff" />
+            </Pressable>
+          ) : <View className="w-12" />}
           {audioAsset ? (
             <View className="flex-row items-center max-w-[58%] px-3 py-2 rounded-2xl bg-[#10182e]">
               <Pressable onPress={toggleAudioPreview}><Ionicons name={audioPlaying ? "pause-circle" : "play-circle"} size={25} color="#fff" /></Pressable>
@@ -253,9 +258,6 @@ export default function MomentEditorScreen({ navigation, route }) {
               <Video ref={videoRef} source={{ uri: asset.uri }} style={{ width: "100%", height: "92%", borderRadius: 18 }} resizeMode="contain" shouldPlay={videoPlaying} isLooping onPlaybackStatusUpdate={(status) => { if (status.isLoaded && status.didJustFinish) setVideoPlaying(true); }} />
               <Pressable onPress={async () => { const next = !videoPlaying; setVideoPlaying(next); try { if (next) await videoRef.current?.playAsync(); else await videoRef.current?.pauseAsync(); } catch (_) {} }} style={{ position: "absolute", width: 58, height: 58, borderRadius: 29, backgroundColor: "#0009", alignItems: "center", justifyContent: "center" }}>
                 <Ionicons name={videoPlaying ? "pause" : "play"} size={32} color="#fff" />
-              </Pressable>
-              <Pressable onPress={() => pickMedia("video")} style={{ position: "absolute", right: 12, bottom: 12, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 20, backgroundColor: "#17213b" }}>
-                <Text style={{ color: "#fff", fontWeight: "700" }}>Change video</Text>
               </Pressable>
             </View> : <Pressable onPress={() => pickMedia("video")} className="flex-1 items-center justify-center"><Ionicons name="videocam-outline" size={48} color="#fff" /><Text className="text-white mt-3">Select video</Text></Pressable>)}
             {type === "gif" && <TextInput value={gifUrl} onChangeText={setGifUrl} placeholder="GIF URL" placeholderTextColor="#fff8" className="text-white bg-black/20 rounded-xl p-4" />}
