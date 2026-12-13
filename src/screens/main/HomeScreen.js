@@ -428,18 +428,18 @@ export default function HomeScreen({ navigation }) {
           />
           <View
             style={{
-              height: "88%",
+              height: "58%",
               backgroundColor: "#191E21",
-              borderTopLeftRadius: 34,
-              borderTopRightRadius: 34,
-              paddingTop: 18,
-              paddingHorizontal: 22,
-              paddingBottom: 28,
+              borderTopLeftRadius: 28,
+              borderTopRightRadius: 28,
+              paddingTop: 12,
+              paddingHorizontal: 20,
+              paddingBottom: 12,
             }}
           >
-            <View style={{ alignItems: "center", marginBottom: 24 }}>
-              <View style={{ width: 48, height: 5, borderRadius: 3, backgroundColor: "#A7ADB6", marginBottom: 26 }} />
-              <Text style={{ color: "#F5F6F7", fontSize: 28, fontWeight: "700" }}>Create Moment</Text>
+            <View style={{ alignItems: "center", marginBottom: 12 }}>
+              <View style={{ width: 44, height: 4, borderRadius: 3, backgroundColor: "#A7ADB6", marginBottom: 14 }} />
+              <Text style={{ color: "#F5F6F7", fontSize: 22, fontWeight: "700" }}>Create Moment</Text>
             </View>
             <View style={{ height: 1, backgroundColor: "#30363A", marginHorizontal: -22 }} />
             {[
@@ -457,7 +457,7 @@ export default function HomeScreen({ navigation }) {
                   navigation.navigate("MomentCreate", { initialType: type });
                 }}
                 style={({ pressed }) => ({
-                  minHeight: 98,
+                  minHeight: 56,
                   flexDirection: "row",
                   alignItems: "center",
                   paddingHorizontal: 4,
@@ -466,8 +466,8 @@ export default function HomeScreen({ navigation }) {
                   borderBottomColor: "#30363A",
                 })}
               >
-                <Ionicons name={icon} size={38} color="#F4F5F6" style={{ width: 58 }} />
-                <Text style={{ color: "#F4F5F6", fontSize: 23, fontWeight: "500" }}>{label}</Text>
+                <Ionicons name={icon} size={29} color="#F4F5F6" style={{ width: 46 }} />
+                <Text style={{ color: "#F4F5F6", fontSize: 18, fontWeight: "500" }}>{label}</Text>
               </Pressable>
             ))}
           </View>
