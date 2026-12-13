@@ -17,10 +17,12 @@ import {View,
   Animated,
   PanResponder,
   Dimensions,
+  Alert,
 } from "react-native";
 
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+import * as ImagePicker from "expo-image-picker";
 import { useFocusEffect } from "@react-navigation/native";
 import { useDispatch, useSelector } from "react-redux";
 
@@ -108,6 +110,26 @@ export default function HomeScreen({ navigation }) {
   })).current;
   const [refreshing, setRefreshing] = useState(false);
   const [picked, setPicked] = useState(null);
+
+  const openMomentVideoPicker = async () => {
+    try {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        Alert.alert("Permission needed", "Allow gallery access to select a video.");
+        return;
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Videos,
+        quality: 0.85,
+      });
+      if (result.canceled || !result.assets?.[0]) return;
+      setMomentCreateOpen(false);
+      momentSheetY.setValue(0);
+      navigation.navigate("MomentCreate", { initialType: "video", selectedAsset: result.assets[0] });
+    } catch (error) {
+      Alert.alert("Video selection failed", error.message || "Please try again.");
+    }
+  };
 
   // ===================================================
   // LOAD FIRST PAGE
@@ -592,6 +614,10 @@ export default function HomeScreen({ navigation }) {
               <React.Fragment key={type}>
                 <Pressable
                   onPress={() => {
+                    if (type === "video") {
+                      openMomentVideoPicker();
+                      return;
+                    }
                     setMomentCreateOpen(false);
                     momentSheetY.setValue(0);
                     navigation.navigate("MomentCreate", { initialType: type });
