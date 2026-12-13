@@ -2,6 +2,7 @@
 import React, {
   useCallback,
   useMemo,
+  useRef,
   useState,
 } from "react";
 
@@ -14,6 +15,8 @@ import {
   RefreshControl,
   ScrollView,
   Modal,
+  Animated,
+  PanResponder,
 } from "react-native";
 
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -86,6 +89,23 @@ export default function HomeScreen({ navigation }) {
   const [menu, setMenu] = useState(false);
   const [create, setCreate] = useState(false);
   const [momentCreateOpen, setMomentCreateOpen] = useState(false);
+  const momentSheetY = useRef(new Animated.Value(0)).current;
+  const momentSheetPan = useRef(PanResponder.create({
+    onMoveShouldSetPanResponder: (_, gesture) => gesture.dy > 5 && Math.abs(gesture.dy) > Math.abs(gesture.dx),
+    onPanResponderMove: (_, gesture) => {
+      if (gesture.dy > 0) momentSheetY.setValue(gesture.dy);
+    },
+    onPanResponderRelease: (_, gesture) => {
+      if (gesture.dy > 110 || gesture.vy > 1.1) {
+        Animated.timing(momentSheetY, { toValue: 700, duration: 180, useNativeDriver: true }).start(() => {
+          momentSheetY.setValue(0);
+          setMomentCreateOpen(false);
+        });
+      } else {
+        Animated.spring(momentSheetY, { toValue: 0, useNativeDriver: true, bounciness: 3 }).start();
+      }
+    },
+  })).current;
   const [refreshing, setRefreshing] = useState(false);
   const [picked, setPicked] = useState(null);
 
@@ -537,34 +557,55 @@ export default function HomeScreen({ navigation }) {
         visible={momentCreateOpen}
         transparent
         animationType="slide"
+        onShow={() => momentSheetY.setValue(0)}
         onRequestClose={() => setMomentCreateOpen(false)}
       >
-        <Pressable className="flex-1 justify-end bg-black/65" onPress={() => setMomentCreateOpen(false)}>
-          <Pressable className="rounded-t-[28px] border-t border-white/10 bg-[#0b1424] px-5 pt-4 pb-8" onPress={() => {}}>
-            <View className="items-center mb-4">
-              <View className="w-10 h-1 rounded-full bg-white/25 mb-4" />
-              <Text className="text-white text-[18px] font-bold">Create Moment</Text>
+        <View className="flex-1 justify-end" style={{ backgroundColor: "rgba(0,0,0,0.62)" }}>
+          <Pressable
+            onPress={() => setMomentCreateOpen(false)}
+            style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
+          />
+          <Animated.View
+            style={{
+              height: "88%",
+              backgroundColor: "#191E21",
+              borderTopLeftRadius: 26,
+              borderTopRightRadius: 26,
+              paddingTop: 12,
+              paddingHorizontal: 22,
+              paddingBottom: 28,
+              transform: [{ translateY: momentSheetY }],
+            }}
+          >
+            <View {...momentSheetPan.panHandlers} className="items-center pb-5">
+              <View className="w-11 h-1.5 rounded-full mb-7" style={{ backgroundColor: "#697176" }} />
+              <Text className="text-white text-[25px] font-bold self-start">Create Moment</Text>
             </View>
-            <View className="flex-row flex-wrap justify-between">
-              {[
-                ["text", "Aa", "Text"],
-                ["image", "image-outline", "Photo"],
-                ["video", "videocam-outline", "Video"],
-                ["gif", "film-outline", "GIF"],
-                ["countdown", "timer-outline", "Countdown"],
-                ["emoji_slider", "happy-outline", "Emoji"],
-              ].map(([type, icon, label]) => (
-                <Pressable key={type} onPress={() => {
-                  setMomentCreateOpen(false);
-                  navigation.navigate("MomentCreate", { initialType: type });
-                }} className="w-[31%] mb-4 items-center justify-center rounded-2xl border border-white/10 bg-white/5 py-4 active:bg-white/10">
-                  {type === "text" ? <Text className="text-white text-[27px] font-bold">Aa</Text> : <Ionicons name={icon} size={27} color="#fff" />}
-                  <Text className="text-white text-[13px] font-semibold mt-2">{label}</Text>
+            {[
+              ["text", "text-outline", "Text"],
+              ["image", "image-outline", "Photo"],
+              ["video", "videocam-outline", "Video"],
+              ["gif", "film-outline", "GIF"],
+              ["countdown", "timer-outline", "Countdown"],
+              ["emoji_slider", "happy-outline", "Emoji"],
+            ].map(([type, icon, label], index) => (
+              <React.Fragment key={type}>
+                <Pressable
+                  onPress={() => {
+                    setMomentCreateOpen(false);
+                    momentSheetY.setValue(0);
+                    navigation.navigate("MomentCreate", { initialType: type });
+                  }}
+                  className="flex-row items-center py-[17px] active:opacity-60"
+                >
+                  <Ionicons name={icon} size={27} color="#FFFFFF" style={{ width: 48 }} />
+                  <Text className="text-white text-[17px] font-medium ml-2">{label}</Text>
                 </Pressable>
-              ))}
-            </View>
-          </Pressable>
-        </Pressable>
+                {index !== 5 ? <View className="h-px ml-12" style={{ backgroundColor: "#3B4144" }} /> : null}
+              </React.Fragment>
+            ))}
+          </Animated.View>
+        </View>
       </Modal>
 
       {/* CREATE SHEET */}
