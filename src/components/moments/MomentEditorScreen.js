@@ -62,6 +62,9 @@ export default function MomentEditorScreen({ navigation, route }) {
   const [fontModalOpen, setFontModalOpen] = useState(false);
   const [stickerModalOpen, setStickerModalOpen] = useState(false);
   const [selectedSticker, setSelectedSticker] = useState("");
+  const [stickerPosition, setStickerPosition] = useState({ x: 0.5, y: 0.35 });
+  const stickerPositionRef = useRef({ x: 0.5, y: 0.35 });
+  const videoSizeRef = useRef({ width: 1, height: 1 });
   const [typeMenuOpen, setTypeMenuOpen] = useState(false);
   const [themeIdx, setThemeIdx] = useState(-1);
   const [asset, setAsset] = useState(route?.params?.selectedAsset || null);
@@ -97,6 +100,20 @@ export default function MomentEditorScreen({ navigation, route }) {
     onMoveShouldSetPanResponder: (_, gesture) => Math.abs(gesture.dy) > 7 && Math.abs(gesture.dy) > Math.abs(gesture.dx),
     onPanResponderGrant: () => { fontSizeStartRef.current = fontSizeRef.current; },
     onPanResponderMove: (_, gesture) => applyFontSizeFromSwipe(fontSizeStartRef.current, gesture.dy),
+  })).current;
+  const stickerPanResponder = useRef(PanResponder.create({
+    onStartShouldSetPanResponder: () => true,
+    onMoveShouldSetPanResponder: () => true,
+    onPanResponderMove: (_, gesture) => {
+      const size = videoSizeRef.current;
+      const next = {
+        x: Math.max(0.06, Math.min(0.94, stickerPositionRef.current.x + gesture.dx / size.width)),
+        y: Math.max(0.06, Math.min(0.94, stickerPositionRef.current.y + gesture.dy / size.height)),
+      };
+      stickerPositionRef.current = next;
+      setStickerPosition(next);
+    },
+    onPanResponderGrant: () => { stickerPositionRef.current = { ...stickerPosition }; },
   })).current;
   
   // ── Toast State ──
@@ -174,6 +191,7 @@ export default function MomentEditorScreen({ navigation, route }) {
     }
     
     if (caption.trim()) fd.append("caption", caption.trim());
+    if (isVideo && selectedSticker) fd.append("metadata", JSON.stringify({ sticker: selectedSticker, sticker_position: stickerPosition }));
     fd.append("audience", audience);
     fd.append("moment_scope", "normal");
     selected.forEach((id) => fd.append("selected_user_ids", id));
@@ -271,8 +289,8 @@ export default function MomentEditorScreen({ navigation, route }) {
         </View>
 
         {type === "video" && asset?.uri && (
-          <Pressable onPress={() => setStickerModalOpen(true)} style={{ position: "absolute", top: 78, right: 16, zIndex: 40, width: 48, height: 48, borderRadius: 24, backgroundColor: "rgba(23,33,59,0.92)", alignItems: "center", justifyContent: "center" }}>
-            <Ionicons name="happy-outline" size={27} color="#fff" />
+          <Pressable onPress={() => setStickerModalOpen(true)} style={{ position: "absolute", top: 82, right: 20, zIndex: 40, width: 42, height: 42, alignItems: "center", justifyContent: "center" }}>
+            <Ionicons name="shapes-outline" size={29} color="#fff" />
           </Pressable>
         )}
 
@@ -284,11 +302,13 @@ export default function MomentEditorScreen({ navigation, route }) {
             {type === "image" && <Pressable onPress={() => pickMedia("image")} className="flex-1 items-center justify-center">
               {asset ? <Image source={{ uri: asset.uri }} style={{ width: "100%", height: "75%", borderRadius: 20 }} resizeMode="cover" /> : <><Ionicons name="image-outline" size={48} color="#fff" /><Text className="text-white mt-3">Select photo</Text></>}
             </Pressable>}
-            {type === "video" && (asset?.uri ? <View className="flex-1" style={{ position: "absolute", top: "5%", bottom: "20%", left: 0, right: 0, zIndex: 0 }}>
+            {type === "video" && (asset?.uri ? <View onLayout={(event) => { videoSizeRef.current = { width: event.nativeEvent.layout.width || 1, height: event.nativeEvent.layout.height || 1 }; }} className="flex-1" style={{ position: "absolute", top: "5%", bottom: "20%", left: 0, right: 0, zIndex: 0 }}>
               <Video ref={videoRef} source={{ uri: asset.uri }} style={{ width: "100%", height: "100%" }} resizeMode="cover" shouldPlay={videoPlaying} isLooping onPlaybackStatusUpdate={(status) => { if (status.isLoaded && status.didJustFinish) setVideoPlaying(true); }} />
               <Pressable onPress={async () => { const next = !videoPlaying; setVideoPlaying(next); try { if (next) await videoRef.current?.playAsync(); else await videoRef.current?.pauseAsync(); } catch (_) {} }} {...videoGestureResponder.panHandlers} style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: "transparent" }} />
               {selectedSticker ? (
-                <Text style={{ position: "absolute", top: "34%", alignSelf: "center", fontSize: 76, zIndex: 18, textShadowColor: "rgba(0,0,0,0.35)", textShadowRadius: 8 }}>{selectedSticker}</Text>
+                <View {...stickerPanResponder.panHandlers} style={{ position: "absolute", left: `${stickerPosition.x * 100}%`, top: `${stickerPosition.y * 100}%`, zIndex: 25, transform: [{ translateX: -30 }, { translateY: -30 }] }}>
+                  <Text style={{ fontSize: 60, includeFontPadding: false, textShadowColor: "rgba(0,0,0,0.25)", textShadowRadius: 5 }}>{selectedSticker}</Text>
+                </View>
               ) : null}
               <TextInput
                 ref={textInputRef}
@@ -372,7 +392,7 @@ export default function MomentEditorScreen({ navigation, route }) {
             <ScrollView showsVerticalScrollIndicator={false}>
               <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" }}>
                 {["❤️","🧡","💛","💚","💙","💜","🖤","🤍","💖","💗","💓","💕","💞","💘","💝","🔥","✨","⭐","🌟","💫","🎉","🎊","🎈","🎂","🥳","😍","🥰","😘","😎","😂","🤣","😊","😉","😭","🥹","😮","🤩","🤗","😇","🙏","👏","👍","👎","💯","💪","🌈","☀️","🌙","🦋","🌸","🌹","🌻","🍀","🍓","🍒","🍕","☕","🐻","🐼","🐱","🐶","👑","💎","🎵","🎧","🚀","✈️","🏆","⚽","🎮","📸"].map((sticker, index) => (
-                  <Pressable key={index} onPress={() => { setSelectedSticker(sticker); setStickerModalOpen(false); }} style={{ width: "13.5%", aspectRatio: 1, alignItems: "center", justifyContent: "center", marginBottom: 8, borderRadius: 12, backgroundColor: "#252c3a" }}>
+                  <Pressable key={index} onPress={() => { setSelectedSticker(sticker); stickerPositionRef.current = { x: 0.5, y: 0.35 }; setStickerPosition({ x: 0.5, y: 0.35 }); setStickerModalOpen(false); }} style={{ width: "13.5%", aspectRatio: 1, alignItems: "center", justifyContent: "center", marginBottom: 8 }}>
                     <Text style={{ fontSize: 27 }}>{sticker}</Text>
                   </Pressable>
                 ))}
