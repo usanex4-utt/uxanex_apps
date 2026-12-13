@@ -4,6 +4,7 @@ const base = "/api/moments";
 
 export const MomentsAPI = {
   feed:          (limit = 50)   => api(`${base}/feed?limit=${limit}`),
+  musicSearch:   (q, page = 1) => api(`${base}/music/search?q=${encodeURIComponent(q)}&page=${page}`),
   storyRow:      ()             => api(`${base}/story-row`),
   mine:          ()             => api(`${base}/mine`),
   archive:       ()             => api(`${base}/archive`),
