@@ -60,6 +60,8 @@ export default function MomentEditorScreen({ navigation, route }) {
   const fontSizeStartRef = useRef(17);
   const fontSizeRef = useRef(17);
   const [fontModalOpen, setFontModalOpen] = useState(false);
+  const [stickerModalOpen, setStickerModalOpen] = useState(false);
+  const [selectedSticker, setSelectedSticker] = useState("");
   const [typeMenuOpen, setTypeMenuOpen] = useState(false);
   const [themeIdx, setThemeIdx] = useState(-1);
   const [asset, setAsset] = useState(route?.params?.selectedAsset || null);
@@ -268,6 +270,12 @@ export default function MomentEditorScreen({ navigation, route }) {
           {type === "video" ? <Pressable onPress={() => setFontModalOpen(true)} className="w-12 h-12 items-center justify-center"><Text style={{ color: "#fff", fontSize: 25, fontWeight: "700" }}>Aa</Text></Pressable> : <View className="w-12 h-12" />}
         </View>
 
+        {type === "video" && asset?.uri && (
+          <Pressable onPress={() => setStickerModalOpen(true)} style={{ position: "absolute", top: 78, right: 16, zIndex: 40, width: 48, height: 48, borderRadius: 24, backgroundColor: "rgba(23,33,59,0.92)", alignItems: "center", justifyContent: "center" }}>
+            <Ionicons name="happy-outline" size={27} color="#fff" />
+          </Pressable>
+        )}
+
         <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} className="flex-1">
           <View className={type === "video" ? "flex-1" : "flex-1 justify-center px-6 pb-20"}>
             {type === "text" && <TextInput ref={textInputRef} value={caption} onChangeText={setCaption} multiline maxLength={500}
@@ -279,6 +287,9 @@ export default function MomentEditorScreen({ navigation, route }) {
             {type === "video" && (asset?.uri ? <View className="flex-1" style={{ position: "absolute", top: "5%", bottom: "20%", left: 0, right: 0, zIndex: 0 }}>
               <Video ref={videoRef} source={{ uri: asset.uri }} style={{ width: "100%", height: "100%" }} resizeMode="cover" shouldPlay={videoPlaying} isLooping onPlaybackStatusUpdate={(status) => { if (status.isLoaded && status.didJustFinish) setVideoPlaying(true); }} />
               <Pressable onPress={async () => { const next = !videoPlaying; setVideoPlaying(next); try { if (next) await videoRef.current?.playAsync(); else await videoRef.current?.pauseAsync(); } catch (_) {} }} {...videoGestureResponder.panHandlers} style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: "transparent" }} />
+              {selectedSticker ? (
+                <Text style={{ position: "absolute", top: "34%", alignSelf: "center", fontSize: 76, zIndex: 18, textShadowColor: "rgba(0,0,0,0.35)", textShadowRadius: 8 }}>{selectedSticker}</Text>
+              ) : null}
               <TextInput
                 ref={textInputRef}
                 value={caption}
@@ -346,6 +357,27 @@ export default function MomentEditorScreen({ navigation, route }) {
                 <Text style={{ color:"#fff", fontSize:15, fontWeight:"600", marginLeft:8 }}>{label}</Text>
               </Pressable>
             ))}
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      <Modal visible={stickerModalOpen} transparent animationType="slide" onRequestClose={() => setStickerModalOpen(false)}>
+        <Pressable onPress={() => setStickerModalOpen(false)} style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.58)", justifyContent: "flex-end" }}>
+          <Pressable onPress={() => {}} style={{ backgroundColor: "#171b24", borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 14, paddingHorizontal: 18, paddingBottom: 28, maxHeight: "62%" }}>
+            <View style={{ width: 42, height: 4, borderRadius: 3, backgroundColor: "#667085", alignSelf: "center", marginBottom: 14 }} />
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
+              <Text style={{ color: "#fff", fontSize: 19, fontWeight: "800" }}>Stickers</Text>
+              <Pressable onPress={() => { setSelectedSticker(""); setStickerModalOpen(false); }}><Text style={{ color: "#aeb8ca", fontSize: 13 }}>Remove sticker</Text></Pressable>
+            </View>
+            <ScrollView showsVerticalScrollIndicator={false}>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" }}>
+                {["❤️","🧡","💛","💚","💙","💜","🖤","🤍","💖","💗","💓","💕","💞","💘","💝","🔥","✨","⭐","🌟","💫","🎉","🎊","🎈","🎂","🥳","😍","🥰","😘","😎","😂","🤣","😊","😉","😭","🥹","😮","🤩","🤗","😇","🙏","👏","👍","👎","💯","💪","🌈","☀️","🌙","🦋","🌸","🌹","🌻","🍀","🍓","🍒","🍕","☕","🐻","🐼","🐱","🐶","👑","💎","🎵","🎧","🚀","✈️","🏆","⚽","🎮","📸"].map((sticker, index) => (
+                  <Pressable key={index} onPress={() => { setSelectedSticker(sticker); setStickerModalOpen(false); }} style={{ width: "13.5%", aspectRatio: 1, alignItems: "center", justifyContent: "center", marginBottom: 8, borderRadius: 12, backgroundColor: "#252c3a" }}>
+                    <Text style={{ fontSize: 27 }}>{sticker}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            </ScrollView>
           </Pressable>
         </Pressable>
       </Modal>
