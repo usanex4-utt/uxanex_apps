@@ -35,8 +35,8 @@ export default function MomentRing({ group, onPress, onAdd }) {
         >
           {hasMoments ? (
             <LinearGradient
-              colors={["#FFFFFF", "#DCEBFF", "#244D8D", "#09265D", "#416DB0", "#FFFFFF"]}
-              locations={[0, 0.2, 0.42, 0.68, 0.88, 1]}
+              colors={["#FFFFFF", "#C9D3FF", "#343B9A", "#020662", "#111A79", "#FFFFFF"]}
+              locations={[0, 0.22, 0.43, 0.68, 0.88, 1]}
               start={{ x: 0.05, y: 0 }}
               end={{ x: 0.95, y: 1 }}
               style={{ flex: 1, borderRadius: 32, padding: 2.5 }}
