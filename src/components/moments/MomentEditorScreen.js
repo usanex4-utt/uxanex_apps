@@ -65,6 +65,7 @@ export default function MomentEditorScreen({ navigation, route }) {
   const [stickerPosition, setStickerPosition] = useState({ x: 0.5, y: 0.35 });
   const stickerPositionRef = useRef({ x: 0.5, y: 0.35 });
   const videoSizeRef = useRef({ width: 1, height: 1 });
+  const stickerStartRef = useRef({ x: 0.5, y: 0.35 });
   const [typeMenuOpen, setTypeMenuOpen] = useState(false);
   const [themeIdx, setThemeIdx] = useState(-1);
   const [asset, setAsset] = useState(route?.params?.selectedAsset || null);
@@ -107,13 +108,13 @@ export default function MomentEditorScreen({ navigation, route }) {
     onPanResponderMove: (_, gesture) => {
       const size = videoSizeRef.current;
       const next = {
-        x: Math.max(0.06, Math.min(0.94, stickerPositionRef.current.x + gesture.dx / size.width)),
-        y: Math.max(0.06, Math.min(0.94, stickerPositionRef.current.y + gesture.dy / size.height)),
+        x: Math.max(0.06, Math.min(0.94, stickerStartRef.current.x + gesture.dx / size.width)),
+        y: Math.max(0.06, Math.min(0.94, stickerStartRef.current.y + gesture.dy / size.height)),
       };
       stickerPositionRef.current = next;
       setStickerPosition(next);
     },
-    onPanResponderGrant: () => { stickerPositionRef.current = { ...stickerPosition }; },
+    onPanResponderGrant: () => { stickerStartRef.current = { ...stickerPositionRef.current }; },
   })).current;
   
   // ── Toast State ──
