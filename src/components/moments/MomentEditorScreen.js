@@ -162,8 +162,9 @@ export default function MomentEditorScreen({ navigation, route }) {\n  const { u
       } else {
         const metadata = {};
         if (type === "text") {
-          metadata.color = THEME_COLORS[themeIdx][1];
-          metadata.background = THEME_COLORS[themeIdx][0];
+          metadata.color = themeIdx >= 0 ? THEME_COLORS[themeIdx][1] : "#ffffff";
+          metadata.background = themeIdx >= 0 ? THEME_COLORS[themeIdx][0] : "#000000";
+          metadata.font_style = fontStyleId;
         }
         if (type === "gif") {
           if (!gifUrl.trim()) throw new Error("GIF URL is required.");
