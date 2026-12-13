@@ -6,8 +6,7 @@ import React, {
   useState,
 } from "react";
 
-import {
-  View,
+import {View,
   Text,
   Image,
   Pressable,
@@ -16,8 +15,7 @@ import {
   ScrollView,
   Modal,
   Animated,
-  PanResponder,
-} from "react-native";
+  PanResponder,, Dimensions} from "react-native";
 
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -567,7 +565,7 @@ export default function HomeScreen({ navigation }) {
           />
           <Animated.View
             style={{
-              height: "88%",
+              height: Dimensions.get("window").height * 0.88,
               backgroundColor: "#191E21",
               borderTopLeftRadius: 26,
               borderTopRightRadius: 26,
