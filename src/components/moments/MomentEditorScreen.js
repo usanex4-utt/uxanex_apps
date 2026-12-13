@@ -1,7 +1,7 @@
 import React, { useRef, useState } from "react";
 import {
   View, Text, TextInput, Pressable, ScrollView, Alert, Image,
-  ActivityIndicator, Platform, KeyboardAvoidingView, Modal,
+  ActivityIndicator, Platform, KeyboardAvoidingView, Modal, PanResponder,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -55,6 +55,9 @@ export default function MomentEditorScreen({ navigation, route }) {
   );
   const [caption, setCaption] = useState("");
   const [fontStyleId, setFontStyleId] = useState("classic");
+  const [fontSize, setFontSize] = useState(17);
+  const [showFontSizeControl, setShowFontSizeControl] = useState(false);
+  const fontSizeStartRef = useRef(17);
   const [fontModalOpen, setFontModalOpen] = useState(false);
   const [typeMenuOpen, setTypeMenuOpen] = useState(false);
   const [themeIdx, setThemeIdx] = useState(-1);
@@ -74,6 +77,15 @@ export default function MomentEditorScreen({ navigation, route }) {
   const videoRef = useRef(null);
   const audioRef = useRef(null);
   const textInputRef = useRef(null);
+  const fontSizePanResponder = useRef(PanResponder.create({
+    onStartShouldSetPanResponder: () => true,
+    onMoveShouldSetPanResponder: () => true,
+    onPanResponderGrant: () => { fontSizeStartRef.current = fontSize; },
+    onPanResponderMove: (_, gesture) => {
+      const nextSize = Math.max(12, Math.min(48, fontSizeStartRef.current - gesture.dy * 0.2));
+      setFontSize(Math.round(nextSize * 10) / 10);
+    },
+  })).current;
   
   // ── Toast State ──
   const [toast, setToast] = useState(null); 
@@ -266,9 +278,18 @@ export default function MomentEditorScreen({ navigation, route }) {
                 placeholder="Add to caption..."
                 placeholderTextColor="#ffffffcc"
                 textAlignVertical="center"
-                style={{ position: "absolute", bottom: "6%", left: "8%", width: "84%", minHeight: 48, maxHeight: 110, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12, backgroundColor: "rgba(0,0,0,0.55)", color: "#fff", fontSize: 17, fontFamily: FONT_STYLES.find((f) => f.id === fontStyleId)?.family || "sans-serif", fontWeight: FONT_STYLES.find((f) => f.id === fontStyleId)?.weight || "700", fontStyle: FONT_STYLES.find((f) => f.id === fontStyleId)?.italic ? "italic" : "normal", textAlign: "center", zIndex: 15, elevation: 15 }}
+                style={{ position: "absolute", bottom: "6%", left: "8%", width: "84%", minHeight: 48, maxHeight: 110, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12, backgroundColor: "rgba(0,0,0,0.55)", color: "#fff", fontSize, fontFamily: FONT_STYLES.find((f) => f.id === fontStyleId)?.family || "sans-serif", fontWeight: FONT_STYLES.find((f) => f.id === fontStyleId)?.weight || "700", fontStyle: FONT_STYLES.find((f) => f.id === fontStyleId)?.italic ? "italic" : "normal", textAlign: "center", zIndex: 15, elevation: 15 }}
               />
             </View> : <Pressable onPress={() => pickMedia("video")} className="flex-1 items-center justify-center"><Ionicons name="videocam-outline" size={48} color="#fff" /><Text className="text-white mt-3">Select video</Text></Pressable>)}
+
+            {type === "video" && asset?.uri && showFontSizeControl && (
+              <View style={{ position: "absolute", right: 12, top: "24%", height: 190, width: 42, zIndex: 35, alignItems: "center", justifyContent: "space-between" }} {...fontSizePanResponder.panHandlers}>
+                <Text style={{ color: "#fff", fontSize: 13, fontWeight: "800", textShadowColor: "#000", textShadowRadius: 4 }}>A+</Text>
+                <View style={{ position: "absolute", top: 24, bottom: 24, width: 3, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.7)" }} />
+                <View style={{ position: "absolute", top: 24 + ((48 - fontSize) / 36) * 142, width: 19, height: 19, borderRadius: 10, backgroundColor: "#fff", borderWidth: 2, borderColor: "#536dfe", elevation: 5 }} />
+                <Text style={{ color: "#fff", fontSize: 11, fontWeight: "800", textShadowColor: "#000", textShadowRadius: 4 }}>A-</Text>
+              </View>
+            )}
 
             {type === "gif" && <TextInput value={gifUrl} onChangeText={setGifUrl} placeholder="GIF URL" placeholderTextColor="#fff8" className="text-white bg-black/20 rounded-xl p-4" />}
             {type === "countdown" && <View className="gap-3"><TextInput value={countdownTitle} onChangeText={setCountdownTitle} placeholder="Countdown title" placeholderTextColor="#fff8" className="text-white bg-black/20 rounded-xl p-4" /><TextInput value={countdownDate} onChangeText={setCountdownDate} placeholder="Target date (YYYY-MM-DD)" placeholderTextColor="#fff8" className="text-white bg-black/20 rounded-xl p-4" /></View>}
@@ -320,7 +341,7 @@ export default function MomentEditorScreen({ navigation, route }) {
             <ScrollView showsVerticalScrollIndicator={false}>
               <View style={{ flexDirection:"row", flexWrap:"wrap", justifyContent:"space-between" }}>
                 {FONT_STYLES.map((font, index) => (
-                  <Pressable key={font.id} onPress={() => { setFontStyleId(font.id); setFontModalOpen(false); textInputRef.current?.focus(); }}
+                  <Pressable key={font.id} onPress={() => { setFontStyleId(font.id); if (type === "video") setShowFontSizeControl(true); setFontModalOpen(false); textInputRef.current?.focus(); }}
                     style={{ width:"48%", minHeight:70, marginBottom:10, padding:10, borderRadius:13, borderWidth:fontStyleId===font.id?2:1, borderColor:fontStyleId===font.id?"#536dfe":"#343b49", backgroundColor:fontStyleId===font.id?"#27345a":"#202632", justifyContent:"center" }}>
                     <Text style={{ color:"#fff", fontSize:19, fontFamily:font.family, fontWeight:font.weight, fontStyle:font.italic?"italic":"normal" }}>Aa Bb</Text>
                     <Text style={{ color:"#b9c1d0", fontSize:11, marginTop:4 }}>{index+1}. {font.label}</Text>
