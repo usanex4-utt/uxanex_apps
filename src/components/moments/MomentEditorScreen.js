@@ -58,6 +58,7 @@ export default function MomentEditorScreen({ navigation, route }) {
   const [fontSize, setFontSize] = useState(17);
   const [showFontSizeControl, setShowFontSizeControl] = useState(false);
   const fontSizeStartRef = useRef(17);
+  const fontSizeRef = useRef(17);
   const [fontModalOpen, setFontModalOpen] = useState(false);
   const [typeMenuOpen, setTypeMenuOpen] = useState(false);
   const [themeIdx, setThemeIdx] = useState(-1);
@@ -77,14 +78,23 @@ export default function MomentEditorScreen({ navigation, route }) {
   const videoRef = useRef(null);
   const audioRef = useRef(null);
   const textInputRef = useRef(null);
+  const applyFontSizeFromSwipe = (startSize, dy) => {
+    const nextSize = Math.max(12, Math.min(48, startSize - dy * 0.2));
+    const roundedSize = Math.round(nextSize * 10) / 10;
+    fontSizeRef.current = roundedSize;
+    setFontSize(roundedSize);
+  };
   const fontSizePanResponder = useRef(PanResponder.create({
     onStartShouldSetPanResponder: () => true,
     onMoveShouldSetPanResponder: () => true,
-    onPanResponderGrant: () => { fontSizeStartRef.current = fontSize; },
-    onPanResponderMove: (_, gesture) => {
-      const nextSize = Math.max(12, Math.min(48, fontSizeStartRef.current - gesture.dy * 0.2));
-      setFontSize(Math.round(nextSize * 10) / 10);
-    },
+    onPanResponderGrant: () => { fontSizeStartRef.current = fontSizeRef.current; },
+    onPanResponderMove: (_, gesture) => applyFontSizeFromSwipe(fontSizeStartRef.current, gesture.dy),
+  })).current;
+  const videoGestureResponder = useRef(PanResponder.create({
+    onStartShouldSetPanResponder: () => false,
+    onMoveShouldSetPanResponder: (_, gesture) => Math.abs(gesture.dy) > 7 && Math.abs(gesture.dy) > Math.abs(gesture.dx),
+    onPanResponderGrant: () => { fontSizeStartRef.current = fontSizeRef.current; },
+    onPanResponderMove: (_, gesture) => applyFontSizeFromSwipe(fontSizeStartRef.current, gesture.dy),
   })).current;
   
   // ── Toast State ──
@@ -268,7 +278,7 @@ export default function MomentEditorScreen({ navigation, route }) {
             </Pressable>}
             {type === "video" && (asset?.uri ? <View className="flex-1" style={{ position: "absolute", top: "5%", bottom: "20%", left: 0, right: 0, zIndex: 0 }}>
               <Video ref={videoRef} source={{ uri: asset.uri }} style={{ width: "100%", height: "100%" }} resizeMode="cover" shouldPlay={videoPlaying} isLooping onPlaybackStatusUpdate={(status) => { if (status.isLoaded && status.didJustFinish) setVideoPlaying(true); }} />
-              <Pressable onPress={async () => { const next = !videoPlaying; setVideoPlaying(next); try { if (next) await videoRef.current?.playAsync(); else await videoRef.current?.pauseAsync(); } catch (_) {} }} style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: "transparent" }} />
+              <Pressable onPress={async () => { const next = !videoPlaying; setVideoPlaying(next); try { if (next) await videoRef.current?.playAsync(); else await videoRef.current?.pauseAsync(); } catch (_) {} }} {...videoGestureResponder.panHandlers} style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: "transparent" }} />
               <TextInput
                 ref={textInputRef}
                 value={caption}
@@ -283,10 +293,17 @@ export default function MomentEditorScreen({ navigation, route }) {
             </View> : <Pressable onPress={() => pickMedia("video")} className="flex-1 items-center justify-center"><Ionicons name="videocam-outline" size={48} color="#fff" /><Text className="text-white mt-3">Select video</Text></Pressable>)}
 
             {type === "video" && asset?.uri && showFontSizeControl && (
-              <View style={{ position: "absolute", right: 12, top: "24%", height: 190, width: 42, zIndex: 35, alignItems: "center", justifyContent: "space-between" }} {...fontSizePanResponder.panHandlers}>
+              <View style={{ position: "absolute", left: 12, top: "24%", height: 190, width: 42, zIndex: 35, alignItems: "center", justifyContent: "space-between" }} {...fontSizePanResponder.panHandlers}>
                 <Text style={{ color: "#fff", fontSize: 13, fontWeight: "800", textShadowColor: "#000", textShadowRadius: 4 }}>A+</Text>
-                <View style={{ position: "absolute", top: 24, bottom: 24, width: 3, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.7)" }} />
-                <View style={{ position: "absolute", top: 24 + ((48 - fontSize) / 36) * 142, width: 19, height: 19, borderRadius: 10, backgroundColor: "#fff", borderWidth: 2, borderColor: "#536dfe", elevation: 5 }} />
+                <View style={{ position: "absolute", top: 25, bottom: 25, left: 7, right: 7, justifyContent: "space-between", alignItems: "center" }}>
+                  {Array.from({ length: 15 }, (_, i) => {
+                    const progress = i / 14;
+                    const active = progress <= (fontSize - 12) / 36;
+                    const width = 3 + progress * 10;
+                    return <View key={i} style={{ width, height: 3, borderRadius: 3, backgroundColor: active ? "#ffffff" : "#858585" }} />;
+                  })}
+                </View>
+                <View style={{ position: "absolute", top: 25 + ((48 - fontSize) / 36) * 140, width: 15, height: 15, borderRadius: 8, backgroundColor: "#fff", borderWidth: 1, borderColor: "#cfd4dc", elevation: 5 }} />
                 <Text style={{ color: "#fff", fontSize: 11, fontWeight: "800", textShadowColor: "#000", textShadowRadius: 4 }}>A-</Text>
               </View>
             )}
