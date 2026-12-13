@@ -1,11 +1,12 @@
 import React, { useRef, useState } from "react";
 import {
-  View, Text, TextInput, Pressable, ScrollView, Alert, Image,
+  View, Text, TextInput, Pressable, ScrollView, Alert, Image, Modal,
   ActivityIndicator, Platform, KeyboardAvoidingView,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
+import { Audio } from "expo-av";
 import { MomentsAPI } from "../../api/moments";
 import AudienceSheet from "./AudienceSheet";
 import { THEME_COLORS } from "./momentUtils";
@@ -38,6 +39,15 @@ export default function MomentEditorScreen({ navigation, route }) {
   const [selected, setSelected] = useState([]);
   const [audienceOpen, setAudienceOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [musicOpen, setMusicOpen] = useState(false);
+  const [musicQuery, setMusicQuery] = useState("");
+  const [musicTracks, setMusicTracks] = useState([]);
+  const [musicLoading, setMusicLoading] = useState(false);
+  const [musicError, setMusicError] = useState("");
+  const [selectedMusic, setSelectedMusic] = useState(null);
+  const [playingTrackId, setPlayingTrackId] = useState(null);
+  const musicSoundRef = useRef(null);
+
   
   // ── Toast State ──
   const [toast, setToast] = useState(null); 
@@ -57,6 +67,86 @@ export default function MomentEditorScreen({ navigation, route }) {
       setAsset(r.assets[0]);
     } catch (e) { Alert.alert("Picker failed", e.message); }
   };
+
+  const stopMusicPreview = async () => {
+    const sound = musicSoundRef.current;
+    musicSoundRef.current = null;
+    setPlayingTrackId(null);
+    if (sound) {
+      try { await sound.stopAsync(); } catch {}
+      try { await sound.unloadAsync(); } catch {}
+    }
+  };
+
+  const searchMusic = async (query = musicQuery) => {
+    const term = query.trim();
+    if (!term) {
+      setMusicTracks([]);
+      setMusicError("Search a song, artist or language.");
+      return;
+    }
+    setMusicLoading(true);
+    setMusicError("");
+    try {
+      const data = await MomentsAPI.musicSearch(term, 1);
+      setMusicTracks(Array.isArray(data?.tracks) ? data.tracks : []);
+      if (!data?.tracks?.length) setMusicError("No licensed tracks found. Try another search.");
+    } catch (e) {
+      setMusicError(e.message || "Music search failed.");
+      setMusicTracks([]);
+    } finally {
+      setMusicLoading(false);
+    }
+  };
+
+  const toggleMusicPreview = async (track) => {
+    if (playingTrackId === track.id) {
+      await stopMusicPreview();
+      return;
+    }
+    await stopMusicPreview();
+    try {
+      const { sound } = await Audio.Sound.createAsync(
+        { uri: track.audio_url },
+        { shouldPlay: true, volume: 1 }
+      );
+      musicSoundRef.current = sound;
+      setPlayingTrackId(track.id);
+      sound.setOnPlaybackStatusUpdate((status) => {
+        if (status.didJustFinish) stopMusicPreview();
+      });
+    } catch (e) {
+      Alert.alert("Preview unavailable", e.message || "This track could not be played.");
+    }
+  };
+
+  const chooseMusic = async (track) => {
+    await stopMusicPreview();
+    setSelectedMusic({
+      provider: "openverse",
+      id: track.id,
+      title: track.title,
+      creator: track.creator,
+      audio_url: track.audio_url,
+      source_url: track.source_url,
+      license: track.license,
+      license_version: track.license_version,
+      license_url: track.license_url,
+      attribution: track.attribution,
+      thumbnail: track.thumbnail,
+    });
+    setMusicOpen(false);
+  };
+
+  React.useEffect(() => {
+    return () => {
+      const sound = musicSoundRef.current;
+      if (sound) {
+        sound.stopAsync().catch(() => {});
+        sound.unloadAsync().catch(() => {});
+      }
+    };
+  }, []);
 
   const buildForm = async () => {
     const uri = asset.uri;
@@ -104,6 +194,7 @@ export default function MomentEditorScreen({ navigation, route }) {
         await MomentsAPI.upload(fd);
       } else {
         const metadata = {};
+        if (selectedMusic) metadata.music = selectedMusic;
         if (type === "text") {
           metadata.color = THEME_COLORS[themeIdx][1];
           metadata.background = THEME_COLORS[themeIdx][0];
@@ -191,6 +282,26 @@ export default function MomentEditorScreen({ navigation, route }) {
               );
             })}
           </ScrollView>
+
+          <Pressable
+            onPress={() => { setMusicOpen(true); if (!musicTracks.length) searchMusic("Indian instrumental"); }}
+            className="mt-3 flex-row items-center rounded-2xl px-4 py-3 bg-[#151d2b] border border-white/10"
+          >
+            <Ionicons name="musical-notes-outline" size={22} color="#9dbbff" />
+            <View className="flex-1 ml-3">
+              <Text className="text-white font-semibold text-[14px]">
+                {selectedMusic ? selectedMusic.title : "Add music"}
+              </Text>
+              <Text className="text-[#8996aa] text-[11px]">
+                {selectedMusic ? selectedMusic.creator : "Search free, licensed tracks"}
+              </Text>
+            </View>
+            {selectedMusic ? (
+              <Pressable onPress={() => setSelectedMusic(null)} hitSlop={10}>
+                <Ionicons name="close-circle" size={22} color="#aab4c4" />
+              </Pressable>
+            ) : <Ionicons name="chevron-forward" size={18} color="#aab4c4" />}
+          </Pressable>
 
           {type === "text" && (
             <View style={{
@@ -314,6 +425,74 @@ export default function MomentEditorScreen({ navigation, route }) {
           )}
         </ScrollView>
       </KeyboardAvoidingView>
+
+      <Modal
+        visible={musicOpen}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => { setMusicOpen(false); stopMusicPreview(); }}
+      >
+        <SafeAreaView className="flex-1 bg-[#111820]">
+          <View className="flex-row items-center justify-between px-4 py-3 border-b border-white/10">
+            <Pressable onPress={() => { setMusicOpen(false); stopMusicPreview(); }} className="w-10 h-10 items-center justify-center">
+              <Ionicons name="arrow-back" size={25} color="#fff" />
+            </Pressable>
+            <Text className="text-white text-[18px] font-bold">Music Library</Text>
+            <View style={{ width: 40 }} />
+          </View>
+          <View className="flex-row items-center mx-4 mt-4 px-3 rounded-2xl bg-white/8 border border-white/10">
+            <Ionicons name="search" size={20} color="#9aa8bb" />
+            <TextInput
+              value={musicQuery}
+              onChangeText={setMusicQuery}
+              onSubmitEditing={() => searchMusic()}
+              placeholder="Search song, artist or language"
+              placeholderTextColor="#77869b"
+              returnKeyType="search"
+              className="flex-1 h-12 px-3 text-white"
+            />
+            <Pressable onPress={() => searchMusic()} disabled={musicLoading}>
+              <Ionicons name="arrow-forward-circle" size={25} color="#8fb4ff" />
+            </Pressable>
+          </View>
+          <View className="px-4 pt-3 pb-1">
+            <Text className="text-[#8f9db2] text-[11px]">Free-to-search tracks with commercial-use and modification license filters. Check each track's license before publishing.</Text>
+          </View>
+          {musicLoading ? (
+            <View className="flex-1 items-center justify-center">
+              <ActivityIndicator color="#8fb4ff" size="large" />
+              <Text className="text-[#9aa8bb] mt-3">Finding music…</Text>
+            </View>
+          ) : (
+            <ScrollView className="flex-1 px-4" keyboardShouldPersistTaps="handled">
+              {musicTracks.map((track) => (
+                <View key={String(track.id)} className="flex-row items-center py-3 border-b border-white/10">
+                  {track.thumbnail
+                    ? <Image source={{ uri: track.thumbnail }} style={{ width: 48, height: 48, borderRadius: 10, backgroundColor: "#263241" }} />
+                    : <View className="w-12 h-12 rounded-xl bg-[#263241] items-center justify-center"><Ionicons name="musical-notes" size={22} color="#a9c4ff" /></View>}
+                  <View className="flex-1 ml-3 mr-2">
+                    <Text numberOfLines={1} className="text-white text-[13px] font-semibold">{track.title}</Text>
+                    <Text numberOfLines={1} className="text-[#9aa8bb] text-[11px]">{track.creator} · {String(track.license || "").toUpperCase()}</Text>
+                    {!!track.license_url && <Text numberOfLines={1} className="text-[#7faaff] text-[10px]">License details available</Text>}
+                  </View>
+                  <Pressable onPress={() => toggleMusicPreview(track)} className="w-10 h-10 items-center justify-center">
+                    <Ionicons name={playingTrackId === track.id ? "pause-circle" : "play-circle"} size={29} color="#dce7ff" />
+                  </Pressable>
+                  <Pressable onPress={() => chooseMusic(track)} className="ml-1 px-3 py-2 rounded-full bg-[#3159dc]">
+                    <Text className="text-white text-[11px] font-bold">Select</Text>
+                  </Pressable>
+                </View>
+              ))}
+              {!!musicError && !musicLoading && (
+                <Text className="text-[#aab5c5] text-center mt-8 px-4">{musicError}</Text>
+              )}
+              {!musicTracks.length && !musicLoading && !musicError && (
+                <Text className="text-[#aab5c5] text-center mt-8">Search for music to get started.</Text>
+              )}
+            </ScrollView>
+          )}
+        </SafeAreaView>
+      </Modal>
 
       <AudienceSheet visible={audienceOpen} initialAudience={audience} initialSelected={selected}
         onClose={() => setAudienceOpen(false)}
