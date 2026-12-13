@@ -243,7 +243,7 @@ export default function MomentEditorScreen({ navigation, route }) {
               <Pressable onPress={() => { setAudioAsset(null); setAudioPlaying(false); if (audioRef.current) { audioRef.current.unloadAsync().catch(() => {}); audioRef.current = null; } }}><Ionicons name="close-circle" size={23} color="#fff" /></Pressable>
             </View>
           ) : <View />}
-          <View className="w-12 h-12" />
+          {type === "video" ? <Pressable onPress={() => setFontModalOpen(true)} className="w-12 h-12 items-center justify-center"><Text style={{ color: "#fff", fontSize: 25, fontWeight: "700" }}>Aa</Text></Pressable> : <View className="w-12 h-12" />}
         </View>
 
         <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} className="flex-1">
@@ -266,7 +266,7 @@ export default function MomentEditorScreen({ navigation, route }) {
                 placeholder="Add to caption..."
                 placeholderTextColor="#ffffffcc"
                 textAlignVertical="center"
-                style={{ position: "absolute", bottom: "6%", left: "8%", width: "84%", minHeight: 48, maxHeight: 110, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12, backgroundColor: "rgba(0,0,0,0.55)", color: "#fff", fontSize: 17, textAlign: "center", zIndex: 15, elevation: 15 }}
+                style={{ position: "absolute", bottom: "6%", left: "8%", width: "84%", minHeight: 48, maxHeight: 110, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12, backgroundColor: "rgba(0,0,0,0.55)", color: "#fff", fontSize: 17, fontFamily: FONT_STYLES.find((f) => f.id === fontStyleId)?.family || "sans-serif", fontWeight: FONT_STYLES.find((f) => f.id === fontStyleId)?.weight || "700", fontStyle: FONT_STYLES.find((f) => f.id === fontStyleId)?.italic ? "italic" : "normal", textAlign: "center", zIndex: 15, elevation: 15 }}
               />
             </View> : <Pressable onPress={() => pickMedia("video")} className="flex-1 items-center justify-center"><Ionicons name="videocam-outline" size={48} color="#fff" /><Text className="text-white mt-3">Select video</Text></Pressable>)}
 
