@@ -272,9 +272,6 @@ export default function MomentEditorScreen({ navigation, route }) {
           <Pressable onPress={() => Alert.alert("More options", "More text tools will be added next.")} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: "#17213b", alignItems: "center", justifyContent: "center", borderWidth: 0, elevation: 0 }}><Ionicons name="expand-outline" size={26} color="#fff" /></Pressable>
         </View>}
 
-        {type !== "text" && <ScrollView horizontal showsHorizontalScrollIndicator={false} className="absolute top-[5px] left-3 right-3" contentContainerStyle={{ gap: 8 }}>
-          {TYPES.map(([k, label, icon]) => <Pressable key={k} onPress={() => setType(k)} className={`px-3 h-9 rounded-full flex-row items-center ${type === k ? "bg-[#247cff]" : "bg-[#17213b]"}`}><Ionicons name={icon} size={15} color="#fff" /><Text className="text-white ml-1 text-xs">{label}</Text></Pressable>)}
-        </ScrollView>}
 
         <View className="absolute bottom-3 left-3 right-3 flex-row items-center gap-2">
           <Pressable className="flex-1 h-[54px] rounded-full bg-[#20272b] flex-row items-center justify-center">{(user?.avatar_url || user?.profile_picture || user?.profile_image || user?.photo_url || user?.dp) ? <Image source={{ uri: user.avatar_url || user.profile_picture || user.profile_image || user.photo_url || user.dp }} style={{ width: 30, height: 30, borderRadius: 15 }} /> : <Ionicons name="person-circle-outline" size={30} color="#fff" />}<Text className="text-white text-[15px] font-bold ml-2">Your Moment</Text></Pressable>
