@@ -567,7 +567,7 @@ export default function HomeScreen({ navigation }) {
           />
           <Animated.View
             style={{
-              height: Dimensions.get("window").height * 0.88,
+              height: Dimensions.get("window").height * 0.52,
               backgroundColor: "#191E21",
               borderTopLeftRadius: 26,
               borderTopRightRadius: 26,
