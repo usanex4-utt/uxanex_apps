@@ -85,6 +85,7 @@ export default function HomeScreen({ navigation }) {
   const [filter, setFilter] = useState("all");
   const [menu, setMenu] = useState(false);
   const [create, setCreate] = useState(false);
+  const [momentCreateOpen, setMomentCreateOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [picked, setPicked] = useState(null);
 
@@ -263,7 +264,7 @@ export default function HomeScreen({ navigation }) {
       <View className="pt-1">
         <MomentStrip
           refreshKey={refreshing}
-          onCreate={() => navigation.navigate("MomentCreate", { initialType: "video" })}
+          onCreate={() => setMomentCreateOpen(true)}
         />
 
         <ScrollView
@@ -530,6 +531,41 @@ export default function HomeScreen({ navigation }) {
     />
   </Pressable>
 </View>
+
+      {/* MOMENT CREATE OPTIONS */}
+      <Modal
+        visible={momentCreateOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setMomentCreateOpen(false)}
+      >
+        <Pressable className="flex-1 justify-end bg-black/65" onPress={() => setMomentCreateOpen(false)}>
+          <Pressable className="rounded-t-[28px] border-t border-white/10 bg-[#0b1424] px-5 pt-4 pb-8" onPress={() => {}}>
+            <View className="items-center mb-4">
+              <View className="w-10 h-1 rounded-full bg-white/25 mb-4" />
+              <Text className="text-white text-[18px] font-bold">Create Moment</Text>
+            </View>
+            <View className="flex-row flex-wrap justify-between">
+              {[
+                ["text", "Aa", "Text"],
+                ["image", "image-outline", "Photo"],
+                ["video", "videocam-outline", "Video"],
+                ["gif", "film-outline", "GIF"],
+                ["countdown", "timer-outline", "Countdown"],
+                ["emoji_slider", "happy-outline", "Emoji"],
+              ].map(([type, icon, label]) => (
+                <Pressable key={type} onPress={() => {
+                  setMomentCreateOpen(false);
+                  navigation.navigate("MomentCreate", { initialType: type });
+                }} className="w-[31%] mb-4 items-center justify-center rounded-2xl border border-white/10 bg-white/5 py-4 active:bg-white/10">
+                  {type === "text" ? <Text className="text-white text-[27px] font-bold">Aa</Text> : <Ionicons name={icon} size={27} color="#fff" />}
+                  <Text className="text-white text-[13px] font-semibold mt-2">{label}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       {/* CREATE SHEET */}
 
