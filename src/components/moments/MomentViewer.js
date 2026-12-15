@@ -85,6 +85,18 @@ const WebImg = ({ src, onErr, onLoad }) => {
 // MOMENT VIEWER
 // ==================================================
 
+const MOMENT_EFFECT_COLORS = {
+  golden: "rgba(255, 164, 55, 0.20)",
+  arctic: "rgba(72, 174, 255, 0.22)",
+  rose: "rgba(255, 93, 150, 0.18)",
+  violet: "rgba(137, 82, 255, 0.22)",
+  emerald: "rgba(30, 190, 135, 0.18)",
+  noir: "rgba(0, 0, 0, 0.34)",
+  vintage: "rgba(173, 112, 55, 0.24)",
+  soft: "rgba(255, 255, 255, 0.22)",
+  neon: "rgba(205, 40, 255, 0.20)",
+};
+
 const MOMENT_FONT_STYLES = {
   classic:{family:"sans-serif",weight:"700"}, clean:{family:"sans-serif",weight:"400"},
   bold:{family:"sans-serif",weight:"900"}, thin:{family:"sans-serif-light",weight:"300"},
@@ -508,6 +520,7 @@ export default function MomentViewer({
             }
           }}
         />
+        {current.metadata?.effect && current.metadata.effect !== "original" ? <View pointerEvents="none" style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: MOMENT_EFFECT_COLORS[current.metadata.effect] || "transparent", zIndex: 2 }} /> : null}
         {current.metadata?.sticker ? <Text pointerEvents="none" style={{ position: "absolute", left: `${Math.max(0.06, Math.min(0.94, Number(current.metadata?.sticker_position?.x ?? 0.5))) * 100}%`, top: `${Math.max(0.06, Math.min(0.94, Number(current.metadata?.sticker_position?.y ?? 0.35))) * 100}%`, transform: [{ translateX: -30 }, { translateY: -30 }], fontSize: Math.max(24, Math.min(140, Number(current.metadata?.sticker_size ?? 60))), includeFontPadding: false, textShadowColor: "rgba(0,0,0,0.25)", textShadowRadius: 5 }}>{current.metadata.sticker}</Text> : null}
         </View>
       );
