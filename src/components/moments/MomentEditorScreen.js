@@ -133,6 +133,17 @@ export default function MomentEditorScreen({ navigation, route }) {
     onPanResponderGrant: () => { fontSizeStartRef.current = selectedSticker ? stickerSizeRef.current : fontSizeRef.current; },
     onPanResponderMove: (_, gesture) => applyFontSizeFromSwipe(fontSizeStartRef.current, gesture.dy),
   })).current;
+  const fontModalSizeStartRef = useRef(fontSize);
+  const fontModalPanResponder = useRef(PanResponder.create({
+    onStartShouldSetPanResponder: () => true,
+    onMoveShouldSetPanResponder: (_, gesture) => Math.abs(gesture.dx) > 2,
+    onPanResponderGrant: () => { fontModalSizeStartRef.current = fontSizeRef.current; },
+    onPanResponderMove: (_, gesture) => {
+      const next = Math.round(Math.max(12, Math.min(48, fontModalSizeStartRef.current + gesture.dx * 0.16)));
+      fontSizeRef.current = next;
+      setFontSize(next);
+    },
+  })).current;
   const videoGestureResponder = useRef(PanResponder.create({
     onStartShouldSetPanResponder: () => false,
     onMoveShouldSetPanResponder: (_, gesture) => Math.abs(gesture.dy) > 7 && Math.abs(gesture.dy) > Math.abs(gesture.dx),
@@ -308,7 +319,7 @@ export default function MomentEditorScreen({ navigation, route }) {
   return (
     <SafeAreaView className="flex-1 bg-black">
       <View className="flex-1 overflow-hidden" style={{ backgroundColor: type === "text" && themeIdx >= 0 ? THEME_COLORS[themeIdx][0] : "#000000" }}>
-        <View className="h-[76px] flex-row items-center justify-between px-4" style={{ zIndex: 20, elevation: 20, display: effectModalOpen ? "none" : "flex" }}>
+        <View className="h-[76px] flex-row items-center justify-between px-4" style={{ zIndex: 20, elevation: 20, display: effectModalOpen || fontModalOpen ? "none" : "flex" }}>
           <Pressable onPress={() => navigation.goBack()} disabled={busy} className="w-12 h-12 items-center justify-center">
             <Ionicons name="arrow-back" size={28} color="#fff" />
           </Pressable>
@@ -330,13 +341,13 @@ export default function MomentEditorScreen({ navigation, route }) {
         </View>
 
         {type === "video" && asset?.uri && (
-          <Pressable onPress={() => setStickerModalOpen(true)} style={{ position: "absolute", top: 82, right: 20, zIndex: 40, width: 42, height: 42, borderRadius: 13, backgroundColor: "rgba(255,255,255,0.16)", borderWidth: 1, borderColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center", display: effectModalOpen ? "none" : "flex" }}>
+          <Pressable onPress={() => setStickerModalOpen(true)} style={{ position: "absolute", top: 82, right: 20, zIndex: 40, width: 42, height: 42, borderRadius: 13, backgroundColor: "rgba(255,255,255,0.16)", borderWidth: 1, borderColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center", display: effectModalOpen || fontModalOpen ? "none" : "flex" }}>
             <Ionicons name="shapes-outline" size={29} color="#fff" />
           </Pressable>
         )}
 
         {type === "video" && asset?.uri && (
-          <View style={{ position: "absolute", top: 132, right: 20, zIndex: 40, alignItems: "center", gap: 12, display: effectModalOpen ? "none" : "flex" }}>
+          <View style={{ position: "absolute", top: 132, right: 20, zIndex: 40, alignItems: "center", gap: 12, display: effectModalOpen || fontModalOpen ? "none" : "flex" }}>
             <Pressable onPress={() => setEffectModalOpen((open) => !open)} style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: "rgba(255,255,255,0.16)", borderWidth: 1, borderColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center" }}>
               <Ionicons name="color-filter-outline" size={26} color="#fff" />
             </Pressable>
@@ -356,7 +367,7 @@ export default function MomentEditorScreen({ navigation, route }) {
             {type === "image" && <Pressable onPress={() => pickMedia("image")} className="flex-1 items-center justify-center">
               {asset ? <Image source={{ uri: asset.uri }} style={{ width: "100%", height: "75%", borderRadius: 20 }} resizeMode="cover" /> : <><Ionicons name="image-outline" size={48} color="#fff" /><Text className="text-white mt-3">Select photo</Text></>}
             </Pressable>}
-            {type === "video" && (asset?.uri ? <View onLayout={(event) => { videoSizeRef.current = { width: event.nativeEvent.layout.width || 1, height: event.nativeEvent.layout.height || 1 }; }} className="flex-1" style={{ position: "absolute", top: effectModalOpen ? 0 : "5%", bottom: effectModalOpen ? 0 : "20%", left: 0, right: 0, zIndex: 0, borderRadius: effectModalOpen ? 28 : 0, overflow: effectModalOpen ? "hidden" : "visible" }}>
+            {type === "video" && (asset?.uri ? <View onLayout={(event) => { videoSizeRef.current = { width: event.nativeEvent.layout.width || 1, height: event.nativeEvent.layout.height || 1 }; }} className="flex-1" style={{ position: "absolute", top: effectModalOpen || fontModalOpen ? 0 : "5%", bottom: effectModalOpen || fontModalOpen ? 0 : "20%", left: 0, right: 0, zIndex: 0, borderRadius: effectModalOpen || fontModalOpen ? 28 : 0, overflow: effectModalOpen || fontModalOpen ? "hidden" : "visible" }}>
               <Video ref={videoRef} source={{ uri: asset.uri }} style={{ width: "100%", height: "100%" }} resizeMode="cover" shouldPlay={videoPlaying} isLooping onPlaybackStatusUpdate={(status) => { if (status.isLoaded && status.didJustFinish) setVideoPlaying(true); }} />
               <Pressable onPress={async () => { const next = !videoPlaying; setVideoPlaying(next); try { if (next) await videoRef.current?.playAsync(); else await videoRef.current?.pauseAsync(); } catch (_) {} }} {...videoGestureResponder.panHandlers} style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: "transparent" }} />
               {selectedEffect !== "original" ? <View pointerEvents="none" style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: MOMENT_VIDEO_EFFECTS.find((effect) => effect.id === selectedEffect)?.color || "transparent", zIndex: 5 }} /> : null}
@@ -409,7 +420,7 @@ export default function MomentEditorScreen({ navigation, route }) {
         </View>}
 
 
-        <View className="absolute bottom-3 right-3" style={{ zIndex: 60, display: effectModalOpen ? "none" : "flex" }}>
+        <View className="absolute bottom-3 right-3" style={{ zIndex: 60, display: effectModalOpen || fontModalOpen ? "none" : "flex" }}>
           <Pressable onPress={publish} disabled={!canPublish || busy} className="w-[60px] h-[60px] rounded-full bg-[#4055ff] items-center justify-center">{busy ? <ActivityIndicator color="#fff" /> : <Ionicons name="arrow-forward" size={29} color="#fff" />}</Pressable>
         </View>
       </View>
@@ -504,25 +515,28 @@ export default function MomentEditorScreen({ navigation, route }) {
         </Pressable>
       </Modal>
 
-      <Modal visible={fontModalOpen} transparent animationType="slide" onRequestClose={() => setFontModalOpen(false)}>
-        <Pressable onPress={() => setFontModalOpen(false)} style={{ flex:1, backgroundColor:"rgba(0,0,0,0.55)", justifyContent:"flex-end" }}>
-          <Pressable onPress={() => {}} style={{ backgroundColor:"#171b24", borderTopLeftRadius:24, borderTopRightRadius:24, padding:18, maxHeight:"72%" }}>
-            <View style={{ width:42, height:4, borderRadius:3, backgroundColor:"#667085", alignSelf:"center", marginBottom:14 }} />
-            <Text style={{ color:"#fff", fontSize:19, fontWeight:"800", marginBottom:14 }}>Choose font style</Text>
-            <ScrollView showsVerticalScrollIndicator={false}>
-              <View style={{ flexDirection:"row", flexWrap:"wrap", justifyContent:"space-between" }}>
-                {FONT_STYLES.map((font, index) => (
-                  <Pressable key={font.id} onPress={() => { setFontStyleId(font.id); if (type === "video") setShowFontSizeControl(true); setFontModalOpen(false); textInputRef.current?.focus(); }}
-                    style={{ width:"48%", minHeight:70, marginBottom:10, padding:10, borderRadius:13, borderWidth:fontStyleId===font.id?2:1, borderColor:fontStyleId===font.id?"#536dfe":"#343b49", backgroundColor:fontStyleId===font.id?"#27345a":"#202632", justifyContent:"center" }}>
-                    <Text style={{ color:"#fff", fontSize:19, fontFamily:font.family, fontWeight:font.weight, fontStyle:font.italic?"italic":"normal" }}>Aa Bb</Text>
-                    <Text style={{ color:"#b9c1d0", fontSize:11, marginTop:4 }}>{index+1}. {font.label}</Text>
-                  </Pressable>
-                ))}
+      <Modal visible={fontModalOpen} transparent animationType="fade" onRequestClose={() => setFontModalOpen(false)}>
+        <View style={{ flex: 1, justifyContent: "space-between", backgroundColor: "transparent" }}>
+          <Pressable onPress={() => setFontModalOpen(false)} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+          <View style={{ marginTop: Platform.OS === "ios" ? 58 : 42, marginHorizontal: 20, flexDirection: "row", alignItems: "center", justifyContent: "space-between", zIndex: 10 }}>
+            <Pressable onPress={() => setFontModalOpen(false)} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}><Ionicons name="arrow-back" size={29} color="#fff" /></Pressable>
+            <Pressable onPress={() => setFontModalOpen(false)} style={{ paddingVertical: 8, paddingHorizontal: 10 }}><Text style={{ color: "#fff", fontSize: 21, fontWeight: "700" }}>Done</Text></Pressable>
+          </View>
+          <View style={{ paddingHorizontal: 22, paddingBottom: Platform.OS === "ios" ? 30 : 22 }}>
+            <View style={{ alignSelf: "center", marginBottom: 16, paddingHorizontal: 18, paddingVertical: 9, borderRadius: 20, backgroundColor: "rgba(20,24,32,0.78)" }}>
+              <Text style={{ color: "#fff", fontSize: 15, fontWeight: "700" }}>Font size · {Math.round(fontSize)}</Text>
+            </View>
+            <View {...fontModalPanResponder.panHandlers} style={{ height: 58, borderRadius: 30, backgroundColor: "rgba(35,39,45,0.96)", borderWidth: 1, borderColor: "rgba(255,255,255,0.12)", flexDirection: "row", alignItems: "center", paddingHorizontal: 18 }}>
+              <Pressable onPress={() => { const n=Math.max(12,Math.round(fontSize)-1); fontSizeRef.current=n; setFontSize(n); }} style={{ padding: 8 }}><Ionicons name="remove" size={25} color="#fff" /></Pressable>
+              <View style={{ flex: 1, height: 34, justifyContent: "center", marginHorizontal: 8 }} {...fontModalPanResponder.panHandlers}>
+                <View style={{ height: 4, borderRadius: 3, backgroundColor: "#737b88" }} />
+                <View style={{ position: "absolute", left: `${((fontSize-12)/36)*100}%`, width: 17, height: 17, borderRadius: 9, marginLeft: -8, backgroundColor: "#fff", borderWidth: 2, borderColor: "#cfd4dc" }} />
               </View>
-            </ScrollView>
-            <Pressable onPress={() => setFontModalOpen(false)} style={{ padding:13, alignItems:"center" }}><Text style={{ color:"#fff", fontWeight:"700" }}>Done</Text></Pressable>
-          </Pressable>
-        </Pressable>
+              <Pressable onPress={() => { const n=Math.min(48,Math.round(fontSize)+1); fontSizeRef.current=n; setFontSize(n); }} style={{ padding: 8 }}><Ionicons name="add" size={25} color="#fff" /></Pressable>
+            </View>
+            <Text style={{ color: "#ffffffaa", textAlign: "center", marginTop: 8, fontSize: 12 }}>Drag left or right to change text size</Text>
+          </View>
+        </View>
       </Modal>
 
       <AudienceSheet visible={audienceOpen} initialAudience={audience} initialSelected={selected}
