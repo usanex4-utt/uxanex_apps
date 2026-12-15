@@ -296,21 +296,22 @@ export default function MomentEditorScreen({ navigation, route }) {
               <Pressable onPress={() => { setAudioAsset(null); setAudioPlaying(false); if (audioRef.current) { audioRef.current.unloadAsync().catch(() => {}); audioRef.current = null; } }}><Ionicons name="close-circle" size={23} color="#fff" /></Pressable>
             </View>
           ) : <View />}
-          {type === "video" ? <Pressable onPress={() => setFontModalOpen(true)} className="w-12 h-12 items-center justify-center"><Text style={{ color: "#fff", fontSize: 25, fontWeight: "700" }}>Aa</Text></Pressable> : <View className="w-12 h-12" />}
+          {type === "video" ? <Pressable onPress={() => setFontModalOpen(true)} style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: "rgba(255,255,255,0.16)", borderWidth: 1, borderColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#fff", fontSize: 25, fontWeight: "700" }}>Aa</Text></Pressable> : <View className="w-12 h-12" />}
         </View>
 
         {type === "video" && asset?.uri && (
-          <Pressable onPress={() => setStickerModalOpen(true)} style={{ position: "absolute", top: 82, right: 20, zIndex: 40, width: 42, height: 42, borderRadius: 13, backgroundColor: stickerModalOpen ? "rgba(255,255,255,0.16)" : "transparent", alignItems: "center", justifyContent: "center" }}>
+          <Pressable onPress={() => setStickerModalOpen(true)} style={{ position: "absolute", top: 82, right: 20, zIndex: 40, width: 42, height: 42, borderRadius: 13, backgroundColor: "rgba(255,255,255,0.16)", borderWidth: 1, borderColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center" }}>
             <Ionicons name="shapes-outline" size={29} color="#fff" />
           </Pressable>
         )}
 
         {type === "video" && asset?.uri && (
-          <View pointerEvents="none" style={{ position: "absolute", top: 132, right: 27, zIndex: 40, alignItems: "center", gap: 24 }}>
-            <Ionicons name="color-filter-outline" size={26} color="#fff" />
-            <Ionicons name="download-outline" size={26} color="#fff" />
-            <Ionicons name="volume-high-outline" size={26} color="#fff" />
-            <Ionicons name="brush-outline" size={26} color="#fff" />
+          <View pointerEvents="none" style={{ position: "absolute", top: 132, right: 20, zIndex: 40, alignItems: "center", gap: 12 }}>
+            {["color-filter-outline", "download-outline", "volume-high-outline", "brush-outline"].map((iconName) => (
+              <View key={iconName} style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: "rgba(255,255,255,0.16)", borderWidth: 1, borderColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center" }}>
+                <Ionicons name={iconName} size={26} color="#fff" />
+              </View>
+            ))}
           </View>
         )}
 
