@@ -111,6 +111,17 @@ export default function HomeScreen({ navigation }) {
   const [refreshing, setRefreshing] = useState(false);
   const [picked, setPicked] = useState(null);
 
+  // Open the in-app capture entry only for a deliberate left-edge swipe.
+  const cameraEdgePan = useRef(PanResponder.create({
+    onMoveShouldSetPanResponder: (_, gesture) =>
+      gesture.x0 <= 36 &&
+      gesture.dx > 48 &&
+      Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.25,
+    onPanResponderRelease: (_, gesture) => {
+      if (gesture.dx > 80) navigation.navigate("MomentCamera");
+    },
+  })).current;
+
   const openMomentVideoPicker = async () => {
     try {
       const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -430,6 +441,19 @@ export default function HomeScreen({ navigation }) {
 
   return (
     <SafeAreaView className="flex-1 bg-bg" edges={["top"]}>
+
+      <View
+        {...cameraEdgePan.panHandlers}
+        pointerEvents="box-only"
+        style={{
+          position: "absolute",
+          left: 0,
+          top: 0,
+          bottom: 0,
+          width: 22,
+          zIndex: 100,
+        }}
+      />
       {/* TOP NAVIGATION */}
 
       <View className="h-16 flex-row items-center justify-between px-4">
