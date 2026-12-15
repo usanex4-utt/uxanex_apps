@@ -374,7 +374,7 @@ export default function MomentEditorScreen({ navigation, route }) {
                 placeholder="Add to caption..."
                 placeholderTextColor="#ffffffcc"
                 textAlignVertical="center"
-                style={{ position: "absolute", bottom: "6%", left: "8%", width: "84%", minHeight: 48, maxHeight: 110, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12, backgroundColor: "rgba(0,0,0,0.55)", color: "#fff", fontSize, fontFamily: FONT_STYLES.find((f) => f.id === fontStyleId)?.family || "sans-serif", fontWeight: FONT_STYLES.find((f) => f.id === fontStyleId)?.weight || "700", fontStyle: FONT_STYLES.find((f) => f.id === fontStyleId)?.italic ? "italic" : "normal", textAlign: "center", zIndex: 15, elevation: 15 }}
+                style={{ position: "absolute", bottom: "6%", left: "8%", width: "84%", minHeight: 48, maxHeight: 110, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12, backgroundColor: "transparent", color: "#fff", fontSize, fontFamily: FONT_STYLES.find((f) => f.id === fontStyleId)?.family || "sans-serif", fontWeight: FONT_STYLES.find((f) => f.id === fontStyleId)?.weight || "700", fontStyle: FONT_STYLES.find((f) => f.id === fontStyleId)?.italic ? "italic" : "normal", textAlign: "center", zIndex: 15, elevation: 15 }}
               />
             </View> : <Pressable onPress={() => pickMedia("video")} className="flex-1 items-center justify-center"><Ionicons name="videocam-outline" size={48} color="#fff" /><Text className="text-white mt-3">Select video</Text></Pressable>)}
 
