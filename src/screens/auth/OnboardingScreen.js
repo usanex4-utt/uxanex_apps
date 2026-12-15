@@ -356,8 +356,8 @@ function Slide({ item, i, width, height, scrollX, float }) {
 }
 
 /* SCREEN */
-export default function OnboardingScreen({
-  const insets = useSafeAreaInsets(); onComplete }) {
+export default function OnboardingScreen({ onComplete }) {
+  const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const compactScreen = height < 640 || width < 340;
 
