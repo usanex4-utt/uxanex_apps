@@ -437,44 +437,49 @@ export default function MomentEditorScreen({ navigation, route }) {
         </Pressable>
       </Modal>
 
-      <Modal visible={effectModalOpen} transparent animationType="slide" onRequestClose={() => setEffectModalOpen(false)}>
-        <Pressable onPress={() => setEffectModalOpen(false)} style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.62)", justifyContent: "flex-end" }}>
-          <Pressable onPress={() => {}} style={{ backgroundColor: "#080b12", borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingTop: 15, paddingBottom: 28 }}>
-            <View style={{ width: 42, height: 4, borderRadius: 3, backgroundColor: "#667085", alignSelf: "center", marginBottom: 14 }} />
-            <Text style={{ color: "#fff", fontSize: 19, fontWeight: "800", paddingHorizontal: 20 }}>UtaNexa Effects</Text>
-            <Text style={{ color: "#9ba7bb", fontSize: 12, paddingHorizontal: 20, marginTop: 4, marginBottom: 15 }}>Choose a filter or a face overlay</Text>
-            <View style={{ flexDirection: "row", marginHorizontal: 20, backgroundColor: "#1b2230", borderRadius: 14, padding: 4, marginBottom: 18 }}>
+      <Modal visible={effectModalOpen} transparent animationType="fade" onRequestClose={() => setEffectModalOpen(false)}>
+        <View style={{ flex: 1, justifyContent: "flex-end", backgroundColor: "transparent" }}>
+          <Pressable onPress={() => setEffectModalOpen(false)} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+          <View style={{ paddingTop: 12, paddingBottom: Platform.OS === "ios" ? 26 : 18, backgroundColor: "rgba(0,0,0,0.08)" }}>
+            <View style={{ flexDirection: "row", justifyContent: "center", alignItems: "center", marginBottom: 10 }}>
               {["filters", "face"].map((tab) => (
-                <Pressable key={tab} onPress={() => setEffectCategory(tab)} style={{ flex: 1, paddingVertical: 10, borderRadius: 11, alignItems: "center", backgroundColor: effectCategory === tab ? "#4055ff" : "transparent" }}>
-                  <Text style={{ color: "#fff", fontWeight: "800", fontSize: 13 }}>{tab === "filters" ? "Video Filters (10)" : "Face Effects (10)"}</Text>
+                <Pressable key={tab} onPress={() => setEffectCategory(tab)} style={{ paddingHorizontal: 17, paddingVertical: 7, marginHorizontal: 5, borderRadius: 18, backgroundColor: effectCategory === tab ? "rgba(255,255,255,0.22)" : "rgba(0,0,0,0.28)", borderWidth: 1, borderColor: effectCategory === tab ? "#fff" : "rgba(255,255,255,0.22)" }}>
+                  <Text style={{ color: "#fff", fontSize: 12, fontWeight: "800" }}>{tab === "filters" ? "Filters" : "Face effects"}</Text>
                 </Pressable>
               ))}
             </View>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ alignItems: "center", paddingHorizontal: 20, paddingVertical: 8 }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ alignItems: "center", justifyContent: "center", paddingHorizontal: 12, minWidth: "100%", paddingVertical: 4 }}>
               {(effectCategory === "filters" ? MOMENT_VIDEO_EFFECTS : MOMENT_FACE_EFFECTS).map((effect) => {
                 const isSelected = effectCategory === "filters" ? selectedEffect === effect.id : selectedFaceEffect === effect.id;
                 return (
                   <Pressable key={effect.id} onPress={() => {
                     if (effectCategory === "filters") setSelectedEffect(effect.id);
                     else setSelectedFaceEffect(effect.id);
-                  }} style={{ width: 88, alignItems: "center", marginHorizontal: 7 }}>
-                    <View style={{ width: isSelected ? 82 : 66, height: isSelected ? 82 : 66, borderRadius: 44, borderWidth: isSelected ? 4 : 1, borderColor: isSelected ? "#fff" : "#5b6474", padding: 4, backgroundColor: "#171e2a", alignItems: "center", justifyContent: "center" }}>
-                      <View style={{ width: "100%", height: "100%", borderRadius: 40, backgroundColor: effect.color || "#263246", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
-                        <Text style={{ fontSize: effect.emoji ? 31 : 24 }}>{effect.emoji || (effect.id === "original" ? "◯" : "✦")}</Text>
-                      </View>
+                  }} style={{ width: 82, alignItems: "center", marginHorizontal: 3 }}>
+                    <View style={{ width: isSelected ? 82 : 64, height: isSelected ? 82 : 64, borderRadius: 44, borderWidth: isSelected ? 4 : 1, borderColor: isSelected ? "#fff" : "rgba(255,255,255,0.35)", padding: 3, backgroundColor: "#171b24", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+                      {asset?.uri ? <Image source={{ uri: asset.uri }} style={{ width: "100%", height: "100%", borderRadius: 40, position: "absolute" }} resizeMode="cover" /> : <View style={{ position: "absolute", width: "100%", height: "100%", borderRadius: 40, backgroundColor: "#303746" }} />}
+                      {effectCategory === "filters" && effect.id !== "original" ? <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, borderRadius: 40, backgroundColor: effect.color }} /> : null}
+                      {effectCategory === "face" ? <Text style={{ fontSize: 29, textShadowColor: "#000", textShadowRadius: 4 }}>{effect.emoji}</Text> : null}
+                      {effectCategory === "filters" && effect.id === "original" ? <View style={{ position: "absolute", right: 4, bottom: 4, width: 18, height: 18, borderRadius: 9, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center" }}><Ionicons name="checkmark" size={12} color="#fff" /></View> : null}
                     </View>
-                    <Text numberOfLines={1} style={{ color: isSelected ? "#fff" : "#aeb8ca", fontSize: 10, fontWeight: "700", marginTop: 8 }}>{effect.name}</Text>
                   </Pressable>
                 );
               })}
             </ScrollView>
-            {effectCategory === "face" ? <Text style={{ color: "#8290a6", fontSize: 11, textAlign: "center", marginTop: 10, paddingHorizontal: 22 }}>Face effects are visual overlays. Automatic face tracking is not enabled yet.</Text> : null}
-            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 20, marginTop: 18 }}>
-              <Pressable onPress={() => { setSelectedEffect("original"); setSelectedFaceEffect(""); }}><Text style={{ color: "#b8c3d5", fontWeight: "700" }}>Reset all</Text></Pressable>
-              <Pressable onPress={() => setEffectModalOpen(false)} style={{ backgroundColor: "#4055ff", borderRadius: 22, paddingHorizontal: 28, paddingVertical: 12 }}><Text style={{ color: "#fff", fontWeight: "800" }}>Done</Text></Pressable>
+            <View style={{ alignSelf: "center", minWidth: 190, maxWidth: "78%", flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 15, paddingVertical: 11, marginTop: 8, borderRadius: 28, backgroundColor: "rgba(35,39,45,0.94)", borderWidth: 1, borderColor: "rgba(255,255,255,0.12)" }}>
+              <Pressable onPress={() => { setSelectedEffect("original"); setSelectedFaceEffect(""); }} style={{ padding: 3 }}>
+                <Ionicons name="refresh-outline" size={21} color="#cbd0d8" />
+              </Pressable>
+              <Text numberOfLines={1} style={{ color: "#fff", fontSize: 14, fontWeight: "700", marginHorizontal: 16 }}>
+                {(effectCategory === "filters" ? MOMENT_VIDEO_EFFECTS.find((e) => e.id === selectedEffect) : MOMENT_FACE_EFFECTS.find((e) => e.id === selectedFaceEffect))?.name || "Choose effect"}
+              </Text>
+              <Pressable onPress={() => setEffectModalOpen(false)} style={{ padding: 3 }}>
+                <Ionicons name="close-circle-outline" size={22} color="#cbd0d8" />
+              </Pressable>
             </View>
-          </Pressable>
-        </Pressable>
+            {effectCategory === "face" ? <Text style={{ color: "#d0d5dd", fontSize: 10, textAlign: "center", marginTop: 7, textShadowColor: "#000", textShadowRadius: 4 }}>Face overlays • Live face tracking is not enabled</Text> : null}
+          </View>
+        </View>
       </Modal>
 
             <Modal visible={stickerModalOpen} transparent animationType="slide" onRequestClose={() => setStickerModalOpen(false)}>
