@@ -118,15 +118,48 @@ export default function MomentEditorScreen({ navigation, route }) {
   const [drawWidth, setDrawWidth] = useState(5);
   const [drawTool, setDrawTool] = useState("pen");
   const [currentDrawStroke, setCurrentDrawStroke] = useState(null);
+  const [drawCanvasSize, setDrawCanvasSize] = useState({ width: 1, height: 1 });
+  const drawOriginalRef = useRef([]);
+  const drawSizeRef = useRef({ width: 1, height: 1 });
   const drawResponder = useRef(PanResponder.create({
     onStartShouldSetPanResponder: () => true, onMoveShouldSetPanResponder: () => true,
-    onPanResponderGrant: e => setCurrentDrawStroke({color:drawColor,width:drawTool==="eraser"?drawWidth*4:drawWidth,erase:drawTool==="eraser",points:[{x:e.nativeEvent.locationX,y:e.nativeEvent.locationY}]}),
-    onPanResponderMove: e => setCurrentDrawStroke(s=>s?{...s,points:[...s.points,{x:e.nativeEvent.locationX,y:e.nativeEvent.locationY}]}:s),
-    onPanResponderRelease: () => setCurrentDrawStroke(s=>{if(s)setDrawStrokes(v=>[...v,s]);return null;}),
+    onPanResponderGrant: e => {
+      const w = Math.max(1, drawSizeRef.current.width), h = Math.max(1, drawSizeRef.current.height);
+      setCurrentDrawStroke({ color: drawColor, width: drawTool === "eraser" ? drawWidth * 4 : drawWidth, erase: drawTool === "eraser", points: [{ x: e.nativeEvent.locationX / w, y: e.nativeEvent.locationY / h }] });
+    },
+    onPanResponderMove: e => {
+      const w = Math.max(1, drawSizeRef.current.width), h = Math.max(1, drawSizeRef.current.height);
+      setCurrentDrawStroke(stroke => stroke ? { ...stroke, points: [...stroke.points, { x: e.nativeEvent.locationX / w, y: e.nativeEvent.locationY / h }] } : stroke);
+    },
+    onPanResponderRelease: () => setCurrentDrawStroke(stroke => { if (stroke) setDrawStrokes(items => [...items, stroke]); return null; }),
     onPanResponderTerminate: () => setCurrentDrawStroke(null),
   })).current;
-  const openDrawEditor=()=>{setDrawStrokes([]);setCurrentDrawStroke(null);setDrawModalOpen(true);};
-  const closeDrawEditor=()=>{setDrawModalOpen(false);setCurrentDrawStroke(null);};
+  const openDrawEditor = () => {
+    drawOriginalRef.current = drawStrokes;
+    setCurrentDrawStroke(null);
+    setDrawModalOpen(true);
+  };
+  const cancelDrawEditor = () => {
+    setDrawStrokes(drawOriginalRef.current || []);
+    setCurrentDrawStroke(null);
+    setDrawModalOpen(false);
+  };
+  const finishDrawEditor = () => {
+    drawOriginalRef.current = drawStrokes;
+    setCurrentDrawStroke(null);
+    setDrawModalOpen(false);
+  };
+  const renderDrawOverlay = (width, height) => {
+    const allStrokes = [...drawStrokes, ...(currentDrawStroke ? [currentDrawStroke] : [])];
+    return allStrokes.map((stroke, strokeIndex) => stroke.points.map((point, pointIndex) => {
+      const diameter = stroke.width;
+      if (pointIndex === 0) return <View key={strokeIndex + "-" + pointIndex} pointerEvents="none" style={{ position: "absolute", left: point.x * width - diameter / 2, top: point.y * height - diameter / 2, width: diameter, height: diameter, borderRadius: diameter / 2, backgroundColor: stroke.erase ? "rgba(0,0,0,0)" : stroke.color }} />;
+      const previous = stroke.points[pointIndex - 1];
+      const dx = (point.x - previous.x) * width, dy = (point.y - previous.y) * height;
+      const length = Math.sqrt(dx * dx + dy * dy);
+      return <View key={strokeIndex + "-" + pointIndex} pointerEvents="none" style={{ position: "absolute", left: ((point.x + previous.x) * width) / 2 - length / 2, top: ((point.y + previous.y) * height) / 2 - diameter / 2, width: length, height: diameter, borderRadius: diameter / 2, backgroundColor: stroke.erase ? "rgba(0,0,0,0)" : stroke.color, transform: [{ rotate: Math.atan2(dy, dx) + "rad" }] }} />;
+    }));
+  };
 
   const [effectModalOpen, setEffectModalOpen] = useState(false);
   const effectOriginalRef = useRef("original");
@@ -364,7 +397,12 @@ export default function MomentEditorScreen({ navigation, route }) {
     }
     
     if (caption.trim()) fd.append("caption", caption.trim());
-    if (isVideo && (selectedSticker || selectedEffect !== "original")) fd.append("metadata", JSON.stringify({ ...(selectedSticker ? { sticker: selectedSticker, sticker_position: stickerPosition, sticker_size: stickerSize } : {}), effect: selectedEffect }));
+    const mediaMetadata = {
+      ...(isVideo && selectedSticker ? { sticker: selectedSticker, sticker_position: stickerPosition, sticker_size: stickerSize } : {}),
+      ...(isVideo ? { effect: selectedEffect } : {}),
+      ...(drawStrokes.length ? { draw_strokes: drawStrokes } : {}),
+    };
+    if (Object.keys(mediaMetadata).length) fd.append("metadata", JSON.stringify(mediaMetadata));
     fd.append("audience", audience);
     fd.append("moment_scope", "normal");
     selected.forEach((id) => fd.append("selected_user_ids", id));
@@ -483,7 +521,10 @@ export default function MomentEditorScreen({ navigation, route }) {
               placeholder="Add a caption..." placeholderTextColor="#ffffff99" textAlignVertical="center"
               style={{ color: themeIdx >= 0 ? THEME_COLORS[themeIdx][1] : "#ffffff", fontSize: 25, fontFamily: FONT_STYLES.find((f) => f.id === fontStyleId)?.family || "sans-serif", fontWeight: FONT_STYLES.find((f) => f.id === fontStyleId)?.weight || "700", fontStyle: FONT_STYLES.find((f) => f.id === fontStyleId)?.italic ? "italic" : "normal", textAlign: "center", minHeight: 180, width: "100%" }} />}
             {type === "image" && <Pressable onPress={() => pickMedia("image")} className="flex-1 items-center justify-center">
-              {asset ? <Image source={{ uri: asset.uri }} style={{ width: "100%", height: "75%", borderRadius: 20 }} resizeMode="cover" /> : <><Ionicons name="image-outline" size={48} color="#fff" /><Text className="text-white mt-3">Select photo</Text></>}
+              {asset ? <View onLayout={event => setDrawCanvasSize({ width: event.nativeEvent.layout.width || 1, height: event.nativeEvent.layout.height || 1 })} style={{ width: "100%", height: "75%", borderRadius: 20, overflow: "hidden" }}>
+                <Image source={{ uri: asset.uri }} style={{ width: "100%", height: "100%" }} resizeMode="cover" />
+                {renderDrawOverlay(drawCanvasSize.width, drawCanvasSize.height)}
+              </View> : <><Ionicons name="image-outline" size={48} color="#fff" /><Text className="text-white mt-3">Select photo</Text></>}
             </Pressable>}
             {type === "video" && (asset?.uri ? <View onLayout={(event) => { videoSizeRef.current = { width: event.nativeEvent.layout.width || 1, height: event.nativeEvent.layout.height || 1 }; }} className="flex-1" style={{ position: "absolute", top: fontModalOpen && fontKeyboardHeight > 0 ? 8 : effectModalOpen || fontModalOpen ? 0 : "5%", bottom: fontModalOpen && fontKeyboardHeight > 0 ? fontKeyboardHeight + 62 : effectModalOpen || fontModalOpen ? 0 : "20%", left: fontModalOpen && fontKeyboardHeight > 0 ? 10 : 0, right: fontModalOpen && fontKeyboardHeight > 0 ? 10 : 0, zIndex: 0, borderRadius: 22, overflow: "hidden" }}>
               <Video ref={videoRef} source={{ uri: asset.uri }} style={{ width: "100%", height: "100%" }} resizeMode="cover" isMuted={videoMuted} shouldPlay={videoPlaying} isLooping onPlaybackStatusUpdate={(status) => { if (status.isLoaded && status.didJustFinish) setVideoPlaying(true); }} />
@@ -494,6 +535,7 @@ export default function MomentEditorScreen({ navigation, route }) {
                   <Text style={{ fontSize: stickerSize, includeFontPadding: false, textShadowColor: "rgba(0,0,0,0.25)", textShadowRadius: 5 }}>{selectedSticker}</Text>
                 </View>
               ) : null}
+              {renderDrawOverlay(videoSizeRef.current.width, videoSizeRef.current.height)}
               <TextInput
                 ref={textInputRef}
                 value={caption}
@@ -669,33 +711,38 @@ export default function MomentEditorScreen({ navigation, route }) {
         </Pressable>
       </Modal>
 
-      <Modal visible={drawModalOpen} transparent animationType="fade" statusBarTranslucent onRequestClose={closeDrawEditor}>
-        <View style={{flex:1,backgroundColor:"rgba(0,0,0,0.94)"}}>
-          <View style={{paddingTop:Platform.OS==="ios"?52:34,paddingHorizontal:16,height:92,flexDirection:"row",alignItems:"center",justifyContent:"space-between"}}>
-            <Pressable onPress={closeDrawEditor} style={{width:42,height:42,borderRadius:14,backgroundColor:"rgba(255,255,255,0.16)",alignItems:"center",justifyContent:"center"}}><Ionicons name="close" size={25} color="#fff"/></Pressable>
-            <View style={{flexDirection:"row",alignItems:"center",gap:20}}>
-              <Pressable onPress={()=>setDrawStrokes(v=>v.slice(0,-1))}><Ionicons name="arrow-undo" size={24} color="#fff"/></Pressable>
-              <Pressable onPress={()=>setDrawStrokes([])}><Ionicons name="trash-outline" size={23} color="#fff"/></Pressable>
-              <Pressable onPress={()=>setDrawTool(v=>v==="eraser"?"pen":"eraser")}><Ionicons name={drawTool==="eraser"?"pencil":"remove-circle-outline"} size={24} color={drawTool==="eraser"?"#55aaff":"#fff"}/></Pressable>
+      <Modal visible={drawModalOpen} transparent animationType="fade" statusBarTranslucent onRequestClose={cancelDrawEditor}>
+        <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.96)" }}>
+          <View style={{ paddingTop: Platform.OS === "ios" ? 52 : 34, paddingHorizontal: 16, height: 88, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+            <Pressable onPress={cancelDrawEditor} style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: "rgba(255,255,255,0.16)", borderWidth: 1, borderColor: "rgba(255,255,255,0.22)", alignItems: "center", justifyContent: "center" }}>
+              <Ionicons name="arrow-back" size={24} color="#fff" />
+            </Pressable>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 22 }}>
+              <Pressable onPress={() => setDrawStrokes(items => items.slice(0, -1))} style={{ padding: 8 }}><Ionicons name="arrow-undo" size={23} color="#fff" /></Pressable>
+              <Pressable onPress={() => setDrawStrokes([])} style={{ padding: 8 }}><Ionicons name="trash-outline" size={22} color="#fff" /></Pressable>
             </View>
-            <Pressable onPress={closeDrawEditor} style={{height:40,paddingHorizontal:17,borderRadius:13,backgroundColor:"rgba(255,255,255,0.18)",justifyContent:"center"}}><Text style={{color:"#fff",fontWeight:"800"}}>Done</Text></Pressable>
+            <Pressable onPress={finishDrawEditor} style={{ height: 40, paddingHorizontal: 18, borderRadius: 13, backgroundColor: "rgba(255,255,255,0.18)", borderWidth: 1, borderColor: "rgba(255,255,255,0.25)", justifyContent: "center" }}>
+              <Text style={{ color: "#fff", fontWeight: "800", fontSize: 15 }}>Done</Text>
+            </Pressable>
           </View>
-          <View style={{flex:1,margin:8,borderRadius:16,overflow:"hidden"}} {...drawResponder.panHandlers}>
-            {asset?.uri?(type==="video"?<Video source={{uri:asset.uri}} style={{position:"absolute",width:"100%",height:"100%"}} resizeMode="contain" shouldPlay={false} isMuted/>:<Image source={{uri:asset.uri}} resizeMode="contain" style={{position:"absolute",width:"100%",height:"100%"}}/>):null}
-            {[...drawStrokes,...(currentDrawStroke?[currentDrawStroke]:[])].map((s,si)=>s.points.map((p,pi)=>{
-              if(!pi)return <View key={si+"-"+pi} pointerEvents="none" style={{position:"absolute",left:p.x-s.width/2,top:p.y-s.width/2,width:s.width,height:s.width,borderRadius:s.width/2,backgroundColor:s.erase?"rgba(0,0,0,0.94)":s.color}}/>;
-              const q=s.points[pi-1],dx=p.x-q.x,dy=p.y-q.y,len=Math.sqrt(dx*dx+dy*dy);
-              return <View key={si+"-"+pi} pointerEvents="none" style={{position:"absolute",left:(p.x+q.x)/2-len/2,top:(p.y+q.y)/2-s.width/2,width:len,height:s.width,borderRadius:s.width/2,backgroundColor:s.erase?"rgba(0,0,0,0.94)":s.color,transform:[{rotate:Math.atan2(dy,dx)+"rad"}]}}/>;
-            }))}
+          <View onLayout={event => { const size = { width: event.nativeEvent.layout.width || 1, height: event.nativeEvent.layout.height || 1 }; drawSizeRef.current = size; setDrawCanvasSize(size); }} style={{ flex: 1, marginHorizontal: 10, marginVertical: 4, borderRadius: 16, overflow: "hidden", backgroundColor: "rgba(255,255,255,0.025)" }} {...drawResponder.panHandlers}>
+            {asset?.uri ? (type === "video" ? <Video source={{ uri: asset.uri }} style={{ position: "absolute", width: "100%", height: "100%" }} resizeMode="contain" shouldPlay={false} isMuted /> : <Image source={{ uri: asset.uri }} resizeMode="contain" style={{ position: "absolute", width: "100%", height: "100%" }} />) : null}
+            {renderDrawOverlay(drawCanvasSize.width, drawCanvasSize.height)}
           </View>
-          <View style={{padding:14,paddingBottom:22,backgroundColor:"rgba(255,255,255,0.10)"}}>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:13,alignItems:"center",paddingBottom:12}}>
-              {["#ffffff","#000000","#ff3b30","#ff9500","#ffcc00","#34c759","#00c7be","#007aff","#5856d6","#af52de","#ff2d55","#8e8e93"].map(color=><Pressable key={color} onPress={()=>{setDrawColor(color);setDrawTool("pen");}} style={{width:29,height:29,borderRadius:15,backgroundColor:color,borderWidth:drawColor===color&&drawTool==="pen"?3:1,borderColor:"#fff"}}/>)}
+          <View style={{ paddingTop: 14, paddingBottom: Platform.OS === "ios" ? 28 : 20, paddingHorizontal: 16, backgroundColor: "rgba(255,255,255,0.09)", borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.12)" }}>
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
+              <Text style={{ color: "#fff", fontWeight: "800", fontSize: 14 }}>COLORS</Text>
+              <Pressable onPress={() => setDrawTool(value => value === "eraser" ? "pen" : "eraser")} style={{ flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 18, backgroundColor: drawTool === "eraser" ? "rgba(76,157,255,0.28)" : "rgba(255,255,255,0.12)", borderWidth: 1, borderColor: drawTool === "eraser" ? "#55aaff" : "rgba(255,255,255,0.18)" }}>
+                <Ionicons name="eraser-outline" size={17} color="#fff" /><Text style={{ color: "#fff", fontSize: 12, fontWeight: "700" }}>Eraser</Text>
+              </Pressable>
+            </View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 14, alignItems: "center", paddingBottom: 14 }}>
+              {["#ffffff", "#000000", "#ff3b30", "#ff9500", "#ffcc00", "#34c759", "#00c7be", "#007aff", "#5856d6", "#af52de", "#ff2d55", "#8e8e93"].map(color => <Pressable key={color} onPress={() => { setDrawColor(color); setDrawTool("pen"); }} style={{ width: 29, height: 29, borderRadius: 15, backgroundColor: color, borderWidth: drawColor === color && drawTool === "pen" ? 3 : 1, borderColor: "#fff" }} />)}
             </ScrollView>
-            <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between"}}>
-              <Text style={{color:"#fff",fontWeight:"700"}}>Brush</Text>
-              {[2,4,7,11,16].map(size=><Pressable key={size} onPress={()=>setDrawWidth(size)} style={{width:34,height:34,borderRadius:17,borderWidth:drawWidth===size?2:0,borderColor:"#fff",alignItems:"center",justifyContent:"center"}}><View style={{width:size,height:size,borderRadius:size,backgroundColor:"#fff"}}/></Pressable>)}
-              <Text style={{color:"#fff",fontSize:12}}>{drawStrokes.length} strokes</Text>
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+              <Text style={{ color: "#fff", fontWeight: "700", fontSize: 13 }}>Brush size</Text>
+              {[2, 4, 7, 11, 16].map(size => <Pressable key={size} onPress={() => { setDrawWidth(size); setDrawTool("pen"); }} style={{ width: 34, height: 34, borderRadius: 17, borderWidth: drawWidth === size ? 2 : 0, borderColor: "#fff", alignItems: "center", justifyContent: "center" }}><View style={{ width: size, height: size, borderRadius: size, backgroundColor: "#fff" }} /></Pressable>)}
+              <Text style={{ color: "#cbd5e1", fontSize: 11 }}>{drawStrokes.length} strokes</Text>
             </View>
           </View>
         </View>
