@@ -457,7 +457,7 @@ export default function MomentEditorScreen({ navigation, route }) {
                   const isSelected = selectedEffect === effect.id;
                   return (
                     <Pressable key={effect.id} onPress={() => { setSelectedEffect(effect.id); effectScrollRef.current?.scrollTo({ x: MOMENT_VIDEO_EFFECTS.findIndex((item) => item.id === effect.id) * 88, animated: true }); }} style={{ width: 88, alignItems: "center", justifyContent: "center" }}>
-                      <View style={{ width: 70, height: 70, borderRadius: 35, borderWidth: 1, borderColor: "rgba(255,255,255,0.45)", padding: 3, backgroundColor: "#171b24", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+                      <View style={{ width: 70, height: 70, borderRadius: 35, borderWidth: isSelected ? 3 : 1, borderColor: isSelected ? "#ffffff" : "rgba(255,255,255,0.45)", padding: 3, backgroundColor: "#171b24", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
                         <Image source={{ uri: effect.thumbnail }} style={{ width: "100%", height: "100%", borderRadius: 36, position: "absolute" }} resizeMode="cover" />
                         {effect.id !== "original" ? <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, borderRadius: 36, backgroundColor: effect.color }} /> : null}
                       </View>
@@ -466,7 +466,7 @@ export default function MomentEditorScreen({ navigation, route }) {
                   );
                 })}
               </ScrollView>
-              <View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: "50%", width: 82, marginLeft: -41, borderRadius: 44, borderWidth: 2, borderColor: "rgba(255,255,255,0.92)" }} />
+
             </View>
 
           </View>
