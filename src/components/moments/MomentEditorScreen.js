@@ -113,6 +113,21 @@ export default function MomentEditorScreen({ navigation, route }) {
   const [fontKeyboardHeight, setFontKeyboardHeight] = useState(0);
   const [stickerModalOpen, setStickerModalOpen] = useState(false);
   const [effectModalOpen, setEffectModalOpen] = useState(false);
+  const effectOriginalRef = useRef("original");
+  const openEffectEditor = () => {
+    effectOriginalRef.current = selectedEffect;
+    setEffectModalOpen(true);
+  };
+  const cancelEffectEditor = () => {
+    setSelectedEffect(effectOriginalRef.current || "original");
+    setEffectModalOpen(false);
+    setPressedToolbarIcon(null);
+  };
+  const finishEffectEditor = () => {
+    effectOriginalRef.current = selectedEffect;
+    setEffectModalOpen(false);
+    setPressedToolbarIcon(null);
+  };
   const [effectViewportWidth, setEffectViewportWidth] = useState(360);
   const effectScrollRef = useRef(null);
   const [selectedEffect, setSelectedEffect] = useState("original");
@@ -412,7 +427,7 @@ export default function MomentEditorScreen({ navigation, route }) {
             {[
               { id: "music", icon: audioPlaying ? "pause-outline" : "musical-notes-outline", action: pickAudio },
               { id: "sticker", icon: "shapes-outline", action: () => setStickerModalOpen(true) },
-              { id: "effect", icon: "color-filter-outline", action: () => setEffectModalOpen((open) => !open) },
+              { id: "effect", icon: "color-filter-outline", action: openEffectEditor },
               { id: "save", icon: "download-outline", action: saveVideoToGallery },
               { id: "volume", icon: videoMuted ? "volume-mute-outline" : "volume-high-outline", action: () => setVideoMuted((muted) => !muted) },
               { id: "draw", icon: "brush-outline", action: () => {} },
@@ -459,7 +474,7 @@ export default function MomentEditorScreen({ navigation, route }) {
                 placeholder="Add to caption..."
                 placeholderTextColor="#ffffffcc"
                 textAlignVertical="center"
-                style={{ display: fontModalOpen ? "none" : "flex", position: "absolute", bottom: "6%", left: "8%", width: "84%", minHeight: 48, maxHeight: 110, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12, backgroundColor: "transparent", color: textColor, fontSize, fontFamily: FONT_STYLES.find((f) => f.id === fontStyleId)?.family || "sans-serif", fontWeight: FONT_STYLES.find((f) => f.id === fontStyleId)?.weight || "700", fontStyle: italicEnabled || FONT_STYLES.find((f) => f.id === fontStyleId)?.italic ? "italic" : "normal", textAlign, backgroundColor: textBackgroundEnabled ? "rgba(0,0,0,0.58)" : "transparent", zIndex: 15, elevation: 15 }}
+                style={{ display: fontModalOpen || effectModalOpen ? "none" : "flex", position: "absolute", bottom: "6%", left: "8%", width: "84%", minHeight: 48, maxHeight: 110, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12, backgroundColor: "transparent", color: textColor, fontSize, fontFamily: FONT_STYLES.find((f) => f.id === fontStyleId)?.family || "sans-serif", fontWeight: FONT_STYLES.find((f) => f.id === fontStyleId)?.weight || "700", fontStyle: italicEnabled || FONT_STYLES.find((f) => f.id === fontStyleId)?.italic ? "italic" : "normal", textAlign, backgroundColor: textBackgroundEnabled ? "rgba(0,0,0,0.58)" : "transparent", zIndex: 15, elevation: 15 }}
               />
             </View> : <Pressable onPress={() => pickMedia("video")} className="flex-1 items-center justify-center"><Ionicons name="videocam-outline" size={48} color="#fff" /><Text className="text-white mt-3">Select video</Text></Pressable>)}
 
@@ -548,12 +563,18 @@ export default function MomentEditorScreen({ navigation, route }) {
         </View>
       </Modal>
 
-      <Modal visible={effectModalOpen} transparent animationType="fade" onRequestClose={() => setEffectModalOpen(false)}>
+      <Modal visible={effectModalOpen} transparent animationType="fade" onRequestClose={cancelEffectEditor}>
         <View style={{ flex: 1, justifyContent: "space-between", backgroundColor: "transparent" }}>
-          <Pressable onPress={() => setEffectModalOpen(false)} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+          <Pressable onPress={cancelEffectEditor} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
           <View style={{ marginTop: Platform.OS === "ios" ? 58 : 42, marginHorizontal: 20, flexDirection: "row", alignItems: "center", justifyContent: "space-between", zIndex: 10 }}>
-            <Pressable onPress={() => setEffectModalOpen(false)} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}><Ionicons name="arrow-back" size={29} color="#fff" /></Pressable>
-            <Pressable onPress={() => setEffectModalOpen(false)} style={{ paddingVertical: 8, paddingHorizontal: 10 }}><Text style={{ color: "#fff", fontSize: 21, fontWeight: "700" }}>Done</Text></Pressable>
+            <Pressable onPress={cancelEffectEditor} onPressIn={() => setPressedToolbarIcon("effect-back")} onPressOut={() => setPressedToolbarIcon(null)}
+              style={{ width: 44, height: 44, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.16)", borderWidth: 1, borderColor: "rgba(255,255,255,0.24)", transform: [{ scale: pressedToolbarIcon === "effect-back" ? 1.09 : 1 }] }}>
+              <Ionicons name="arrow-back" size={26} color="#fff" />
+            </Pressable>
+            <Pressable onPress={finishEffectEditor} onPressIn={() => setPressedToolbarIcon("effect-done")} onPressOut={() => setPressedToolbarIcon(null)}
+              style={{ minWidth: 76, height: 44, paddingHorizontal: 16, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.16)", borderWidth: 1, borderColor: "rgba(255,255,255,0.24)", transform: [{ scale: pressedToolbarIcon === "effect-done" ? 1.09 : 1 }] }}>
+              <Text style={{ color: "#fff", fontSize: 18, fontWeight: "800" }}>Done</Text>
+            </Pressable>
           </View>
           <View style={{ paddingBottom: Platform.OS === "ios" ? 28 : 22, backgroundColor: "transparent" }}>
             <View style={{ position: "relative", marginBottom: 18 }} onLayout={(event) => setEffectViewportWidth(event.nativeEvent.layout.width || 360)}>
@@ -584,12 +605,12 @@ export default function MomentEditorScreen({ navigation, route }) {
                 })}
               </ScrollView>
             </View>
-            <View style={{ alignSelf: "center", width: "74%", minHeight: 62, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 22, paddingVertical: 12, borderRadius: 34, backgroundColor: "rgba(35,39,45,0.96)", borderWidth: 1, borderColor: "rgba(255,255,255,0.10)" }}>
+            <View style={{ alignSelf: "center", width: "74%", minHeight: 62, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 22, paddingVertical: 12, borderRadius: 34, backgroundColor: "rgba(35,39,45,0.38)", borderWidth: 1, borderColor: "rgba(255,255,255,0.16)" }}>
               <Ionicons name="bookmark-outline" size={24} color="#d6d9df" />
               <Text numberOfLines={1} style={{ color: "#fff", fontSize: 16, fontWeight: "700", marginHorizontal: 12, flex: 1, textAlign: "center" }}>
                 {MOMENT_VIDEO_EFFECTS.find((e) => e.id === selectedEffect)?.name || "Original"}
               </Text>
-              <Pressable onPress={() => setEffectModalOpen(false)} style={{ padding: 2 }}>
+              <Pressable onPress={cancelEffectEditor} style={{ padding: 2 }}>
                 <Ionicons name="close-circle-outline" size={27} color="#d6d9df" />
               </Pressable>
             </View>
