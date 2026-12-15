@@ -229,9 +229,9 @@ export default function MomentEditorScreen({ navigation, route }) {
     if (!asset?.uri || savingVideo) return;
     let progressTimer;
     try {
-      const permission = await MediaLibrary.requestPermissionsAsync(false, ["video"]);
+      const permission = await MediaLibrary.requestPermissionsAsync(false, [type === "video" ? "video" : "photo"]);
       if (!permission.granted) {
-        Alert.alert("Permission needed", "Allow video and photo access to save this video in your Gallery.");
+        Alert.alert("Permission needed", "Allow Gallery access to save this media.");
         return;
       }
       setSavingProgress(1);
@@ -253,12 +253,12 @@ export default function MomentEditorScreen({ navigation, route }) {
       await new Promise((resolve) => setTimeout(resolve, 650));
       setSavingVideo(false);
       setSavingProgress(0);
-      Alert.alert("Saved", "Video saved to your Gallery.");
+      Alert.alert("Saved", type === "video" ? "Video saved to your Gallery." : "Photo saved to your Gallery.");
     } catch (e) {
       if (progressTimer) clearInterval(progressTimer);
       setSavingVideo(false);
       setSavingProgress(0);
-      Alert.alert("Save failed", e?.message || "Video could not be saved. Check Gallery permission and try again.");
+      Alert.alert("Save failed", e?.message || "Media could not be saved. Check Gallery permission and try again.");
     } finally {
       if (progressTimer) clearInterval(progressTimer);
     }
@@ -536,11 +536,15 @@ export default function MomentEditorScreen({ navigation, route }) {
         <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
           <BlurView intensity={85} tint="dark" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
           <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.34)" }} />
-          <View style={{ width: 142, height: 142, borderRadius: 71, borderWidth: 7, borderColor: "#4055ff", backgroundColor: "rgba(10,16,30,0.88)", alignItems: "center", justifyContent: "center" }}>
-            <ActivityIndicator size="large" color="#4055ff" />
-            <Text style={{ color: "#fff", fontSize: 22, fontWeight: "800", marginTop: 8 }}>{savingProgress}%</Text>
+          <View style={{ width: 142, height: 142, borderRadius: 71, backgroundColor: "rgba(10,16,30,0.88)", alignItems: "center", justifyContent: "center" }}>
+            {Array.from({ length: 48 }, (_, i) => (
+              <View key={i} style={{ position: "absolute", width: 142, height: 142, alignItems: "center", justifyContent: "flex-start", transform: [{ rotate: `${i * 7.5}deg` }] }}>
+                <View style={{ width: 5, height: 12, marginTop: 5, borderRadius: 3, backgroundColor: i < Math.round(savingProgress * 0.48) ? "#4055ff" : "rgba(255,255,255,0.18)" }} />
+              </View>
+            ))}
+            <Text style={{ color: "#fff", fontSize: 25, fontWeight: "900" }}>{savingProgress}%</Text>
           </View>
-          <Text style={{ color: "#fff", fontSize: 15, fontWeight: "700", marginTop: 18 }}>Saving video...</Text>
+          <Text style={{ color: "#fff", fontSize: 15, fontWeight: "700", marginTop: 18 }}>Saving {type === "video" ? "video" : "photo"}...</Text>
         </View>
       </Modal>
 
