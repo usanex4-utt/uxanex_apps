@@ -49,18 +49,6 @@ const MOMENT_VIDEO_EFFECTS = [
   { id: "neon", name: "Neon Night", color: "rgba(205, 40, 255, 0.20)" },
 ];
 
-const MOMENT_FACE_EFFECTS = [
-  { id: "crown", name: "Royal Crown", emoji: "👑" },
-  { id: "bunny", name: "Bunny Ears", emoji: "🐰" },
-  { id: "shades", name: "Cool Shades", emoji: "🕶️" },
-  { id: "heart_eyes", name: "Love Glow", emoji: "😍" },
-  { id: "cat", name: "Cute Cat", emoji: "🐱" },
-  { id: "dog", name: "Puppy", emoji: "🐶" },
-  { id: "butterfly", name: "Butterfly", emoji: "🦋" },
-  { id: "halo", name: "Angel Halo", emoji: "😇" },
-  { id: "devil", name: "Devil Horns", emoji: "😈" },
-  { id: "sparkle", name: "Sparkle Face", emoji: "✨" },
-];
 
 const TYPES = [
   ["text",         "Text",       "text-outline"],
@@ -89,8 +77,6 @@ export default function MomentEditorScreen({ navigation, route }) {
   const [stickerModalOpen, setStickerModalOpen] = useState(false);
   const [effectModalOpen, setEffectModalOpen] = useState(false);
   const [selectedEffect, setSelectedEffect] = useState("original");
-  const [selectedFaceEffect, setSelectedFaceEffect] = useState("");
-  const [effectCategory, setEffectCategory] = useState("filters");
   const [selectedSticker, setSelectedSticker] = useState("");
   const [stickerSize, setStickerSize] = useState(60);
   const stickerSizeRef = useRef(60);
@@ -232,7 +218,7 @@ export default function MomentEditorScreen({ navigation, route }) {
     }
     
     if (caption.trim()) fd.append("caption", caption.trim());
-    if (isVideo && (selectedSticker || selectedEffect !== "original" || selectedFaceEffect)) fd.append("metadata", JSON.stringify({ ...(selectedSticker ? { sticker: selectedSticker, sticker_position: stickerPosition, sticker_size: stickerSize } : {}), effect: selectedEffect, face_effect: selectedFaceEffect }));
+    if (isVideo && (selectedSticker || selectedEffect !== "original")) fd.append("metadata", JSON.stringify({ ...(selectedSticker ? { sticker: selectedSticker, sticker_position: stickerPosition, sticker_size: stickerSize } : {}), effect: selectedEffect }));
     fd.append("audience", audience);
     fd.append("moment_scope", "normal");
     selected.forEach((id) => fd.append("selected_user_ids", id));
@@ -359,7 +345,6 @@ export default function MomentEditorScreen({ navigation, route }) {
             {type === "video" && (asset?.uri ? <View onLayout={(event) => { videoSizeRef.current = { width: event.nativeEvent.layout.width || 1, height: event.nativeEvent.layout.height || 1 }; }} className="flex-1" style={{ position: "absolute", top: "5%", bottom: "20%", left: 0, right: 0, zIndex: 0 }}>
               <Video ref={videoRef} source={{ uri: asset.uri }} style={{ width: "100%", height: "100%" }} resizeMode="cover" shouldPlay={videoPlaying} isLooping onPlaybackStatusUpdate={(status) => { if (status.isLoaded && status.didJustFinish) setVideoPlaying(true); }} />
               <Pressable onPress={async () => { const next = !videoPlaying; setVideoPlaying(next); try { if (next) await videoRef.current?.playAsync(); else await videoRef.current?.pauseAsync(); } catch (_) {} }} {...videoGestureResponder.panHandlers} style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: "transparent" }} />
-              {selectedFaceEffect ? <Text pointerEvents="none" style={{ position: "absolute", top: "17%", alignSelf: "center", zIndex: 8, fontSize: 54, textShadowColor: "rgba(0,0,0,0.35)", textShadowRadius: 8 }}>{MOMENT_FACE_EFFECTS.find((effect) => effect.id === selectedFaceEffect)?.emoji}</Text> : null}
               {selectedEffect !== "original" ? <View pointerEvents="none" style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: MOMENT_VIDEO_EFFECTS.find((effect) => effect.id === selectedEffect)?.color || "transparent", zIndex: 5 }} /> : null}
               {selectedSticker ? (
                 <View {...stickerPanResponder.panHandlers} style={{ position: "absolute", left: `${stickerPosition.x * 100}%`, top: `${stickerPosition.y * 100}%`, zIndex: 25, transform: [{ translateX: -30 }, { translateY: -30 }] }}>
@@ -441,43 +426,31 @@ export default function MomentEditorScreen({ navigation, route }) {
         <View style={{ flex: 1, justifyContent: "flex-end", backgroundColor: "transparent" }}>
           <Pressable onPress={() => setEffectModalOpen(false)} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
           <View style={{ paddingTop: 12, paddingBottom: Platform.OS === "ios" ? 26 : 18, backgroundColor: "rgba(0,0,0,0.08)" }}>
-            <View style={{ flexDirection: "row", justifyContent: "center", alignItems: "center", marginBottom: 10 }}>
-              {["filters", "face"].map((tab) => (
-                <Pressable key={tab} onPress={() => setEffectCategory(tab)} style={{ paddingHorizontal: 17, paddingVertical: 7, marginHorizontal: 5, borderRadius: 18, backgroundColor: effectCategory === tab ? "rgba(255,255,255,0.22)" : "rgba(0,0,0,0.28)", borderWidth: 1, borderColor: effectCategory === tab ? "#fff" : "rgba(255,255,255,0.22)" }}>
-                  <Text style={{ color: "#fff", fontSize: 12, fontWeight: "800" }}>{tab === "filters" ? "Filters" : "Face effects"}</Text>
-                </Pressable>
-              ))}
-            </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ alignItems: "center", justifyContent: "center", paddingHorizontal: 12, minWidth: "100%", paddingVertical: 4 }}>
-              {(effectCategory === "filters" ? MOMENT_VIDEO_EFFECTS : MOMENT_FACE_EFFECTS).map((effect) => {
-                const isSelected = effectCategory === "filters" ? selectedEffect === effect.id : selectedFaceEffect === effect.id;
+              {MOMENT_VIDEO_EFFECTS.map((effect) => {
+                const isSelected = selectedEffect === effect.id;
                 return (
-                  <Pressable key={effect.id} onPress={() => {
-                    if (effectCategory === "filters") setSelectedEffect(effect.id);
-                    else setSelectedFaceEffect(effect.id);
-                  }} style={{ width: 82, alignItems: "center", marginHorizontal: 3 }}>
+                  <Pressable key={effect.id} onPress={() => setSelectedEffect(effect.id)} style={{ width: 82, alignItems: "center", marginHorizontal: 3 }}>
                     <View style={{ width: isSelected ? 82 : 64, height: isSelected ? 82 : 64, borderRadius: 44, borderWidth: isSelected ? 4 : 1, borderColor: isSelected ? "#fff" : "rgba(255,255,255,0.35)", padding: 3, backgroundColor: "#171b24", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
                       {asset?.uri ? <Image source={{ uri: asset.uri }} style={{ width: "100%", height: "100%", borderRadius: 40, position: "absolute" }} resizeMode="cover" /> : <View style={{ position: "absolute", width: "100%", height: "100%", borderRadius: 40, backgroundColor: "#303746" }} />}
-                      {effectCategory === "filters" && effect.id !== "original" ? <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, borderRadius: 40, backgroundColor: effect.color }} /> : null}
-                      {effectCategory === "face" ? <Text style={{ fontSize: 29, textShadowColor: "#000", textShadowRadius: 4 }}>{effect.emoji}</Text> : null}
-                      {effectCategory === "filters" && effect.id === "original" ? <View style={{ position: "absolute", right: 4, bottom: 4, width: 18, height: 18, borderRadius: 9, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center" }}><Ionicons name="checkmark" size={12} color="#fff" /></View> : null}
+                      {effect.id !== "original" ? <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, borderRadius: 40, backgroundColor: effect.color }} /> : null}
+                      {effect.id === "original" ? <View style={{ position: "absolute", right: 4, bottom: 4, width: 18, height: 18, borderRadius: 9, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center" }}><Ionicons name="checkmark" size={12} color="#fff" /></View> : null}
                     </View>
                   </Pressable>
                 );
               })}
             </ScrollView>
             <View style={{ alignSelf: "center", minWidth: 190, maxWidth: "78%", flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 15, paddingVertical: 11, marginTop: 8, borderRadius: 28, backgroundColor: "rgba(35,39,45,0.94)", borderWidth: 1, borderColor: "rgba(255,255,255,0.12)" }}>
-              <Pressable onPress={() => { setSelectedEffect("original"); setSelectedFaceEffect(""); }} style={{ padding: 3 }}>
+              <Pressable onPress={() => setSelectedEffect("original")} style={{ padding: 3 }}>
                 <Ionicons name="refresh-outline" size={21} color="#cbd0d8" />
               </Pressable>
               <Text numberOfLines={1} style={{ color: "#fff", fontSize: 14, fontWeight: "700", marginHorizontal: 16 }}>
-                {(effectCategory === "filters" ? MOMENT_VIDEO_EFFECTS.find((e) => e.id === selectedEffect) : MOMENT_FACE_EFFECTS.find((e) => e.id === selectedFaceEffect))?.name || "Choose effect"}
+                {MOMENT_VIDEO_EFFECTS.find((e) => e.id === selectedEffect)?.name || "Choose filter"}
               </Text>
               <Pressable onPress={() => setEffectModalOpen(false)} style={{ padding: 3 }}>
                 <Ionicons name="close-circle-outline" size={22} color="#cbd0d8" />
               </Pressable>
             </View>
-            {effectCategory === "face" ? <Text style={{ color: "#d0d5dd", fontSize: 10, textAlign: "center", marginTop: 7, textShadowColor: "#000", textShadowRadius: 4 }}>Face overlays • Live face tracking is not enabled</Text> : null}
           </View>
         </View>
       </Modal>
