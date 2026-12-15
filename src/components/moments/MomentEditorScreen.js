@@ -8,7 +8,6 @@ import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
 import { Audio, Video } from "expo-av";
-import * as VideoThumbnails from "expo-video-thumbnails";
 import { MomentsAPI } from "../../api/moments";
 import AudienceSheet from "./AudienceSheet";
 import { THEME_COLORS } from "./momentUtils";
@@ -88,7 +87,6 @@ export default function MomentEditorScreen({ navigation, route }) {
   const [stickerModalOpen, setStickerModalOpen] = useState(false);
   const [effectModalOpen, setEffectModalOpen] = useState(false);
   const [selectedEffect, setSelectedEffect] = useState("original");
-  const [effectPreviewUri, setEffectPreviewUri] = useState(null);
   const [selectedSticker, setSelectedSticker] = useState("");
   const [stickerSize, setStickerSize] = useState(60);
   const stickerSizeRef = useRef(60);
@@ -112,17 +110,7 @@ export default function MomentEditorScreen({ navigation, route }) {
   const [audioPlaying, setAudioPlaying] = useState(false);
   const [videoPlaying, setVideoPlaying] = useState(true);
   const videoRef = useRef(null);
-  useEffect(() => {
-    let active = true;
-    if (type === "video" && asset?.uri) {
-      VideoThumbnails.getThumbnailAsync(asset.uri, { time: 500 }).then((result) => {
-        if (active) setEffectPreviewUri(result.uri);
-      }).catch(() => { if (active) setEffectPreviewUri(null); });
-    } else {
-      setEffectPreviewUri(asset?.uri || null);
-    }
-    return () => { active = false; };
-  }, [asset?.uri, type]);
+
 
   const audioRef = useRef(null);
   const textInputRef = useRef(null);
