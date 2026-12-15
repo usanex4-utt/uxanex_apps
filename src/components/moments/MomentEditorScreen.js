@@ -10,6 +10,7 @@ import * as DocumentPicker from "expo-document-picker";
 import { Audio, Video } from "expo-av";
 import { MomentsAPI } from "../../api/moments";
 import AudienceSheet from "./AudienceSheet";
+import MusicLibraryModal from "./MusicLibraryModal";
 import { THEME_COLORS } from "./momentUtils";
 import { useAuth } from "../../context/AuthContext";
 
@@ -106,6 +107,8 @@ export default function MomentEditorScreen({ navigation, route }) {
   const [audienceOpen, setAudienceOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [audioAsset, setAudioAsset] = useState(null);
+  const [musicLibraryOpen, setMusicLibraryOpen] = useState(false);
+  const [selectedMusic, setSelectedMusic] = useState(null);
   const [audioPlaying, setAudioPlaying] = useState(false);
   const [videoPlaying, setVideoPlaying] = useState(true);
   const [videoMuted, setVideoMuted] = useState(false);
@@ -250,7 +253,12 @@ export default function MomentEditorScreen({ navigation, route }) {
     }
     
     if (caption.trim()) fd.append("caption", caption.trim());
-    if (isVideo && (selectedSticker || selectedEffect !== "original")) fd.append("metadata", JSON.stringify({ ...(selectedSticker ? { sticker: selectedSticker, sticker_position: stickerPosition, sticker_size: stickerSize } : {}), effect: selectedEffect }));
+    const momentMetadata = {
+      ...(isVideo && selectedSticker ? { sticker: selectedSticker, sticker_position: stickerPosition, sticker_size: stickerSize } : {}),
+      ...(isVideo && selectedEffect !== "original" ? { effect: selectedEffect } : {}),
+      ...(selectedMusic ? { music: selectedMusic } : {}),
+    };
+    if (Object.keys(momentMetadata).length) fd.append("metadata", JSON.stringify(momentMetadata));
     fd.append("audience", audience);
     fd.append("moment_scope", "normal");
     selected.forEach((id) => fd.append("selected_user_ids", id));
@@ -334,7 +342,7 @@ export default function MomentEditorScreen({ navigation, route }) {
           </Pressable>
           {(type === "video" || type === "image") && asset?.uri ? (
             <View pointerEvents="box-none" className="absolute left-0 right-0 items-center justify-center">
-              <Pressable onPress={pickAudio} disabled={busy}
+              <Pressable onPress={() => setMusicLibraryOpen(true)} disabled={busy}
                 onPressIn={() => setPressedToolbarIcon("music")} onPressOut={() => setPressedToolbarIcon(null)}
                 style={{ minWidth: 112, height: 44, paddingHorizontal: 16, borderRadius: 15, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: "rgba(255,255,255,0.14)", borderWidth: 1, borderColor: "rgba(255,255,255,0.20)", transform: [{ scale: pressedToolbarIcon === "music" ? 1.12 : 1 }] }}>
                 <Ionicons name="musical-notes" size={22} color="#fff" />
@@ -573,6 +581,21 @@ export default function MomentEditorScreen({ navigation, route }) {
           </View>
         </View>
       </Modal>
+
+      <MusicLibraryModal
+        visible={musicLibraryOpen}
+        onClose={() => setMusicLibraryOpen(false)}
+        onSelect={(track) => {
+          setSelectedMusic(track);
+          setMusicLibraryOpen(false);
+          if (audioRef.current) {
+            audioRef.current.unloadAsync().catch(() => {});
+            audioRef.current = null;
+          }
+          setAudioAsset(null);
+          setAudioPlaying(false);
+        }}
+      />
 
       <AudienceSheet visible={audienceOpen} initialAudience={audience} initialSelected={selected}
         onClose={() => setAudienceOpen(false)}
