@@ -17,7 +17,7 @@ import {
 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import { Video, ResizeMode } from "expo-av";
+import { Audio, Video, ResizeMode } from "expo-av";
 import * as Clipboard from "expo-clipboard";
 
 import { Avatar } from "../ui";
@@ -145,6 +145,7 @@ export default function MomentViewer({
   const [failedUrl, setFailedUrl] = useState(null);
 
   const videoRef = useRef(null);
+  const musicSoundRef = useRef(null);
   const timerRef = useRef(null);
   const finishedRef = useRef(false);
 
@@ -175,6 +176,8 @@ export default function MomentViewer({
   }, [paused]);
 
   const current = moments[index];
+  const selectedMusic = current?.metadata?.music;
+  const musicUrl = selectedMusic?.audio_url;
 
   const isMine = Boolean(
     current?.is_mine ||
@@ -280,6 +283,72 @@ export default function MomentViewer({
     current?.moment_type,
     next,
   ]);
+
+  // ==================================================
+  // MOMENT MUSIC PLAYBACK
+  // ==================================================
+
+  useEffect(() => {
+    let active = true;
+    let sound = null;
+
+    const startMusic = async () => {
+      if (!visible || !musicUrl) return;
+
+      try {
+        const result = await Audio.Sound.createAsync(
+          { uri: musicUrl },
+          {
+            shouldPlay: !pausedRef.current,
+            isLooping: true,
+            volume: 1,
+          }
+        );
+
+        sound = result.sound;
+
+        if (!active) {
+          await sound.unloadAsync().catch(() => {});
+          return;
+        }
+
+        musicSoundRef.current = sound;
+
+        if (pausedRef.current) {
+          await sound.pauseAsync().catch(() => {});
+        }
+      } catch (error) {
+        console.warn("Moment music playback failed:", error?.message || error);
+      }
+    };
+
+    startMusic();
+
+    return () => {
+      active = false;
+
+      if (musicSoundRef.current === sound) {
+        musicSoundRef.current = null;
+      }
+
+      if (sound) {
+        sound.stopAsync().catch(() => {}).finally(() => {
+          sound.unloadAsync().catch(() => {});
+        });
+      }
+    };
+  }, [visible, current?.id, musicUrl]);
+
+  useEffect(() => {
+    const sound = musicSoundRef.current;
+    if (!sound) return;
+
+    if (!visible || paused) {
+      sound.pauseAsync().catch(() => {});
+    } else {
+      sound.playAsync().catch(() => {});
+    }
+  }, [visible, paused, index]);
 
   // ==================================================
   // VIEW API
@@ -493,7 +562,7 @@ export default function MomentViewer({
             height: "100%",
           }}
           resizeMode={ResizeMode.CONTAIN}
-          isMuted={muted}
+          isMuted={muted || Boolean(musicUrl)}
           shouldPlay={!paused && visible}
           isLooping={false}
           useNativeControls={false}
@@ -760,6 +829,17 @@ export default function MomentViewer({
                 ? `  ·  ${timeLeft(current.expires_at)}`
                 : ""}
             </Text>
+
+            {selectedMusic?.audio_url ? (
+              <Text
+                className="text-[#d8b4fe] text-[10px] mt-1"
+                numberOfLines={1}
+              >
+                ♫ {selectedMusic.title || "Music"}
+                {selectedMusic.artist ? ` · ${selectedMusic.artist}` : ""}
+                {selectedMusic.provider ? ` · ${selectedMusic.provider === "free_to_use" ? "Free To Use" : selectedMusic.provider}` : ""}
+              </Text>
+            ) : null}
           </View>
 
           {isMine && (
