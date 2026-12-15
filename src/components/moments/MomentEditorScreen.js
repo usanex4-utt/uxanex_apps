@@ -82,6 +82,34 @@ export default function MomentEditorScreen({ navigation, route }) {
   const fontSizeStartRef = useRef(17);
   const fontSizeRef = useRef(17);
   const [fontModalOpen, setFontModalOpen] = useState(false);
+  const fontEditOriginalRef = useRef(null);
+  const openFontEditor = () => {
+    if (!fontModalOpen) {
+      fontEditOriginalRef.current = { caption, fontStyleId, fontSize, textColor, textAlign, textBackgroundEnabled, italicEnabled };
+    }
+    setFontModalOpen(true);
+  };
+  const cancelFontEditor = () => {
+    const original = fontEditOriginalRef.current;
+    if (original) {
+      setCaption(original.caption);
+      setFontStyleId(original.fontStyleId);
+      setFontSize(original.fontSize);
+      fontSizeRef.current = original.fontSize;
+      setTextColor(original.textColor);
+      setTextAlign(original.textAlign);
+      setTextBackgroundEnabled(original.textBackgroundEnabled);
+      setItalicEnabled(original.italicEnabled);
+    }
+    fontEditOriginalRef.current = null;
+    Keyboard.dismiss();
+    setFontModalOpen(false);
+  };
+  const finishFontEditor = () => {
+    fontEditOriginalRef.current = null;
+    Keyboard.dismiss();
+    setFontModalOpen(false);
+  };
   const [fontKeyboardHeight, setFontKeyboardHeight] = useState(0);
   const [stickerModalOpen, setStickerModalOpen] = useState(false);
   const [effectModalOpen, setEffectModalOpen] = useState(false);
@@ -199,34 +227,40 @@ export default function MomentEditorScreen({ navigation, route }) {
 
   const saveVideoToGallery = async () => {
     if (!asset?.uri || savingVideo) return;
-    setSavingVideo(true);
-    setSavingProgress(0);
     let progressTimer;
     try {
-      const permission = await MediaLibrary.requestPermissionsAsync();
-      if (!permission.granted) throw new Error("Allow photo and video access to save this video.");
-      let currentProgress = 0;
+      const permission = await MediaLibrary.requestPermissionsAsync(false, ["video"]);
+      if (!permission.granted) {
+        Alert.alert("Permission needed", "Allow video and photo access to save this video in your Gallery.");
+        return;
+      }
+      setSavingProgress(1);
+      setSavingVideo(true);
+      let currentProgress = 1;
       const progressAnimation = new Promise((resolve) => {
         progressTimer = setInterval(() => {
-          currentProgress = Math.min(99, currentProgress + 1);
+          currentProgress = Math.min(95, currentProgress + 1);
           setSavingProgress(currentProgress);
-          if (currentProgress >= 99) {
+          if (currentProgress >= 95) {
             clearInterval(progressTimer);
             resolve();
           }
-        }, 25);
+        }, 35);
       });
-      const saveOperation = MediaLibrary.saveToLibraryAsync(asset.uri);
+      const saveOperation = MediaLibrary.createAssetAsync(asset.uri);
       await Promise.all([saveOperation, progressAnimation]);
       setSavingProgress(100);
-      await new Promise((resolve) => setTimeout(resolve, 450));
-      Alert.alert("Saved", "Video saved to your gallery.");
+      await new Promise((resolve) => setTimeout(resolve, 650));
+      setSavingVideo(false);
+      setSavingProgress(0);
+      Alert.alert("Saved", "Video saved to your Gallery.");
     } catch (e) {
-      Alert.alert("Save failed", e.message || "Could not save this video.");
-    } finally {
       if (progressTimer) clearInterval(progressTimer);
       setSavingVideo(false);
       setSavingProgress(0);
+      Alert.alert("Save failed", e?.message || "Video could not be saved. Check Gallery permission and try again.");
+    } finally {
+      if (progressTimer) clearInterval(progressTimer);
     }
   };
 
@@ -419,7 +453,7 @@ export default function MomentEditorScreen({ navigation, route }) {
                 ref={textInputRef}
                 value={caption}
                 onChangeText={setCaption}
-                onFocus={() => setFontModalOpen(true)}
+                onFocus={openFontEditor}
                 multiline
                 maxLength={500}
                 placeholder="Add to caption..."
@@ -580,22 +614,27 @@ export default function MomentEditorScreen({ navigation, route }) {
         </Pressable>
       </Modal>
 
-      <Modal visible={fontModalOpen} transparent animationType="fade" statusBarTranslucent onRequestClose={() => { Keyboard.dismiss(); setFontModalOpen(false); }}>
+      <Modal visible={fontModalOpen} transparent animationType="fade" statusBarTranslucent onRequestClose={cancelFontEditor}>
         <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.22)" }}>
-          <View style={{ paddingTop: Platform.OS === "ios" ? 52 : 34, paddingHorizontal: 20, alignItems: "flex-end" }}>
-            <Pressable onPress={() => { Keyboard.dismiss(); setFontModalOpen(false); }} style={{ paddingHorizontal: 8, paddingVertical: 6 }}>
-              <Text style={{ color: "#fff", fontSize: 20, fontWeight: "700" }}>Done</Text>
+          <View style={{ paddingTop: Platform.OS === "ios" ? 52 : 34, paddingHorizontal: 18, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+            <Pressable onPress={cancelFontEditor} onPressIn={() => setPressedToolbarIcon("font-back")} onPressOut={() => setPressedToolbarIcon(null)}
+              style={{ width: 42, height: 42, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.16)", borderWidth: 1, borderColor: "rgba(255,255,255,0.24)", transform: [{ scale: pressedToolbarIcon === "font-back" ? 1.09 : 1 }] }}>
+              <Ionicons name="arrow-back" size={24} color="#fff" />
+            </Pressable>
+            <Pressable onPress={finishFontEditor} onPressIn={() => setPressedToolbarIcon("font-done")} onPressOut={() => setPressedToolbarIcon(null)}
+              style={{ minWidth: 76, height: 42, paddingHorizontal: 16, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.16)", borderWidth: 1, borderColor: "rgba(255,255,255,0.24)", transform: [{ scale: pressedToolbarIcon === "font-done" ? 1.09 : 1 }] }}>
+              <Text style={{ color: "#fff", fontSize: 17, fontWeight: "800" }}>Done</Text>
             </Pressable>
           </View>
-          <View style={{ flex: 1, justifyContent: "flex-end" }}>
-            <View style={{ minHeight: 62, justifyContent: "center", paddingLeft: 48, paddingRight: 16, marginBottom: 6 }}>
+          <View style={{ flex: 1, justifyContent: "center" }}>
+            <View style={{ minHeight: 70, justifyContent: "center", paddingLeft: 54, paddingRight: 18, marginBottom: 6 }}>
               <TextInput ref={fontInputRef} autoFocus showSoftInputOnFocus value={caption} onChangeText={setCaption} multiline maxLength={500} placeholder="Add to caption..." placeholderTextColor="rgba(255,255,255,0.78)" textAlignVertical="center" selectionColor="#ffffff"
-                style={{ minHeight: 48, maxHeight: 100, color: textColor, fontSize, fontFamily: FONT_STYLES.find((f) => f.id === fontStyleId)?.family || "sans-serif", fontWeight: FONT_STYLES.find((f) => f.id === fontStyleId)?.weight || "700", fontStyle: italicEnabled || FONT_STYLES.find((f) => f.id === fontStyleId)?.italic ? "italic" : "normal", textAlign, padding: 6, borderRadius: 8, backgroundColor: textBackgroundEnabled ? "rgba(0,0,0,0.58)" : "transparent" }}
+                style={{ minHeight: 52, maxHeight: 130, color: textColor, fontSize, fontFamily: FONT_STYLES.find((f) => f.id === fontStyleId)?.family || "sans-serif", fontWeight: FONT_STYLES.find((f) => f.id === fontStyleId)?.weight || "700", fontStyle: italicEnabled || FONT_STYLES.find((f) => f.id === fontStyleId)?.italic ? "italic" : "normal", textAlign, padding: 6, borderRadius: 8, backgroundColor: textBackgroundEnabled ? "rgba(0,0,0,0.58)" : "transparent" }}
               />
-              <View {...fontModalPanResponder.panHandlers} style={{ position: "absolute", left: 12, bottom: 0, height: Math.max(105, Math.min(165, (fontKeyboardHeight || 270) * 0.48)), width: 18, alignItems: "center", justifyContent: "center" }}>
-                <View style={{ position: "absolute", top: 0, bottom: 0, width: 1, backgroundColor: "rgba(255,255,255,0.55)" }} />
-                <View style={{ position: "absolute", top: `${((48 - fontSize) / 36) * 100}%`, width: 14, height: 14, marginTop: -7, borderRadius: 7, backgroundColor: "#fff" }} />
-              </View>
+            </View>
+            <View {...fontModalPanResponder.panHandlers} style={{ position: "absolute", left: 18, top: "50%", marginTop: -88, height: 176, width: 24, alignItems: "center", justifyContent: "center" }}>
+              <View style={{ position: "absolute", top: 0, bottom: 0, width: 2, borderRadius: 2, backgroundColor: "rgba(255,255,255,0.62)" }} />
+              <View style={{ position: "absolute", top: `${((48 - fontSize) / 36) * 100}%`, width: 17, height: 17, marginTop: -8, borderRadius: 9, backgroundColor: "#fff", borderWidth: 1, borderColor: "rgba(20,25,38,0.6)", elevation: 5 }} />
             </View>
             <View style={{ paddingBottom: 4, backgroundColor: "rgba(18,20,25,0.42)" }}>
               <ScrollView horizontal keyboardShouldPersistTaps="always" showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 8, alignItems: "center", gap: 7 }}>
