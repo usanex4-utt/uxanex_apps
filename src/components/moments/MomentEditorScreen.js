@@ -141,10 +141,10 @@ export default function MomentEditorScreen({ navigation, route }) {
   const fontModalSizeStartRef = useRef(fontSize);
   const fontModalPanResponder = useRef(PanResponder.create({
     onStartShouldSetPanResponder: () => true,
-    onMoveShouldSetPanResponder: (_, gesture) => Math.abs(gesture.dx) > 2,
+    onMoveShouldSetPanResponder: (_, gesture) => Math.abs(gesture.dy) > 2,
     onPanResponderGrant: () => { fontModalSizeStartRef.current = fontSizeRef.current; },
     onPanResponderMove: (_, gesture) => {
-      const next = Math.round(Math.max(12, Math.min(48, fontModalSizeStartRef.current + gesture.dx * 0.16)));
+      const next = Math.round(Math.max(12, Math.min(48, fontModalSizeStartRef.current - gesture.dy * 0.12)));
       fontSizeRef.current = next;
       setFontSize(next);
     },
@@ -529,7 +529,7 @@ export default function MomentEditorScreen({ navigation, route }) {
               </Pressable>
             </View>
 
-            <View style={{ flex: 1, justifyContent: "center", paddingHorizontal: 32 }}>
+            <View style={{ flex: 1, justifyContent: "center", paddingLeft: 62, paddingRight: 24 }}>
               <TextInput
                 ref={fontInputRef}
                 autoFocus
@@ -550,6 +550,13 @@ export default function MomentEditorScreen({ navigation, route }) {
                   backgroundColor: textBackgroundEnabled ? "rgba(0,0,0,0.58)" : "transparent"
                 }}
               />
+              <View
+                {...fontModalPanResponder.panHandlers}
+                style={{ position: "absolute", left: 22, top: "12%", bottom: "12%", width: 28, justifyContent: "center", alignItems: "center" }}
+              >
+                <View style={{ position: "absolute", top: 0, bottom: 0, width: 2, backgroundColor: "rgba(255,255,255,0.55)" }} />
+                <View style={{ position: "absolute", top: `${((48 - fontSize) / 36) * 100}%`, width: 28, height: 28, marginTop: -14, borderRadius: 14, backgroundColor: "#fff", borderWidth: 2, borderColor: "rgba(255,255,255,0.8)" }} />
+              </View>
             </View>
 
             <View style={{ paddingBottom: Platform.OS === "ios" ? 22 : 12 }}>
@@ -577,22 +584,10 @@ export default function MomentEditorScreen({ navigation, route }) {
                 <Pressable onPress={() => setTextAlign((v) => v === "left" ? "center" : v === "center" ? "right" : "left")} style={{ width: 42, height: 42, alignItems: "center", justifyContent: "center" }}>
                   <Ionicons name={textAlign === "left" ? "text-outline" : textAlign === "right" ? "text" : "reorder-three-outline"} size={29} color="#fff" />
                 </Pressable>
-                <Pressable onPress={() => { const n=Math.min(48,Math.round(fontSize)+1); fontSizeRef.current=n; setFontSize(n); }} style={{ width: 42, height: 42, alignItems: "center", justifyContent: "center" }}>
-                  <Text style={{ color: "#fff", fontSize: 22, fontWeight: "800" }}>A+</Text>
-                </Pressable>
-                <Pressable onPress={() => { const n=Math.max(12,Math.round(fontSize)-1); fontSizeRef.current=n; setFontSize(n); }} style={{ width: 42, height: 42, alignItems: "center", justifyContent: "center" }}>
-                  <Text style={{ color: "#fff", fontSize: 18, fontWeight: "700" }}>A−</Text>
-                </Pressable>
+
               </View>
 
-              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-around", paddingTop: 12, paddingBottom: 5 }}>
-                <Pressable onPress={() => { setCaption((v) => v + "@"); fontInputRef.current?.focus(); }} style={{ flexDirection: "row", alignItems: "center", gap: 8, padding: 8 }}>
-                  <Ionicons name="at-outline" size={23} color="#fff" /><Text style={{ color: "#fff", fontSize: 15, fontWeight: "600" }}>Mention</Text>
-                </Pressable>
-                <Pressable onPress={() => Alert.alert("Location", "Location tagging will be available here soon.")} style={{ flexDirection: "row", alignItems: "center", gap: 8, padding: 8 }}>
-                  <Ionicons name="location-outline" size={23} color="#fff" /><Text style={{ color: "#fff", fontSize: 15, fontWeight: "600" }}>Location</Text>
-                </Pressable>
-              </View>
+>
             </View>
           </View>
         </KeyboardAvoidingView>
