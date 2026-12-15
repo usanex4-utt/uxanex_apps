@@ -86,6 +86,8 @@ export default function MomentEditorScreen({ navigation, route }) {
   const [fontModalOpen, setFontModalOpen] = useState(false);
   const [stickerModalOpen, setStickerModalOpen] = useState(false);
   const [effectModalOpen, setEffectModalOpen] = useState(false);
+  const [effectViewportWidth, setEffectViewportWidth] = useState(360);
+  const effectScrollRef = useRef(null);
   const [selectedEffect, setSelectedEffect] = useState("original");
   const [selectedSticker, setSelectedSticker] = useState("");
   const [stickerSize, setStickerSize] = useState(60);
@@ -324,7 +326,7 @@ export default function MomentEditorScreen({ navigation, route }) {
               <Pressable onPress={() => { setAudioAsset(null); setAudioPlaying(false); if (audioRef.current) { audioRef.current.unloadAsync().catch(() => {}); audioRef.current = null; } }}><Ionicons name="close-circle" size={23} color="#fff" /></Pressable>
             </View>
           ) : <View />}
-          {type === "video" ? <Pressable onPress={() => setFontModalOpen(true)} style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: "rgba(255,255,255,0.16)", borderWidth: 1, borderColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#fff", fontSize: 25, fontWeight: "700" }}>Aa</Text></Pressable> : <View className="w-12 h-12" />}
+          {type === "video" && !effectModalOpen ? <Pressable onPress={() => setFontModalOpen(true)} style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: "rgba(255,255,255,0.16)", borderWidth: 1, borderColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#fff", fontSize: 25, fontWeight: "700" }}>Aa</Text></Pressable> : <View className="w-12 h-12" />}
         </View>
 
         {type === "video" && asset?.uri && (
@@ -335,7 +337,7 @@ export default function MomentEditorScreen({ navigation, route }) {
 
         {type === "video" && asset?.uri && (
           <View style={{ position: "absolute", top: 132, right: 20, zIndex: 40, alignItems: "center", gap: 12 }}>
-            <Pressable onPress={() => setEffectModalOpen(true)} style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: "rgba(255,255,255,0.16)", borderWidth: 1, borderColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center" }}>
+            <Pressable onPress={() => setEffectModalOpen((open) => !open)} style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: "rgba(255,255,255,0.16)", borderWidth: 1, borderColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center" }}>
               <Ionicons name="color-filter-outline" size={26} color="#fff" />
             </Pressable>
             {["download-outline", "volume-high-outline", "brush-outline"].map((iconName) => (
@@ -407,10 +409,8 @@ export default function MomentEditorScreen({ navigation, route }) {
         </View>}
 
 
-        <View className="absolute bottom-3 left-3 right-3 flex-row items-center gap-2">
-          <Pressable className="flex-1 h-[54px] rounded-full bg-[#20272b] flex-row items-center justify-center">{(user?.avatar_url || user?.profile_picture || user?.profile_image || user?.photo_url || user?.dp) ? <Image source={{ uri: user.avatar_url || user.profile_picture || user.profile_image || user.photo_url || user.dp }} style={{ width: 30, height: 30, borderRadius: 15 }} /> : <Ionicons name="person-circle-outline" size={30} color="#fff" />}<Text className="text-white text-[15px] font-bold ml-2">Your Moment</Text></Pressable>
-          <Pressable onPress={() => setAudienceOpen(true)} className="flex-1 h-[54px] rounded-full bg-[#20272b] flex-row items-center justify-center"><Ionicons name="people" size={23} color="#35d985" /><Text className="text-white text-[15px] font-bold ml-2">Connections</Text></Pressable>
-          <Pressable onPress={publish} disabled={!canPublish || busy} className="w-[54px] h-[54px] rounded-full bg-[#4055ff] items-center justify-center">{busy ? <ActivityIndicator color="#fff" /> : <Ionicons name="arrow-forward" size={27} color="#fff" />}</Pressable>
+        <View className="absolute bottom-3 right-3" style={{ zIndex: 60 }}>
+          <Pressable onPress={publish} disabled={!canPublish || busy} className="w-[60px] h-[60px] rounded-full bg-[#4055ff] items-center justify-center">{busy ? <ActivityIndicator color="#fff" /> : <Ionicons name="arrow-forward" size={29} color="#fff" />}</Pressable>
         </View>
       </View>
 
@@ -437,14 +437,16 @@ export default function MomentEditorScreen({ navigation, route }) {
       <Modal visible={effectModalOpen} transparent animationType="fade" onRequestClose={() => setEffectModalOpen(false)}>
         <View style={{ flex: 1, justifyContent: "flex-end", backgroundColor: "transparent" }}>
           <Pressable onPress={() => setEffectModalOpen(false)} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
-          <View style={{ paddingTop: 12, paddingBottom: Platform.OS === "ios" ? 26 : 18, backgroundColor: "rgba(0,0,0,0.08)" }}>
-            <View style={{ position: "relative" }}>
+          <View style={{ paddingTop: 12, paddingBottom: 88, backgroundColor: "rgba(0,0,0,0.08)" }}>
+            <View style={{ position: "relative" }} onLayout={(event) => setEffectViewportWidth(event.nativeEvent.layout.width || 360)}>
               <ScrollView
+                ref={effectScrollRef}
                 horizontal
                 snapToInterval={88}
+                snapToAlignment="start"
                 decelerationRate="fast"
                 showsHorizontalScrollIndicator={false}
-                contentContainerStyle={{ alignItems: "center", paddingHorizontal: 12, paddingVertical: 4 }}
+                contentContainerStyle={{ alignItems: "center", paddingHorizontal: Math.max(0, (effectViewportWidth - 88) / 2), paddingVertical: 4 }}
                 onMomentumScrollEnd={(event) => {
                   const index = Math.max(0, Math.min(MOMENT_VIDEO_EFFECTS.length - 1, Math.round(event.nativeEvent.contentOffset.x / 88)));
                   setSelectedEffect(MOMENT_VIDEO_EFFECTS[index].id);
@@ -453,29 +455,19 @@ export default function MomentEditorScreen({ navigation, route }) {
                 {MOMENT_VIDEO_EFFECTS.map((effect) => {
                   const isSelected = selectedEffect === effect.id;
                   return (
-                    <Pressable key={effect.id} onPress={() => setSelectedEffect(effect.id)} style={{ width: 88, alignItems: "center", justifyContent: "center" }}>
-                      <View style={{ width: isSelected ? 76 : 64, height: isSelected ? 76 : 64, borderRadius: 40, borderWidth: isSelected ? 3 : 1, borderColor: isSelected ? "#fff" : "rgba(255,255,255,0.4)", padding: 3, backgroundColor: "#171b24", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+                    <Pressable key={effect.id} onPress={() => { setSelectedEffect(effect.id); effectScrollRef.current?.scrollTo({ x: MOMENT_VIDEO_EFFECTS.findIndex((item) => item.id === effect.id) * 88, animated: true }); }} style={{ width: 88, alignItems: "center", justifyContent: "center" }}>
+                      <View style={{ width: 70, height: 70, borderRadius: 35, borderWidth: 1, borderColor: "rgba(255,255,255,0.45)", padding: 3, backgroundColor: "#171b24", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
                         <Image source={{ uri: effect.thumbnail }} style={{ width: "100%", height: "100%", borderRadius: 36, position: "absolute" }} resizeMode="cover" />
                         {effect.id !== "original" ? <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, borderRadius: 36, backgroundColor: effect.color }} /> : null}
                       </View>
-                      <Text numberOfLines={1} style={{ color: "#fff", fontSize: 9, marginTop: 4, maxWidth: 82 }}>{effect.name}</Text>
+                      <Text numberOfLines={1} style={{ color: "#fff", fontSize: 10, marginTop: 5, maxWidth: 82 }}>{effect.name}</Text>
                     </Pressable>
                   );
                 })}
               </ScrollView>
               <View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: "50%", width: 82, marginLeft: -41, borderRadius: 44, borderWidth: 2, borderColor: "rgba(255,255,255,0.92)" }} />
             </View>
-            <View style={{ alignSelf: "center", minWidth: 190, maxWidth: "78%", flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 15, paddingVertical: 11, marginTop: 8, borderRadius: 28, backgroundColor: "rgba(35,39,45,0.94)", borderWidth: 1, borderColor: "rgba(255,255,255,0.12)" }}>
-              <Pressable onPress={() => setSelectedEffect("original")} style={{ padding: 3 }}>
-                <Ionicons name="refresh-outline" size={21} color="#cbd0d8" />
-              </Pressable>
-              <Text numberOfLines={1} style={{ color: "#fff", fontSize: 14, fontWeight: "700", marginHorizontal: 16 }}>
-                {MOMENT_VIDEO_EFFECTS.find((e) => e.id === selectedEffect)?.name || "Choose filter"}
-              </Text>
-              <Pressable onPress={() => setEffectModalOpen(false)} style={{ padding: 3 }}>
-                <Ionicons name="close-circle-outline" size={22} color="#cbd0d8" />
-              </Pressable>
-            </View>
+
           </View>
         </View>
       </Modal>
