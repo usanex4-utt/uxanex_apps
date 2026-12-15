@@ -639,7 +639,7 @@ export default function MomentEditorScreen({ navigation, route }) {
             </View>
           </View>
 
-          <View {...fontModalPanResponder.panHandlers} style={{ position: "absolute", left: 18, top: "50%", marginTop: -88, height: 176, width: 28, alignItems: "center", justifyContent: "center" }}>
+          <View {...fontModalPanResponder.panHandlers} style={{ position: "absolute", left: 18, top: 88, bottom: fontKeyboardHeight > 0 ? fontKeyboardHeight + 76 : 72, width: 28, alignItems: "center", justifyContent: "center" }}>
             <View style={{ position: "absolute", top: 5, bottom: 5, alignItems: "center", justifyContent: "space-between" }}>
               {Array.from({ length: 15 }, (_, i) => {
                 const width = 3 + ((14 - i) / 14) * 9;
