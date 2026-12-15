@@ -97,10 +97,6 @@ const MOMENT_EFFECT_COLORS = {
   neon: "rgba(205, 40, 255, 0.20)",
 };
 
-const MOMENT_FACE_EFFECT_EMOJIS = {
-  crown: "👑", bunny: "🐰", shades: "🕶️", heart_eyes: "😍", cat: "🐱",
-  dog: "🐶", butterfly: "🦋", halo: "😇", devil: "😈", sparkle: "✨",
-};
 
 const MOMENT_FONT_STYLES = {
   classic:{family:"sans-serif",weight:"700"}, clean:{family:"sans-serif",weight:"400"},
