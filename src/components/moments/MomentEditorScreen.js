@@ -112,6 +112,22 @@ export default function MomentEditorScreen({ navigation, route }) {
   };
   const [fontKeyboardHeight, setFontKeyboardHeight] = useState(0);
   const [stickerModalOpen, setStickerModalOpen] = useState(false);
+  const [drawModalOpen, setDrawModalOpen] = useState(false);
+  const [drawStrokes, setDrawStrokes] = useState([]);
+  const [drawColor, setDrawColor] = useState("#ffffff");
+  const [drawWidth, setDrawWidth] = useState(5);
+  const [drawTool, setDrawTool] = useState("pen");
+  const [currentDrawStroke, setCurrentDrawStroke] = useState(null);
+  const drawResponder = useRef(PanResponder.create({
+    onStartShouldSetPanResponder: () => true, onMoveShouldSetPanResponder: () => true,
+    onPanResponderGrant: e => setCurrentDrawStroke({color:drawColor,width:drawTool==="eraser"?drawWidth*4:drawWidth,erase:drawTool==="eraser",points:[{x:e.nativeEvent.locationX,y:e.nativeEvent.locationY}]}),
+    onPanResponderMove: e => setCurrentDrawStroke(s=>s?{...s,points:[...s.points,{x:e.nativeEvent.locationX,y:e.nativeEvent.locationY}]}:s),
+    onPanResponderRelease: () => setCurrentDrawStroke(s=>{if(s)setDrawStrokes(v=>[...v,s]);return null;}),
+    onPanResponderTerminate: () => setCurrentDrawStroke(null),
+  })).current;
+  const openDrawEditor=()=>{setDrawStrokes([]);setCurrentDrawStroke(null);setDrawModalOpen(true);};
+  const closeDrawEditor=()=>{setDrawModalOpen(false);setCurrentDrawStroke(null);};
+
   const [effectModalOpen, setEffectModalOpen] = useState(false);
   const effectOriginalRef = useRef("original");
   const openEffectEditor = () => {
@@ -444,7 +460,7 @@ export default function MomentEditorScreen({ navigation, route }) {
               { id: "effect", icon: "color-filter-outline", action: openEffectEditor },
               { id: "save", icon: "download-outline", action: saveVideoToGallery },
               { id: "volume", icon: videoMuted ? "volume-mute-outline" : "volume-high-outline", action: () => setVideoMuted((muted) => !muted) },
-              { id: "draw", icon: "brush-outline", action: () => {} },
+              { id: "draw", icon: "brush-outline", action: openDrawEditor },
             ].map((item) => (
               <Pressable key={item.id} onPress={item.action} disabled={busy}
                 onPressIn={() => setPressedToolbarIcon(item.id)}
@@ -653,6 +669,37 @@ export default function MomentEditorScreen({ navigation, route }) {
         </Pressable>
       </Modal>
 
+      <Modal visible={drawModalOpen} transparent animationType="fade" statusBarTranslucent onRequestClose={closeDrawEditor}>
+        <View style={{flex:1,backgroundColor:"rgba(0,0,0,0.94)"}}>
+          <View style={{paddingTop:Platform.OS==="ios"?52:34,paddingHorizontal:16,height:92,flexDirection:"row",alignItems:"center",justifyContent:"space-between"}}>
+            <Pressable onPress={closeDrawEditor} style={{width:42,height:42,borderRadius:14,backgroundColor:"rgba(255,255,255,0.16)",alignItems:"center",justifyContent:"center"}}><Ionicons name="close" size={25} color="#fff"/></Pressable>
+            <View style={{flexDirection:"row",alignItems:"center",gap:20}}>
+              <Pressable onPress={()=>setDrawStrokes(v=>v.slice(0,-1))}><Ionicons name="arrow-undo" size={24} color="#fff"/></Pressable>
+              <Pressable onPress={()=>setDrawStrokes([])}><Ionicons name="trash-outline" size={23} color="#fff"/></Pressable>
+              <Pressable onPress={()=>setDrawTool(v=>v==="eraser"?"pen":"eraser")}><Ionicons name={drawTool==="eraser"?"pencil":"remove-circle-outline"} size={24} color={drawTool==="eraser"?"#55aaff":"#fff"}/></Pressable>
+            </View>
+            <Pressable onPress={closeDrawEditor} style={{height:40,paddingHorizontal:17,borderRadius:13,backgroundColor:"rgba(255,255,255,0.18)",justifyContent:"center"}}><Text style={{color:"#fff",fontWeight:"800"}}>Done</Text></Pressable>
+          </View>
+          <View style={{flex:1,margin:8,borderRadius:16,overflow:"hidden"}} {...drawResponder.panHandlers}>
+            {asset?.uri?(type==="video"?<Video source={{uri:asset.uri}} style={{position:"absolute",width:"100%",height:"100%"}} resizeMode="contain" shouldPlay={false} isMuted/>:<Image source={{uri:asset.uri}} resizeMode="contain" style={{position:"absolute",width:"100%",height:"100%"}}/>):null}
+            {[...drawStrokes,...(currentDrawStroke?[currentDrawStroke]:[])].map((s,si)=>s.points.map((p,pi)=>{
+              if(!pi)return <View key={si+"-"+pi} pointerEvents="none" style={{position:"absolute",left:p.x-s.width/2,top:p.y-s.width/2,width:s.width,height:s.width,borderRadius:s.width/2,backgroundColor:s.erase?"rgba(0,0,0,0.94)":s.color}}/>;
+              const q=s.points[pi-1],dx=p.x-q.x,dy=p.y-q.y,len=Math.sqrt(dx*dx+dy*dy);
+              return <View key={si+"-"+pi} pointerEvents="none" style={{position:"absolute",left:(p.x+q.x)/2-len/2,top:(p.y+q.y)/2-s.width/2,width:len,height:s.width,borderRadius:s.width/2,backgroundColor:s.erase?"rgba(0,0,0,0.94)":s.color,transform:[{rotate:Math.atan2(dy,dx)+"rad"}]}}/>;
+            }))}
+          </View>
+          <View style={{padding:14,paddingBottom:22,backgroundColor:"rgba(255,255,255,0.10)"}}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:13,alignItems:"center",paddingBottom:12}}>
+              {["#ffffff","#000000","#ff3b30","#ff9500","#ffcc00","#34c759","#00c7be","#007aff","#5856d6","#af52de","#ff2d55","#8e8e93"].map(color=><Pressable key={color} onPress={()=>{setDrawColor(color);setDrawTool("pen");}} style={{width:29,height:29,borderRadius:15,backgroundColor:color,borderWidth:drawColor===color&&drawTool==="pen"?3:1,borderColor:"#fff"}}/>)}
+            </ScrollView>
+            <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between"}}>
+              <Text style={{color:"#fff",fontWeight:"700"}}>Brush</Text>
+              {[2,4,7,11,16].map(size=><Pressable key={size} onPress={()=>setDrawWidth(size)} style={{width:34,height:34,borderRadius:17,borderWidth:drawWidth===size?2:0,borderColor:"#fff",alignItems:"center",justifyContent:"center"}}><View style={{width:size,height:size,borderRadius:size,backgroundColor:"#fff"}}/></Pressable>)}
+              <Text style={{color:"#fff",fontSize:12}}>{drawStrokes.length} strokes</Text>
+            </View>
+          </View>
+        </View>
+      </Modal>
       <Modal visible={fontModalOpen} transparent animationType="fade" statusBarTranslucent onRequestClose={cancelFontEditor}>
         <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.22)" }}>
           <View style={{ position: "absolute", top: Platform.OS === "ios" ? 52 : 34, left: 18, right: 18, zIndex: 5, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
