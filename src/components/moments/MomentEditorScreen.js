@@ -202,18 +202,31 @@ export default function MomentEditorScreen({ navigation, route }) {
   const saveVideoToGallery = async () => {
     if (!asset?.uri || savingVideo) return;
     setSavingVideo(true);
-    setSavingProgress(1);
+    setSavingProgress(0);
+    let progressTimer;
     try {
       const permission = await MediaLibrary.requestPermissionsAsync();
       if (!permission.granted) throw new Error("Allow photo and video access to save this video.");
-      setSavingProgress(19);
-      setSavingProgress(99);
-      await MediaLibrary.saveToLibraryAsync(asset.uri);
+      let currentProgress = 0;
+      const progressAnimation = new Promise((resolve) => {
+        progressTimer = setInterval(() => {
+          currentProgress = Math.min(99, currentProgress + 1);
+          setSavingProgress(currentProgress);
+          if (currentProgress >= 99) {
+            clearInterval(progressTimer);
+            resolve();
+          }
+        }, 25);
+      });
+      const saveOperation = MediaLibrary.saveToLibraryAsync(asset.uri);
+      await Promise.all([saveOperation, progressAnimation]);
       setSavingProgress(100);
+      await new Promise((resolve) => setTimeout(resolve, 450));
       Alert.alert("Saved", "Video saved to your gallery.");
     } catch (e) {
       Alert.alert("Save failed", e.message || "Could not save this video.");
     } finally {
+      if (progressTimer) clearInterval(progressTimer);
       setSavingVideo(false);
       setSavingProgress(0);
     }
