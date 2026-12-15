@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   View, Text, TextInput, Pressable, ScrollView, Alert, Image,
-  ActivityIndicator, Platform, KeyboardAvoidingView, Modal, PanResponder,
+  ActivityIndicator, Platform, KeyboardAvoidingView, Keyboard, Modal, PanResponder,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -80,6 +80,7 @@ export default function MomentEditorScreen({ navigation, route }) {
   const fontSizeStartRef = useRef(17);
   const fontSizeRef = useRef(17);
   const [fontModalOpen, setFontModalOpen] = useState(false);
+  const [fontKeyboardHeight, setFontKeyboardHeight] = useState(0);
   const [stickerModalOpen, setStickerModalOpen] = useState(false);
   const [effectModalOpen, setEffectModalOpen] = useState(false);
   const [effectViewportWidth, setEffectViewportWidth] = useState(360);
@@ -113,6 +114,13 @@ export default function MomentEditorScreen({ navigation, route }) {
   const audioRef = useRef(null);
   const textInputRef = useRef(null);
   const fontInputRef = useRef(null);
+  useEffect(() => {
+    const showEvent = Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
+    const hideEvent = Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
+    const showSub = Keyboard.addListener(showEvent, (event) => setFontKeyboardHeight(event.endCoordinates?.height || 0));
+    const hideSub = Keyboard.addListener(hideEvent, () => setFontKeyboardHeight(0));
+    return () => { showSub.remove(); hideSub.remove(); };
+  }, []);
   const applyFontSizeFromSwipe = (startSize, dy) => {
     if (selectedSticker) {
       const roundedSize = Math.round(Math.max(24, Math.min(140, startSize - dy * 0.55)));
@@ -512,63 +520,35 @@ export default function MomentEditorScreen({ navigation, route }) {
         </Pressable>
       </Modal>
 
-      <Modal visible={fontModalOpen} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setFontModalOpen(false)}>
-        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.30)" }}>
-          <View style={{ flex: 1, justifyContent: "space-between" }}>
-            <View style={{ paddingTop: Platform.OS === "ios" ? 54 : 38, paddingHorizontal: 22, alignItems: "flex-end" }}>
-              <Pressable onPress={() => { setFontModalOpen(false); }} style={{ paddingHorizontal: 8, paddingVertical: 7 }}>
-                <Text style={{ color: "#fff", fontSize: 21, fontWeight: "700" }}>Done</Text>
-              </Pressable>
-            </View>
-
-            <View style={{ flex: 1, justifyContent: "center", paddingLeft: 62, paddingRight: 24 }}>
-              <TextInput
-                ref={fontInputRef}
-                autoFocus
-                value={caption}
-                onChangeText={setCaption}
-                multiline
-                maxLength={500}
-                placeholder="Type something..."
-                placeholderTextColor="rgba(255,255,255,0.78)"
-                textAlignVertical="center"
-                selectionColor="#ffffff"
-                style={{
-                  minHeight: 90, maxHeight: "70%", color: textColor, fontSize,
-                  fontFamily: FONT_STYLES.find((f) => f.id === fontStyleId)?.family || "sans-serif",
-                  fontWeight: FONT_STYLES.find((f) => f.id === fontStyleId)?.weight || "700",
-                  fontStyle: italicEnabled || FONT_STYLES.find((f) => f.id === fontStyleId)?.italic ? "italic" : "normal",
-                  textAlign, padding: 12, borderRadius: 14,
-                  backgroundColor: textBackgroundEnabled ? "rgba(0,0,0,0.58)" : "transparent"
-                }}
+      <Modal visible={fontModalOpen} transparent animationType="fade" statusBarTranslucent onRequestClose={() => { Keyboard.dismiss(); setFontModalOpen(false); }}>
+        <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.22)" }}>
+          <View style={{ paddingTop: Platform.OS === "ios" ? 52 : 34, paddingHorizontal: 20, alignItems: "flex-end" }}>
+            <Pressable onPress={() => { Keyboard.dismiss(); setFontModalOpen(false); }} style={{ paddingHorizontal: 8, paddingVertical: 6 }}>
+              <Text style={{ color: "#fff", fontSize: 20, fontWeight: "700" }}>Done</Text>
+            </Pressable>
+          </View>
+          <View style={{ flex: 1, justifyContent: "flex-end" }}>
+            <View style={{ minHeight: 62, justifyContent: "center", paddingLeft: 48, paddingRight: 16, marginBottom: 6 }}>
+              <TextInput ref={fontInputRef} autoFocus showSoftInputOnFocus value={caption} onChangeText={setCaption} multiline maxLength={500} placeholder="Type something..." placeholderTextColor="rgba(255,255,255,0.78)" textAlignVertical="center" selectionColor="#ffffff"
+                style={{ minHeight: 48, maxHeight: 100, color: textColor, fontSize, fontFamily: FONT_STYLES.find((f) => f.id === fontStyleId)?.family || "sans-serif", fontWeight: FONT_STYLES.find((f) => f.id === fontStyleId)?.weight || "700", fontStyle: italicEnabled || FONT_STYLES.find((f) => f.id === fontStyleId)?.italic ? "italic" : "normal", textAlign, padding: 6, borderRadius: 8, backgroundColor: textBackgroundEnabled ? "rgba(0,0,0,0.58)" : "transparent" }}
               />
-              <View
-                {...fontModalPanResponder.panHandlers}
-                style={{ position: "absolute", left: 22, top: "12%", bottom: "12%", width: 28, justifyContent: "center", alignItems: "center" }}
-              >
-                <View style={{ position: "absolute", top: 0, bottom: 0, width: 2, backgroundColor: "rgba(255,255,255,0.55)" }} />
-                <View style={{ position: "absolute", top: `${((48 - fontSize) / 36) * 100}%`, width: 28, height: 28, marginTop: -14, borderRadius: 14, backgroundColor: "#fff", borderWidth: 2, borderColor: "rgba(255,255,255,0.8)" }} />
+              <View {...fontModalPanResponder.panHandlers} style={{ position: "absolute", left: 12, bottom: 0, height: Math.max(105, Math.min(165, (fontKeyboardHeight || 270) * 0.48)), width: 18, alignItems: "center", justifyContent: "center" }}>
+                <View style={{ position: "absolute", top: 0, bottom: 0, width: 1, backgroundColor: "rgba(255,255,255,0.55)" }} />
+                <View style={{ position: "absolute", top: `${((48 - fontSize) / 36) * 100}%`, width: 14, height: 14, marginTop: -7, borderRadius: 7, backgroundColor: "#fff" }} />
               </View>
             </View>
-
-            <View style={{ paddingBottom: Platform.OS === "ios" ? 22 : 12 }}>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 14, alignItems: "center", gap: 10 }}>
+            <View style={{ paddingBottom: 4, backgroundColor: "rgba(18,20,25,0.42)" }}>
+              <ScrollView horizontal keyboardShouldPersistTaps="always" showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 8, alignItems: "center", gap: 7 }}>
                 {FONT_STYLES.map((font) => {
                   const active = fontStyleId === font.id;
-                  return (
-                    <Pressable key={font.id} onPress={() => setFontStyleId(font.id)} style={{ minWidth: 96, height: 54, paddingHorizontal: 14, borderRadius: 13, borderWidth: active ? 0 : 1, borderColor: "rgba(255,255,255,0.20)", backgroundColor: active ? "#ffffff" : "rgba(25,28,36,0.55)", alignItems: "center", justifyContent: "center" }}>
-                      <Text numberOfLines={1} style={{ color: active ? "#111" : "#fff", fontSize: 17, fontFamily: font.family, fontWeight: font.weight, fontStyle: font.italic ? "italic" : "normal" }}>{font.label}</Text>
-                    </Pressable>
-                  );
+                  return <Pressable key={font.id} onPress={() => { setFontStyleId(font.id); fontInputRef.current?.focus(); }} style={{ minWidth: 82, height: 42, paddingHorizontal: 9, borderRadius: 9, borderWidth: active ? 0 : 1, borderColor: "rgba(255,255,255,0.22)", backgroundColor: active ? "#fff" : "rgba(25,28,36,0.55)", alignItems: "center", justifyContent: "center" }}>
+                    <Text numberOfLines={1} style={{ color: active ? "#111" : "#fff", fontSize: 15, fontFamily: font.family, fontWeight: font.weight, fontStyle: font.italic ? "italic" : "normal" }}>{font.label}</Text>
+                  </Pressable>;
                 })}
               </ScrollView>
-
->
-
->
             </View>
           </View>
-        </KeyboardAvoidingView>
+        </View>
       </Modal>
 
       <AudienceSheet visible={audienceOpen} initialAudience={audience} initialSelected={selected}
