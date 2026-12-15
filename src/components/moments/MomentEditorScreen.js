@@ -108,6 +108,8 @@ export default function MomentEditorScreen({ navigation, route }) {
   const [audioAsset, setAudioAsset] = useState(null);
   const [audioPlaying, setAudioPlaying] = useState(false);
   const [videoPlaying, setVideoPlaying] = useState(true);
+  const [videoMuted, setVideoMuted] = useState(false);
+  const [pressedToolbarIcon, setPressedToolbarIcon] = useState(null);
   const videoRef = useRef(null);
 
 
@@ -346,20 +348,20 @@ export default function MomentEditorScreen({ navigation, route }) {
         </View>
 
         {type === "video" && asset?.uri && (
-          <Pressable onPress={() => setStickerModalOpen(true)} style={{ position: "absolute", top: 82, right: 20, zIndex: 40, width: 42, height: 42, borderRadius: 13, backgroundColor: "rgba(255,255,255,0.16)", borderWidth: 1, borderColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center", display: effectModalOpen || fontModalOpen ? "none" : "flex" }}>
-            <Ionicons name="shapes-outline" size={29} color="#fff" />
-          </Pressable>
-        )}
-
-        {type === "video" && asset?.uri && (
-          <View style={{ position: "absolute", top: 132, right: 20, zIndex: 40, alignItems: "center", gap: 12, display: effectModalOpen || fontModalOpen ? "none" : "flex" }}>
-            <Pressable onPress={() => setEffectModalOpen((open) => !open)} style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: "rgba(255,255,255,0.16)", borderWidth: 1, borderColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center" }}>
-              <Ionicons name="color-filter-outline" size={26} color="#fff" />
-            </Pressable>
-            {["download-outline", "volume-high-outline", "brush-outline"].map((iconName) => (
-              <View key={iconName} style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: "rgba(255,255,255,0.16)", borderWidth: 1, borderColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center" }}>
-                <Ionicons name={iconName} size={26} color="#fff" />
-              </View>
+          <View style={{ position: "absolute", top: 84, left: 18, right: 18, zIndex: 40, height: 48, flexDirection: "row", alignItems: "center", justifyContent: "space-around", borderRadius: 16, backgroundColor: "rgba(255,255,255,0.14)", borderWidth: 1, borderColor: "rgba(255,255,255,0.20)", overflow: "visible", display: effectModalOpen || fontModalOpen ? "none" : "flex" }}>
+            {[
+              { id: "sticker", icon: "shapes-outline", action: () => setStickerModalOpen(true) },
+              { id: "effect", icon: "color-filter-outline", action: () => setEffectModalOpen((open) => !open) },
+              { id: "save", icon: "download-outline", action: () => {} },
+              { id: "volume", icon: videoMuted ? "volume-mute-outline" : "volume-high-outline", action: () => setVideoMuted((muted) => !muted) },
+              { id: "draw", icon: "brush-outline", action: () => {} },
+            ].map((item) => (
+              <Pressable key={item.id} onPress={item.action}
+                onPressIn={() => setPressedToolbarIcon(item.id)}
+                onPressOut={() => setPressedToolbarIcon(null)}
+                style={{ flex: 1, height: 48, alignItems: "center", justifyContent: "center", transform: [{ scale: pressedToolbarIcon === item.id ? 1.18 : 1 }] }}>
+                <Ionicons name={item.icon} size={25} color="#fff" />
+              </Pressable>
             ))}
           </View>
         )}
@@ -373,7 +375,7 @@ export default function MomentEditorScreen({ navigation, route }) {
               {asset ? <Image source={{ uri: asset.uri }} style={{ width: "100%", height: "75%", borderRadius: 20 }} resizeMode="cover" /> : <><Ionicons name="image-outline" size={48} color="#fff" /><Text className="text-white mt-3">Select photo</Text></>}
             </Pressable>}
             {type === "video" && (asset?.uri ? <View onLayout={(event) => { videoSizeRef.current = { width: event.nativeEvent.layout.width || 1, height: event.nativeEvent.layout.height || 1 }; }} className="flex-1" style={{ position: "absolute", top: fontModalOpen && fontKeyboardHeight > 0 ? 8 : effectModalOpen || fontModalOpen ? 0 : "5%", bottom: fontModalOpen && fontKeyboardHeight > 0 ? fontKeyboardHeight + 62 : effectModalOpen || fontModalOpen ? 0 : "20%", left: fontModalOpen && fontKeyboardHeight > 0 ? 10 : 0, right: fontModalOpen && fontKeyboardHeight > 0 ? 10 : 0, zIndex: 0, borderRadius: fontModalOpen && fontKeyboardHeight > 0 || effectModalOpen || fontModalOpen ? 18 : 0, overflow: fontModalOpen && fontKeyboardHeight > 0 || effectModalOpen || fontModalOpen ? "hidden" : "visible" }}>
-              <Video ref={videoRef} source={{ uri: asset.uri }} style={{ width: "100%", height: "100%" }} resizeMode="cover" shouldPlay={videoPlaying} isLooping onPlaybackStatusUpdate={(status) => { if (status.isLoaded && status.didJustFinish) setVideoPlaying(true); }} />
+              <Video ref={videoRef} source={{ uri: asset.uri }} style={{ width: "100%", height: "100%" }} resizeMode="cover" isMuted={videoMuted} shouldPlay={videoPlaying} isLooping onPlaybackStatusUpdate={(status) => { if (status.isLoaded && status.didJustFinish) setVideoPlaying(true); }} />
               <Pressable onPress={async () => { const next = !videoPlaying; setVideoPlaying(next); try { if (next) await videoRef.current?.playAsync(); else await videoRef.current?.pauseAsync(); } catch (_) {} }} {...videoGestureResponder.panHandlers} style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: "transparent" }} />
               {selectedEffect !== "original" ? <View pointerEvents="none" style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: MOMENT_VIDEO_EFFECTS.find((effect) => effect.id === selectedEffect)?.color || "transparent", zIndex: 5 }} /> : null}
               {selectedSticker ? (
@@ -529,7 +531,7 @@ export default function MomentEditorScreen({ navigation, route }) {
           </View>
           <View style={{ flex: 1, justifyContent: "flex-end" }}>
             <View style={{ minHeight: 62, justifyContent: "center", paddingLeft: 48, paddingRight: 16, marginBottom: 6 }}>
-              <TextInput ref={fontInputRef} autoFocus showSoftInputOnFocus value={caption} onChangeText={setCaption} multiline maxLength={500} placeholder="Type something..." placeholderTextColor="rgba(255,255,255,0.78)" textAlignVertical="center" selectionColor="#ffffff"
+              <TextInput ref={fontInputRef} autoFocus showSoftInputOnFocus value={caption} onChangeText={setCaption} multiline maxLength={500} placeholder="Add to caption..." placeholderTextColor="rgba(255,255,255,0.78)" textAlignVertical="center" selectionColor="#ffffff"
                 style={{ minHeight: 48, maxHeight: 100, color: textColor, fontSize, fontFamily: FONT_STYLES.find((f) => f.id === fontStyleId)?.family || "sans-serif", fontWeight: FONT_STYLES.find((f) => f.id === fontStyleId)?.weight || "700", fontStyle: italicEnabled || FONT_STYLES.find((f) => f.id === fontStyleId)?.italic ? "italic" : "normal", textAlign, padding: 6, borderRadius: 8, backgroundColor: textBackgroundEnabled ? "rgba(0,0,0,0.58)" : "transparent" }}
               />
               <View {...fontModalPanResponder.panHandlers} style={{ position: "absolute", left: 12, bottom: 0, height: Math.max(105, Math.min(165, (fontKeyboardHeight || 270) * 0.48)), width: 18, alignItems: "center", justifyContent: "center" }}>
