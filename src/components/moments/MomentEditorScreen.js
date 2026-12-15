@@ -114,6 +114,10 @@ export default function MomentEditorScreen({ navigation, route }) {
   const [pressedToolbarIcon, setPressedToolbarIcon] = useState(null);
   const [savingVideo, setSavingVideo] = useState(false);
   const [savingProgress, setSavingProgress] = useState(0);
+  useEffect(() => {
+    if (type === "video" && asset?.uri) setShowFontSizeControl(true);
+    else setShowFontSizeControl(false);
+  }, [type, asset?.uri]);
   const videoRef = useRef(null);
 
 
@@ -128,12 +132,6 @@ export default function MomentEditorScreen({ navigation, route }) {
     return () => { showSub.remove(); hideSub.remove(); };
   }, []);
   const applyFontSizeFromSwipe = (startSize, dy) => {
-    if (selectedSticker) {
-      const roundedSize = Math.round(Math.max(24, Math.min(140, startSize - dy * 0.55)));
-      stickerSizeRef.current = roundedSize;
-      setStickerSize(roundedSize);
-      return;
-    }
     const roundedSize = Math.round(Math.max(12, Math.min(48, startSize - dy * 0.2)) * 10) / 10;
     fontSizeRef.current = roundedSize;
     setFontSize(roundedSize);
@@ -431,19 +429,17 @@ export default function MomentEditorScreen({ navigation, route }) {
               />
             </View> : <Pressable onPress={() => pickMedia("video")} className="flex-1 items-center justify-center"><Ionicons name="videocam-outline" size={48} color="#fff" /><Text className="text-white mt-3">Select video</Text></Pressable>)}
 
-            {type === "video" && asset?.uri && showFontSizeControl && (
-              <View style={{ position: "absolute", left: 12, top: "24%", height: 190, width: 42, zIndex: 35, alignItems: "center", justifyContent: "space-between" }} {...fontSizePanResponder.panHandlers}>
-                <Text style={{ color: "#fff", fontSize: 13, fontWeight: "800", textShadowColor: "#000", textShadowRadius: 4 }}>{selectedSticker ? "+" : "A+"}</Text>
-                <View style={{ position: "absolute", top: 25, bottom: 25, left: 7, right: 7, justifyContent: "space-between", alignItems: "center" }}>
-                  {Array.from({ length: 15 }, (_, i) => {
-                    const progress = 1 - i / 14;
-                    const active = selectedSticker ? progress <= (stickerSize - 24) / 116 : progress <= (fontSize - 12) / 36;
-                    const width = 3 + progress * 10;
-                    return <View key={i} style={{ width, height: 3, borderRadius: 3, backgroundColor: active ? "#ffffff" : "#858585" }} />;
+            {type === "video" && asset?.uri && showFontSizeControl && !selectedSticker && (
+              <View style={{ position: "absolute", left: 18, top: "27%", height: 176, width: 30, zIndex: 35, alignItems: "center", justifyContent: "center" }} {...fontSizePanResponder.panHandlers}>
+                <View style={{ position: "absolute", top: 8, bottom: 8, left: 13, right: 13, alignItems: "center", justifyContent: "space-between" }}>
+                  {Array.from({ length: 13 }, (_, i) => {
+                    const progress = 1 - i / 12;
+                    const active = progress <= (fontSize - 12) / 36;
+                    const longTick = i % 3 === 0;
+                    return <View key={i} style={{ width: longTick ? 12 : 7, height: 3, borderRadius: 3, backgroundColor: active ? "#ffffff" : "rgba(255,255,255,0.48)" }} />;
                   })}
                 </View>
-                <View style={{ position: "absolute", top: 25 + (selectedSticker ? ((140 - stickerSize) / 116) : ((48 - fontSize) / 36)) * 140, width: 15, height: 15, borderRadius: 8, backgroundColor: "#fff", borderWidth: 1, borderColor: "#cfd4dc", elevation: 5 }} />
-                <Text style={{ color: "#fff", fontSize: 11, fontWeight: "800", textShadowColor: "#000", textShadowRadius: 4 }}>{selectedSticker ? "−" : "A-"}</Text>
+                <View style={{ position: "absolute", top: 8 + ((48 - fontSize) / 36) * 160, width: 17, height: 17, borderRadius: 9, backgroundColor: "#fff", borderWidth: 1, borderColor: "#d7deeb", elevation: 6 }} />
               </View>
             )}
 
@@ -574,7 +570,7 @@ export default function MomentEditorScreen({ navigation, route }) {
             <ScrollView showsVerticalScrollIndicator={false}>
               <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" }}>
                 {["❤️","🧡","💛","💚","💙","💜","🖤","🤍","💖","💗","💓","💕","💞","💘","💝","🔥","✨","⭐","🌟","💫","🎉","🎊","🎈","🎂","🥳","😍","🥰","😘","😎","😂","🤣","😊","😉","😭","🥹","😮","🤩","🤗","😇","🙏","👏","👍","👎","💯","💪","🌈","☀️","🌙","🦋","🌸","🌹","🌻","🍀","🍓","🍒","🍕","☕","🐻","🐼","🐱","🐶","👑","💎","🎵","🎧","🚀","✈️","🏆","⚽","🎮","📸"].map((sticker, index) => (
-                  <Pressable key={index} onPress={() => { setSelectedSticker(sticker); setStickerSize(60); stickerSizeRef.current = 60; setShowFontSizeControl(true); stickerPositionRef.current = { x: 0.5, y: 0.35 }; setStickerPosition({ x: 0.5, y: 0.35 }); setStickerModalOpen(false); }} style={{ width: "13.5%", aspectRatio: 1, alignItems: "center", justifyContent: "center", marginBottom: 8 }}>
+                  <Pressable key={index} onPress={() => { setSelectedSticker(sticker); setStickerSize(60); stickerSizeRef.current = 60; setShowFontSizeControl(false); stickerPositionRef.current = { x: 0.5, y: 0.35 }; setStickerPosition({ x: 0.5, y: 0.35 }); setStickerModalOpen(false); }} style={{ width: "13.5%", aspectRatio: 1, alignItems: "center", justifyContent: "center", marginBottom: 8 }}>
                     <Text style={{ fontSize: 27 }}>{sticker}</Text>
                   </Pressable>
                 ))}
