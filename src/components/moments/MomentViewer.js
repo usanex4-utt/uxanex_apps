@@ -526,7 +526,6 @@ export default function MomentViewer({
           }}
         />
         {current.metadata?.effect && current.metadata.effect !== "original" ? <View pointerEvents="none" style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: MOMENT_EFFECT_COLORS[current.metadata.effect] || "transparent", zIndex: 2 }} /> : null}
-        {current.metadata?.face_effect && MOMENT_FACE_EFFECT_EMOJIS[current.metadata.face_effect] ? <Text pointerEvents="none" style={{ position: "absolute", top: "17%", alignSelf: "center", zIndex: 8, fontSize: 54, textShadowColor: "rgba(0,0,0,0.35)", textShadowRadius: 8 }}>{MOMENT_FACE_EFFECT_EMOJIS[current.metadata.face_effect]}</Text> : null}
         {current.metadata?.sticker ? <Text pointerEvents="none" style={{ position: "absolute", left: `${Math.max(0.06, Math.min(0.94, Number(current.metadata?.sticker_position?.x ?? 0.5))) * 100}%`, top: `${Math.max(0.06, Math.min(0.94, Number(current.metadata?.sticker_position?.y ?? 0.35))) * 100}%`, transform: [{ translateX: -30 }, { translateY: -30 }], fontSize: Math.max(24, Math.min(140, Number(current.metadata?.sticker_size ?? 60))), includeFontPadding: false, textShadowColor: "rgba(0,0,0,0.25)", textShadowRadius: 5 }}>{current.metadata.sticker}</Text> : null}
         </View>
       );
