@@ -398,9 +398,10 @@ export default function MomentEditorScreen({ navigation, route }) {
     
     if (caption.trim()) fd.append("caption", caption.trim());
     const mediaMetadata = {
-      ...(isVideo && selectedSticker ? { sticker: selectedSticker, sticker_position: stickerPosition, sticker_size: stickerSize } : {}),
-      ...(isVideo ? { effect: selectedEffect } : {}),
+      ...(selectedSticker ? { sticker: selectedSticker, sticker_position: stickerPosition, sticker_size: stickerSize } : {}),
+      ...(selectedEffect !== "original" ? { effect: selectedEffect } : {}),
       ...(drawStrokes.length ? { draw_strokes: drawStrokes } : {}),
+      ...(audioAsset ? { audio_name: audioAsset.name || "moment-audio" } : {}),
     };
     if (Object.keys(mediaMetadata).length) fd.append("metadata", JSON.stringify(mediaMetadata));
     fd.append("audience", audience);
@@ -497,7 +498,7 @@ export default function MomentEditorScreen({ navigation, route }) {
               { id: "sticker", icon: "shapes-outline", action: () => setStickerModalOpen(true) },
               { id: "effect", icon: "color-filter-outline", action: openEffectEditor },
               { id: "save", icon: "download-outline", action: saveVideoToGallery },
-              { id: "volume", icon: videoMuted ? "volume-mute-outline" : "volume-high-outline", action: () => setVideoMuted((muted) => !muted) },
+              ...(type === "video" ? [{ id: "volume", icon: videoMuted ? "volume-mute-outline" : "volume-high-outline", action: () => setVideoMuted(muted => !muted) }] : []),
               { id: "draw", icon: "brush-outline", action: openDrawEditor },
             ].map((item) => (
               <Pressable key={item.id} onPress={item.action} disabled={busy}
@@ -520,12 +521,20 @@ export default function MomentEditorScreen({ navigation, route }) {
             {type === "text" && <TextInput ref={textInputRef} value={caption} onChangeText={setCaption} multiline maxLength={500}
               placeholder="Add a caption..." placeholderTextColor="#ffffff99" textAlignVertical="center"
               style={{ color: themeIdx >= 0 ? THEME_COLORS[themeIdx][1] : "#ffffff", fontSize: 25, fontFamily: FONT_STYLES.find((f) => f.id === fontStyleId)?.family || "sans-serif", fontWeight: FONT_STYLES.find((f) => f.id === fontStyleId)?.weight || "700", fontStyle: FONT_STYLES.find((f) => f.id === fontStyleId)?.italic ? "italic" : "normal", textAlign: "center", minHeight: 180, width: "100%" }} />}
-            {type === "image" && <Pressable onPress={() => pickMedia("image")} className="flex-1 items-center justify-center">
-              {asset ? <View onLayout={event => setDrawCanvasSize({ width: event.nativeEvent.layout.width || 1, height: event.nativeEvent.layout.height || 1 })} style={{ width: "100%", height: "75%", borderRadius: 20, overflow: "hidden" }}>
-                <Image source={{ uri: asset.uri }} style={{ width: "100%", height: "100%" }} resizeMode="cover" />
-                {renderDrawOverlay(drawCanvasSize.width, drawCanvasSize.height)}
-              </View> : <><Ionicons name="image-outline" size={48} color="#fff" /><Text className="text-white mt-3">Select photo</Text></>}
-            </Pressable>}
+            {type === "image" && (asset?.uri ? <View onLayout={event => {
+              const size = { width: event.nativeEvent.layout.width || 1, height: event.nativeEvent.layout.height || 1 };
+              videoSizeRef.current = size;
+              setDrawCanvasSize(size);
+            }} style={{ position: "absolute", top: "5%", bottom: "20%", left: 0, right: 0, borderRadius: 22, overflow: "hidden" }}>
+              <Image source={{ uri: asset.uri }} style={{ width: "100%", height: "100%" }} resizeMode="cover" />
+              {selectedEffect !== "original" ? <View pointerEvents="none" style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: MOMENT_VIDEO_EFFECTS.find(effect => effect.id === selectedEffect)?.color || "transparent", zIndex: 5 }} /> : null}
+              {selectedSticker ? <View {...stickerPanResponder.panHandlers} style={{ position: "absolute", left: `${stickerPosition.x * 100}%`, top: `${stickerPosition.y * 100}%`, zIndex: 25, transform: [{ translateX: -30 }, { translateY: -30 }] }}>
+                <Text style={{ fontSize: stickerSize, includeFontPadding: false, textShadowColor: "rgba(0,0,0,0.25)", textShadowRadius: 5 }}>{selectedSticker}</Text>
+              </View> : null}
+              {renderDrawOverlay(drawCanvasSize.width, drawCanvasSize.height)}
+              <TextInput ref={textInputRef} value={caption} onChangeText={setCaption} onFocus={openFontEditor} multiline maxLength={500} placeholder="Add to caption..." placeholderTextColor="#ffffffcc" textAlignVertical="center"
+                style={{ position: "absolute", bottom: "6%", left: "8%", width: "84%", minHeight: 48, maxHeight: 110, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12, color: textColor, fontSize, fontFamily: FONT_STYLES.find(f => f.id === fontStyleId)?.family || "sans-serif", fontWeight: FONT_STYLES.find(f => f.id === fontStyleId)?.weight || "700", fontStyle: italicEnabled || FONT_STYLES.find(f => f.id === fontStyleId)?.italic ? "italic" : "normal", textAlign, backgroundColor: textBackgroundEnabled ? "rgba(0,0,0,0.58)" : "transparent", zIndex: 15, elevation: 15 }} />
+            </View> : <Pressable onPress={() => pickMedia("image")} className="flex-1 items-center justify-center"><Ionicons name="image-outline" size={48} color="#fff" /><Text className="text-white mt-3">Select photo</Text></Pressable>)}
             {type === "video" && (asset?.uri ? <View onLayout={(event) => { videoSizeRef.current = { width: event.nativeEvent.layout.width || 1, height: event.nativeEvent.layout.height || 1 }; }} className="flex-1" style={{ position: "absolute", top: fontModalOpen && fontKeyboardHeight > 0 ? 8 : effectModalOpen || fontModalOpen ? 0 : "5%", bottom: fontModalOpen && fontKeyboardHeight > 0 ? fontKeyboardHeight + 62 : effectModalOpen || fontModalOpen ? 0 : "20%", left: fontModalOpen && fontKeyboardHeight > 0 ? 10 : 0, right: fontModalOpen && fontKeyboardHeight > 0 ? 10 : 0, zIndex: 0, borderRadius: 22, overflow: "hidden" }}>
               <Video ref={videoRef} source={{ uri: asset.uri }} style={{ width: "100%", height: "100%" }} resizeMode="cover" isMuted={videoMuted} shouldPlay={videoPlaying} isLooping onPlaybackStatusUpdate={(status) => { if (status.isLoaded && status.didJustFinish) setVideoPlaying(true); }} />
               <Pressable onPress={async () => { const next = !videoPlaying; setVideoPlaying(next); try { if (next) await videoRef.current?.playAsync(); else await videoRef.current?.pauseAsync(); } catch (_) {} }} {...videoGestureResponder.panHandlers} style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: "transparent" }} />
