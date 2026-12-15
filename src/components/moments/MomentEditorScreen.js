@@ -65,7 +65,11 @@ const TYPES = [
 
 export default function MomentEditorScreen({ navigation, route }) {
   const { user } = useAuth();
-  const initialType = route?.params?.initialType;
+  const selectedRouteAsset = route?.params?.selectedAsset || null;
+  const inferredAssetType = selectedRouteAsset?.type === "video" || selectedRouteAsset?.mimeType?.startsWith("video/")
+    ? "video"
+    : selectedRouteAsset ? "image" : null;
+  const initialType = route?.params?.initialType || inferredAssetType;
   const [type, setType] = useState(
     ["text", "image", "video", "gif", "countdown", "emoji_slider"].includes(initialType)
       ? initialType
