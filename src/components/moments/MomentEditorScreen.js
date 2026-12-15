@@ -308,7 +308,7 @@ export default function MomentEditorScreen({ navigation, route }) {
   return (
     <SafeAreaView className="flex-1 bg-black">
       <View className="flex-1 overflow-hidden" style={{ backgroundColor: type === "text" && themeIdx >= 0 ? THEME_COLORS[themeIdx][0] : "#000000" }}>
-        <View className="h-[76px] flex-row items-center justify-between px-4" style={{ zIndex: 20, elevation: 20 }}>
+        <View className="h-[76px] flex-row items-center justify-between px-4" style={{ zIndex: 20, elevation: 20, display: effectModalOpen ? "none" : "flex" }}>
           <Pressable onPress={() => navigation.goBack()} disabled={busy} className="w-12 h-12 items-center justify-center">
             <Ionicons name="arrow-back" size={28} color="#fff" />
           </Pressable>
@@ -336,7 +336,7 @@ export default function MomentEditorScreen({ navigation, route }) {
         )}
 
         {type === "video" && asset?.uri && (
-          <View style={{ position: "absolute", top: 132, right: 20, zIndex: 40, alignItems: "center", gap: 12 }}>
+          <View style={{ position: "absolute", top: 132, right: 20, zIndex: 40, alignItems: "center", gap: 12, display: effectModalOpen ? "none" : "flex" }}>
             <Pressable onPress={() => setEffectModalOpen((open) => !open)} style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: "rgba(255,255,255,0.16)", borderWidth: 1, borderColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center" }}>
               <Ionicons name="color-filter-outline" size={26} color="#fff" />
             </Pressable>
@@ -409,7 +409,7 @@ export default function MomentEditorScreen({ navigation, route }) {
         </View>}
 
 
-        <View className="absolute bottom-3 right-3" style={{ zIndex: 60 }}>
+        <View className="absolute bottom-3 right-3" style={{ zIndex: 60, display: effectModalOpen ? "none" : "flex" }}>
           <Pressable onPress={publish} disabled={!canPublish || busy} className="w-[60px] h-[60px] rounded-full bg-[#4055ff] items-center justify-center">{busy ? <ActivityIndicator color="#fff" /> : <Ionicons name="arrow-forward" size={29} color="#fff" />}</Pressable>
         </View>
       </View>
@@ -437,9 +437,10 @@ export default function MomentEditorScreen({ navigation, route }) {
       <Modal visible={effectModalOpen} transparent animationType="fade" onRequestClose={() => setEffectModalOpen(false)}>
         <View style={{ flex: 1, justifyContent: "space-between", backgroundColor: "transparent" }}>
           <Pressable onPress={() => setEffectModalOpen(false)} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
-          <Pressable onPress={() => setEffectModalOpen(false)} style={{ alignSelf: "flex-end", marginTop: Platform.OS === "ios" ? 58 : 42, marginRight: 24, paddingVertical: 8, paddingHorizontal: 10, zIndex: 10 }}>
-            <Text style={{ color: "#fff", fontSize: 21, fontWeight: "700" }}>Done</Text>
-          </Pressable>
+          <View style={{ marginTop: Platform.OS === "ios" ? 58 : 42, marginHorizontal: 20, flexDirection: "row", alignItems: "center", justifyContent: "space-between", zIndex: 10 }}>
+            <Pressable onPress={() => setEffectModalOpen(false)} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}><Ionicons name="arrow-back" size={29} color="#fff" /></Pressable>
+            <Pressable onPress={() => setEffectModalOpen(false)} style={{ paddingVertical: 8, paddingHorizontal: 10 }}><Text style={{ color: "#fff", fontSize: 21, fontWeight: "700" }}>Done</Text></Pressable>
+          </View>
           <View style={{ paddingBottom: Platform.OS === "ios" ? 28 : 22, backgroundColor: "transparent" }}>
             <View style={{ position: "relative", marginBottom: 18 }} onLayout={(event) => setEffectViewportWidth(event.nativeEvent.layout.width || 360)}>
               <ScrollView
