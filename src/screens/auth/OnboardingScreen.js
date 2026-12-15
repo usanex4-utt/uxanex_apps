@@ -3,7 +3,6 @@ import {
   View,
   Text,
   Pressable,
-  StatusBar,
   Animated,
   Easing,
   useWindowDimensions,
@@ -11,6 +10,7 @@ import {
   Image,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import tw from "twrnc";
 import LogoImage from "../../../assets/logo.jpeg";
@@ -356,7 +356,8 @@ function Slide({ item, i, width, height, scrollX, float }) {
 }
 
 /* SCREEN */
-export default function OnboardingScreen({ onComplete }) {
+export default function OnboardingScreen({
+  const insets = useSafeAreaInsets(); onComplete }) {
   const { width, height } = useWindowDimensions();
   const compactScreen = height < 640 || width < 340;
 
@@ -473,23 +474,10 @@ export default function OnboardingScreen({ onComplete }) {
   const glowA = Math.min(Math.max(width * 1.1, 300), 520);
   const glowB = Math.min(Math.max(width * 0.95, 260), 460);
 
-  const topPadding =
-    Platform.OS === "web"
-      ? 20
-      : Platform.OS === "ios"
-      ? compactScreen
-        ? 48
-        : 58
-      : (StatusBar.currentHeight || 24) + 14;
+  const topPadding = Platform.OS === "web" ? 20 : insets.top + 14;
 
   return (
     <View style={tw`flex-1 bg-black`}>
-      <StatusBar
-        barStyle="light-content"
-        translucent
-        backgroundColor="transparent"
-      />
-
       {/* BACKGROUND */}
       <LinearGradient
         colors={["#050B1A", "#000000", "#000000"]}
