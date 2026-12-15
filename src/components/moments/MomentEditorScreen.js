@@ -342,7 +342,7 @@ export default function MomentEditorScreen({ navigation, route }) {
               <Pressable onPress={() => { setAudioAsset(null); setAudioPlaying(false); if (audioRef.current) { audioRef.current.unloadAsync().catch(() => {}); audioRef.current = null; } }}><Ionicons name="close-circle" size={23} color="#fff" /></Pressable>
             </View>
           ) : <View />}
-          {type === "video" ? <Pressable onPress={() => setFontModalOpen(true)} style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: "rgba(255,255,255,0.16)", borderWidth: 1, borderColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#fff", fontSize: 25, fontWeight: "700" }}>Aa</Text></Pressable> : <View className="w-12 h-12" />}
+          {type === "video" ? <View className="w-12 h-12" /> : <View className="w-12 h-12" />}
         </View>
 
         {type === "video" && asset?.uri && (
@@ -385,6 +385,7 @@ export default function MomentEditorScreen({ navigation, route }) {
                 ref={textInputRef}
                 value={caption}
                 onChangeText={setCaption}
+                onFocus={() => setFontModalOpen(true)}
                 multiline
                 maxLength={500}
                 placeholder="Add to caption..."
@@ -417,7 +418,6 @@ export default function MomentEditorScreen({ navigation, route }) {
         </KeyboardAvoidingView>
 
         {type === "text" && <View className="absolute right-3 top-5 items-center gap-3">
-          <Pressable onPress={() => setFontModalOpen(true)} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: "#17213b", alignItems: "center", justifyContent: "center", borderWidth: 0, elevation: 0 }}><Text style={{ color: "#ffffff", fontSize: 26 }}>Aa</Text></Pressable>
           <Pressable onPress={() => Alert.alert("Stickers", "Sticker selection will be added next.")} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: "#17213b", alignItems: "center", justifyContent: "center", borderWidth: 0, elevation: 0 }}><Ionicons name="happy-outline" size={27} color="#fff" /></Pressable>
           <Pressable onPress={pickAudio} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: "#17213b", alignItems: "center", justifyContent: "center", borderWidth: 0, elevation: 0 }}><Ionicons name="musical-notes" size={28} color="#fff" /></Pressable>
           <Pressable onPress={() => setThemeIdx((themeIdx + 1) % THEME_COLORS.length)} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: "#17213b", alignItems: "center", justifyContent: "center", borderWidth: 0, elevation: 0 }}><Ionicons name="color-wand-outline" size={27} color="#fff" /></Pressable>
