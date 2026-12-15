@@ -350,7 +350,13 @@ export default function MomentEditorScreen({ navigation, route }) {
               </Pressable>
             </View>
           ) : <View className="w-12" />}
-          {audioAsset ? (
+          {selectedMusic ? (
+            <View className="flex-row items-center max-w-[58%] px-3 py-2 rounded-2xl bg-[#10182e]">
+              <Ionicons name="musical-notes" size={18} color="#c4b5fd" />
+              <Text numberOfLines={1} className="text-white text-[12px] font-semibold mx-2 flex-1">{selectedMusic.title}</Text>
+              <Pressable onPress={() => setSelectedMusic(null)}><Ionicons name="close-circle" size={23} color="#fff" /></Pressable>
+            </View>
+          ) : audioAsset ? (
             <View className="flex-row items-center max-w-[58%] px-3 py-2 rounded-2xl bg-[#10182e]">
               <Pressable onPress={toggleAudioPreview}><Ionicons name={audioPlaying ? "pause-circle" : "play-circle"} size={25} color="#fff" /></Pressable>
               <Text numberOfLines={1} className="text-white text-[13px] font-semibold mx-2 flex-1">{audioAsset.name || "Selected audio"}</Text>
