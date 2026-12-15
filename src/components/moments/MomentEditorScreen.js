@@ -327,13 +327,18 @@ export default function MomentEditorScreen({ navigation, route }) {
     <SafeAreaView className="flex-1 bg-black">
       <View className="flex-1 overflow-hidden" style={{ backgroundColor: type === "text" && themeIdx >= 0 ? THEME_COLORS[themeIdx][0] : "#000000" }}>
         <View className="h-[76px] flex-row items-center justify-between px-4" style={{ zIndex: 20, elevation: 20, display: effectModalOpen || fontModalOpen ? "none" : "flex" }}>
-          <Pressable onPress={() => navigation.goBack()} disabled={busy} className="w-12 h-12 items-center justify-center">
-            <Ionicons name="arrow-back" size={28} color="#fff" />
+          <Pressable onPress={() => navigation.goBack()} disabled={busy}
+            onPressIn={() => setPressedToolbarIcon("back")} onPressOut={() => setPressedToolbarIcon(null)}
+            style={{ width: 46, height: 46, borderRadius: 15, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.14)", borderWidth: 1, borderColor: "rgba(255,255,255,0.20)", transform: [{ scale: pressedToolbarIcon === "back" ? 1.12 : 1 }] }}>
+            <Ionicons name="arrow-back" size={27} color="#fff" />
           </Pressable>
-          {type === "video" && asset?.uri ? (
+          {(type === "video" || type === "image") && asset?.uri ? (
             <View pointerEvents="box-none" className="absolute left-0 right-0 items-center justify-center">
-              <Pressable onPress={() => pickMedia("video")} disabled={busy} className="px-5 h-12 items-center justify-center">
-                <Text className="text-white text-[19px] font-bold">Select</Text>
+              <Pressable onPress={pickAudio} disabled={busy}
+                onPressIn={() => setPressedToolbarIcon("music")} onPressOut={() => setPressedToolbarIcon(null)}
+                style={{ minWidth: 112, height: 44, paddingHorizontal: 16, borderRadius: 15, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: "rgba(255,255,255,0.14)", borderWidth: 1, borderColor: "rgba(255,255,255,0.20)", transform: [{ scale: pressedToolbarIcon === "music" ? 1.12 : 1 }] }}>
+                <Ionicons name="musical-notes" size={22} color="#fff" />
+                <Text className="text-white text-[16px] font-bold">Music</Text>
               </Pressable>
             </View>
           ) : <View className="w-12" />}
@@ -347,8 +352,8 @@ export default function MomentEditorScreen({ navigation, route }) {
           {type === "video" ? <View className="w-12 h-12" /> : <View className="w-12 h-12" />}
         </View>
 
-        {type === "video" && asset?.uri && (
-          <View style={{ position: "absolute", top: 84, left: 18, right: 18, zIndex: 40, height: 48, flexDirection: "row", alignItems: "center", justifyContent: "space-around", borderRadius: 16, backgroundColor: "rgba(255,255,255,0.14)", borderWidth: 1, borderColor: "rgba(255,255,255,0.20)", overflow: "visible", display: effectModalOpen || fontModalOpen ? "none" : "flex" }}>
+        {(type === "video" || type === "image") && asset?.uri && (
+          <View style={{ position: "absolute", top: 142, right: 12, zIndex: 40, width: 52, paddingVertical: 7, alignItems: "center", justifyContent: "space-around", borderRadius: 17, backgroundColor: "rgba(255,255,255,0.14)", borderWidth: 1, borderColor: "rgba(255,255,255,0.20)", overflow: "visible", display: effectModalOpen || fontModalOpen ? "none" : "flex" }}>
             {[
               { id: "sticker", icon: "shapes-outline", action: () => setStickerModalOpen(true) },
               { id: "effect", icon: "color-filter-outline", action: () => setEffectModalOpen((open) => !open) },
@@ -359,7 +364,7 @@ export default function MomentEditorScreen({ navigation, route }) {
               <Pressable key={item.id} onPress={item.action}
                 onPressIn={() => setPressedToolbarIcon(item.id)}
                 onPressOut={() => setPressedToolbarIcon(null)}
-                style={{ flex: 1, height: 48, alignItems: "center", justifyContent: "center", transform: [{ scale: pressedToolbarIcon === item.id ? 1.18 : 1 }] }}>
+                style={{ width: 48, height: 48, alignItems: "center", justifyContent: "center", transform: [{ scale: pressedToolbarIcon === item.id ? 1.18 : 1 }] }}>
                 <Ionicons name={item.icon} size={25} color="#fff" />
               </Pressable>
             ))}
@@ -427,9 +432,25 @@ export default function MomentEditorScreen({ navigation, route }) {
         </View>}
 
 
-        <View className="absolute bottom-3 right-3" style={{ zIndex: 60, display: effectModalOpen || fontModalOpen ? "none" : "flex" }}>
-          <Pressable onPress={publish} disabled={!canPublish || busy} className="w-[60px] h-[60px] rounded-full bg-[#4055ff] items-center justify-center">{busy ? <ActivityIndicator color="#fff" /> : <Ionicons name="arrow-forward" size={29} color="#fff" />}</Pressable>
-        </View>
+        {(type === "video" || type === "image") && asset?.uri && (
+          <View style={{ position: "absolute", left: 18, right: 18, bottom: 18, zIndex: 60, flexDirection: "row", alignItems: "center", justifyContent: "space-between", display: effectModalOpen || fontModalOpen ? "none" : "flex" }}>
+            <Pressable onPress={() => pickMedia(type === "video" ? "video" : "image")} disabled={busy}
+              onPressIn={() => setPressedToolbarIcon("select")} onPressOut={() => setPressedToolbarIcon(null)}
+              style={{ minWidth: 112, height: 54, paddingHorizontal: 22, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.16)", borderWidth: 1, borderColor: "rgba(255,255,255,0.22)", transform: [{ scale: pressedToolbarIcon === "select" ? 1.10 : 1 }] }}>
+              <Text style={{ color: "#fff", fontSize: 18, fontWeight: "800" }}>Select</Text>
+            </Pressable>
+            <Pressable onPress={publish} disabled={!canPublish || busy}
+              onPressIn={() => setPressedToolbarIcon("share")} onPressOut={() => setPressedToolbarIcon(null)}
+              style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: "#4055ff", alignItems: "center", justifyContent: "center", transform: [{ scale: pressedToolbarIcon === "share" ? 1.10 : 1 }] }}>
+              {busy ? <ActivityIndicator color="#fff" /> : <Ionicons name="arrow-forward" size={29} color="#fff" />}
+            </Pressable>
+          </View>
+        )}
+        {!(type === "video" || type === "image") && (
+          <View className="absolute bottom-3 right-3" style={{ zIndex: 60, display: effectModalOpen || fontModalOpen ? "none" : "flex" }}>
+            <Pressable onPress={publish} disabled={!canPublish || busy} className="w-[60px] h-[60px] rounded-full bg-[#4055ff] items-center justify-center">{busy ? <ActivityIndicator color="#fff" /> : <Ionicons name="arrow-forward" size={29} color="#fff" />}</Pressable>
+          </View>
+        )}
       </View>
 
       <Modal visible={typeMenuOpen} transparent animationType="fade" onRequestClose={() => setTypeMenuOpen(false)}>
