@@ -15,25 +15,17 @@ import { useAuth } from "../../context/AuthContext";
 
 const FONT_STYLES = [
   { id:"classic", label:"Classic", family:"sans-serif", weight:"700" },
+  { id:"elegant", label:"Elegant", family:"cursive", weight:"400", italic:true },
+  { id:"directional", label:"Directional", family:"sans-serif-condensed", weight:"900" },
+  { id:"literature", label:"Literature", family:"serif", weight:"400" },
   { id:"clean", label:"Clean", family:"sans-serif", weight:"400" },
-  { id:"bold", label:"Bold", family:"sans-serif", weight:"900" },
-  { id:"thin", label:"Thin", family:"sans-serif-light", weight:"300" },
-  { id:"medium", label:"Medium", family:"sans-serif-medium", weight:"500" },
-  { id:"black", label:"Heavy", family:"sans-serif-black", weight:"900" },
-  { id:"serif", label:"Serif", family:"serif", weight:"700" },
-  { id:"serif_regular", label:"Serif Light", family:"serif", weight:"400" },
+  { id:"bold", label:"Bold", family:"sans-serif-black", weight:"900" },
+  { id:"thin", label:"Thin", family:"sans-serif-thin", weight:"300" },
+  { id:"modern", label:"Modern", family:"sans-serif-medium", weight:"500" },
+  { id:"typewriter", label:"Typewriter", family:"monospace", weight:"400" },
+  { id:"casual", label:"Casual", family:"casual", weight:"400" },
+  { id:"smallcaps", label:"Small Caps", family:"sans-serif-smallcaps", weight:"700" },
   { id:"serif_italic", label:"Serif Italic", family:"serif", weight:"700", italic:true },
-  { id:"serif_bold_italic", label:"Bold Italic", family:"serif", weight:"900", italic:true },
-  { id:"mono", label:"Mono", family:"monospace", weight:"400" },
-  { id:"mono_bold", label:"Mono Bold", family:"monospace", weight:"700" },
-  { id:"condensed", label:"Condensed", family:"sans-serif-condensed", weight:"700" },
-  { id:"condensed_light", label:"Narrow", family:"sans-serif-condensed", weight:"300" },
-  { id:"italic", label:"Italic", family:"sans-serif", weight:"500", italic:true },
-  { id:"italic_bold", label:"Bold Slant", family:"sans-serif", weight:"900", italic:true },
-  { id:"serif_heavy", label:"Classic Bold", family:"serif", weight:"900" },
-  { id:"mono_italic", label:"Mono Italic", family:"monospace", weight:"400", italic:true },
-  { id:"round", label:"Soft", family:"sans-serif", weight:"600" },
-  { id:"display", label:"Display", family:"sans-serif-black", weight:"900", italic:true },
 ];
 
 const MOMENT_VIDEO_EFFECTS = [
@@ -571,21 +563,7 @@ export default function MomentEditorScreen({ navigation, route }) {
                 })}
               </ScrollView>
 
-              <View style={{ marginTop: 12, marginHorizontal: 8, minHeight: 58, borderRadius: 14, backgroundColor: "rgba(28,31,37,0.82)", flexDirection: "row", alignItems: "center", justifyContent: "space-around", paddingHorizontal: 5 }}>
-                <Pressable onPress={() => setTextColor((v) => v === "#ffffff" ? "#ff4d6d" : v === "#ff4d6d" ? "#ffd166" : v === "#ffd166" ? "#55d6be" : v === "#55d6be" ? "#70a7ff" : "#ffffff")} style={{ width: 42, height: 42, alignItems: "center", justifyContent: "center" }}>
-                  <Ionicons name="color-palette-outline" size={29} color={textColor} />
-                </Pressable>
-                <Pressable onPress={() => setItalicEnabled((v) => !v)} style={{ width: 42, height: 42, alignItems: "center", justifyContent: "center" }}>
-                  <Text style={{ color: "#fff", fontSize: 25, fontWeight: "800", fontStyle: "italic" }}>I</Text>
-                </Pressable>
-                <Pressable onPress={() => setTextBackgroundEnabled((v) => !v)} style={{ width: 42, height: 42, alignItems: "center", justifyContent: "center" }}>
-                  <Ionicons name="text-outline" size={28} color={textBackgroundEnabled ? "#8fa5ff" : "#fff"} />
-                </Pressable>
-                <Pressable onPress={() => setTextAlign((v) => v === "left" ? "center" : v === "center" ? "right" : "left")} style={{ width: 42, height: 42, alignItems: "center", justifyContent: "center" }}>
-                  <Ionicons name={textAlign === "left" ? "text-outline" : textAlign === "right" ? "text" : "reorder-three-outline"} size={29} color="#fff" />
-                </Pressable>
-
-              </View>
+>
 
 >
             </View>
