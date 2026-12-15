@@ -38,16 +38,26 @@ const FONT_STYLES = [
 ];
 
 const MOMENT_VIDEO_EFFECTS = [
-  { id: "original", name: "Original", color: "transparent" },
-  { id: "golden", name: "Golden Hour", color: "rgba(255, 164, 55, 0.20)" },
-  { id: "arctic", name: "Arctic", color: "rgba(72, 174, 255, 0.22)" },
-  { id: "rose", name: "Rose Glow", color: "rgba(255, 93, 150, 0.18)" },
-  { id: "violet", name: "Violet Dream", color: "rgba(137, 82, 255, 0.22)" },
-  { id: "emerald", name: "Emerald", color: "rgba(30, 190, 135, 0.18)" },
-  { id: "noir", name: "Noir", color: "rgba(0, 0, 0, 0.34)" },
-  { id: "vintage", name: "Vintage", color: "rgba(173, 112, 55, 0.24)" },
-  { id: "soft", name: "Soft Focus", color: "rgba(255, 255, 255, 0.22)" },
-  { id: "neon", name: "Neon Night", color: "rgba(205, 40, 255, 0.20)" },
+  { id: "original", name: "Original", color: "transparent", thumbnail: "https://randomuser.me/api/portraits/men/1.jpg" },
+  { id: "golden", name: "Golden Hour", color: "rgba(255,164,55,0.20)", thumbnail: "https://randomuser.me/api/portraits/women/1.jpg" },
+  { id: "arctic", name: "Arctic Blue", color: "rgba(72,174,255,0.22)", thumbnail: "https://randomuser.me/api/portraits/men/2.jpg" },
+  { id: "rose", name: "Rose Glow", color: "rgba(255,93,150,0.18)", thumbnail: "https://randomuser.me/api/portraits/women/2.jpg" },
+  { id: "violet", name: "Violet Dream", color: "rgba(137,82,255,0.22)", thumbnail: "https://randomuser.me/api/portraits/women/3.jpg" },
+  { id: "emerald", name: "Emerald", color: "rgba(30,190,135,0.18)", thumbnail: "https://randomuser.me/api/portraits/men/3.jpg" },
+  { id: "noir", name: "Noir", color: "rgba(0,0,0,0.34)", thumbnail: "https://randomuser.me/api/portraits/women/4.jpg" },
+  { id: "vintage", name: "Vintage", color: "rgba(173,112,55,0.24)", thumbnail: "https://randomuser.me/api/portraits/men/4.jpg" },
+  { id: "soft", name: "Soft Focus", color: "rgba(255,255,255,0.22)", thumbnail: "https://randomuser.me/api/portraits/women/5.jpg" },
+  { id: "neon", name: "Neon Night", color: "rgba(205,40,255,0.20)", thumbnail: "https://randomuser.me/api/portraits/men/5.jpg" },
+  { id: "cinematic", name: "Cinematic", color: "rgba(35,55,95,0.25)", thumbnail: "https://randomuser.me/api/portraits/women/6.jpg" },
+  { id: "sunset", name: "Warm Sunset", color: "rgba(255,120,45,0.24)", thumbnail: "https://randomuser.me/api/portraits/men/6.jpg" },
+  { id: "cool", name: "Cool Tone", color: "rgba(45,135,190,0.22)", thumbnail: "https://randomuser.me/api/portraits/women/7.jpg" },
+  { id: "dreamy", name: "Dreamy", color: "rgba(225,170,255,0.22)", thumbnail: "https://randomuser.me/api/portraits/men/7.jpg" },
+  { id: "retro", name: "Retro Film", color: "rgba(180,125,70,0.25)", thumbnail: "https://randomuser.me/api/portraits/women/8.jpg" },
+  { id: "matte", name: "Matte", color: "rgba(80,85,95,0.20)", thumbnail: "https://randomuser.me/api/portraits/men/8.jpg" },
+  { id: "vivid", name: "Vivid", color: "rgba(255,40,85,0.16)", thumbnail: "https://randomuser.me/api/portraits/women/9.jpg" },
+  { id: "moody", name: "Moody", color: "rgba(30,35,65,0.32)", thumbnail: "https://randomuser.me/api/portraits/men/9.jpg" },
+  { id: "frost", name: "Frost", color: "rgba(170,225,255,0.30)", thumbnail: "https://randomuser.me/api/portraits/women/10.jpg" },
+  { id: "beauty", name: "Beauty Glow", color: "rgba(255,190,205,0.24)", thumbnail: "https://randomuser.me/api/portraits/men/10.jpg" },
 ];
 
 
@@ -457,7 +467,7 @@ export default function MomentEditorScreen({ navigation, route }) {
                   return (
                     <Pressable key={effect.id} onPress={() => setSelectedEffect(effect.id)} style={{ width: 88, alignItems: "center", justifyContent: "center" }}>
                       <View style={{ width: isSelected ? 76 : 64, height: isSelected ? 76 : 64, borderRadius: 40, borderWidth: isSelected ? 3 : 1, borderColor: isSelected ? "#fff" : "rgba(255,255,255,0.4)", padding: 3, backgroundColor: "#171b24", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
-                        {effectPreviewUri ? <Image source={{ uri: effectPreviewUri }} style={{ width: "100%", height: "100%", borderRadius: 36, position: "absolute" }} resizeMode="cover" /> : <View style={{ position: "absolute", width: "100%", height: "100%", borderRadius: 36, backgroundColor: "#303746" }} />}
+                        <Image source={{ uri: effect.thumbnail }} style={{ width: "100%", height: "100%", borderRadius: 36, position: "absolute" }} resizeMode="cover" />
                         {effect.id !== "original" ? <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, borderRadius: 36, backgroundColor: effect.color }} /> : null}
                       </View>
                       <Text numberOfLines={1} style={{ color: "#fff", fontSize: 9, marginTop: 4, maxWidth: 82 }}>{effect.name}</Text>
