@@ -437,6 +437,7 @@ export default function MomentEditorScreen({ navigation, route }) {
       <Modal visible={effectModalOpen} transparent animationType="fade" onRequestClose={() => setEffectModalOpen(false)}>
         <View style={{ flex: 1, justifyContent: "flex-end", backgroundColor: "transparent" }}>
           <Pressable onPress={() => setEffectModalOpen(false)} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+          <Pressable onPress={() => setEffectModalOpen(false)} style={{ position: "absolute", top: 132, right: 20, zIndex: 5, width: 42, height: 42, borderRadius: 13, backgroundColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center" }}><Ionicons name="color-filter-outline" size={26} color="#fff" /></Pressable>
           <View style={{ paddingTop: 12, paddingBottom: 88, backgroundColor: "rgba(0,0,0,0.08)" }}>
             <View style={{ position: "relative" }} onLayout={(event) => setEffectViewportWidth(event.nativeEvent.layout.width || 360)}>
               <ScrollView
