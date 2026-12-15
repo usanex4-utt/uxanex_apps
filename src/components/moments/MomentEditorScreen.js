@@ -335,39 +335,29 @@ export default function MomentEditorScreen({ navigation, route }) {
           <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, alignItems: "center", justifyContent: "center" }}>
             <Text className="text-white text-[20px] font-extrabold">Moment</Text>
           </View>
-          {(type === "video" || type === "image") && asset?.uri ? (
-            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 8, maxWidth: "62%" }}>
-              {audioAsset && (
-                <View className="flex-row items-center max-w-[150px] px-2 py-2 rounded-2xl" style={{ backgroundColor: "rgba(255,255,255,0.14)", borderWidth: 1, borderColor: "rgba(255,255,255,0.20)" }}>
-                  <Pressable onPress={toggleAudioPreview}><Ionicons name={audioPlaying ? "pause-circle" : "play-circle"} size={23} color="#fff" /></Pressable>
-                  <Text numberOfLines={1} className="text-white text-[12px] font-semibold mx-1 flex-1">{audioAsset.name || "Audio"}</Text>
-                  <Pressable onPress={() => { setAudioAsset(null); setAudioPlaying(false); if (audioRef.current) { audioRef.current.unloadAsync().catch(() => {}); audioRef.current = null; } }}><Ionicons name="close-circle" size={21} color="#fff" /></Pressable>
-                </View>
-              )}
-              <Pressable onPress={pickAudio} disabled={busy}
-                onPressIn={() => setPressedToolbarIcon("music")} onPressOut={() => setPressedToolbarIcon(null)}
-                style={{ minWidth: 96, height: 44, paddingHorizontal: 13, borderRadius: 15, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: "rgba(255,255,255,0.14)", borderWidth: 1, borderColor: "rgba(255,255,255,0.20)", transform: [{ scale: pressedToolbarIcon === "music" ? 1.12 : 1 }] }}>
-                <Ionicons name="musical-notes" size={21} color="#fff" />
-                <Text className="text-white text-[15px] font-bold">Music</Text>
-              </Pressable>
-            </View>
-          ) : <View className="w-12" />}
+          {(type === "video" || type === "image") && asset?.uri ? <View className="w-12" /> : <View className="w-12" />}
         </View>
 
         {(type === "video" || type === "image") && asset?.uri && (
-          <View style={{ position: "absolute", top: 142, right: 12, zIndex: 40, width: 52, paddingVertical: 7, alignItems: "center", justifyContent: "space-around", borderRadius: 17, backgroundColor: "rgba(255,255,255,0.14)", borderWidth: 1, borderColor: "rgba(255,255,255,0.20)", overflow: "visible", display: effectModalOpen || fontModalOpen ? "none" : "flex" }}>
+          <View style={{ position: "absolute", top: 84, right: 12, zIndex: 40, width: 46, paddingVertical: 5, alignItems: "center", justifyContent: "space-around", borderRadius: 16, backgroundColor: "rgba(255,255,255,0.14)", borderWidth: 1, borderColor: "rgba(255,255,255,0.20)", overflow: "visible", display: effectModalOpen || fontModalOpen ? "none" : "flex" }}>
             {[
+              { id: "music", icon: audioPlaying ? "pause-outline" : "musical-notes-outline", action: pickAudio },
               { id: "sticker", icon: "shapes-outline", action: () => setStickerModalOpen(true) },
               { id: "effect", icon: "color-filter-outline", action: () => setEffectModalOpen((open) => !open) },
               { id: "save", icon: "download-outline", action: () => {} },
               { id: "volume", icon: videoMuted ? "volume-mute-outline" : "volume-high-outline", action: () => setVideoMuted((muted) => !muted) },
               { id: "draw", icon: "brush-outline", action: () => {} },
             ].map((item) => (
-              <Pressable key={item.id} onPress={item.action}
+              <Pressable key={item.id} onPress={item.action} disabled={busy}
                 onPressIn={() => setPressedToolbarIcon(item.id)}
                 onPressOut={() => setPressedToolbarIcon(null)}
-                style={{ width: 48, height: 48, alignItems: "center", justifyContent: "center", transform: [{ scale: pressedToolbarIcon === item.id ? 1.18 : 1 }] }}>
-                <Ionicons name={item.icon} size={25} color="#fff" />
+                style={{ width: 42, height: 42, alignItems: "center", justifyContent: "center", transform: [{ scale: pressedToolbarIcon === item.id ? 1.10 : 1 }] }}>
+                {pressedToolbarIcon === item.id && (
+                  <View pointerEvents="none" style={{ position: "absolute", right: 45, paddingHorizontal: 11, paddingVertical: 6, borderRadius: 10, backgroundColor: "rgba(16,27,44,0.88)", borderWidth: 1, borderColor: "rgba(255,255,255,0.22)" }}>
+                    <Text style={{ color: "#fff", fontSize: 13, fontWeight: "700" }}>{item.id === "music" ? "Music" : item.id === "sticker" ? "Sticker" : item.id === "effect" ? "Effect" : item.id === "save" ? "Save" : item.id === "volume" ? "Volume" : "Draw"}</Text>
+                  </View>
+                )}
+                <Ionicons name={item.icon} size={22} color="#fff" />
               </Pressable>
             ))}
           </View>
