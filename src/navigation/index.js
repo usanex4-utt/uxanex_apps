@@ -402,6 +402,7 @@ function AuthNavigation() {
 // =====================================================
 
 function LoadingScreen({ onLoadingComplete }) {
+  const insets = useSafeAreaInsets();
   const shine = useRef(new Animated.Value(-1)).current;
   const pulse = useRef(new Animated.Value(1)).current;
 
@@ -550,7 +551,7 @@ function LoadingScreen({ onLoadingComplete }) {
       <View
         style={{
           position: "absolute",
-          bottom: 54,
+          bottom: Math.max(insets.bottom, 12) + 28,
           alignItems: "center",
         }}
       >
@@ -580,6 +581,7 @@ function LoadingScreen({ onLoadingComplete }) {
 // =====================================================
 
 function BootErrorScreen({ onRetry }) {
+  const insets = useSafeAreaInsets();
   return (
     <View
       style={{
@@ -588,6 +590,8 @@ function BootErrorScreen({ onRetry }) {
         alignItems: "center",
         justifyContent: "center",
         padding: 24,
+        paddingTop: Math.max(insets.top, 12) + 12,
+        paddingBottom: Math.max(insets.bottom, 12) + 12,
       }}
     >
       <Ionicons name="cloud-offline-outline" size={48} color="#ff6b6b" />
