@@ -64,7 +64,7 @@ export default function App() {
       <SafeAreaProvider>
         <AuthProvider>
           <NotificationProvider>
-            <StatusBar style="light" />
+            <StatusBar style="light" backgroundColor="#05070b" translucent={false} animated />
             <Navigation />
           </NotificationProvider>
         </AuthProvider>
