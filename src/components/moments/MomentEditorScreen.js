@@ -241,10 +241,24 @@ export default function MomentEditorScreen({ navigation, route }) {
   };
 
   const saveVideoToGallery = async () => {
-    if (!asset?.uri || savingVideo) return;
+    if (!asset?.uri || savingVideo) {
+      if (!asset?.uri) Alert.alert("Select media", "Please select a photo or video first.");
+      return;
+    }
     let progressTimer;
     try {
-      const permission = await MediaLibrary.requestPermissionsAsync(false, [type === "video" ? "video" : "photo"]);
+      if (Platform.OS === "web") {
+        const fileName = asset.fileName || `utanexa-moment-${Date.now()}.${type === "video" ? "mp4" : "jpg"}`;
+        const link = document.createElement("a");
+        link.href = asset.uri;
+        link.download = fileName;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        Alert.alert("Download started", "Your media download has been started.");
+        return;
+      }
+      const permission = await MediaLibrary.requestPermissionsAsync();
       if (!permission.granted) {
         Alert.alert("Permission needed", "Allow Gallery access to save this media.");
         return;
@@ -273,7 +287,7 @@ export default function MomentEditorScreen({ navigation, route }) {
       if (progressTimer) clearInterval(progressTimer);
       setSavingVideo(false);
       setSavingProgress(0);
-      Alert.alert("Save failed", e?.message || "Media could not be saved. Check Gallery permission and try again.");
+      Alert.alert("Save failed", e?.message || "Media could not be saved. Please try again.");
     } finally {
       if (progressTimer) clearInterval(progressTimer);
     }
