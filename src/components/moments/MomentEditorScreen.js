@@ -332,24 +332,26 @@ export default function MomentEditorScreen({ navigation, route }) {
             style={{ width: 46, height: 46, borderRadius: 15, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.14)", borderWidth: 1, borderColor: "rgba(255,255,255,0.20)", transform: [{ scale: pressedToolbarIcon === "back" ? 1.12 : 1 }] }}>
             <Ionicons name="arrow-back" size={27} color="#fff" />
           </Pressable>
+          <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, alignItems: "center", justifyContent: "center" }}>
+            <Text className="text-white text-[20px] font-extrabold">Moment</Text>
+          </View>
           {(type === "video" || type === "image") && asset?.uri ? (
-            <View pointerEvents="box-none" className="absolute left-0 right-0 items-center justify-center">
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 8, maxWidth: "62%" }}>
+              {audioAsset && (
+                <View className="flex-row items-center max-w-[150px] px-2 py-2 rounded-2xl" style={{ backgroundColor: "rgba(255,255,255,0.14)", borderWidth: 1, borderColor: "rgba(255,255,255,0.20)" }}>
+                  <Pressable onPress={toggleAudioPreview}><Ionicons name={audioPlaying ? "pause-circle" : "play-circle"} size={23} color="#fff" /></Pressable>
+                  <Text numberOfLines={1} className="text-white text-[12px] font-semibold mx-1 flex-1">{audioAsset.name || "Audio"}</Text>
+                  <Pressable onPress={() => { setAudioAsset(null); setAudioPlaying(false); if (audioRef.current) { audioRef.current.unloadAsync().catch(() => {}); audioRef.current = null; } }}><Ionicons name="close-circle" size={21} color="#fff" /></Pressable>
+                </View>
+              )}
               <Pressable onPress={pickAudio} disabled={busy}
                 onPressIn={() => setPressedToolbarIcon("music")} onPressOut={() => setPressedToolbarIcon(null)}
-                style={{ minWidth: 112, height: 44, paddingHorizontal: 16, borderRadius: 15, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: "rgba(255,255,255,0.14)", borderWidth: 1, borderColor: "rgba(255,255,255,0.20)", transform: [{ scale: pressedToolbarIcon === "music" ? 1.12 : 1 }] }}>
-                <Ionicons name="musical-notes" size={22} color="#fff" />
-                <Text className="text-white text-[16px] font-bold">Music</Text>
+                style={{ minWidth: 96, height: 44, paddingHorizontal: 13, borderRadius: 15, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: "rgba(255,255,255,0.14)", borderWidth: 1, borderColor: "rgba(255,255,255,0.20)", transform: [{ scale: pressedToolbarIcon === "music" ? 1.12 : 1 }] }}>
+                <Ionicons name="musical-notes" size={21} color="#fff" />
+                <Text className="text-white text-[15px] font-bold">Music</Text>
               </Pressable>
             </View>
           ) : <View className="w-12" />}
-          {audioAsset ? (
-            <View className="flex-row items-center max-w-[58%] px-3 py-2 rounded-2xl bg-[#10182e]">
-              <Pressable onPress={toggleAudioPreview}><Ionicons name={audioPlaying ? "pause-circle" : "play-circle"} size={25} color="#fff" /></Pressable>
-              <Text numberOfLines={1} className="text-white text-[13px] font-semibold mx-2 flex-1">{audioAsset.name || "Selected audio"}</Text>
-              <Pressable onPress={() => { setAudioAsset(null); setAudioPlaying(false); if (audioRef.current) { audioRef.current.unloadAsync().catch(() => {}); audioRef.current = null; } }}><Ionicons name="close-circle" size={23} color="#fff" /></Pressable>
-            </View>
-          ) : <View />}
-          {type === "video" ? <View className="w-12 h-12" /> : <View className="w-12 h-12" />}
         </View>
 
         {(type === "video" || type === "image") && asset?.uri && (
@@ -379,7 +381,7 @@ export default function MomentEditorScreen({ navigation, route }) {
             {type === "image" && <Pressable onPress={() => pickMedia("image")} className="flex-1 items-center justify-center">
               {asset ? <Image source={{ uri: asset.uri }} style={{ width: "100%", height: "75%", borderRadius: 20 }} resizeMode="cover" /> : <><Ionicons name="image-outline" size={48} color="#fff" /><Text className="text-white mt-3">Select photo</Text></>}
             </Pressable>}
-            {type === "video" && (asset?.uri ? <View onLayout={(event) => { videoSizeRef.current = { width: event.nativeEvent.layout.width || 1, height: event.nativeEvent.layout.height || 1 }; }} className="flex-1" style={{ position: "absolute", top: fontModalOpen && fontKeyboardHeight > 0 ? 8 : effectModalOpen || fontModalOpen ? 0 : "5%", bottom: fontModalOpen && fontKeyboardHeight > 0 ? fontKeyboardHeight + 62 : effectModalOpen || fontModalOpen ? 0 : "20%", left: fontModalOpen && fontKeyboardHeight > 0 ? 10 : 0, right: fontModalOpen && fontKeyboardHeight > 0 ? 10 : 0, zIndex: 0, borderRadius: fontModalOpen && fontKeyboardHeight > 0 || effectModalOpen || fontModalOpen ? 18 : 0, overflow: fontModalOpen && fontKeyboardHeight > 0 || effectModalOpen || fontModalOpen ? "hidden" : "visible" }}>
+            {type === "video" && (asset?.uri ? <View onLayout={(event) => { videoSizeRef.current = { width: event.nativeEvent.layout.width || 1, height: event.nativeEvent.layout.height || 1 }; }} className="flex-1" style={{ position: "absolute", top: fontModalOpen && fontKeyboardHeight > 0 ? 8 : effectModalOpen || fontModalOpen ? 0 : "5%", bottom: fontModalOpen && fontKeyboardHeight > 0 ? fontKeyboardHeight + 62 : effectModalOpen || fontModalOpen ? 0 : "20%", left: fontModalOpen && fontKeyboardHeight > 0 ? 10 : 0, right: fontModalOpen && fontKeyboardHeight > 0 ? 10 : 0, zIndex: 0, borderRadius: 22, overflow: "hidden" }}>
               <Video ref={videoRef} source={{ uri: asset.uri }} style={{ width: "100%", height: "100%" }} resizeMode="cover" isMuted={videoMuted} shouldPlay={videoPlaying} isLooping onPlaybackStatusUpdate={(status) => { if (status.isLoaded && status.didJustFinish) setVideoPlaying(true); }} />
               <Pressable onPress={async () => { const next = !videoPlaying; setVideoPlaying(next); try { if (next) await videoRef.current?.playAsync(); else await videoRef.current?.pauseAsync(); } catch (_) {} }} {...videoGestureResponder.panHandlers} style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: "transparent" }} />
               {selectedEffect !== "original" ? <View pointerEvents="none" style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: MOMENT_VIDEO_EFFECTS.find((effect) => effect.id === selectedEffect)?.color || "transparent", zIndex: 5 }} /> : null}
