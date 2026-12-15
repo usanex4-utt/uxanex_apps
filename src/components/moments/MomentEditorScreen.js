@@ -79,6 +79,10 @@ export default function MomentEditorScreen({ navigation, route }) {
   );
   const [caption, setCaption] = useState("");
   const [fontStyleId, setFontStyleId] = useState("classic");
+  const [textColor, setTextColor] = useState("#ffffff");
+  const [textAlign, setTextAlign] = useState("center");
+  const [textBackgroundEnabled, setTextBackgroundEnabled] = useState(false);
+  const [italicEnabled, setItalicEnabled] = useState(false);
   const [fontSize, setFontSize] = useState(17);
   const [showFontSizeControl, setShowFontSizeControl] = useState(false);
   const fontSizeStartRef = useRef(17);
@@ -116,6 +120,7 @@ export default function MomentEditorScreen({ navigation, route }) {
 
   const audioRef = useRef(null);
   const textInputRef = useRef(null);
+  const fontInputRef = useRef(null);
   const applyFontSizeFromSwipe = (startSize, dy) => {
     if (selectedSticker) {
       const roundedSize = Math.round(Math.max(24, Math.min(140, startSize - dy * 0.55)));
@@ -385,7 +390,7 @@ export default function MomentEditorScreen({ navigation, route }) {
                 placeholder="Add to caption..."
                 placeholderTextColor="#ffffffcc"
                 textAlignVertical="center"
-                style={{ position: "absolute", bottom: "6%", left: "8%", width: "84%", minHeight: 48, maxHeight: 110, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12, backgroundColor: "transparent", color: "#fff", fontSize, fontFamily: FONT_STYLES.find((f) => f.id === fontStyleId)?.family || "sans-serif", fontWeight: FONT_STYLES.find((f) => f.id === fontStyleId)?.weight || "700", fontStyle: FONT_STYLES.find((f) => f.id === fontStyleId)?.italic ? "italic" : "normal", textAlign: "center", zIndex: 15, elevation: 15 }}
+                style={{ position: "absolute", bottom: "6%", left: "8%", width: "84%", minHeight: 48, maxHeight: 110, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12, backgroundColor: "transparent", color: textColor, fontSize, fontFamily: FONT_STYLES.find((f) => f.id === fontStyleId)?.family || "sans-serif", fontWeight: FONT_STYLES.find((f) => f.id === fontStyleId)?.weight || "700", fontStyle: italicEnabled || FONT_STYLES.find((f) => f.id === fontStyleId)?.italic ? "italic" : "normal", textAlign, backgroundColor: textBackgroundEnabled ? "rgba(0,0,0,0.58)" : "transparent", zIndex: 15, elevation: 15 }}
               />
             </View> : <Pressable onPress={() => pickMedia("video")} className="flex-1 items-center justify-center"><Ionicons name="videocam-outline" size={48} color="#fff" /><Text className="text-white mt-3">Select video</Text></Pressable>)}
 
@@ -515,28 +520,82 @@ export default function MomentEditorScreen({ navigation, route }) {
         </Pressable>
       </Modal>
 
-      <Modal visible={fontModalOpen} transparent animationType="fade" onRequestClose={() => setFontModalOpen(false)}>
-        <View style={{ flex: 1, justifyContent: "space-between", backgroundColor: "transparent" }}>
-          <Pressable onPress={() => setFontModalOpen(false)} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
-          <View style={{ marginTop: Platform.OS === "ios" ? 58 : 42, marginHorizontal: 20, flexDirection: "row", alignItems: "center", justifyContent: "space-between", zIndex: 10 }}>
-            <Pressable onPress={() => setFontModalOpen(false)} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}><Ionicons name="arrow-back" size={29} color="#fff" /></Pressable>
-            <Pressable onPress={() => setFontModalOpen(false)} style={{ paddingVertical: 8, paddingHorizontal: 10 }}><Text style={{ color: "#fff", fontSize: 21, fontWeight: "700" }}>Done</Text></Pressable>
-          </View>
-          <View style={{ paddingHorizontal: 22, paddingBottom: Platform.OS === "ios" ? 30 : 22 }}>
-            <View style={{ alignSelf: "center", marginBottom: 16, paddingHorizontal: 18, paddingVertical: 9, borderRadius: 20, backgroundColor: "rgba(20,24,32,0.78)" }}>
-              <Text style={{ color: "#fff", fontSize: 15, fontWeight: "700" }}>Font size · {Math.round(fontSize)}</Text>
+      <Modal visible={fontModalOpen} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setFontModalOpen(false)}>
+        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.30)" }}>
+          <View style={{ flex: 1, justifyContent: "space-between" }}>
+            <View style={{ paddingTop: Platform.OS === "ios" ? 54 : 38, paddingHorizontal: 22, alignItems: "flex-end" }}>
+              <Pressable onPress={() => { setFontModalOpen(false); }} style={{ paddingHorizontal: 8, paddingVertical: 7 }}>
+                <Text style={{ color: "#fff", fontSize: 21, fontWeight: "700" }}>Done</Text>
+              </Pressable>
             </View>
-            <View {...fontModalPanResponder.panHandlers} style={{ height: 58, borderRadius: 30, backgroundColor: "rgba(35,39,45,0.96)", borderWidth: 1, borderColor: "rgba(255,255,255,0.12)", flexDirection: "row", alignItems: "center", paddingHorizontal: 18 }}>
-              <Pressable onPress={() => { const n=Math.max(12,Math.round(fontSize)-1); fontSizeRef.current=n; setFontSize(n); }} style={{ padding: 8 }}><Ionicons name="remove" size={25} color="#fff" /></Pressable>
-              <View style={{ flex: 1, height: 34, justifyContent: "center", marginHorizontal: 8 }} {...fontModalPanResponder.panHandlers}>
-                <View style={{ height: 4, borderRadius: 3, backgroundColor: "#737b88" }} />
-                <View style={{ position: "absolute", left: `${((fontSize-12)/36)*100}%`, width: 17, height: 17, borderRadius: 9, marginLeft: -8, backgroundColor: "#fff", borderWidth: 2, borderColor: "#cfd4dc" }} />
+
+            <View style={{ flex: 1, justifyContent: "center", paddingHorizontal: 32 }}>
+              <TextInput
+                ref={fontInputRef}
+                autoFocus
+                value={caption}
+                onChangeText={setCaption}
+                multiline
+                maxLength={500}
+                placeholder="Type something..."
+                placeholderTextColor="rgba(255,255,255,0.78)"
+                textAlignVertical="center"
+                selectionColor="#ffffff"
+                style={{
+                  minHeight: 90, maxHeight: "70%", color: textColor, fontSize,
+                  fontFamily: FONT_STYLES.find((f) => f.id === fontStyleId)?.family || "sans-serif",
+                  fontWeight: FONT_STYLES.find((f) => f.id === fontStyleId)?.weight || "700",
+                  fontStyle: italicEnabled || FONT_STYLES.find((f) => f.id === fontStyleId)?.italic ? "italic" : "normal",
+                  textAlign, padding: 12, borderRadius: 14,
+                  backgroundColor: textBackgroundEnabled ? "rgba(0,0,0,0.58)" : "transparent"
+                }}
+              />
+            </View>
+
+            <View style={{ paddingBottom: Platform.OS === "ios" ? 22 : 12 }}>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 14, alignItems: "center", gap: 10 }}>
+                {FONT_STYLES.map((font) => {
+                  const active = fontStyleId === font.id;
+                  return (
+                    <Pressable key={font.id} onPress={() => setFontStyleId(font.id)} style={{ minWidth: 96, height: 54, paddingHorizontal: 14, borderRadius: 13, borderWidth: active ? 0 : 1, borderColor: "rgba(255,255,255,0.20)", backgroundColor: active ? "#ffffff" : "rgba(25,28,36,0.55)", alignItems: "center", justifyContent: "center" }}>
+                      <Text numberOfLines={1} style={{ color: active ? "#111" : "#fff", fontSize: 17, fontFamily: font.family, fontWeight: font.weight, fontStyle: font.italic ? "italic" : "normal" }}>{font.label}</Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+
+              <View style={{ marginTop: 12, marginHorizontal: 8, minHeight: 58, borderRadius: 14, backgroundColor: "rgba(28,31,37,0.82)", flexDirection: "row", alignItems: "center", justifyContent: "space-around", paddingHorizontal: 5 }}>
+                <Pressable onPress={() => setTextColor((v) => v === "#ffffff" ? "#ff4d6d" : v === "#ff4d6d" ? "#ffd166" : v === "#ffd166" ? "#55d6be" : v === "#55d6be" ? "#70a7ff" : "#ffffff")} style={{ width: 42, height: 42, alignItems: "center", justifyContent: "center" }}>
+                  <Ionicons name="color-palette-outline" size={29} color={textColor} />
+                </Pressable>
+                <Pressable onPress={() => setItalicEnabled((v) => !v)} style={{ width: 42, height: 42, alignItems: "center", justifyContent: "center" }}>
+                  <Text style={{ color: "#fff", fontSize: 25, fontWeight: "800", fontStyle: "italic" }}>I</Text>
+                </Pressable>
+                <Pressable onPress={() => setTextBackgroundEnabled((v) => !v)} style={{ width: 42, height: 42, alignItems: "center", justifyContent: "center" }}>
+                  <Ionicons name="text-outline" size={28} color={textBackgroundEnabled ? "#8fa5ff" : "#fff"} />
+                </Pressable>
+                <Pressable onPress={() => setTextAlign((v) => v === "left" ? "center" : v === "center" ? "right" : "left")} style={{ width: 42, height: 42, alignItems: "center", justifyContent: "center" }}>
+                  <Ionicons name={textAlign === "left" ? "text-outline" : textAlign === "right" ? "text" : "reorder-three-outline"} size={29} color="#fff" />
+                </Pressable>
+                <Pressable onPress={() => { const n=Math.min(48,Math.round(fontSize)+1); fontSizeRef.current=n; setFontSize(n); }} style={{ width: 42, height: 42, alignItems: "center", justifyContent: "center" }}>
+                  <Text style={{ color: "#fff", fontSize: 22, fontWeight: "800" }}>A+</Text>
+                </Pressable>
+                <Pressable onPress={() => { const n=Math.max(12,Math.round(fontSize)-1); fontSizeRef.current=n; setFontSize(n); }} style={{ width: 42, height: 42, alignItems: "center", justifyContent: "center" }}>
+                  <Text style={{ color: "#fff", fontSize: 18, fontWeight: "700" }}>A−</Text>
+                </Pressable>
               </View>
-              <Pressable onPress={() => { const n=Math.min(48,Math.round(fontSize)+1); fontSizeRef.current=n; setFontSize(n); }} style={{ padding: 8 }}><Ionicons name="add" size={25} color="#fff" /></Pressable>
+
+              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-around", paddingTop: 12, paddingBottom: 5 }}>
+                <Pressable onPress={() => { setCaption((v) => v + "@"); fontInputRef.current?.focus(); }} style={{ flexDirection: "row", alignItems: "center", gap: 8, padding: 8 }}>
+                  <Ionicons name="at-outline" size={23} color="#fff" /><Text style={{ color: "#fff", fontSize: 15, fontWeight: "600" }}>Mention</Text>
+                </Pressable>
+                <Pressable onPress={() => Alert.alert("Location", "Location tagging will be available here soon.")} style={{ flexDirection: "row", alignItems: "center", gap: 8, padding: 8 }}>
+                  <Ionicons name="location-outline" size={23} color="#fff" /><Text style={{ color: "#fff", fontSize: 15, fontWeight: "600" }}>Location</Text>
+                </Pressable>
+              </View>
             </View>
-            <Text style={{ color: "#ffffffaa", textAlign: "center", marginTop: 8, fontSize: 12 }}>Drag left or right to change text size</Text>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       <AudienceSheet visible={audienceOpen} initialAudience={audience} initialSelected={selected}
