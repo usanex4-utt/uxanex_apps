@@ -77,6 +77,7 @@ import AiSpiritScreen from "../screens/detail/AiSpiritScreen";
 
 // MOMENT SCREENS
 import MomentEditorScreen from "../components/moments/MomentEditorScreen";
+import MomentCameraScreen from "../components/moments/MomentCameraScreen";
 import MomentArchiveScreen from "../components/moments/MomentArchiveScreen";
 import MomentSettingsScreen from "../components/moments/MomentSettingsScreen";
 
@@ -356,6 +357,7 @@ function MainNavigation() {
         }}
       />
 
+      <MainStack.Screen name="MomentCamera" component={MomentCameraScreen} options={{ animation: "slide_from_right" }} />
       <MainStack.Screen name="MomentArchive" component={MomentArchiveScreen} />
       <MainStack.Screen name="MomentSettings" component={MomentSettingsScreen} />
 
