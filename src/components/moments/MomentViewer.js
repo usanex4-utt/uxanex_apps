@@ -1427,7 +1427,7 @@ const CommentSheet = ({
               height: "88%",
               maxHeight: 760,
               minHeight: 360,
-              backgroundColor: "#101B2C",
+              backgroundColor: "#171a1f",
               borderTopLeftRadius: 25,
               borderTopRightRadius: 25,
               borderTopWidth: 1,
@@ -1521,7 +1521,7 @@ const CommentSheet = ({
               )}
             </ScrollView>
 
-            <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 14, paddingTop: 11, paddingBottom: 9, borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.10)", backgroundColor: "#0C1626" }}>
+            <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 14, paddingTop: 11, paddingBottom: 9, borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.10)", backgroundColor: "#171a1f" }}>
               <View style={{ flex: 1, minHeight: 44, maxHeight: 110, flexDirection: "row", alignItems: "center", borderRadius: 23, borderWidth: 1, borderColor: "rgba(255,255,255,0.14)", backgroundColor: "#17263B", paddingLeft: 15, paddingRight: 5 }}>
                 <TextInput
                   value={draft}
