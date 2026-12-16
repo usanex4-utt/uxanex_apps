@@ -825,7 +825,12 @@ export default function MomentViewer({
           <View className="absolute inset-0 flex-row z-10">
             <Pressable
               className="flex-1"
-              onPress={prev}
+              onPressIn={handlePressIn}
+              onPressOut={handlePressOut}
+              onPress={() => {
+                if (didHold.current) return;
+                prev();
+              }}
             />
 
             <Pressable
@@ -837,7 +842,12 @@ export default function MomentViewer({
 
             <Pressable
               className="flex-1"
-              onPress={next}
+              onPressIn={handlePressIn}
+              onPressOut={handlePressOut}
+              onPress={() => {
+                if (didHold.current) return;
+                next();
+              }}
             />
           </View>
         </View>
