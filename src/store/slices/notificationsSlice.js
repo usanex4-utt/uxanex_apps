@@ -16,6 +16,8 @@ export const fetchNotifications = createAsyncThunk("notifications/fetch", async 
   const pendingIds = new Set(pending.map((x) => x.request_id));
   const momentActivity = (momentResult.notifications || []).map((x) => ({
     ...x,
+    id: `moment-${x.id}`,
+    moment_notification_id: x.id,
     type: x.notification_type || "moment_like",
     sender_user_id: x.actor_user_id,
     sender_name: x.actor_name,
@@ -46,7 +48,7 @@ export const respondToRequest = createAsyncThunk(
 
 export const markNotificationRead = createAsyncThunk("notifications/markRead", async (notification) => {
   const id = typeof notification === "object" ? notification.id : notification;
-  if (notification?.is_moment_notification) await MomentsAPI.readNotif(id);
+  if (notification?.is_moment_notification) await MomentsAPI.readNotif(notification.moment_notification_id);
   else await api(EP.connectionNotificationRead, { method: "POST", body: { notification_id: id } });
   return id;
 });
@@ -58,7 +60,7 @@ export const markAllRead = createAsyncThunk(
       .filter((n) => n && !n.is_read);
     await Promise.all(
       unread.map((n) =>
-        (n.is_moment_notification ? MomentsAPI.readNotif(n.id) : api(EP.connectionNotificationRead, { method: "POST", body: { notification_id: n.id } })).catch(() => {})
+        (n.is_moment_notification ? MomentsAPI.readNotif(n.moment_notification_id) : api(EP.connectionNotificationRead, { method: "POST", body: { notification_id: n.id } })).catch(() => {})
       )
     );
     return unread.map((n) => n.id);
