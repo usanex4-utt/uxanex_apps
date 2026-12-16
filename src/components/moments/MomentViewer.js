@@ -16,6 +16,7 @@ import {
   Share,
   Animated,
   Easing,
+  PanResponder,
 } from "react-native";
 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -139,6 +140,8 @@ export default function MomentViewer({
   const [inlineCommentOpen, setInlineCommentOpen] = useState(false);
   const [inlineComment, setInlineComment] = useState("");
   const [inlineCommentSending, setInlineCommentSending] = useState(false);
+  const [quickEmojiTrayOpen, setQuickEmojiTrayOpen] = useState(false);
+  const quickEmojiTranslateY = useRef(new Animated.Value(260)).current;
   const [keyboardHeight, setKeyboardHeight] = useState(0);
   const inlineCommentInputRef = useRef(null);
   const wasPausedBeforeComment = useRef(false);
@@ -207,6 +210,31 @@ export default function MomentViewer({
       setInlineCommentSending(false);
     }
   };
+
+
+  const quickEmojiPanResponder = useRef(PanResponder.create({
+    onStartShouldSetPanResponder: () => false,
+    onMoveShouldSetPanResponder: (_, gesture) =>
+      gesture.dy < -12 && Math.abs(gesture.dx) < 55,
+    onPanResponderGrant: () => {
+      setQuickEmojiTrayOpen(true);
+      quickEmojiTranslateY.stopAnimation();
+      quickEmojiTranslateY.setValue(260);
+    },
+    onPanResponderMove: (_, gesture) => {
+      quickEmojiTranslateY.setValue(Math.max(0, 260 + gesture.dy));
+    },
+    onPanResponderRelease: () => {
+      Animated.spring(quickEmojiTranslateY, {
+        toValue: 0, useNativeDriver: true, damping: 18, stiffness: 170,
+      }).start();
+    },
+    onPanResponderTerminate: () => {
+      Animated.spring(quickEmojiTranslateY, {
+        toValue: 0, useNativeDriver: true, damping: 18, stiffness: 170,
+      }).start();
+    },
+  })).current;
 
   const [reactionsOpen, setReactionsOpen] = useState(false);
   const [viewsOpen, setViewsOpen] = useState(false);
@@ -1169,22 +1197,7 @@ export default function MomentViewer({
           style={{ bottom: keyboardHeight > 0 && !isMine ? keyboardHeight + 8 : insets.bottom + 16 }}
         >
           {inlineCommentOpen && !isMine ? (
-            <>
-              <View style={{ flexDirection: "row", justifyContent: "space-around", alignItems: "center", marginBottom: 12, paddingHorizontal: 8, paddingVertical: 9, borderRadius: 24, backgroundColor: "rgba(12,18,30,0.88)", borderWidth: 1, borderColor: "rgba(255,255,255,0.16)" }}>
-                {["😂", "🎉", "😍", "🔥", "🙏", "👍"].map((emoji) => (
-                  <Pressable
-                    key={emoji}
-                    onPress={() => sendInlineEmojiComment(emoji)}
-                    disabled={inlineCommentSending}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Comment ${emoji}`}
-                    style={{ width: 44, height: 48, alignItems: "center", justifyContent: "center", opacity: inlineCommentSending ? 0.55 : 1 }}
-                  >
-                    <Text style={{ fontSize: 32 }}>{emoji}</Text>
-                  </Pressable>
-                ))}
-              </View>
-              <View className="flex-row items-center gap-2 rounded-full px-1 py-1" style={{ backgroundColor: "transparent", borderWidth: 0 }}>
+            <View className="flex-row items-center gap-2 rounded-full px-1 py-1" style={{ backgroundColor: "transparent", borderWidth: 0 }}>
               <TextInput
                 ref={inlineCommentInputRef}
                 value={inlineComment}
@@ -1210,8 +1223,7 @@ export default function MomentViewer({
                   : <Ionicons name="send" size={16} color={inlineComment.trim() ? "#fff" : "#8993A2"} />}
               </Pressable>
 
-              </View>
-            </>
+            </View>
           ) : (
             <View className="flex-row items-center gap-3">
               <Pressable
@@ -1219,6 +1231,7 @@ export default function MomentViewer({
                   if (isMine) {
                     setCommentsOpen(true);
                   } else {
+                    setQuickEmojiTrayOpen(false);
                     wasPausedBeforeComment.current = pausedRef.current;
                     setPaused(true);
                     setInlineCommentOpen(true);
@@ -1270,6 +1283,39 @@ export default function MomentViewer({
           </View>
           )}
         </View>
+
+
+        {/* Swipe upward from the lower edge to reveal quick emoji comments. */}
+        {!isMine && !inlineCommentOpen && (
+          <>
+            <View
+              {...quickEmojiPanResponder.panHandlers}
+              pointerEvents="box-only"
+              style={{ position: "absolute", left: 0, right: 0, bottom: insets.bottom + 58, height: 76, zIndex: 35, backgroundColor: "transparent" }}
+            />
+            {quickEmojiTrayOpen && (
+              <Animated.View
+                style={{ position: "absolute", left: 0, right: 0, top: "44%", zIndex: 36, flexDirection: "row", justifyContent: "space-evenly", alignItems: "center", transform: [{ translateY: quickEmojiTranslateY }] }}
+              >
+                {["😂", "🎉", "😍", "🔥", "🙏", "👍"].map((emoji) => (
+                  <Pressable
+                    key={emoji}
+                    onPress={() => {
+                      setQuickEmojiTrayOpen(false);
+                      sendInlineEmojiComment(emoji);
+                    }}
+                    disabled={inlineCommentSending}
+                    accessibilityRole="button"
+                    accessibilityLabel="Send quick emoji comment"
+                    style={{ width: 48, height: 58, alignItems: "center", justifyContent: "center", opacity: inlineCommentSending ? 0.55 : 1 }}
+                  >
+                    <Text style={{ fontSize: 36, backgroundColor: "transparent" }}>{emoji}</Text>
+                  </Pressable>
+                ))}
+              </Animated.View>
+            )}
+          </>
+        )}
 
         {/* SHEETS */}
 
