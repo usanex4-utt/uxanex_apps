@@ -7,6 +7,7 @@ import {
   Pressable,
   Image,
   TextInput,
+  Keyboard,
   ScrollView,
   KeyboardAvoidingView,
   Platform,
@@ -134,6 +135,53 @@ export default function MomentViewer({
   const [muted, setMuted] = useState(false);
 
   const [commentsOpen, setCommentsOpen] = useState(false);
+  const [inlineCommentOpen, setInlineCommentOpen] = useState(false);
+  const [inlineComment, setInlineComment] = useState("");
+  const [inlineCommentSending, setInlineCommentSending] = useState(false);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+  const inlineCommentInputRef = useRef(null);
+
+  useEffect(() => {
+    const showEvent = Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
+    const hideEvent = Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
+    const showSub = Keyboard.addListener(showEvent, (event) => {
+      setKeyboardHeight(event?.endCoordinates?.height || 0);
+    });
+    const hideSub = Keyboard.addListener(hideEvent, () => setKeyboardHeight(0));
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (inlineCommentOpen && !isMine) {
+      const focusTimer = setTimeout(() => inlineCommentInputRef.current?.focus(), 80);
+      return () => clearTimeout(focusTimer);
+    }
+  }, [inlineCommentOpen, isMine, current?.id]);
+
+  const sendInlineComment = async () => {
+    const content = inlineComment.trim();
+    if (!content || inlineCommentSending || !current?.id) return;
+    setInlineCommentSending(true);
+    try {
+      await MomentsAPI.comment(current.id, content);
+      setMoments((items) => items.map((item) =>
+        String(item.id) === String(current.id)
+          ? { ...item, comments_count: (Number(item.comments_count) || 0) + 1 }
+          : item
+      ));
+      setInlineComment("");
+      setInlineCommentOpen(false);
+      Keyboard.dismiss();
+      onMutated && onMutated();
+    } catch (error) {
+      notify("Failed", error.message || "Could not post comment.");
+    } finally {
+      setInlineCommentSending(false);
+    }
+  };
   const [reactionsOpen, setReactionsOpen] = useState(false);
   const [viewsOpen, setViewsOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -1076,41 +1124,67 @@ export default function MomentViewer({
 
         <View
           className="absolute left-0 right-0 z-20 px-4"
-          style={{ bottom: insets.bottom + 16 }}
+          style={{ bottom: keyboardHeight > 0 && !isMine ? keyboardHeight + 8 : insets.bottom + 16 }}
         >
-          <View className="flex-row items-center gap-3">
-
-            <Pressable
-              onPress={() => setCommentsOpen(true)}
-              className="flex-1 h-11 rounded-full bg-white/15 border border-white/25 flex-row items-center px-4 active:opacity-80"
-            >
-              <Ionicons
-                name="chatbubble-outline"
-                size={16}
-                color="#fff"
+          {inlineCommentOpen && !isMine ? (
+            <View className="flex-row items-center gap-2 rounded-full bg-[#171a1f] border border-white/25 px-3 py-1">
+              <TextInput
+                ref={inlineCommentInputRef}
+                value={inlineComment}
+                onChangeText={setInlineComment}
+                placeholder="Add a comment..."
+                placeholderTextColor="rgba(255,255,255,0.65)"
+                maxLength={2000}
+                multiline
+                returnKeyType="send"
+                blurOnSubmit={false}
+                onSubmitEditing={sendInlineComment}
+                className="flex-1 text-white text-[14px] min-h-10 max-h-24 py-2"
+                style={{ color: "#fff" }}
               />
+              <Pressable
+                onPress={sendInlineComment}
+                disabled={!inlineComment.trim() || inlineCommentSending}
+                className="w-9 h-9 rounded-full items-center justify-center"
+                style={{ backgroundColor: inlineComment.trim() && !inlineCommentSending ? "#287BFF" : "rgba(255,255,255,0.12)" }}
+              >
+                {inlineCommentSending
+                  ? <ActivityIndicator size="small" color="#fff" />
+                  : <Ionicons name="send" size={16} color={inlineComment.trim() ? "#fff" : "#8993A2"} />}
+              </Pressable>
+              <Pressable onPress={() => { setInlineCommentOpen(false); setInlineComment(""); Keyboard.dismiss(); }} hitSlop={8}>
+                <Ionicons name="close" size={19} color="#fff" />
+              </Pressable>
+            </View>
+          ) : (
+            <View className="flex-row items-center gap-3">
+              <Pressable
+                onPress={() => isMine ? setCommentsOpen(true) : setInlineCommentOpen(true)}
+                className="flex-1 h-11 rounded-full bg-white/15 border border-white/25 flex-row items-center px-4 active:opacity-80"
+              >
+                <Ionicons name="chatbubble-outline" size={16} color="#fff" />
+                <Text className="text-white text-[12px] font-semibold ml-2 flex-1">
+                  Add a comment
+                </Text>
+              </Pressable>
 
-              <Text className="text-white text-[12px] font-semibold ml-2 flex-1">
-                {current.comments_count
-                  ? `${current.comments_count} comments`
-                  : "Add a comment"}
+              <Pressable
+                onPress={(event) => performLike(event)}
+                disabled={isMine}
+                accessibilityRole="button"
+                accessibilityLabel="Like status"
+                className="w-11 h-11 rounded-full bg-white/15 border border-white/25 items-center justify-center active:opacity-80"
+                style={{ opacity: isMine ? 0.55 : 1 }}
+              >
+                <Ionicons
+                  name={(likedLocally || current.my_reaction === "❤️") ? "heart" : "heart-outline"}
+                  size={25}
+                  color={(likedLocally || current.my_reaction === "❤️") ? "#ff3158" : "#fff"}
+                />
+              </Pressable>
+              <Text className="text-white text-[12px] font-bold min-w-[12px]">
+                {Number(current.comments_count) || 0}
               </Text>
-            </Pressable>
-
-            <Pressable
-              onPress={(event) => performLike(event)}
-              disabled={isMine}
-              accessibilityRole="button"
-              accessibilityLabel="Like status"
-              className="w-11 h-11 rounded-full bg-white/15 border border-white/25 items-center justify-center active:opacity-80"
-              style={{ opacity: isMine ? 0.55 : 1 }}
-            >
-              <Ionicons
-                name={(likedLocally || current.my_reaction === "❤️") ? "heart" : "heart-outline"}
-                size={25}
-                color={(likedLocally || current.my_reaction === "❤️") ? "#ff3158" : "#fff"}
-              />
-            </Pressable>
 
             {isMine && (
               <Pressable
@@ -1135,7 +1209,7 @@ export default function MomentViewer({
         {/* SHEETS */}
 
         <CommentSheet
-          visible={commentsOpen}
+          visible={commentsOpen && isMine}
           moment={current}
           viewerId={viewerId}
           onClose={() => setCommentsOpen(false)}
