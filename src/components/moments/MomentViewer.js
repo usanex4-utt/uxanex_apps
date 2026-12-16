@@ -140,6 +140,7 @@ export default function MomentViewer({
   const [inlineCommentSending, setInlineCommentSending] = useState(false);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
   const inlineCommentInputRef = useRef(null);
+  const wasPausedBeforeComment = useRef(false);
 
   useEffect(() => {
     const showEvent = Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
@@ -168,6 +169,7 @@ export default function MomentViewer({
       setInlineComment("");
       setInlineCommentOpen(false);
       Keyboard.dismiss();
+      if (!wasPausedBeforeComment.current) setPaused(false);
       onMutated && onMutated();
     } catch (error) {
       notify("Failed", error.message || "Could not post comment.");
@@ -1127,7 +1129,7 @@ export default function MomentViewer({
           style={{ bottom: keyboardHeight > 0 && !isMine ? keyboardHeight + 8 : insets.bottom + 16 }}
         >
           {inlineCommentOpen && !isMine ? (
-            <View className="flex-row items-center gap-2 rounded-full bg-[#171a1f] border border-white/25 px-3 py-1">
+            <View className="flex-row items-center gap-2 rounded-full px-1 py-1" style={{ backgroundColor: "transparent", borderWidth: 0 }}>
               <TextInput
                 ref={inlineCommentInputRef}
                 value={inlineComment}
@@ -1140,7 +1142,7 @@ export default function MomentViewer({
                 blurOnSubmit={false}
                 onSubmitEditing={sendInlineComment}
                 className="flex-1 text-white text-[14px] min-h-10 max-h-24 py-2"
-                style={{ color: "#fff" }}
+                style={{ color: "#fff", backgroundColor: "transparent" }}
               />
               <Pressable
                 onPress={sendInlineComment}
@@ -1152,14 +1154,27 @@ export default function MomentViewer({
                   ? <ActivityIndicator size="small" color="#fff" />
                   : <Ionicons name="send" size={16} color={inlineComment.trim() ? "#fff" : "#8993A2"} />}
               </Pressable>
-              <Pressable onPress={() => { setInlineCommentOpen(false); setInlineComment(""); Keyboard.dismiss(); }} hitSlop={8}>
+              <Pressable onPress={() => {
+                setInlineCommentOpen(false);
+                setInlineComment("");
+                Keyboard.dismiss();
+                if (!wasPausedBeforeComment.current) setPaused(false);
+              }} hitSlop={8}>
                 <Ionicons name="close" size={19} color="#fff" />
               </Pressable>
             </View>
           ) : (
             <View className="flex-row items-center gap-3">
               <Pressable
-                onPress={() => isMine ? setCommentsOpen(true) : setInlineCommentOpen(true)}
+                onPress={() => {
+                  if (isMine) {
+                    setCommentsOpen(true);
+                  } else {
+                    wasPausedBeforeComment.current = pausedRef.current;
+                    setPaused(true);
+                    setInlineCommentOpen(true);
+                  }
+                }}
                 className="flex-1 h-11 rounded-full bg-white/15 border border-white/25 flex-row items-center px-4 active:opacity-80"
               >
                 <Ionicons name="chatbubble-outline" size={16} color="#fff" />
