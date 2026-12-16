@@ -2,14 +2,31 @@ import { createSlice, createAsyncThunk, createEntityAdapter } from "@reduxjs/too
 import { api } from "../../api/client";
 import { EP } from "../../api/endpoints";
 import { normType } from "../../components/notifications/notificationUtils";
+import { MomentsAPI } from "../../api/moments";
 
 const actAdapter = createEntityAdapter({ selectId: (n) => n.id });
 
 export const fetchNotifications = createAsyncThunk("notifications/fetch", async () => {
-  const [r, n] = await Promise.all([api(EP.connectionRequests), api(EP.connectionNotifications)]);
+  const [r, n, momentResult] = await Promise.all([
+    api(EP.connectionRequests),
+    api(EP.connectionNotifications),
+    MomentsAPI.notifications().catch(() => ({ notifications: [] })),
+  ]);
   const pending = r.requests || [];
   const pendingIds = new Set(pending.map((x) => x.request_id));
-  const activity = (n.notifications || []).filter((x) => {
+  const momentActivity = (momentResult.notifications || []).map((x) => ({
+    ...x,
+    type: x.notification_type || "moment_like",
+    sender_user_id: x.actor_user_id,
+    sender_name: x.actor_name,
+    sender_username: x.actor_username,
+    sender_profile_photo: x.actor_photo,
+    message: x.notification_type === "moment_like"
+      ? `Your status liked by ${x.actor_name || x.actor_username || "someone"}`
+      : (x.message || "New status activity"),
+    is_moment_notification: true,
+  }));
+  const activity = [...(n.notifications || []), ...momentActivity].filter((x) => {
     const isReq = normType(x) === "connection_request";
     return !(isReq && pendingIds.has(x.request_id));
   });
@@ -27,8 +44,10 @@ export const respondToRequest = createAsyncThunk(
   }
 );
 
-export const markNotificationRead = createAsyncThunk("notifications/markRead", async (id) => {
-  await api(EP.connectionNotificationRead, { method: "POST", body: { notification_id: id } });
+export const markNotificationRead = createAsyncThunk("notifications/markRead", async (notification) => {
+  const id = typeof notification === "object" ? notification.id : notification;
+  if (notification?.is_moment_notification) await MomentsAPI.readNotif(id);
+  else await api(EP.connectionNotificationRead, { method: "POST", body: { notification_id: id } });
   return id;
 });
 
@@ -39,7 +58,7 @@ export const markAllRead = createAsyncThunk(
       .filter((n) => n && !n.is_read);
     await Promise.all(
       unread.map((n) =>
-        api(EP.connectionNotificationRead, { method: "POST", body: { notification_id: n.id } }).catch(() => {})
+        (n.is_moment_notification ? MomentsAPI.readNotif(n.id) : api(EP.connectionNotificationRead, { method: "POST", body: { notification_id: n.id } })).catch(() => {})
       )
     );
     return unread.map((n) => n.id);
