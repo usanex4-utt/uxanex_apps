@@ -302,8 +302,13 @@ export default function MomentViewer({
     }
 
     wasPausedBeforeHold.current = pausedRef.current;
-    didHold.current = true;
+    didHold.current = false;
+
+    // Pause immediately on touch/mouse down; keep tap navigation separate.
     setPaused(true);
+    holdTimeout.current = setTimeout(() => {
+      didHold.current = true;
+    }, 180);
   };
 
   const handlePressOut = () => {
@@ -312,9 +317,7 @@ export default function MomentViewer({
       holdTimeout.current = null;
     }
 
-    if (didHold.current) {
-      setPaused(wasPausedBeforeHold.current);
-    }
+    setPaused(wasPausedBeforeHold.current);
   };
 
   const handleCenterTap = () => {
