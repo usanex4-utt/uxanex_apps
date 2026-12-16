@@ -155,7 +155,7 @@ export default function MomentViewer({
   const [likedPulse, setLikedPulse] = useState(false);
   const likePulseTimerRef = useRef(null);
   const flyingHeart = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
-  const flyingHeartScale = useRef(new Animated.Value(0.55)).current;
+  const flyingHeartScale = useRef(new Animated.Value(0.85)).current;
   const flyingHeartOpacity = useRef(new Animated.Value(1)).current;
 
   const indexRef = useRef(index);
@@ -359,7 +359,7 @@ export default function MomentViewer({
 
     flyingHeart.stopAnimation();
     flyingHeart.setValue({ x: startX, y: startY });
-    flyingHeartScale.setValue(0.55);
+    flyingHeartScale.setValue(0.85);
     flyingHeartOpacity.setValue(1);
     setLikedPulse(true);
 
@@ -372,12 +372,12 @@ export default function MomentViewer({
       }),
       Animated.sequence([
         Animated.spring(flyingHeartScale, {
-          toValue: 1.15,
+          toValue: 1.65,
           friction: 5,
           useNativeDriver: true,
         }),
         Animated.timing(flyingHeartScale, {
-          toValue: 0.18,
+          toValue: 0.9,
           duration: 420,
           easing: Easing.in(Easing.quad),
           useNativeDriver: true,
@@ -392,7 +392,7 @@ export default function MomentViewer({
     ]).start(() => {
       setLikedPulse(false);
       flyingHeart.setValue({ x: 0, y: 0 });
-      flyingHeartScale.setValue(0.55);
+      flyingHeartScale.setValue(0.85);
       flyingHeartOpacity.setValue(1);
     });
   };
@@ -992,26 +992,12 @@ export default function MomentViewer({
               >
                 <Ionicons
                   name="heart"
-                  size={44}
+                  size={64}
                   color="#ff3158"
                   style={{ textShadowColor: "rgba(255,49,88,0.65)", textShadowRadius: 16 }}
                 />
               </Animated.View>
-              <View
-                pointerEvents="none"
-                style={{
-                  position: "absolute",
-                  top: 8,
-                  left: 42,
-                  width: 36,
-                  height: 36,
-                  borderRadius: 18,
-                  borderWidth: 2,
-                  borderColor: "rgba(255,49,88,0.9)",
-                  opacity: 0.8,
-                  zIndex: 39,
-                }}
-              />
+
             </>
           )}
 
