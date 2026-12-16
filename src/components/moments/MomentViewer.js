@@ -1380,7 +1380,7 @@ const EmojiSliderBody = ({ current }) => {
 // COMMON SHEET
 // ==================================================
 
-const Sheet = ({ visible, onClose, title, children }) => (
+const Sheet = ({ visible, onClose, title, children, backgroundColor = "#0b1220" }) => (
   <Modal
     visible={visible}
     transparent
@@ -1392,8 +1392,8 @@ const Sheet = ({ visible, onClose, title, children }) => (
       onPress={onClose}
     >
       <Pressable
-        className="bg-[#0b1220] rounded-t-[28px] border-t border-white/10 pt-2 pb-8"
-        style={{ maxHeight: "85%" }}
+        className="rounded-t-[28px] border-t border-white/10 pt-2 pb-8"
+        style={{ maxHeight: "85%", backgroundColor }}
         onPress={() => {}}
       >
         <View className="self-center w-9 h-1 rounded-full bg-white/20 my-2" />
@@ -1720,6 +1720,7 @@ const ViewsSheet = ({ visible, moment, onClose }) => {
       visible={visible}
       onClose={onClose}
       title="Status activity"
+      backgroundColor="#171a1f"
     >
       <ScrollView
         style={{ maxHeight: 440 }}
@@ -1789,7 +1790,8 @@ const ViewsSheet = ({ visible, moment, onClose }) => {
         {list.map((v) => (
           <View
             key={v.user_id}
-            className="flex-row items-center py-1"
+            className="flex-row items-center"
+            style={{ backgroundColor: "rgba(255,255,255,0.055)", borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10 }}
           >
             <Avatar
               uri={v.profile_photo}
@@ -1800,10 +1802,13 @@ const ViewsSheet = ({ visible, moment, onClose }) => {
               <Text className="text-white text-[13px] font-semibold" numberOfLines={1}>
                 {v.name || v.username}
               </Text>
-              <Text className="text-[#71809a] text-[11px]" numberOfLines={1}>
-                @{v.username} · {when(v.viewed_at)}
+              <Text className="text-[#9AA3B2] text-[11px]" numberOfLines={1}>
+                @{v.username || "user"}
               </Text>
             </View>
+            <Text style={{ color: "#AAB4C3", fontSize: 11, marginLeft: 8, alignSelf: "flex-start" }}>
+              {when(v.viewed_at)}
+            </Text>
           </View>
         ))}
       </ScrollView>
