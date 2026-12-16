@@ -122,8 +122,8 @@ export default function MomentViewer({
 }) {
   const insets = useSafeAreaInsets();
 
-  const viewerTopInset =
-    Platform.OS === "android" ? 0 : insets.top;
+  // Keep the system status bar visible and place moment content below it.
+  const viewerTopInset = insets.top || 0;
 
   const [moments, setMoments] = useState(initial || []);
   const [index, setIndex] = useState(startIndex);
@@ -496,7 +496,7 @@ export default function MomentViewer({
             width: "100%",
             height: "100%",
           }}
-          resizeMode={ResizeMode.CONTAIN}
+          resizeMode={ResizeMode.COVER}
           isMuted={muted}
           shouldPlay={!paused && visible}
           isLooping={false}
@@ -795,13 +795,20 @@ export default function MomentViewer({
             accessibilityRole="button"
             accessibilityLabel="Open status menu"
           >
-            <Ionicons name="menu" size={27} color="#fff" />
+            <View style={{ width: 27, height: 22, justifyContent: "space-between", alignItems: "flex-end" }}>
+              <View style={{ width: 27, height: 2.5, borderRadius: 2, backgroundColor: "#fff" }} />
+              <View style={{ width: 19, height: 2.5, borderRadius: 2, backgroundColor: "#fff" }} />
+              <View style={{ width: 13.5, height: 2.5, borderRadius: 2, backgroundColor: "#fff" }} />
+            </View>
           </Pressable>
         </View>
 
         {/* BODY */}
 
-        <View className="flex-1 justify-center">
+        <View
+          className="absolute left-0 right-0"
+          style={{ top: viewerTopInset, bottom: 0 }}
+        >
           {renderBody()}
 
           {current.caption &&
