@@ -135,6 +135,7 @@ export default function MomentViewer({
   const [reactionsOpen, setReactionsOpen] = useState(false);
   const [viewsOpen, setViewsOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [activeQuickAction, setActiveQuickAction] = useState(null);
 
   const [shareToast, setShareToast] = useState(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -789,11 +790,11 @@ export default function MomentViewer({
           )}
 
           <Pressable
-            onPress={() => setMoreOpen(true)}
+            onPress={() => setMoreOpen((open) => !open)}
             hitSlop={12}
             className="w-10 h-10 items-center justify-center"
             accessibilityRole="button"
-            accessibilityLabel="Open status menu"
+            accessibilityLabel="Open status actions"
           >
             <View style={{ width: 27, height: 22, justifyContent: "space-between", alignItems: "flex-end" }}>
               <View style={{ width: 27, height: 2.5, borderRadius: 2, backgroundColor: "#fff" }} />
@@ -801,6 +802,63 @@ export default function MomentViewer({
               <View style={{ width: 13.5, height: 2.5, borderRadius: 2, backgroundColor: "#fff" }} />
             </View>
           </Pressable>
+
+          {moreOpen && (
+            <View
+              style={{
+                position: "absolute",
+                right: 0,
+                top: 48,
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "flex-end",
+                gap: 9,
+                padding: 7,
+                borderRadius: 24,
+                backgroundColor: "rgba(8, 12, 22, 0.62)",
+                borderWidth: 1,
+                borderColor: "rgba(255,255,255,0.14)",
+              }}
+            >
+              <QuickStatusAction
+                icon={muted ? "volume-high-outline" : "volume-mute-outline"}
+                label={muted ? "Unmute" : "Mute"}
+                active={activeQuickAction === "mute"}
+                onPressIn={() => setActiveQuickAction("mute")}
+                onPressOut={() => setActiveQuickAction(null)}
+                onPress={() => { setMuted((value) => !value); setMoreOpen(false); }}
+              />
+              <QuickStatusAction
+                icon="share-social-outline"
+                label="Share"
+                active={activeQuickAction === "share"}
+                onPressIn={() => setActiveQuickAction("share")}
+                onPressOut={() => setActiveQuickAction(null)}
+                onPress={() => { setMoreOpen(false); share(); }}
+              />
+              <QuickStatusAction
+                icon="eye-off-outline"
+                label="Hide"
+                active={activeQuickAction === "hide"}
+                onPressIn={() => setActiveQuickAction("hide")}
+                onPressOut={() => setActiveQuickAction(null)}
+                onPress={() => {
+                  setMoreOpen(false);
+                  if (isMine) archive();
+                  else onClose && onClose();
+                }}
+              />
+              <QuickStatusAction
+                icon="flag-outline"
+                label="Report"
+                active={activeQuickAction === "report"}
+                onPressIn={() => setActiveQuickAction("report")}
+                onPressOut={() => setActiveQuickAction(null)}
+                onPress={() => { setMoreOpen(false); if (!isMine) report(); }}
+                disabled={isMine}
+              />
+            </View>
+          )}
         </View>
 
         {/* BODY */}
@@ -934,18 +992,7 @@ export default function MomentViewer({
           onClose={() => setViewsOpen(false)}
         />
 
-        <MoreSheet
-          visible={moreOpen}
-          isMine={isMine}
-          moment={current}
-          muted={muted}
-          onToggleMute={() => setMuted((m) => !m)}
-          onClose={() => setMoreOpen(false)}
-          onShare={share}
-          onArchive={archive}
-          onDelete={askDelete}
-          onReport={report}
-        />
+
 
         <ConfirmDialog
           visible={deleteOpen}
@@ -1426,6 +1473,47 @@ const ViewsSheet = ({ visible, moment, onClose }) => {
     </Sheet>
   );
 };
+
+const QuickStatusAction = ({
+  icon,
+  label,
+  active,
+  onPressIn,
+  onPressOut,
+  onPress,
+  disabled = false,
+}) => (
+  <Pressable
+    onPressIn={onPressIn}
+    onPressOut={onPressOut}
+    onPress={onPress}
+    disabled={disabled}
+    accessibilityRole="button"
+    accessibilityLabel={label}
+    style={{
+      minWidth: active ? 76 : 42,
+      height: 42,
+      paddingHorizontal: active ? 10 : 0,
+      borderRadius: 22,
+      alignItems: "center",
+      justifyContent: "center",
+      flexDirection: "row",
+      gap: active ? 6 : 0,
+      backgroundColor: disabled ? "rgba(255,255,255,0.06)" : "rgba(255,255,255,0.13)",
+      borderWidth: 1,
+      borderColor: "rgba(255,255,255,0.16)",
+      opacity: disabled ? 0.4 : 1,
+      transform: [{ scale: active ? 1.12 : 1 }],
+    }}
+  >
+    <Ionicons name={icon} size={20} color="#fff" />
+    {active && (
+      <Text style={{ color: "#fff", fontSize: 12, fontWeight: "600" }}>
+        {label}
+      </Text>
+    )}
+  </Pressable>
+);
 
 // ==================================================
 // MORE SHEET
