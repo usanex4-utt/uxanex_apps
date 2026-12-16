@@ -1183,23 +1183,25 @@ export default function MomentViewer({
                 </Text>
               </Pressable>
 
-              <Pressable
-                onPress={(event) => performLike(event)}
-                disabled={isMine}
-                accessibilityRole="button"
-                accessibilityLabel="Like status"
-                className="w-11 h-11 rounded-full bg-white/15 border border-white/25 items-center justify-center active:opacity-80"
-                style={{ opacity: isMine ? 0.55 : 1 }}
-              >
-                <Ionicons
-                  name={(likedLocally || current.my_reaction === "❤️") ? "heart" : "heart-outline"}
-                  size={25}
-                  color={(likedLocally || current.my_reaction === "❤️") ? "#ff3158" : "#fff"}
-                />
-              </Pressable>
-              <Text className="text-white text-[12px] font-bold min-w-[12px]">
-                {Number(current.comments_count) || 0}
-              </Text>
+              {!isMine && (
+                <>
+                  <Pressable
+                    onPress={(event) => performLike(event)}
+                    accessibilityRole="button"
+                    accessibilityLabel="Like status"
+                    className="w-11 h-11 rounded-full bg-white/15 border border-white/25 items-center justify-center active:opacity-80"
+                  >
+                    <Ionicons
+                      name={(likedLocally || current.my_reaction === "❤️") ? "heart" : "heart-outline"}
+                      size={25}
+                      color={(likedLocally || current.my_reaction === "❤️") ? "#ff3158" : "#fff"}
+                    />
+                  </Pressable>
+                  <Text className="text-white text-[12px] font-bold min-w-[12px]">
+                    {Number(current.comments_count) || 0}
+                  </Text>
+                </>
+              )}
 
             {isMine && (
               <Pressable
