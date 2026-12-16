@@ -19,6 +19,7 @@ export const typeIcon = (type = "") => {
   const t = String(type).toLowerCase();
   if (t.includes("accept")) return ["checkmark", "#3bb273"];
   if (t.includes("request")) return ["person-add", "#247cff"];
+  if (t.includes("moment_like")) return ["heart", "#ff4568"];
   if (t.includes("like") || t.includes("rating")) return ["star", "#ffc83d"];
   if (t.includes("comment") || t.includes("message")) return ["chatbubble", "#9775fa"];
   if (t.includes("follow")) return ["person", "#247cff"];
