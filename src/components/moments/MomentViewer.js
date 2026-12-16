@@ -149,12 +149,20 @@ export default function MomentViewer({
     const showSub = Keyboard.addListener(showEvent, (event) => {
       setKeyboardHeight(event?.endCoordinates?.height || 0);
     });
-    const hideSub = Keyboard.addListener(hideEvent, () => setKeyboardHeight(0));
+    const hideSub = Keyboard.addListener(hideEvent, () => {
+      setKeyboardHeight(0);
+      // Back button / keyboard dismissal cancels an unsent status comment.
+      if (inlineCommentOpen && !inlineCommentSending) {
+        setInlineComment("");
+        setInlineCommentOpen(false);
+        if (!wasPausedBeforeComment.current) setPaused(false);
+      }
+    });
     return () => {
       showSub.remove();
       hideSub.remove();
     };
-  }, []);
+  }, [inlineCommentOpen, inlineCommentSending]);
 
   const sendInlineComment = async () => {
     const content = inlineComment.trim();
@@ -1164,14 +1172,7 @@ export default function MomentViewer({
                   ? <ActivityIndicator size="small" color="#fff" />
                   : <Ionicons name="send" size={16} color={inlineComment.trim() ? "#fff" : "#8993A2"} />}
               </Pressable>
-              <Pressable onPress={() => {
-                setInlineCommentOpen(false);
-                setInlineComment("");
-                Keyboard.dismiss();
-                if (!wasPausedBeforeComment.current) setPaused(false);
-              }} hitSlop={8}>
-                <Ionicons name="close" size={19} color="#fff" />
-              </Pressable>
+
             </View>
           ) : (
             <View className="flex-row items-center gap-3">
