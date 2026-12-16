@@ -265,6 +265,28 @@ export default function MomentEditorScreen({ navigation, route }) {
     loadRecentGifs();
     return () => { active = false; };
   }, [type]);
+  const pickGifFromDevice = async () => {
+    try {
+      const result = await DocumentPicker.getDocumentAsync({
+        type: ["image/gif", "application/gif"],
+        copyToCacheDirectory: true,
+        multiple: false,
+      });
+      if (result.canceled || !result.assets?.length) return;
+      const picked = result.assets[0];
+      const isGif = /\\.gif(?:$|[?#])/i.test(picked.name || picked.uri || "") || /image\\/gif/i.test(picked.mimeType || "");
+      if (!isGif) {
+        Alert.alert("GIF only", "Please select a GIF file.");
+        return;
+      }
+      setGifUrl(picked.uri);
+      setGifGalleryAssets([{ id: "picked-gif", uri: picked.uri, filename: picked.name || "GIF" }]);
+      setGifGalleryOpen(false);
+    } catch (error) {
+      Alert.alert("Cannot open GIF", "Please check file access and try again.");
+    }
+  };
+
   const chooseGalleryGif = async (item) => {
     try {
       const info = await MediaLibrary.getAssetInfoAsync(item);
@@ -679,7 +701,7 @@ export default function MomentEditorScreen({ navigation, route }) {
         {!(type === "video" || type === "image") && (
           <View style={{ position: "absolute", left: 20, right: 20, bottom: 24, zIndex: 60, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 14, display: effectModalOpen || fontModalOpen ? "none" : "flex" }}>
             {type === "gif" && (
-              <Pressable onPress={() => setGifGalleryOpen(true)} onPressIn={() => setPressedToolbarIcon("gif-gallery")} onPressOut={() => setPressedToolbarIcon(null)}
+              <Pressable onPress={pickGifFromDevice} onPressIn={() => setPressedToolbarIcon("gif-gallery")} onPressOut={() => setPressedToolbarIcon(null)}
                 style={{ width: 54, height: 54, borderRadius: 27, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.17)", borderWidth: 1.2, borderColor: "rgba(255,255,255,0.58)", elevation: 8, transform: [{ scale: pressedToolbarIcon === "gif-gallery" ? 1.12 : 1 }] }}>
                 {gifGalleryAssets[0]?.uri ? <Image source={{ uri: gifGalleryAssets[0].uri }} style={{ width: "100%", height: "100%" }} resizeMode="cover" /> : <Ionicons name="images-outline" size={24} color="#fff" />}
               </Pressable>
