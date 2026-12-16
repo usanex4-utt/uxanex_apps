@@ -296,13 +296,14 @@ export default function MomentViewer({
   // ==================================================
 
   const handlePressIn = () => {
-    didHold.current = false;
-    wasPausedBeforeHold.current = pausedRef.current;
+    if (holdTimeout.current) {
+      clearTimeout(holdTimeout.current);
+      holdTimeout.current = null;
+    }
 
-    holdTimeout.current = setTimeout(() => {
-      didHold.current = true;
-      setPaused(true);
-    }, 200);
+    wasPausedBeforeHold.current = pausedRef.current;
+    didHold.current = true;
+    setPaused(true);
   };
 
   const handlePressOut = () => {
@@ -742,12 +743,12 @@ export default function MomentViewer({
         >
           <Pressable
             onPress={onClose}
-            hitSlop={12}
-            className="mr-2 w-9 h-9 rounded-full bg-black/40 items-center justify-center"
+            hitSlop={14}
+            className="mr-2 w-10 h-10 items-center justify-center"
             accessibilityRole="button"
             accessibilityLabel="Go back"
           >
-            <Ionicons name="arrow-back" size={21} color="#fff" />
+            <Ionicons name="arrow-back" size={26} color="#fff" />
           </Pressable>
 
           <Avatar
@@ -772,36 +773,26 @@ export default function MomentViewer({
             </Text>
           </View>
 
-          <Pressable
-            onPress={() => setMoreOpen(true)}
-            hitSlop={10}
-            className="w-9 h-9 rounded-full bg-black/35 items-center justify-center mr-1"
-            accessibilityRole="button"
-            accessibilityLabel="Open status menu"
-          >
-            <Ionicons name="menu" size={22} color="#fff" />
-          </Pressable>
-
           {isMine && (
             <Pressable
               onPress={askDelete}
               hitSlop={10}
-              className="w-9 h-9 rounded-full items-center justify-center mr-1 active:opacity-80"
+              className="w-10 h-10 items-center justify-center mr-1 active:opacity-80"
               accessibilityRole="button"
               accessibilityLabel="Delete status"
             >
-              <Ionicons name="trash-outline" size={18} color="#fff" />
+              <Ionicons name="trash-outline" size={20} color="#fff" />
             </Pressable>
           )}
 
           <Pressable
             onPress={() => setMoreOpen(true)}
-            hitSlop={10}
-            className="w-9 h-9 rounded-full bg-black/40 items-center justify-center"
+            hitSlop={12}
+            className="w-10 h-10 items-center justify-center"
             accessibilityRole="button"
-            accessibilityLabel="More options"
+            accessibilityLabel="Open status menu"
           >
-            <Ionicons name="ellipsis-horizontal" size={20} color="#fff" />
+            <Ionicons name="menu" size={27} color="#fff" />
           </Pressable>
         </View>
 
