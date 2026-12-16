@@ -577,7 +577,12 @@ export default function MomentEditorScreen({ navigation, route }) {
               </View>
             )}
 
-            {type === "gif" && <TextInput value={gifUrl} onChangeText={setGifUrl} placeholder="GIF URL" placeholderTextColor="#fff8" className="text-white bg-black/20 rounded-xl p-4" />}
+            {type === "gif" && (
+              <View style={{ width: "100%", minHeight: 58, flexDirection: "row", alignItems: "center", paddingHorizontal: 15, borderRadius: 15, backgroundColor: "rgba(255,255,255,0.075)", borderWidth: 1.2, borderColor: "rgba(255,255,255,0.42)", shadowColor: "#7aa7ff", shadowOpacity: 0.16, shadowRadius: 12, elevation: 5 }}>
+                <Ionicons name="link-outline" size={20} color="rgba(255,255,255,0.78)" style={{ marginRight: 10 }} />
+                <TextInput value={gifUrl} onChangeText={setGifUrl} placeholder="GIF URL" placeholderTextColor="rgba(255,255,255,0.55)" autoCapitalize="none" autoCorrect={false} keyboardType="url" style={{ flex: 1, minWidth: 0, color: "#fff", fontSize: 15, paddingVertical: 15 }} />
+              </View>
+            )}
             {type === "countdown" && <View className="gap-3"><TextInput value={countdownTitle} onChangeText={setCountdownTitle} placeholder="Countdown title" placeholderTextColor="#fff8" className="text-white bg-black/20 rounded-xl p-4" /><TextInput value={countdownDate} onChangeText={setCountdownDate} placeholder="Target date (YYYY-MM-DD)" placeholderTextColor="#fff8" className="text-white bg-black/20 rounded-xl p-4" /></View>}
             {type === "emoji_slider" && <View className="items-center gap-5"><Text style={{ fontSize: 76 }}>{sliderEmoji}</Text><View className="flex-row gap-3">{["❤️", "😂", "😮", "😢", "🔥"].map((e) => <Pressable key={e} onPress={() => setSliderEmoji(e)}><Text style={{ fontSize: 32 }}>{e}</Text></Pressable>)}</View></View>}
           </View>
