@@ -148,6 +148,10 @@ export default function MomentViewer({
   const videoRef = useRef(null);
   const timerRef = useRef(null);
   const finishedRef = useRef(false);
+  const lastTapRef = useRef(0);
+  const doubleTapTimerRef = useRef(null);
+  const [likedPulse, setLikedPulse] = useState(false);
+  const likePulseTimerRef = useRef(null);
 
   const indexRef = useRef(index);
   const momentsRef = useRef(moments);
@@ -299,6 +303,8 @@ export default function MomentViewer({
   const handlePressIn = () => {
     if (holdTimeout.current) {
       clearTimeout(holdTimeout.current);
+      clearTimeout(doubleTapTimerRef.current);
+      clearTimeout(likePulseTimerRef.current);
       holdTimeout.current = null;
     }
 
@@ -323,8 +329,24 @@ export default function MomentViewer({
 
   const handleCenterTap = () => {
     if (didHold.current) return;
-
-    setPaused((p) => !p);
+    const now = Date.now();
+    if (lastTapRef.current && now - lastTapRef.current <= 300) {
+      lastTapRef.current = 0;
+      if (doubleTapTimerRef.current) clearTimeout(doubleTapTimerRef.current);
+      if (!isMine) {
+        react("❤️");
+        setLikedPulse(true);
+        clearTimeout(likePulseTimerRef.current);
+        likePulseTimerRef.current = setTimeout(() => setLikedPulse(false), 750);
+      }
+      return;
+    }
+    lastTapRef.current = now;
+    clearTimeout(doubleTapTimerRef.current);
+    doubleTapTimerRef.current = setTimeout(() => {
+      lastTapRef.current = 0;
+      setPaused((p) => !p);
+    }, 300);
   };
 
   // ==================================================
@@ -882,6 +904,11 @@ export default function MomentViewer({
           style={{ top: viewerTopInset, bottom: 0 }}
         >
           {renderBody()}
+          {likedPulse && (
+            <View pointerEvents="none" style={{ position: "absolute", top: "42%", left: 0, right: 0, alignItems: "center", zIndex: 30 }}>
+              <Ionicons name="heart" size={104} color="#ff3158" style={{ textShadowColor: "rgba(0,0,0,0.35)", textShadowRadius: 18 }} />
+            </View>
+          )}
 
           {current.caption &&
             current.moment_type !== "text" && (
