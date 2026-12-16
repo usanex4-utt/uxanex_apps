@@ -789,35 +789,20 @@ export default function MomentViewer({
             </Pressable>
           )}
 
-          <Pressable
-            onPress={() => setMoreOpen((open) => !open)}
-            hitSlop={12}
-            className="w-10 h-10 items-center justify-center"
-            accessibilityRole="button"
-            accessibilityLabel="Open status actions"
-          >
-            <View style={{ width: 27, height: 22, justifyContent: "space-between", alignItems: "flex-end" }}>
-              <View style={{ width: 27, height: 2.5, borderRadius: 2, backgroundColor: "#fff" }} />
-              <View style={{ width: 19, height: 2.5, borderRadius: 2, backgroundColor: "#fff" }} />
-              <View style={{ width: 13.5, height: 2.5, borderRadius: 2, backgroundColor: "#fff" }} />
-            </View>
-          </Pressable>
-
-          {moreOpen && (
+          {moreOpen ? (
             <View
               style={{
                 position: "absolute",
                 right: 0,
                 top: 48,
-                flexDirection: "row",
+                flexDirection: "column",
                 alignItems: "center",
-                justifyContent: "flex-end",
                 gap: 9,
-                padding: 7,
-                borderRadius: 24,
-                backgroundColor: "rgba(8, 12, 22, 0.62)",
+                padding: 8,
+                borderRadius: 25,
+                backgroundColor: "rgba(8, 12, 22, 0.66)",
                 borderWidth: 1,
-                borderColor: "rgba(255,255,255,0.14)",
+                borderColor: "rgba(255,255,255,0.15)",
               }}
             >
               <QuickStatusAction
@@ -857,7 +842,36 @@ export default function MomentViewer({
                 onPress={() => { setMoreOpen(false); if (!isMine) report(); }}
                 disabled={isMine}
               />
+              <Pressable
+                onPress={() => { setMoreOpen(false); setActiveQuickAction(null); }}
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel="Close status actions"
+                style={{
+                  width: 30,
+                  height: 24,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  marginTop: 1,
+                }}
+              >
+                <Ionicons name="chevron-up" size={19} color="rgba(255,255,255,0.9)" />
+              </Pressable>
             </View>
+          ) : (
+            <Pressable
+              onPress={() => setMoreOpen(true)}
+              hitSlop={12}
+              className="w-10 h-10 items-center justify-center"
+              accessibilityRole="button"
+              accessibilityLabel="Open status actions"
+            >
+              <View style={{ width: 27, height: 22, justifyContent: "space-between", alignItems: "flex-end" }}>
+                <View style={{ width: 27, height: 2.5, borderRadius: 2, backgroundColor: "#fff" }} />
+                <View style={{ width: 19, height: 2.5, borderRadius: 2, backgroundColor: "#fff" }} />
+                <View style={{ width: 13.5, height: 2.5, borderRadius: 2, backgroundColor: "#fff" }} />
+              </View>
+            </Pressable>
           )}
         </View>
 
