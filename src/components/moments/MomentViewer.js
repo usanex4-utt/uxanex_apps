@@ -1754,7 +1754,7 @@ const ViewsSheet = ({ visible, moment, onClose }) => {
           <View
             key={v.user_id}
             className="flex-row items-center"
-            style={{ backgroundColor: "rgba(255,255,255,0.055)", borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10 }}
+            style={{ paddingHorizontal: 12, paddingVertical: 10 }}
           >
             <Avatar
               uri={v.profile_photo}
