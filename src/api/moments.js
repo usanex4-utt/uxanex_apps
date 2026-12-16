@@ -17,6 +17,7 @@ export const MomentsAPI = {
   view:          (id)           => api(`${base}/${id}/view`, { method: "POST" }),
   viewers:       (id)           => api(`${base}/${id}/viewers`),
   viewsCount:    (id)           => api(`${base}/${id}/views-count`),
+  like:          (id)           => api(`${base}/${id}/reactions`, { method: "POST", body: { reaction: "❤️" } }),
   react:         (id, reaction) => api(`${base}/${id}/reactions`, { method: "POST", body: { reaction } }),
   unreact:       (id)           => api(`${base}/${id}/reactions`, { method: "DELETE" }),
   reactions:     (id)           => api(`${base}/${id}/reactions`),
