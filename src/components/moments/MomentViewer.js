@@ -211,9 +211,18 @@ export default function MomentViewer({
   const next = useCallback(() => {
     const idx = indexRef.current;
     const list = momentsRef.current;
+    let nextIndex = -1;
 
-    if (idx < list.length - 1) {
-      setIndex(idx + 1);
+    // Auto-advance only to the next moment that this viewer has not seen.
+    for (let i = idx + 1; i < list.length; i += 1) {
+      if (!list[i]?.viewed) {
+        nextIndex = i;
+        break;
+      }
+    }
+
+    if (nextIndex >= 0) {
+      setIndex(nextIndex);
     } else {
       onClose && onClose();
     }
@@ -292,6 +301,17 @@ export default function MomentViewer({
 
   useEffect(() => {
     if (!visible || !current?.id) return;
+
+    // Mark locally first so the next() callback never replays a seen moment.
+    setMoments((list) => {
+      const updated = list.map((item) =>
+        String(item.id) === String(current.id)
+          ? { ...item, viewed: true }
+          : item
+      );
+      momentsRef.current = updated;
+      return updated;
+    });
 
     MomentsAPI.view(current.id).catch(() => {});
   }, [visible, current?.id]);
