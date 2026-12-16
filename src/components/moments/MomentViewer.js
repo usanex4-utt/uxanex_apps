@@ -1219,6 +1219,7 @@ export default function MomentViewer({
             )}
 
           </View>
+          )}
         </View>
 
         {/* SHEETS */}
