@@ -1188,9 +1188,10 @@ export default function MomentViewer({
           {current.caption &&
             current.moment_type !== "text" && (
               <View
-                className="absolute left-4 right-4 bottom-24 px-4 py-3 rounded-2xl bg-black/55"
+                className="absolute left-4 right-4 px-4 py-3 rounded-2xl bg-black/55"
                 style={{
                   pointerEvents: "none",
+                  bottom: (keyboardHeight > 0 && !isMine ? keyboardHeight : insets.bottom) + 76,
                 }}
               >
                 <Text className="text-white text-[14px] leading-5">
