@@ -223,10 +223,44 @@ export default function MomentEditorScreen({ navigation, route }) {
       try {
         const permission = await MediaLibrary.requestPermissionsAsync();
         if (!permission.granted) return;
-        const result = await MediaLibrary.getAssetsAsync({ mediaType: MediaLibrary.MediaType.photo, first: 100, sortBy: [MediaLibrary.SortBy.creationTime] });
-        const gifs = (result.assets || []).filter(item => /\.gif$/i.test(item.filename || ""));
+        let cursor = undefined;
+        let hasNextPage = true;
+        let scanned = [];
+        let pages = 0;
+        while (hasNextPage && pages < 20 && scanned.length < 5000) {
+          const result = await MediaLibrary.getAssetsAsync({
+            first: 250,
+            after: cursor,
+            sortBy: [MediaLibrary.SortBy.creationTime],
+          });
+          scanned = scanned.concat(result.assets || []);
+          hasNextPage = !!result.hasNextPage;
+          cursor = result.endCursor;
+          pages += 1;
+          if (!cursor) break;
+        }
+        const gifs = [];
+        for (const item of scanned) {
+          const name = String(item.filename || "");
+          const uri = String(item.uri || "");
+          const mime = String(item.mimeType || item.mediaType || "");
+          let isGif = /\\.gif(?:$|[?#])/i.test(name) || /\\.gif(?:$|[?#])/i.test(uri) || /image\\/gif/i.test(mime);
+          if (!isGif && item.id) {
+            try {
+              const info = await MediaLibrary.getAssetInfoAsync(item);
+              const infoName = String(info.filename || "");
+              const infoUri = String(info.localUri || info.uri || "");
+              isGif = /\\.gif(?:$|[?#])/i.test(infoName) || /\\.gif(?:$|[?#])/i.test(infoUri);
+              if (isGif) gifs.push({ ...item, uri: info.localUri || info.uri || item.uri, filename: infoName || name });
+            } catch (_) {}
+          } else if (isGif) {
+            gifs.push(item);
+          }
+        }
         if (active) setGifGalleryAssets(gifs);
-      } catch (_) {}
+      } catch (error) {
+        if (active) setGifGalleryAssets([]);
+      }
     };
     loadRecentGifs();
     return () => { active = false; };
