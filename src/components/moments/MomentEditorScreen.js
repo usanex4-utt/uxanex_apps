@@ -244,13 +244,13 @@ export default function MomentEditorScreen({ navigation, route }) {
           const name = String(item.filename || "");
           const uri = String(item.uri || "");
           const mime = String(item.mimeType || item.mediaType || "");
-          let isGif = /\.gif(?:$|[?#])/i.test(name) || /\.gif(?:$|[?#])/i.test(uri) || /image\/gif/i.test(mime);
+          let isGif = name.toLowerCase().split("?")[0].endsWith(".gif") || uri.toLowerCase().split("?")[0].endsWith(".gif") || mime.toLowerCase().includes("image/gif");
           if (!isGif && item.id) {
             try {
               const info = await MediaLibrary.getAssetInfoAsync(item);
               const infoName = String(info.filename || "");
               const infoUri = String(info.localUri || info.uri || "");
-              isGif = /\.gif(?:$|[?#])/i.test(infoName) || /\.gif(?:$|[?#])/i.test(infoUri);
+              isGif = infoName.toLowerCase().split("?")[0].endsWith(".gif") || infoUri.toLowerCase().split("?")[0].endsWith(".gif");
               if (isGif) gifs.push({ ...item, uri: info.localUri || info.uri || item.uri, filename: infoName || name });
             } catch (_) {}
           } else if (isGif) {
@@ -274,7 +274,9 @@ export default function MomentEditorScreen({ navigation, route }) {
       });
       if (result.canceled || !result.assets?.length) return;
       const picked = result.assets[0];
-      const isGif = /\\.gif(?:$|[?#])/i.test(picked.name || picked.uri || "") || /image\\/gif/i.test(picked.mimeType || "");
+      const pickedName = String(picked.name || picked.uri || "").toLowerCase().split("?")[0];
+      const pickedMime = String(picked.mimeType || "").toLowerCase();
+      const isGif = pickedName.endsWith(".gif") || pickedMime.includes("image/gif");
       if (!isGif) {
         Alert.alert("GIF only", "Please select a GIF file.");
         return;
