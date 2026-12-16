@@ -976,7 +976,7 @@ export default function MomentViewer({
 
         <View
           className="absolute left-0 right-0"
-          style={{ top: viewerTopInset, bottom: 0 }}
+          style={{ top: viewerTopInset, bottom: insets.bottom + 64 }}
         >
           {renderBody()}
           {likedPulse && (
