@@ -385,28 +385,14 @@ export default function AudienceSheet({
               {/* CONNECTION TABS */}
               {/* ===================================== */}
 
-              <View className="flex-row mb-3 p-1 rounded-xl bg-white/6">
-                {[
-                  "connections",
-                  "following",
-                  "followers",
-                ].map((value) => (
+              <View style={{ flexDirection: "row", marginBottom: 12, padding: 5, borderRadius: 15, backgroundColor: "rgba(255,255,255,0.075)", borderWidth: 1, borderColor: "rgba(255,255,255,0.18)", shadowColor: "#7aa7ff", shadowOpacity: 0.12, shadowRadius: 10, elevation: 4 }}>
+                {["connections", "following", "followers"].map((value) => (
                   <Pressable
                     key={value}
                     onPress={() => setTab(value)}
-                    className={`flex-1 py-1.5 rounded-lg items-center ${
-                      tab === value
-                        ? "bg-[#247cff]"
-                        : ""
-                    }`}
+                    style={{ flex: 1, paddingVertical: 9, borderRadius: 11, alignItems: "center", backgroundColor: tab === value ? "rgba(36,124,255,0.48)" : "rgba(255,255,255,0.035)", borderWidth: tab === value ? 1 : 0, borderColor: "rgba(143,190,255,0.55)" }}
                   >
-                    <Text
-                      className={`text-[12px] font-semibold capitalize ${
-                        tab === value
-                          ? "text-white"
-                          : "text-[#8493ab]"
-                      }`}
-                    >
+                    <Text style={{ color: tab === value ? "#fff" : "#aebbd0", fontSize: 12, fontWeight: "700", textTransform: "capitalize" }}>
                       {value}
                     </Text>
                   </Pressable>
