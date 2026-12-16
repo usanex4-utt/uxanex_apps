@@ -1551,23 +1551,32 @@ const ReactionSheet = ({
 
 const ViewsSheet = ({ visible, moment, onClose }) => {
   const [list, setList] = useState([]);
+  const [likes, setLikes] = useState([]);
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState("");
 
   useEffect(() => {
-    if (!visible) return;
+    if (!visible || !moment?.id) return;
 
     let active = true;
-
     setLoading(true);
     setErr("");
 
-    MomentsAPI.viewers(moment.id)
-      .then((d) => {
-        if (active) setList(d.viewers || []);
+    Promise.all([
+      MomentsAPI.viewers(moment.id),
+      MomentsAPI.reactions(moment.id),
+    ])
+      .then(([viewsData, reactionsData]) => {
+        if (!active) return;
+        setList(viewsData.viewers || []);
+        setLikes(
+          (reactionsData.reactions || [])
+            .filter((reaction) => reaction.reaction === "❤️")
+            .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0))
+        );
       })
       .catch((e) => {
-        if (active) setErr(e.message);
+        if (active) setErr(e.message || "Unable to load status activity.");
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -1576,30 +1585,75 @@ const ViewsSheet = ({ visible, moment, onClose }) => {
     return () => {
       active = false;
     };
-  }, [visible, moment.id]);
+  }, [visible, moment?.id]);
 
   return (
     <Sheet
       visible={visible}
       onClose={onClose}
-      title={`Views (${moment?.views_count || 0})`}
+      title="Status activity"
     >
       <ScrollView
-        style={{ maxHeight: 380 }}
-        contentContainerClassName="px-5 gap-3"
+        style={{ maxHeight: 440 }}
+        contentContainerClassName="px-5 gap-3 pb-5"
       >
-        {loading && (
-          <ActivityIndicator color="#247cff" />
-        )}
+        <View className="flex-row items-center justify-between mt-1">
+          <Text className="text-white text-[13px] font-bold">
+            ❤️ Likes ({likes.length})
+          </Text>
+          <Text className="text-[#71809a] text-[10px]">
+            Who liked and when
+          </Text>
+        </View>
+
+        {loading && <ActivityIndicator color="#247cff" />}
 
         {err && (
-          <Text className="text-[#ff6b6b] text-[12px] text-center py-6">
+          <Text className="text-[#ff6b6b] text-[12px] text-center py-3">
             {err}
           </Text>
         )}
 
+        {!loading && !err && !likes.length && (
+          <Text className="text-[#71809a] text-[12px] py-2">
+            No likes yet.
+          </Text>
+        )}
+
+        {likes.map((item) => (
+          <View
+            key={item.user_id}
+            className="flex-row items-center py-1"
+          >
+            <Avatar
+              uri={item.profile_photo}
+              name={item.name || item.username}
+              size={38}
+            />
+            <View className="ml-3 flex-1">
+              <Text className="text-white text-[13px] font-semibold" numberOfLines={1}>
+                {item.name || item.username || "UtaNexa user"}
+              </Text>
+              <Text className="text-[#71809a] text-[11px]" numberOfLines={1}>
+                @{item.username || "user"} · {when(item.created_at)}
+              </Text>
+            </View>
+            <Ionicons name="heart" size={19} color="#ff3158" />
+          </View>
+        ))}
+
+        <View className="h-px bg-white/10 my-2" />
+        <View className="flex-row items-center justify-between">
+          <Text className="text-white text-[13px] font-bold">
+            <Text className="text-white">Views ({list.length})</Text>
+          </Text>
+          <Text className="text-[#71809a] text-[10px]">
+            Who viewed and when
+          </Text>
+        </View>
+
         {!loading && !err && !list.length && (
-          <Text className="text-[#71809a] text-center py-6 text-[12px]">
+          <Text className="text-[#71809a] text-[12px] py-2">
             No views yet.
           </Text>
         )}
@@ -1607,26 +1661,18 @@ const ViewsSheet = ({ visible, moment, onClose }) => {
         {list.map((v) => (
           <View
             key={v.user_id}
-            className="flex-row items-center"
+            className="flex-row items-center py-1"
           >
             <Avatar
               uri={v.profile_photo}
               name={v.name || v.username}
               size={36}
             />
-
             <View className="ml-3 flex-1">
-              <Text
-                className="text-white text-[13px] font-semibold"
-                numberOfLines={1}
-              >
+              <Text className="text-white text-[13px] font-semibold" numberOfLines={1}>
                 {v.name || v.username}
               </Text>
-
-              <Text
-                className="text-[#71809a] text-[11px]"
-                numberOfLines={1}
-              >
+              <Text className="text-[#71809a] text-[11px]" numberOfLines={1}>
                 @{v.username} · {when(v.viewed_at)}
               </Text>
             </View>
