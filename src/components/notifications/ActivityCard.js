@@ -4,6 +4,7 @@ import {
   View,
   Text,
   Pressable,
+  Image,
 } from "react-native";
 
 import { Ionicons } from "@expo/vector-icons";
@@ -116,6 +117,10 @@ const ActivityCard = memo(function ActivityCard({
           {n.created_at ? when(n.created_at) : ""}
         </Text>
       </View>
+
+      {n.is_moment_notification && n.moment_media_url ? (
+        <Image source={{ uri: n.moment_media_url }} style={{ width: 46, height: 58, borderRadius: 8, marginLeft: 8, backgroundColor: "#202630" }} resizeMode="cover" />
+      ) : null}
 
       {/* Unread indicator */}
       {!isRead && (
