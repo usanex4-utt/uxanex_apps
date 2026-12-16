@@ -1770,14 +1770,17 @@ const ViewsSheet = ({ visible, moment, onClose }) => {
             <Avatar
               uri={v.profile_photo}
               name={v.name || v.username}
-              size={36}
+              size={40}
             />
             <View className="ml-3 flex-1">
-              <Text className="text-white text-[13px] font-semibold" numberOfLines={1}>
+              <Text className="text-white text-[14px] font-semibold" numberOfLines={1}>
                 {v.name || v.username}
               </Text>
-              <Text className="text-[#9AA3B2] text-[11px]" numberOfLines={1}>
+              <Text className="text-[#87909D] text-[12px]" numberOfLines={1}>
                 @{v.username || "user"}
+              </Text>
+              <Text className="text-[#68717E] text-[10px]" numberOfLines={1}>
+                ID: {v.user_id}
               </Text>
             </View>
             <View style={{ alignItems: "flex-end", justifyContent: "center", marginLeft: 8, minWidth: 48 }}>
@@ -1786,8 +1789,8 @@ const ViewsSheet = ({ visible, moment, onClose }) => {
               </Text>
               <Ionicons
                 name={likes.some((item) => String(item.user_id) === String(v.user_id)) ? "heart" : "heart-outline"}
-                size={19}
-                color={likes.some((item) => String(item.user_id) === String(v.user_id)) ? "#ff3158" : "#AAB4C3"}
+                size={22}
+                color={likes.some((item) => String(item.user_id) === String(v.user_id)) ? "#E52D50" : "#7D8795"}
               />
             </View>
           </View>
