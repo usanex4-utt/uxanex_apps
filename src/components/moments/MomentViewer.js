@@ -13,6 +13,8 @@ import {
   ActivityIndicator,
   Alert,
   Share,
+  Animated,
+  Easing,
 } from "react-native";
 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -152,6 +154,9 @@ export default function MomentViewer({
   const doubleTapTimerRef = useRef(null);
   const [likedPulse, setLikedPulse] = useState(false);
   const likePulseTimerRef = useRef(null);
+  const flyingHeart = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
+  const flyingHeartScale = useRef(new Animated.Value(0.55)).current;
+  const flyingHeartOpacity = useRef(new Animated.Value(1)).current;
 
   const indexRef = useRef(index);
   const momentsRef = useRef(moments);
@@ -347,7 +352,52 @@ export default function MomentViewer({
     setPaused(wasPausedBeforeHold.current);
   };
 
-  const handleCenterTap = () => {
+  const playFlyingHeart = (event) => {
+    const native = event?.nativeEvent || {};
+    const startX = Number(native.pageX ?? native.locationX ?? 160) - 22;
+    const startY = Number(native.pageY ?? native.locationY ?? 240) - viewerTopInset - 22;
+
+    flyingHeart.stopAnimation();
+    flyingHeart.setValue({ x: startX, y: startY });
+    flyingHeartScale.setValue(0.55);
+    flyingHeartOpacity.setValue(1);
+    setLikedPulse(true);
+
+    Animated.parallel([
+      Animated.timing(flyingHeart, {
+        toValue: { x: 60, y: 18 },
+        duration: 680,
+        easing: Easing.inOut(Easing.cubic),
+        useNativeDriver: false,
+      }),
+      Animated.sequence([
+        Animated.spring(flyingHeartScale, {
+          toValue: 1.15,
+          friction: 5,
+          useNativeDriver: true,
+        }),
+        Animated.timing(flyingHeartScale, {
+          toValue: 0.18,
+          duration: 420,
+          easing: Easing.in(Easing.quad),
+          useNativeDriver: true,
+        }),
+      ]),
+      Animated.timing(flyingHeartOpacity, {
+        toValue: 0,
+        duration: 680,
+        easing: Easing.in(Easing.quad),
+        useNativeDriver: true,
+      }),
+    ]).start(() => {
+      setLikedPulse(false);
+      flyingHeart.setValue({ x: 0, y: 0 });
+      flyingHeartScale.setValue(0.55);
+      flyingHeartOpacity.setValue(1);
+    });
+  };
+
+  const handleTap = (event, singleTapAction) => {
     if (didHold.current) return;
     const now = Date.now();
     if (lastTapRef.current && now - lastTapRef.current <= 300) {
@@ -355,9 +405,7 @@ export default function MomentViewer({
       if (doubleTapTimerRef.current) clearTimeout(doubleTapTimerRef.current);
       if (!isMine) {
         react("❤️");
-        setLikedPulse(true);
-        clearTimeout(likePulseTimerRef.current);
-        likePulseTimerRef.current = setTimeout(() => setLikedPulse(false), 750);
+        playFlyingHeart(event);
       }
       return;
     }
@@ -365,7 +413,8 @@ export default function MomentViewer({
     clearTimeout(doubleTapTimerRef.current);
     doubleTapTimerRef.current = setTimeout(() => {
       lastTapRef.current = 0;
-      setPaused((p) => !p);
+      if (singleTapAction) singleTapAction();
+      else setPaused((p) => !p);
     }, 300);
   };
 
@@ -925,9 +974,45 @@ export default function MomentViewer({
         >
           {renderBody()}
           {likedPulse && (
-            <View pointerEvents="none" style={{ position: "absolute", top: "42%", left: 0, right: 0, alignItems: "center", zIndex: 30 }}>
-              <Ionicons name="heart" size={104} color="#ff3158" style={{ textShadowColor: "rgba(0,0,0,0.35)", textShadowRadius: 18 }} />
-            </View>
+            <>
+              <Animated.View
+                pointerEvents="none"
+                style={{
+                  position: "absolute",
+                  left: 0,
+                  top: 0,
+                  zIndex: 40,
+                  opacity: flyingHeartOpacity,
+                  transform: [
+                    { translateX: flyingHeart.x },
+                    { translateY: flyingHeart.y },
+                    { scale: flyingHeartScale },
+                  ],
+                }}
+              >
+                <Ionicons
+                  name="heart"
+                  size={44}
+                  color="#ff3158"
+                  style={{ textShadowColor: "rgba(255,49,88,0.65)", textShadowRadius: 16 }}
+                />
+              </Animated.View>
+              <View
+                pointerEvents="none"
+                style={{
+                  position: "absolute",
+                  top: 8,
+                  left: 42,
+                  width: 36,
+                  height: 36,
+                  borderRadius: 18,
+                  borderWidth: 2,
+                  borderColor: "rgba(255,49,88,0.9)",
+                  opacity: 0.8,
+                  zIndex: 39,
+                }}
+              />
+            </>
           )}
 
           {current.caption &&
@@ -951,27 +1036,21 @@ export default function MomentViewer({
               className="flex-1"
               onPressIn={handlePressIn}
               onPressOut={handlePressOut}
-              onPress={() => {
-                if (didHold.current) return;
-                prev();
-              }}
+              onPress={(event) => handleTap(event, prev)}
             />
 
             <Pressable
               className="flex-[2]"
               onPressIn={handlePressIn}
               onPressOut={handlePressOut}
-              onPress={handleCenterTap}
+              onPress={(event) => handleTap(event, null)}
             />
 
             <Pressable
               className="flex-1"
               onPressIn={handlePressIn}
               onPressOut={handlePressOut}
-              onPress={() => {
-                if (didHold.current) return;
-                next();
-              }}
+              onPress={(event) => handleTap(event, next)}
             />
           </View>
         </View>
