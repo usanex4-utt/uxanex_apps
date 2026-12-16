@@ -217,6 +217,10 @@ export default function NotificationsScreen({ navigation }) {
       if (!uid) return;
 
       const type = normType(notification);
+      if (notification?.is_moment_notification || type.includes("moment_like")) {
+        navigation.navigate("UserProfile", { userId: uid });
+        return;
+      }
 
       if (
         type.includes("message") ||
@@ -249,7 +253,7 @@ export default function NotificationsScreen({ navigation }) {
 
       if (!notification.is_read && notification.id) {
         dispatch(markReadOptimistic(notification.id));
-        dispatch(markNotificationRead(notification.id)).catch((error) => {
+        dispatch(markNotificationRead(notification)).catch((error) => {
           console.log("Notification read update failed:", error?.message || error);
         });
       }
