@@ -195,6 +195,8 @@ export default function MomentEditorScreen({ navigation, route }) {
   const [themeIdx, setThemeIdx] = useState(-1);
   const [asset, setAsset] = useState(route?.params?.selectedAsset || null);
   const [gifUrl, setGifUrl] = useState("");
+  const [gifGalleryOpen, setGifGalleryOpen] = useState(false);
+  const [gifGalleryAssets, setGifGalleryAssets] = useState([]);
   const [countdownTitle, setCountdownTitle] = useState("");
   const [countdownDate, setCountdownDate] = useState("");
   const [sliderEmoji, setSliderEmoji] = useState("❤️");
@@ -214,6 +216,31 @@ export default function MomentEditorScreen({ navigation, route }) {
     if (type === "video" && asset?.uri) setShowFontSizeControl(true);
     else setShowFontSizeControl(false);
   }, [type, asset?.uri]);
+  useEffect(() => {
+    let active = true;
+    const loadRecentGifs = async () => {
+      if (type !== "gif") return;
+      try {
+        const permission = await MediaLibrary.requestPermissionsAsync();
+        if (!permission.granted) return;
+        const result = await MediaLibrary.getAssetsAsync({ mediaType: MediaLibrary.MediaType.photo, first: 100, sortBy: [MediaLibrary.SortBy.creationTime] });
+        const gifs = (result.assets || []).filter(item => /\\.gif$/i.test(item.filename || ""));
+        if (active) setGifGalleryAssets(gifs);
+      } catch (_) {}
+    };
+    loadRecentGifs();
+    return () => { active = false; };
+  }, [type]);
+  const chooseGalleryGif = async (item) => {
+    try {
+      const info = await MediaLibrary.getAssetInfoAsync(item);
+      setGifUrl(info.localUri || item.uri);
+      setGifGalleryOpen(false);
+    } catch (_) {
+      Alert.alert("GIF unavailable", "This GIF could not be opened from Gallery.");
+    }
+  };
+
   const videoRef = useRef(null);
 
 
@@ -492,7 +519,12 @@ export default function MomentEditorScreen({ navigation, route }) {
           <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, alignItems: "center", justifyContent: "center" }}>
             <Text className="text-white text-[20px] font-extrabold">Moment</Text>
           </View>
-          {(type === "video" || type === "image") && asset?.uri ? <View className="w-12" /> : <View className="w-12" />}
+          {!(type === "video" || type === "image") ? (
+            <Pressable onPress={publish} disabled={!canPublish || busy} onPressIn={() => setPressedToolbarIcon("share")} onPressOut={() => setPressedToolbarIcon(null)}
+              style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: "#4055ff", alignItems: "center", justifyContent: "center", elevation: 7, transform: [{ scale: pressedToolbarIcon === "share" ? 1.12 : 1 }] }}>
+              {busy ? <ActivityIndicator color="#fff" /> : <Ionicons name="arrow-forward" size={25} color="#fff" />}
+            </Pressable>
+          ) : <View style={{ width: 46 }} />}
         </View>
 
         {(type === "video" || type === "image") && asset?.uri && (
@@ -611,24 +643,44 @@ export default function MomentEditorScreen({ navigation, route }) {
           </View>
         )}
         {!(type === "video" || type === "image") && (
-          <>
-            <View style={{ position: "absolute", right: 20, bottom: 92, zIndex: 60, display: effectModalOpen || fontModalOpen ? "none" : "flex" }}>
-              <Pressable onPress={publish} disabled={!canPublish || busy} onPressIn={() => setPressedToolbarIcon("share")} onPressOut={() => setPressedToolbarIcon(null)}
-                style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: "#4055ff", alignItems: "center", justifyContent: "center", elevation: 9, transform: [{ scale: pressedToolbarIcon === "share" ? 1.16 : 1 }] }}>
-                {busy ? <ActivityIndicator color="#fff" /> : <Ionicons name="arrow-forward" size={pressedToolbarIcon === "share" ? 34 : 29} color="#fff" />}
+          <View style={{ position: "absolute", left: 20, right: 20, bottom: 24, zIndex: 60, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 14, display: effectModalOpen || fontModalOpen ? "none" : "flex" }}>
+            {type === "gif" && (
+              <Pressable onPress={() => setGifGalleryOpen(true)} onPressIn={() => setPressedToolbarIcon("gif-gallery")} onPressOut={() => setPressedToolbarIcon(null)}
+                style={{ width: 54, height: 54, borderRadius: 27, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.17)", borderWidth: 1.2, borderColor: "rgba(255,255,255,0.58)", elevation: 8, transform: [{ scale: pressedToolbarIcon === "gif-gallery" ? 1.12 : 1 }] }}>
+                {gifGalleryAssets[0]?.uri ? <Image source={{ uri: gifGalleryAssets[0].uri }} style={{ width: "100%", height: "100%" }} resizeMode="cover" /> : <Ionicons name="images-outline" size={24} color="#fff" />}
               </Pressable>
-            </View>
-            <View style={{ position: "absolute", left: 24, right: 24, bottom: 24, zIndex: 60, alignItems: "center", display: effectModalOpen || fontModalOpen ? "none" : "flex" }}>
-              <Pressable onPress={() => setAudienceOpen(true)} onPressIn={() => setPressedToolbarIcon("connections")} onPressOut={() => setPressedToolbarIcon(null)}
-                style={{ minWidth: 184, height: 52, paddingHorizontal: 22, borderRadius: 18, flexDirection: "row", alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.16)", borderWidth: 1.2, borderColor: "rgba(255,255,255,0.48)", shadowColor: "#ffffff", shadowOpacity: 0.18, shadowRadius: 14, elevation: 7, transform: [{ scale: pressedToolbarIcon === "connections" ? 1.09 : 1 }] }}>
-                <Ionicons name="people-outline" size={pressedToolbarIcon === "connections" ? 24 : 21} color="#fff" style={{ marginRight: 10 }} />
-                <Text style={{ color: "#fff", fontSize: 15, fontWeight: "800", letterSpacing: 0.3 }}>{audience === "connections" ? "Connections" : audience === "following" ? "Following" : audience === "followers" ? "Followers" : audience === "only_me" ? "Only me" : "Selected people"}</Text>
-                <Ionicons name="chevron-down" size={17} color="rgba(255,255,255,0.85)" style={{ marginLeft: 9 }} />
-              </Pressable>
-            </View>
-          </>
+            )}
+            <Pressable onPress={() => setAudienceOpen(true)} onPressIn={() => setPressedToolbarIcon("connections")} onPressOut={() => setPressedToolbarIcon(null)}
+              style={{ minWidth: 184, height: 52, paddingHorizontal: 22, borderRadius: 26, flexDirection: "row", alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.17)", borderWidth: 1.2, borderColor: "rgba(255,255,255,0.58)", shadowColor: "#ffffff", shadowOpacity: 0.20, shadowRadius: 14, elevation: 7, transform: [{ scale: pressedToolbarIcon === "connections" ? 1.09 : 1 }] }}>
+              <Ionicons name="people-outline" size={pressedToolbarIcon === "connections" ? 24 : 21} color="#fff" style={{ marginRight: 10 }} />
+              <Text style={{ color: "#fff", fontSize: 15, fontWeight: "800", letterSpacing: 0.3 }}>{audience === "connections" ? "Connections" : audience === "following" ? "Following" : audience === "followers" ? "Followers" : audience === "only_me" ? "Only me" : "Selected people"}</Text>
+              <Ionicons name="chevron-down" size={17} color="rgba(255,255,255,0.85)" style={{ marginLeft: 9 }} />
+            </Pressable>
+          </View>
         )}
       </View>
+
+      <Modal visible={gifGalleryOpen} transparent animationType="slide" onRequestClose={() => setGifGalleryOpen(false)}>
+        <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.82)", justifyContent: "flex-end" }}>
+          <View style={{ maxHeight: "76%", minHeight: 300, paddingTop: 16, paddingHorizontal: 16, paddingBottom: 26, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: "rgba(24,29,40,0.97)", borderWidth: 1, borderColor: "rgba(255,255,255,0.22)" }}>
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
+              <Text style={{ color: "#fff", fontSize: 19, fontWeight: "800" }}>GIF Gallery</Text>
+              <Pressable onPress={() => setGifGalleryOpen(false)} style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: "rgba(255,255,255,0.13)", alignItems: "center", justifyContent: "center" }}><Ionicons name="close" size={22} color="#fff" /></Pressable>
+            </View>
+            {gifGalleryAssets.length ? (
+              <ScrollView contentContainerStyle={{ flexDirection: "row", flexWrap: "wrap", gap: 9 }}>
+                {gifGalleryAssets.map(item => <Pressable key={item.id} onPress={() => chooseGalleryGif(item)} style={{ width: "31.5%", aspectRatio: 1, borderRadius: 12, overflow: "hidden", borderWidth: 1, borderColor: "rgba(255,255,255,0.25)" }}><Image source={{ uri: item.uri }} style={{ width: "100%", height: "100%" }} resizeMode="cover" /></Pressable>)}
+              </ScrollView>
+            ) : (
+              <View style={{ flex: 1, minHeight: 210, alignItems: "center", justifyContent: "center" }}>
+                <Ionicons name="film-outline" size={42} color="#b8c3d8" />
+                <Text style={{ color: "#fff", fontSize: 15, fontWeight: "700", marginTop: 12 }}>No GIFs found</Text>
+                <Text style={{ color: "#aab4c5", fontSize: 12, marginTop: 5, textAlign: "center" }}>Only GIF files from your recent Gallery are shown here.</Text>
+              </View>
+            )}
+          </View>
+        </View>
+      </Modal>
 
       <Modal visible={typeMenuOpen} transparent animationType="fade" onRequestClose={() => setTypeMenuOpen(false)}>
         <Pressable onPress={() => setTypeMenuOpen(false)} style={{ flex:1, backgroundColor:"rgba(0,0,0,0.58)", justifyContent:"flex-start", alignItems:"flex-end", paddingTop:78, paddingRight:16 }}>
