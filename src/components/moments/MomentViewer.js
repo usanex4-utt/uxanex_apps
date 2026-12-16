@@ -1720,7 +1720,7 @@ const ViewsSheet = ({ visible, moment, onClose }) => {
       visible={visible}
       onClose={onClose}
       title="Status activity"
-      backgroundColor="#171a1f"
+      backgroundColor="#1A1B1F"
     >
       <ScrollView
         style={{ maxHeight: 440 }}
