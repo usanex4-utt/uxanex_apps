@@ -186,6 +186,28 @@ export default function MomentViewer({
       setInlineCommentSending(false);
     }
   };
+  const sendInlineEmojiComment = async (emoji) => {
+    if (inlineCommentSending || !current?.id) return;
+    setInlineCommentSending(true);
+    try {
+      await MomentsAPI.comment(current.id, emoji);
+      setMoments((items) => items.map((item) =>
+        String(item.id) === String(current.id)
+          ? { ...item, comments_count: (Number(item.comments_count) || 0) + 1 }
+          : item
+      ));
+      setInlineComment("");
+      setInlineCommentOpen(false);
+      Keyboard.dismiss();
+      if (!wasPausedBeforeComment.current) setPaused(false);
+      onMutated && onMutated();
+    } catch (error) {
+      notify("Failed", error.message || "Could not post comment.");
+    } finally {
+      setInlineCommentSending(false);
+    }
+  };
+
   const [reactionsOpen, setReactionsOpen] = useState(false);
   const [viewsOpen, setViewsOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -1147,7 +1169,22 @@ export default function MomentViewer({
           style={{ bottom: keyboardHeight > 0 && !isMine ? keyboardHeight + 8 : insets.bottom + 16 }}
         >
           {inlineCommentOpen && !isMine ? (
-            <View className="flex-row items-center gap-2 rounded-full px-1 py-1" style={{ backgroundColor: "transparent", borderWidth: 0 }}>
+            <>
+              <View style={{ flexDirection: "row", justifyContent: "space-around", alignItems: "center", marginBottom: 12, paddingHorizontal: 8, paddingVertical: 9, borderRadius: 24, backgroundColor: "rgba(12,18,30,0.88)", borderWidth: 1, borderColor: "rgba(255,255,255,0.16)" }}>
+                {["😂", "🎉", "😍", "🔥", "🙏", "👍"].map((emoji) => (
+                  <Pressable
+                    key={emoji}
+                    onPress={() => sendInlineEmojiComment(emoji)}
+                    disabled={inlineCommentSending}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Comment ${emoji}`}
+                    style={{ width: 44, height: 48, alignItems: "center", justifyContent: "center", opacity: inlineCommentSending ? 0.55 : 1 }}
+                  >
+                    <Text style={{ fontSize: 32 }}>{emoji}</Text>
+                  </Pressable>
+                ))}
+              </View>
+              <View className="flex-row items-center gap-2 rounded-full px-1 py-1" style={{ backgroundColor: "transparent", borderWidth: 0 }}>
               <TextInput
                 ref={inlineCommentInputRef}
                 value={inlineComment}
@@ -1173,7 +1210,8 @@ export default function MomentViewer({
                   : <Ionicons name="send" size={16} color={inlineComment.trim() ? "#fff" : "#8993A2"} />}
               </Pressable>
 
-            </View>
+              </View>
+            </>
           ) : (
             <View className="flex-row items-center gap-3">
               <Pressable
