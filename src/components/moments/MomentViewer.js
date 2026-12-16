@@ -1330,6 +1330,7 @@ export default function MomentViewer({
             />
             {quickEmojiTrayOpen && (
               <Animated.View
+                {...quickEmojiPanResponder.panHandlers}
                 style={{ position: "absolute", left: 0, right: 0, top: "44%", zIndex: 36, flexDirection: "row", justifyContent: "space-evenly", alignItems: "center", transform: [{ translateY: quickEmojiTranslateY }] }}
               >
                 {["😂", "🎉", "😍", "🔥", "🙏", "👍"].map((emoji) => (
