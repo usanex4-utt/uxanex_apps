@@ -611,9 +611,22 @@ export default function MomentEditorScreen({ navigation, route }) {
           </View>
         )}
         {!(type === "video" || type === "image") && (
-          <View className="absolute bottom-3 right-3" style={{ zIndex: 60, display: effectModalOpen || fontModalOpen ? "none" : "flex" }}>
-            <Pressable onPress={publish} disabled={!canPublish || busy} className="w-[60px] h-[60px] rounded-full bg-[#4055ff] items-center justify-center">{busy ? <ActivityIndicator color="#fff" /> : <Ionicons name="arrow-forward" size={29} color="#fff" />}</Pressable>
-          </View>
+          <>
+            <View style={{ position: "absolute", right: 20, bottom: 92, zIndex: 60, display: effectModalOpen || fontModalOpen ? "none" : "flex" }}>
+              <Pressable onPress={publish} disabled={!canPublish || busy} onPressIn={() => setPressedToolbarIcon("share")} onPressOut={() => setPressedToolbarIcon(null)}
+                style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: "#4055ff", alignItems: "center", justifyContent: "center", elevation: 9, transform: [{ scale: pressedToolbarIcon === "share" ? 1.16 : 1 }] }}>
+                {busy ? <ActivityIndicator color="#fff" /> : <Ionicons name="arrow-forward" size={pressedToolbarIcon === "share" ? 34 : 29} color="#fff" />}
+              </Pressable>
+            </View>
+            <View style={{ position: "absolute", left: 24, right: 24, bottom: 24, zIndex: 60, alignItems: "center", display: effectModalOpen || fontModalOpen ? "none" : "flex" }}>
+              <Pressable onPress={() => setAudienceOpen(true)} onPressIn={() => setPressedToolbarIcon("connections")} onPressOut={() => setPressedToolbarIcon(null)}
+                style={{ minWidth: 184, height: 52, paddingHorizontal: 22, borderRadius: 18, flexDirection: "row", alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.16)", borderWidth: 1.2, borderColor: "rgba(255,255,255,0.48)", shadowColor: "#ffffff", shadowOpacity: 0.18, shadowRadius: 14, elevation: 7, transform: [{ scale: pressedToolbarIcon === "connections" ? 1.09 : 1 }] }}>
+                <Ionicons name="people-outline" size={pressedToolbarIcon === "connections" ? 24 : 21} color="#fff" style={{ marginRight: 10 }} />
+                <Text style={{ color: "#fff", fontSize: 15, fontWeight: "800", letterSpacing: 0.3 }}>{audience === "connections" ? "Connections" : audience === "following" ? "Following" : audience === "followers" ? "Followers" : audience === "only_me" ? "Only me" : "Selected people"}</Text>
+                <Ionicons name="chevron-down" size={17} color="rgba(255,255,255,0.85)" style={{ marginLeft: 9 }} />
+              </Pressable>
+            </View>
+          </>
         )}
       </View>
 
