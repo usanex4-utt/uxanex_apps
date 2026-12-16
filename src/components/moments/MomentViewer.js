@@ -1345,9 +1345,20 @@ const CommentSheet = ({
   const [loading, setLoading] = useState(false);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
+  const isMomentOwner = Boolean(
+    moment?.is_mine ||
+    (moment?.user_id != null && viewerId != null &&
+      String(moment.user_id) === String(viewerId))
+  );
 
   useEffect(() => {
     if (!visible || !moment?.id) return;
+    // Only the Moment owner may load and see the private comment list.
+    if (!isMomentOwner) {
+      setList([]);
+      setLoading(false);
+      return;
+    }
     let active = true;
     setLoading(true);
     MomentsAPI.comments(moment.id)
@@ -1355,16 +1366,23 @@ const CommentSheet = ({
       .catch(() => { if (active) setList([]); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [visible, moment?.id]);
+  }, [visible, moment?.id, isMomentOwner]);
 
   const send = async () => {
     const text = draft.trim();
     if (!text || sending) return;
     setSending(true);
     try {
-      const d = await MomentsAPI.comment(moment.id, text);
-      setList((items) => [d.comment, ...items]);
+      await MomentsAPI.comment(moment.id, text);
+      // A commenter can submit, but only the Moment owner sees the comment list.
+      if (isMomentOwner) {
+        const d = await MomentsAPI.comments(moment.id);
+        setList(d.comments || []);
+      }
       setDraft("");
+      if (!isMomentOwner) {
+        notify("Comment sent", "Only the status owner can see your comment.");
+      }
       onMutated && onMutated();
     } catch (e) {
       notify("Failed", e.message || "Could not post comment.");
@@ -1426,9 +1444,11 @@ const CommentSheet = ({
               <Text style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "800", letterSpacing: 0.2 }}>
                 Comments
               </Text>
-              <Text style={{ color: "#9AA9BF", fontSize: 13, marginLeft: 6 }}>
-                {list.length}
-              </Text>
+              {isMomentOwner && (
+                <Text style={{ color: "#9AA9BF", fontSize: 13, marginLeft: 6 }}>
+                  {list.length}
+                </Text>
+              )}
               <Pressable onPress={onClose} hitSlop={12} style={{ position: "absolute", right: 18, padding: 5 }}>
                 <Ionicons name="close" size={23} color="#F5F7FB" />
               </Pressable>
@@ -1440,6 +1460,20 @@ const CommentSheet = ({
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
             >
+              {!isMomentOwner ? (
+                <View style={{ flex: 1, minHeight: 230, alignItems: "center", justifyContent: "center", paddingHorizontal: 28 }}>
+                  <View style={{ width: 76, height: 76, borderRadius: 38, borderWidth: 1.5, borderColor: "rgba(255,255,255,0.75)", alignItems: "center", justifyContent: "center", marginBottom: 16 }}>
+                    <Ionicons name="lock-closed-outline" size={30} color="#F4F6FA" />
+                  </View>
+                  <Text style={{ color: "#FFFFFF", fontSize: 18, fontWeight: "800", marginBottom: 7 }}>
+                    Private comments
+                  </Text>
+                  <Text style={{ color: "#9AA9BF", fontSize: 13, textAlign: "center", lineHeight: 19 }}>
+                    Your comment will be sent privately. Only the status owner can see comments.
+                  </Text>
+                </View>
+              ) : (
+                <>
               {loading && (
                 <View style={{ paddingVertical: 24 }}>
                   <ActivityIndicator color="#8FB4FF" />
@@ -1483,6 +1517,8 @@ const CommentSheet = ({
                   )}
                 </View>
               ))}
+                </>
+              )}
             </ScrollView>
 
             <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 14, paddingTop: 11, paddingBottom: 9, borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.10)", backgroundColor: "#0C1626" }}>
