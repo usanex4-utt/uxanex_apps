@@ -153,6 +153,7 @@ export default function MomentViewer({
   const lastTapRef = useRef(0);
   const doubleTapTimerRef = useRef(null);
   const [likedPulse, setLikedPulse] = useState(false);
+  const [likedLocally, setLikedLocally] = useState(false);
   const likePulseTimerRef = useRef(null);
   const flyingHeart = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
   const flyingHeartScale = useRef(new Animated.Value(0.85)).current;
@@ -205,6 +206,7 @@ export default function MomentViewer({
     setImgError(false);
     setImgLoading(false);
     setFailedUrl(null);
+    setLikedLocally(false);
 
     finishedRef.current = false;
     progressRef.current = 0;
@@ -403,10 +405,7 @@ export default function MomentViewer({
     if (lastTapRef.current && now - lastTapRef.current <= 300) {
       lastTapRef.current = 0;
       if (doubleTapTimerRef.current) clearTimeout(doubleTapTimerRef.current);
-      if (!isMine) {
-        react("❤️");
-        playFlyingHeart(event);
-      }
+      performLike(event);
       return;
     }
     lastTapRef.current = now;
@@ -416,6 +415,13 @@ export default function MomentViewer({
       if (singleTapAction) singleTapAction();
       else setPaused((p) => !p);
     }, 300);
+  };
+
+  const performLike = (event) => {
+    if (isMine || !current) return;
+    setLikedLocally(true);
+    playFlyingHeart(event);
+    react("❤️");
   };
 
   // ==================================================
@@ -957,10 +963,10 @@ export default function MomentViewer({
               accessibilityRole="button"
               accessibilityLabel="Open status actions"
             >
-              <View style={{ width: 27, height: 22, justifyContent: "space-between", alignItems: "flex-end" }}>
-                <View style={{ width: 27, height: 2.5, borderRadius: 2, backgroundColor: "#fff" }} />
-                <View style={{ width: 19, height: 2.5, borderRadius: 2, backgroundColor: "#fff" }} />
-                <View style={{ width: 13.5, height: 2.5, borderRadius: 2, backgroundColor: "#fff" }} />
+              <View style={{ width: 22, height: 18, justifyContent: "space-between", alignItems: "flex-end" }}>
+                <View style={{ width: 22, height: 2, borderRadius: 2, backgroundColor: "#fff" }} />
+                <View style={{ width: 16, height: 2, borderRadius: 2, backgroundColor: "#fff" }} />
+                <View style={{ width: 11, height: 2, borderRadius: 2, backgroundColor: "#fff" }} />
               </View>
             </Pressable>
           )}
@@ -1067,12 +1073,18 @@ export default function MomentViewer({
             </Pressable>
 
             <Pressable
-              onPress={() => setReactionsOpen(true)}
+              onPress={(event) => performLike(event)}
+              disabled={isMine}
+              accessibilityRole="button"
+              accessibilityLabel="Like status"
               className="w-11 h-11 rounded-full bg-white/15 border border-white/25 items-center justify-center active:opacity-80"
+              style={{ opacity: isMine ? 0.55 : 1 }}
             >
-              <Text style={{ fontSize: 22 }}>
-                {current.my_reaction || "❤️"}
-              </Text>
+              <Ionicons
+                name={(likedLocally || current.my_reaction === "❤️") ? "heart" : "heart-outline"}
+                size={25}
+                color={(likedLocally || current.my_reaction === "❤️") ? "#ff3158" : "#fff"}
+              />
             </Pressable>
 
             {isMine && (
