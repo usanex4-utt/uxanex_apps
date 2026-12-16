@@ -949,18 +949,6 @@ export default function MomentViewer({
             </Text>
           </View>
 
-          {isMine && (
-            <Pressable
-              onPress={askDelete}
-              hitSlop={10}
-              className="w-10 h-10 items-center justify-center mr-1 active:opacity-80"
-              accessibilityRole="button"
-              accessibilityLabel="Delete status"
-            >
-              <Ionicons name="trash-outline" size={20} color="#fff" />
-            </Pressable>
-          )}
-
           {moreOpen ? (
             <View
               style={{
@@ -993,27 +981,35 @@ export default function MomentViewer({
                 onPressOut={() => setActiveQuickAction(null)}
                 onPress={() => { setMoreOpen(false); share(); }}
               />
-              <QuickStatusAction
-                icon="eye-off-outline"
-                label="Hide"
-                active={activeQuickAction === "hide"}
-                onPressIn={() => setActiveQuickAction("hide")}
-                onPressOut={() => setActiveQuickAction(null)}
-                onPress={() => {
-                  setMoreOpen(false);
-                  if (isMine) archive();
-                  else onClose && onClose();
-                }}
-              />
-              <QuickStatusAction
-                icon="flag-outline"
-                label="Report"
-                active={activeQuickAction === "report"}
-                onPressIn={() => setActiveQuickAction("report")}
-                onPressOut={() => setActiveQuickAction(null)}
-                onPress={() => { setMoreOpen(false); if (!isMine) report(); }}
-                disabled={isMine}
-              />
+              {isMine ? (
+                <QuickStatusAction
+                  icon="trash-outline"
+                  label="Delete"
+                  active={activeQuickAction === "delete"}
+                  onPressIn={() => setActiveQuickAction("delete")}
+                  onPressOut={() => setActiveQuickAction(null)}
+                  onPress={() => { setMoreOpen(false); setActiveQuickAction(null); askDelete(); }}
+                />
+              ) : (
+                <>
+                  <QuickStatusAction
+                    icon="eye-off-outline"
+                    label="Hide"
+                    active={activeQuickAction === "hide"}
+                    onPressIn={() => setActiveQuickAction("hide")}
+                    onPressOut={() => setActiveQuickAction(null)}
+                    onPress={() => { setMoreOpen(false); onClose && onClose(); }}
+                  />
+                  <QuickStatusAction
+                    icon="flag-outline"
+                    label="Report"
+                    active={activeQuickAction === "report"}
+                    onPressIn={() => setActiveQuickAction("report")}
+                    onPressOut={() => setActiveQuickAction(null)}
+                    onPress={() => { setMoreOpen(false); report(); }}
+                  />
+                </>
+              )}
               <Pressable
                 onPress={() => { setMoreOpen(false); setActiveQuickAction(null); }}
                 hitSlop={10}
