@@ -1207,9 +1207,7 @@ export default function MomentViewer({
                       color={(likedLocally || current.my_reaction === "❤️") ? "#ff3158" : "#fff"}
                     />
                   </Pressable>
-                  <Text className="text-white text-[12px] font-bold min-w-[12px]">
-                    {Number(current.comments_count) || 0}
-                  </Text>
+
                 </>
               )}
 
