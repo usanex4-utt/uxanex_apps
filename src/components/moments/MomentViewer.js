@@ -1769,7 +1769,9 @@ const ViewsSheet = ({ visible, moment, onClose }) => {
             <View style={{ width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center" }}>
               {v.has_active_status ? (
                 <LinearGradient
-                  colors={["#FFFFFF", "#C9D3FF", "#343B9A", "#020662", "#111A79", "#FFFFFF"]}
+                  colors={v.has_unseen_status
+                    ? ["#FFFFFF", "#C9D3FF", "#343B9A", "#020662", "#111A79", "#FFFFFF"]
+                    : ["#AEB4BE", "#777F8B", "#505762", "#353B44", "#505762", "#AEB4BE"]}
                   locations={[0, 0.22, 0.43, 0.68, 0.88, 1]}
                   start={{ x: 0.05, y: 0 }}
                   end={{ x: 0.95, y: 1 }}
