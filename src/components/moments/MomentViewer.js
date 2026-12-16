@@ -417,11 +417,19 @@ export default function MomentViewer({
     }, 300);
   };
 
-  const performLike = (event) => {
-    if (isMine || !current) return;
+  const likeInFlightRef = useRef(false);
+
+  const performLike = async (event) => {
+    if (isMine || !current || likeInFlightRef.current) return;
+    if (likedLocally || current.my_reaction === "❤️") return;
+
+    likeInFlightRef.current = true;
     setLikedLocally(true);
     playFlyingHeart(event);
-    react("❤️");
+
+    const saved = await react("❤️");
+    if (!saved) setLikedLocally(false);
+    likeInFlightRef.current = false;
   };
 
   // ==================================================
@@ -429,26 +437,43 @@ export default function MomentViewer({
   // ==================================================
 
   const react = async (emoji) => {
-    if (!current) return;
+    if (!current) return false;
 
     try {
-      await MomentsAPI.react(current.id, emoji);
-
+      // The POST response confirms the database write. A later refresh failure
+      // must not incorrectly tell the user that the reaction itself failed.
+      const saved = await MomentsAPI.react(current.id, emoji);
       setReactionsOpen(false);
 
-      const d = await MomentsAPI.one(current.id);
+      setMoments((list) =>
+        list.map((m) =>
+          m.id === current.id
+            ? {
+                ...m,
+                my_reaction: saved?.my_reaction || emoji,
+                reactions: saved?.reaction_count ?? m.reactions,
+              }
+            : m
+        )
+      );
 
-      if (d.moment) {
-        setMoments((list) =>
-          list.map((m) =>
-            m.id === d.moment.id ? d.moment : m
-          )
-        );
+      try {
+        const d = await MomentsAPI.one(current.id);
+        if (d.moment) {
+          setMoments((list) =>
+            list.map((m) => m.id === d.moment.id ? d.moment : m)
+          );
+        }
+      } catch (refreshError) {
+        console.warn("[Moments] Reaction saved; moment refresh failed:", refreshError);
       }
 
       onMutated && onMutated();
+      return true;
     } catch (e) {
-      notify("Could not react", e.message);
+      setLikedLocally(false);
+      notify("Could not react", e.message || "Please try again.");
+      return false;
     }
   };
 
