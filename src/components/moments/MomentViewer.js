@@ -154,13 +154,6 @@ export default function MomentViewer({
     };
   }, []);
 
-  useEffect(() => {
-    if (inlineCommentOpen && !isMine) {
-      const focusTimer = setTimeout(() => inlineCommentInputRef.current?.focus(), 80);
-      return () => clearTimeout(focusTimer);
-    }
-  }, [inlineCommentOpen, isMine, current?.id]);
-
   const sendInlineComment = async () => {
     const content = inlineComment.trim();
     if (!content || inlineCommentSending || !current?.id) return;
@@ -241,6 +234,13 @@ export default function MomentViewer({
         viewerId != null &&
         String(current.user_id) === String(viewerId))
   );
+
+  useEffect(() => {
+    if (inlineCommentOpen && !isMine) {
+      const focusTimer = setTimeout(() => inlineCommentInputRef.current?.focus(), 80);
+      return () => clearTimeout(focusTimer);
+    }
+  }, [inlineCommentOpen, isMine, current?.id]);
 
   // Reset viewer when opened.
 
