@@ -1475,13 +1475,10 @@ const CommentSheet = ({
                     <Text style={{ color: "#E7ECF4", fontSize: 14, lineHeight: 21 }}>
                       {c.content}
                     </Text>
-                    <View style={{ flexDirection: "row", alignItems: "center", marginTop: 7 }}>
-                      <Text style={{ color: "#93A2B8", fontSize: 11, fontWeight: "600" }}>Reply</Text>
-                    </View>
                   </View>
                   {canDelete(c) && (
                     <Pressable onPress={() => del(c)} hitSlop={10} style={{ padding: 7, marginTop: 1 }}>
-                      <Ionicons name="ellipsis-horizontal" size={18} color="#9AA9BF" />
+                      <Ionicons name="trash-outline" size={17} color="#9AA9BF" />
                     </Pressable>
                   )}
                 </View>
