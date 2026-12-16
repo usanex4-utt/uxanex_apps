@@ -1340,175 +1340,181 @@ const CommentSheet = ({
   onClose,
   onMutated,
 }) => {
+  const insets = useSafeAreaInsets();
   const [list, setList] = useState([]);
   const [loading, setLoading] = useState(false);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
 
   useEffect(() => {
-    if (!visible) return;
-
+    if (!visible || !moment?.id) return;
     let active = true;
-
     setLoading(true);
-
     MomentsAPI.comments(moment.id)
-      .then((d) => {
-        if (active) setList(d.comments || []);
-      })
-      .catch(() => {
-        if (active) setList([]);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [visible, moment.id]);
+      .then((d) => { if (active) setList(d.comments || []); })
+      .catch(() => { if (active) setList([]); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [visible, moment?.id]);
 
   const send = async () => {
     const text = draft.trim();
-
     if (!text || sending) return;
-
     setSending(true);
-
     try {
-      const d = await MomentsAPI.comment(
-        moment.id,
-        text
-      );
-
-      setList((l) => [d.comment, ...l]);
+      const d = await MomentsAPI.comment(moment.id, text);
+      setList((items) => [d.comment, ...items]);
       setDraft("");
-
       onMutated && onMutated();
     } catch (e) {
-      notify("Failed", e.message);
+      notify("Failed", e.message || "Could not post comment.");
     } finally {
       setSending(false);
     }
   };
 
-  const del = async (c) => {
+  const del = async (comment) => {
     try {
-      await MomentsAPI.deleteComment(
-        moment.id,
-        c.id
-      );
-
-      setList((l) =>
-        l.filter((x) => x.id !== c.id)
-      );
-
+      await MomentsAPI.deleteComment(moment.id, comment.id);
+      setList((items) => items.filter((item) => String(item.id) !== String(comment.id)));
       onMutated && onMutated();
     } catch (e) {
-      notify("Failed", e.message);
+      notify("Failed", e.message || "Could not delete comment.");
     }
   };
 
+  const canDelete = (comment) =>
+    comment.is_owner || String(moment?.user_id) === String(viewerId);
+
   return (
-    <Sheet
+    <Modal
       visible={visible}
-      onClose={onClose}
-      title={`Comments (${list.length})`}
+      transparent
+      animationType="slide"
+      statusBarTranslucent
+      onRequestClose={onClose}
     >
-      <KeyboardAvoidingView
-        behavior={
-          Platform.OS === "ios" ? "padding" : undefined
-        }
-      >
-        <ScrollView
-          style={{ maxHeight: 400 }}
-          contentContainerClassName="px-5 gap-3"
+      <View style={{ flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.68)" }}>
+        <Pressable
+          onPress={onClose}
+          style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
+        />
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+          keyboardVerticalOffset={Platform.OS === "ios" ? 8 : 0}
+          style={{ width: "100%" }}
         >
-          {loading && (
-            <ActivityIndicator color="#247cff" />
-          )}
-
-          {!loading && !list.length && (
-            <Text className="text-[#71809a] text-center py-8 text-[13px]">
-              No comments yet.
-            </Text>
-          )}
-
-          {list.map((c) => (
-            <View
-              key={c.id}
-              className="flex-row items-start"
-            >
-              <Avatar
-                uri={c.profile_photo}
-                name={c.name || c.username}
-                size={32}
-              />
-
-              <View className="flex-1 ml-2.5">
-                <Text className="text-[#8fb4ff] text-[12px] font-bold">
-                  @{c.username}
-                </Text>
-
-                <Text className="text-white text-[13px] mt-0.5">
-                  {c.content}
-                </Text>
-              </View>
-
-              {(c.is_owner ||
-                String(moment.user_id) ===
-                  String(viewerId)) && (
-                <Pressable
-                  onPress={() => del(c)}
-                  hitSlop={8}
-                  className="mt-2"
-                >
-                  <Ionicons
-                    name="trash-outline"
-                    size={15}
-                    color="#7f8b9b"
-                  />
-                </Pressable>
-              )}
-            </View>
-          ))}
-        </ScrollView>
-
-        <View className="flex-row items-center gap-2 px-4 pt-3 border-t border-white/10 mt-3">
-          <TextInput
-            value={draft}
-            onChangeText={setDraft}
-            maxLength={2000}
-            placeholder="Add a comment…"
-            placeholderTextColor="#5d6a80"
-            className="flex-1 h-11 px-4 rounded-full bg-white/8 border border-white/10 text-white text-[14px]"
-          />
-
-          <Pressable
-            onPress={send}
-            disabled={!draft.trim() || sending}
-            className={`w-11 h-11 rounded-full items-center justify-center ${
-              draft.trim() && !sending
-                ? "bg-[#247cff]"
-                : "bg-white/10"
-            }`}
+          <View
+            style={{
+              height: "88%",
+              maxHeight: 760,
+              minHeight: 360,
+              backgroundColor: "#101B2C",
+              borderTopLeftRadius: 25,
+              borderTopRightRadius: 25,
+              borderTopWidth: 1,
+              borderColor: "rgba(255,255,255,0.12)",
+              overflow: "hidden",
+              paddingBottom: Math.max(insets.bottom, 10),
+            }}
           >
-            {sending ? (
-              <ActivityIndicator
-                size="small"
-                color="#fff"
-              />
-            ) : (
-              <Ionicons
-                name="arrow-up"
-                size={18}
-                color={draft.trim() ? "#fff" : "#5d6a80"}
-              />
-            )}
-          </Pressable>
-        </View>
-      </KeyboardAvoidingView>
-    </Sheet>
+            <View style={{ alignItems: "center", paddingTop: 10, paddingBottom: 7 }}>
+              <View style={{ width: 38, height: 4, borderRadius: 4, backgroundColor: "rgba(255,255,255,0.28)" }} />
+            </View>
+
+            <View style={{ height: 52, flexDirection: "row", alignItems: "center", justifyContent: "center", borderBottomWidth: 1, borderBottomColor: "rgba(255,255,255,0.10)" }}>
+              <Text style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "800", letterSpacing: 0.2 }}>
+                Comments
+              </Text>
+              <Text style={{ color: "#9AA9BF", fontSize: 13, marginLeft: 6 }}>
+                {list.length}
+              </Text>
+              <Pressable onPress={onClose} hitSlop={12} style={{ position: "absolute", right: 18, padding: 5 }}>
+                <Ionicons name="close" size={23} color="#F5F7FB" />
+              </Pressable>
+            </View>
+
+            <ScrollView
+              style={{ flex: 1 }}
+              contentContainerStyle={{ paddingHorizontal: 17, paddingTop: 17, paddingBottom: 22, flexGrow: 1 }}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+            >
+              {loading && (
+                <View style={{ paddingVertical: 24 }}>
+                  <ActivityIndicator color="#8FB4FF" />
+                </View>
+              )}
+
+              {!loading && !list.length && (
+                <View style={{ flex: 1, minHeight: 230, alignItems: "center", justifyContent: "center", paddingHorizontal: 25 }}>
+                  <View style={{ width: 76, height: 76, borderRadius: 38, borderWidth: 1.5, borderColor: "rgba(255,255,255,0.85)", alignItems: "center", justifyContent: "center", marginBottom: 16 }}>
+                    <Ionicons name="chatbubble-outline" size={34} color="#F4F6FA" />
+                  </View>
+                  <Text style={{ color: "#FFFFFF", fontSize: 19, fontWeight: "800", marginBottom: 7 }}>
+                    No comments yet
+                  </Text>
+                  <Text style={{ color: "#9AA9BF", fontSize: 13, textAlign: "center", lineHeight: 19 }}>
+                    Be the first to share your thoughts.
+                  </Text>
+                </View>
+              )}
+
+              {list.map((c) => (
+                <View key={c.id} style={{ flexDirection: "row", alignItems: "flex-start", marginBottom: 19 }}>
+                  <Avatar uri={c.profile_photo} name={c.name || c.username} size={38} />
+                  <View style={{ flex: 1, marginLeft: 11, paddingTop: 1 }}>
+                    <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", marginBottom: 4 }}>
+                      <Text style={{ color: "#F5F7FB", fontSize: 13, fontWeight: "800" }}>
+                        {c.username ? `@${c.username}` : (c.name || "UtaNexa user")}
+                      </Text>
+                      <Text style={{ color: "#8493A9", fontSize: 11, marginLeft: 8 }}>
+                        {c.created_at ? when(c.created_at) : ""}
+                      </Text>
+                    </View>
+                    <Text style={{ color: "#E7ECF4", fontSize: 14, lineHeight: 21 }}>
+                      {c.content}
+                    </Text>
+                    <View style={{ flexDirection: "row", alignItems: "center", marginTop: 7 }}>
+                      <Text style={{ color: "#93A2B8", fontSize: 11, fontWeight: "600" }}>Reply</Text>
+                    </View>
+                  </View>
+                  {canDelete(c) && (
+                    <Pressable onPress={() => del(c)} hitSlop={10} style={{ padding: 7, marginTop: 1 }}>
+                      <Ionicons name="ellipsis-horizontal" size={18} color="#9AA9BF" />
+                    </Pressable>
+                  )}
+                </View>
+              ))}
+            </ScrollView>
+
+            <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 14, paddingTop: 11, paddingBottom: 9, borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.10)", backgroundColor: "#0C1626" }}>
+              <View style={{ flex: 1, minHeight: 44, maxHeight: 110, flexDirection: "row", alignItems: "center", borderRadius: 23, borderWidth: 1, borderColor: "rgba(255,255,255,0.14)", backgroundColor: "#17263B", paddingLeft: 15, paddingRight: 5 }}>
+                <TextInput
+                  value={draft}
+                  onChangeText={setDraft}
+                  maxLength={2000}
+                  placeholder="Add a comment..."
+                  placeholderTextColor="#8795AA"
+                  multiline
+                  returnKeyType="send"
+                  blurOnSubmit={false}
+                  onSubmitEditing={send}
+                  style={{ flex: 1, color: "#FFFFFF", fontSize: 14, paddingTop: 10, paddingBottom: 10, maxHeight: 88 }}
+                />
+                <Pressable
+                  onPress={send}
+                  disabled={!draft.trim() || sending}
+                  style={{ width: 35, height: 35, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: draft.trim() && !sending ? "#287BFF" : "rgba(255,255,255,0.09)" }}
+                >
+                  {sending ? <ActivityIndicator size="small" color="#FFFFFF" /> : <Ionicons name="arrow-up" size={19} color={draft.trim() ? "#FFFFFF" : "#7F8DA2"} />}
+                </Pressable>
+              </View>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </View>
+    </Modal>
   );
 };
 
