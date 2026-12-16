@@ -224,7 +224,7 @@ export default function MomentEditorScreen({ navigation, route }) {
         const permission = await MediaLibrary.requestPermissionsAsync();
         if (!permission.granted) return;
         const result = await MediaLibrary.getAssetsAsync({ mediaType: MediaLibrary.MediaType.photo, first: 100, sortBy: [MediaLibrary.SortBy.creationTime] });
-        const gifs = (result.assets || []).filter(item => /\\.gif$/i.test(item.filename || ""));
+        const gifs = (result.assets || []).filter(item => /\.gif$/i.test(item.filename || ""));
         if (active) setGifGalleryAssets(gifs);
       } catch (_) {}
     };
