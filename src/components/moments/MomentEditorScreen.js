@@ -244,13 +244,13 @@ export default function MomentEditorScreen({ navigation, route }) {
           const name = String(item.filename || "");
           const uri = String(item.uri || "");
           const mime = String(item.mimeType || item.mediaType || "");
-          let isGif = /\\.gif(?:$|[?#])/i.test(name) || /\\.gif(?:$|[?#])/i.test(uri) || /image\\/gif/i.test(mime);
+          let isGif = /\.gif(?:$|[?#])/i.test(name) || /\.gif(?:$|[?#])/i.test(uri) || /image\/gif/i.test(mime);
           if (!isGif && item.id) {
             try {
               const info = await MediaLibrary.getAssetInfoAsync(item);
               const infoName = String(info.filename || "");
               const infoUri = String(info.localUri || info.uri || "");
-              isGif = /\\.gif(?:$|[?#])/i.test(infoName) || /\\.gif(?:$|[?#])/i.test(infoUri);
+              isGif = /\.gif(?:$|[?#])/i.test(infoName) || /\.gif(?:$|[?#])/i.test(infoUri);
               if (isGif) gifs.push({ ...item, uri: info.localUri || info.uri || item.uri, filename: infoName || name });
             } catch (_) {}
           } else if (isGif) {
