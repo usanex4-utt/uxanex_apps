@@ -973,6 +973,19 @@ export default function MomentViewer({
                 onPressOut={() => setActiveQuickAction(null)}
                 onPress={() => { setMuted((value) => !value); setMoreOpen(false); }}
               />
+              {isMine && (
+                <QuickStatusAction
+                  icon="archive-outline"
+                  label="Archive"
+                  active={activeQuickAction === "archive"}
+                  onPressIn={() => setActiveQuickAction("archive")}
+                  onPressOut={() => setActiveQuickAction(null)}
+                  onPress={() => {
+                    setActiveQuickAction(null);
+                    archive();
+                  }}
+                />
+              )}
               <QuickStatusAction
                 icon="share-social-outline"
                 label="Share"
