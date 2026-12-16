@@ -20,6 +20,7 @@ import {
 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import { Video, ResizeMode } from "expo-av";
 import * as Clipboard from "expo-clipboard";
 
@@ -1767,11 +1768,23 @@ const ViewsSheet = ({ visible, moment, onClose }) => {
             className="flex-row items-center"
             style={{ paddingHorizontal: 12, paddingVertical: 10 }}
           >
-            <Avatar
-              uri={v.profile_photo}
-              name={v.name || v.username}
-              size={40}
-            />
+            <View style={{ width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center" }}>
+              {v.has_active_status ? (
+                <LinearGradient
+                  colors={["#FFFFFF", "#C9D3FF", "#343B9A", "#020662", "#111A79", "#FFFFFF"]}
+                  locations={[0, 0.22, 0.43, 0.68, 0.88, 1]}
+                  start={{ x: 0.05, y: 0 }}
+                  end={{ x: 0.95, y: 1 }}
+                  style={{ width: 46, height: 46, borderRadius: 23, padding: 2.5, alignItems: "center", justifyContent: "center" }}
+                >
+                  <View style={{ width: 41, height: 41, borderRadius: 21, overflow: "hidden", borderWidth: 2, borderColor: "#1A1B1F", alignItems: "center", justifyContent: "center" }}>
+                    <Avatar uri={v.profile_photo} name={v.name || v.username} size={37} />
+                  </View>
+                </LinearGradient>
+              ) : (
+                <Avatar uri={v.profile_photo} name={v.name || v.username} size={40} />
+              )}
+            </View>
             <View className="ml-3 flex-1">
               <Text className="text-white text-[14px] font-semibold" numberOfLines={1}>
                 {v.name || v.username}
