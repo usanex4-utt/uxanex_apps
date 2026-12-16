@@ -1,3 +1,8 @@
+// ⚠️ MUST be the very first import — patches console.warn/error before
+// any module (e.g. react-native-tab-view) calls StyleSheet.create with
+// shadow* props and triggers the deprecation warnings.
+import "./src/suppressWarnings";
+
 import "./global.css";
 import "react-native-gesture-handler";
 
@@ -16,27 +21,6 @@ import { AuthProvider } from "./src/context/AuthContext";
 import { NotificationProvider } from "./src/context/NotificationContext";
 
 import Navigation from "./src/navigation/index";
-
-// =====================================================
-// 🔇 SUPPRESS HARMLESS LIBRARY WARNINGS
-// =====================================================
-const SUPPRESSED_WARNINGS = [
-  "pointerEvents is deprecated",
-  '"shadow*" style props are deprecated', 
-  "useNativeDriver is not supported",
-  "style.resizeMode is deprecated",
-  "textShadow* style props are deprecated",
-  "Feed service unavailable",
-];
-
-const _originalWarn = console.warn;
-console.warn = function (...args) {
-  const first = typeof args[0] === "string" ? args[0] : "";
-  if (SUPPRESSED_WARNINGS.some((w) => first.includes(w))) {
-    return;
-  }
-  _originalWarn.apply(console, args);
-};
 
 // Notification taps must never redirect users to the Vercel website.
 
