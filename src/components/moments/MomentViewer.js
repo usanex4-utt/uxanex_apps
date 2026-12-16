@@ -1726,12 +1726,12 @@ const ViewsSheet = ({ visible, moment, onClose }) => {
         style={{ maxHeight: 440 }}
         contentContainerClassName="px-5 gap-3 pb-5"
       >
-        <View className="flex-row items-center justify-between mt-1">
+        <View className="flex-row items-center justify-between mt-1 mb-1">
           <Text className="text-white text-[13px] font-bold">
-            ❤️ Likes ({likes.length})
+            Views ({list.length})
           </Text>
-          <Text className="text-[#71809a] text-[10px]">
-            Who liked and when
+          <Text className="text-[#9AA3B2] text-[11px]">
+            ❤️ {likes.length} likes
           </Text>
         </View>
 
@@ -1742,44 +1742,6 @@ const ViewsSheet = ({ visible, moment, onClose }) => {
             {err}
           </Text>
         )}
-
-        {!loading && !err && !likes.length && (
-          <Text className="text-[#71809a] text-[12px] py-2">
-            No likes yet.
-          </Text>
-        )}
-
-        {likes.map((item) => (
-          <View
-            key={item.user_id}
-            className="flex-row items-center py-1"
-          >
-            <Avatar
-              uri={item.profile_photo}
-              name={item.name || item.username}
-              size={38}
-            />
-            <View className="ml-3 flex-1">
-              <Text className="text-white text-[13px] font-semibold" numberOfLines={1}>
-                {item.name || item.username || "UtaNexa user"}
-              </Text>
-              <Text className="text-[#71809a] text-[11px]" numberOfLines={1}>
-                @{item.username || "user"} · {when(item.created_at)}
-              </Text>
-            </View>
-            <Ionicons name="heart" size={19} color="#ff3158" />
-          </View>
-        ))}
-
-        <View className="h-px bg-white/10 my-2" />
-        <View className="flex-row items-center justify-between">
-          <Text className="text-white text-[13px] font-bold">
-            <Text className="text-white">Views ({list.length})</Text>
-          </Text>
-          <Text className="text-[#71809a] text-[10px]">
-            Who viewed and when
-          </Text>
-        </View>
 
         {!loading && !err && !list.length && (
           <Text className="text-[#71809a] text-[12px] py-2">
@@ -1806,9 +1768,16 @@ const ViewsSheet = ({ visible, moment, onClose }) => {
                 @{v.username || "user"}
               </Text>
             </View>
-            <Text style={{ color: "#AAB4C3", fontSize: 11, marginLeft: 8, alignSelf: "flex-start" }}>
-              {when(v.viewed_at)}
-            </Text>
+            <View style={{ alignItems: "flex-end", justifyContent: "center", marginLeft: 8, minWidth: 48 }}>
+              <Text style={{ color: "#AAB4C3", fontSize: 10, marginBottom: 5 }}>
+                {when(v.viewed_at)}
+              </Text>
+              <Ionicons
+                name={likes.some((item) => String(item.user_id) === String(v.user_id)) ? "heart" : "heart-outline"}
+                size={19}
+                color={likes.some((item) => String(item.user_id) === String(v.user_id)) ? "#ff3158" : "#AAB4C3"}
+              />
+            </View>
           </View>
         ))}
       </ScrollView>
