@@ -151,6 +151,10 @@ export default function MomentViewer({
   const [inlineCommentSending, setInlineCommentSending] = useState(false);
   const [reelUploadState, setReelUploadState] = useState("idle");
   const [reelUploadProgress, setReelUploadProgress] = useState(0);
+  const [reelUploadedMomentIds, setReelUploadedMomentIds] = useState(() => new Set());
+  const [reelUploadingMomentId, setReelUploadingMomentId] = useState(null);
+  const [showReelUploadedHint, setShowReelUploadedHint] = useState(false);
+  const reelUploadedHintOpacity = useRef(new Animated.Value(0)).current;
   const reelUploadXhrRef = useRef(null);
   const reelDownloadRef = useRef(null);
   const reelUploadCancelledRef = useRef(false);
@@ -191,15 +195,17 @@ export default function MomentViewer({
     reelUploadXhrRef.current = null;
     setReelUploadState("idle");
     setReelUploadProgress(0);
+    setReelUploadingMomentId(null);
     setPaused(false);
   };
 
   const uploadMomentAsReel = async () => {
-    if (!current || reelUploadState === "uploading" || reelUploadState === "uploaded") return;
+    if (!current || reelUploadState === "uploading" || reelUploadedMomentIds.has(String(current.id))) return;
     const sourceUrl = mediaUri(current);
     if (!sourceUrl) { notify("Upload failed", "Moment video is not available."); return; }
     reelUploadCancelledRef.current = false;
     setReelUploadState("uploading");
+    setReelUploadingMomentId(String(current.id));
     setReelUploadProgress(0);
     setPaused(true);
     try {
@@ -255,15 +261,17 @@ export default function MomentViewer({
       });
       if (reelUploadCancelledRef.current) return;
       setReelUploadProgress(100);
-      setReelUploadState("uploaded");
+      setReelUploadedMomentIds((previous) => new Set([...previous, String(current.id)]));
+      setReelUploadState("idle");
+      setReelUploadingMomentId(null);
       onMutated && onMutated();
     } catch (error) {
       if (error?.name === "AbortError" || reelUploadCancelledRef.current) return;
-      setReelUploadState("idle"); setReelUploadProgress(0);
+      setReelUploadState("idle"); setReelUploadProgress(0); setReelUploadingMomentId(null);
       notify("Reel upload failed", error?.message || "Please try again.");
     } finally {
       reelDownloadRef.current = null; reelUploadXhrRef.current = null;
-      if (!reelUploadCancelledRef.current && reelUploadState !== "uploaded") setPaused(false);
+      if (!reelUploadCancelledRef.current) setPaused(false);
     }
   };
   const sendInlineComment = async () => {
@@ -1480,12 +1488,9 @@ export default function MomentViewer({
               </View>
             )}
 
-          {isMine && current?.moment_type === "video" && reelUploadState !== "idle" && (
+          {isMine && current?.moment_type === "video" && reelUploadState === "uploading" && reelUploadingMomentId === String(current.id) && (
             <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center", zIndex: 18 }}>
-              <View style={{ width: 112, height: 112, borderRadius: 56, backgroundColor: "rgba(0,0,0,0.68)", borderWidth: 3, borderColor: reelUploadState === "uploaded" ? "#35d39a" : "rgba(255,255,255,0.25)", alignItems: "center", justifyContent: "center" }}>
-                {reelUploadState === "uploaded" ? null : <><ActivityIndicator size="large" color="#fff" /><Text style={{ color: "#fff", fontSize: 17, fontWeight: "800", marginTop: 5 }}>{reelUploadProgress}%</Text></>}
-              </View>
-              {reelUploadState === "uploaded" && <Text style={{ color: "#fff", fontSize: 15, fontWeight: "800", marginTop: 10 }}>Uploaded</Text>}
+              <Text style={{ color: "#fff", fontSize: 18, fontWeight: "800", textShadowColor: "rgba(0,0,0,0.9)", textShadowRadius: 8 }}>{reelUploadProgress}%</Text>
             </View>
           )}
 
@@ -1640,15 +1645,38 @@ export default function MomentViewer({
               )}
 
             {isMine && current?.moment_type === "video" && (
-              <Pressable
-                onPress={reelUploadState === "uploading" ? cancelMomentReelUpload : uploadMomentAsReel}
-                disabled={reelUploadState === "uploaded"}
-                className="h-11 px-3 rounded-full items-center justify-center active:opacity-80"
-                accessibilityRole="button"
-                accessibilityLabel={reelUploadState === "uploading" ? "Cancel Reel upload" : reelUploadState === "uploaded" ? "Uploaded" : "Add Reel"}
-              >
-                <Text className="text-white text-[13px] font-bold">{reelUploadState === "uploading" ? "Cancel" : reelUploadState === "uploaded" ? "Uploaded" : "Add Reel"}</Text>
-              </Pressable>
+              <View style={{ alignItems: "center", justifyContent: "center" }}>
+                {showReelUploadedHint && reelUploadedMomentIds.has(String(current.id)) && (
+                  <Animated.View pointerEvents="none" style={{ position: "absolute", bottom: 48, opacity: reelUploadedHintOpacity, backgroundColor: "rgba(0,0,0,0.82)", paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12, minWidth: 108, alignItems: "center" }}>
+                    <Text style={{ color: "#fff", fontSize: 11, fontWeight: "700" }}>Reel uploaded</Text>
+                  </Animated.View>
+                )}
+                <Pressable
+                  onPress={() => {
+                    if (reelUploadState === "uploading" && reelUploadingMomentId === String(current.id)) { cancelMomentReelUpload(); return; }
+                    if (reelUploadedMomentIds.has(String(current.id))) {
+                      setShowReelUploadedHint(true);
+                      reelUploadedHintOpacity.stopAnimation();
+                      reelUploadedHintOpacity.setValue(0);
+                      Animated.sequence([
+                        Animated.timing(reelUploadedHintOpacity, { toValue: 1, duration: 180, useNativeDriver: true }),
+                        Animated.delay(1100),
+                        Animated.timing(reelUploadedHintOpacity, { toValue: 0, duration: 650, useNativeDriver: true }),
+                      ]).start(() => setShowReelUploadedHint(false));
+                      return;
+                    }
+                    uploadMomentAsReel();
+                  }}
+                  className="h-11 px-3 rounded-full items-center justify-center active:opacity-80"
+                  style={{ backgroundColor: "rgba(255,255,255,0.17)", borderWidth: 1, borderColor: "rgba(255,255,255,0.28)" }}
+                  accessibilityRole="button"
+                  accessibilityLabel={reelUploadState === "uploading" && reelUploadingMomentId === String(current.id) ? "Cancel Reel upload" : "Add Reel"}
+                >
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                    {reelUploadState === "uploading" && reelUploadingMomentId === String(current.id) ? <Text style={{ color: "#fff", fontSize: 13, fontWeight: "700" }}>Cancel</Text> : <><Ionicons name="videocam-outline" size={16} color="#fff" /><Text style={{ color: "#fff", fontSize: 13, fontWeight: "700" }}>Add Reel</Text></>}
+                  </View>
+                </Pressable>
+              </View>
             )}
 
             {isMine && (
