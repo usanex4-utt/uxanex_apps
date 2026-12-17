@@ -28,6 +28,29 @@ return groups;
   }
 );
 
+
+export const refreshUnhiddenMomentGroup = createAsyncThunk(
+  "moments/refreshUnhiddenGroup",
+  async ({ userId, momentId }, { getState, rejectWithValue }) => {
+    try {
+      const data = await MomentsAPI.storyRow(userId);
+      const groups = data?.groups || [];
+      const group = groups.find((item) =>
+        (item.moments || []).some((moment) => String(moment.id) === String(momentId))
+      );
+      if (!group) return rejectWithValue("Unhidden status group not found");
+      const current = getState()?.moments?.groups || [];
+      const next = current.some((item) => String(item.user_id) === String(group.user_id))
+        ? current.map((item) => String(item.user_id) === String(group.user_id) ? group : item)
+        : [...current, group];
+      await writeHomeCache(userId, "moments", { groups: next, fetchedAt: Date.now() });
+      return group;
+    } catch (error) {
+      return rejectWithValue(error?.message || "Unable to refresh unhidden status");
+    }
+  }
+);
+
 const slice = createSlice({
   name: "moments",
 
@@ -49,7 +72,7 @@ const slice = createSlice({
       state.status = "idle";
       state.error = null;
     },
-    clearMoments(state) {
+    upsertMomentGroup(state, action) {\n      const group = action.payload;\n      if (!group?.user_id) return;\n      const index = state.groups.findIndex((item) => String(item.user_id) === String(group.user_id));\n      if (index >= 0) state.groups[index] = group;\n      else state.groups.push(group);\n      state.lastFetchedAt = Date.now();\n    },\n    clearMoments(state) {
       state.groups = [];
       state.status = "idle";
       state.error = null;
@@ -70,13 +93,13 @@ const slice = createSlice({
         state.lastFetchedAt = Date.now();
       })
 
-      .addCase(fetchStoryRow.rejected, (state, action) => {
+      .addCase(refreshUnhiddenMomentGroup.fulfilled, (state, action) => {\n        const group = action.payload;\n        const index = state.groups.findIndex((item) => String(item.user_id) === String(group.user_id));\n        if (index >= 0) state.groups[index] = group;\n        else state.groups.push(group);\n        state.lastFetchedAt = Date.now();\n      })\n      .addCase(fetchStoryRow.rejected, (state, action) => {
         state.status = "idle";
         state.error = action.payload || action.error.message;
       });
   },
 });
 
-export const { clearMoments, hydrateMoments } = slice.actions;
+export const { clearMoments, hydrateMoments, upsertMomentGroup } = slice.actions;
 
 export default slice.reducer;
