@@ -196,12 +196,9 @@ export default function MomentViewer({
         }
         const now = Date.now();
         const validIds = Object.entries(saved)
-          .filter(([key, timestamp]) => key.startsWith(String(viewerId || "unknown") + ":") && Number(timestamp) > 0 && now - Number(timestamp) < 24 * 60 * 60 * 1000)
+          .filter(([key, timestamp]) => key.startsWith(String(viewerId || "unknown") + ":") && Number(timestamp) > 0)
           .map(([key]) => key.slice(String(viewerId || "unknown").length + 1));
         if (active) setReelUploadedMomentIds(new Set(validIds));
-        const cleaned = Object.fromEntries(Object.entries(saved).filter(([, timestamp]) => Number(timestamp) > 0 && now - Number(timestamp) < 24 * 60 * 60 * 1000));
-        if (Platform.OS === "web") window.localStorage.setItem("utanexa-reel-moment-locks", JSON.stringify(cleaned));
-        else await FileSystem.writeAsStringAsync(path, JSON.stringify(cleaned));
       } catch {
         if (active) setReelUploadedMomentIds(new Set());
       } finally {
@@ -352,8 +349,25 @@ export default function MomentViewer({
       onMutated && onMutated();
     } catch (error) {
       if (error?.name === "AbortError" || reelUploadCancelledRef.current) return;
+      const errorMessage = String(error?.message || "");
+      if (errorMessage.toLowerCase().includes("already been uploaded") && current?.id) {
+        const uploadedAt = Date.now();
+        const momentLockKey = String(viewerId || "unknown") + ":" + String(current.id);
+        setReelUploadedMomentIds((previous) => new Set([...previous, String(current.id)]));
+        try {
+          const lockPath = (FileSystem.documentDirectory || FileSystem.cacheDirectory) + "utanexa-reel-moment-locks.json";
+          let savedLocks = {};
+          if (Platform.OS === "web") savedLocks = JSON.parse(window.localStorage.getItem("utanexa-reel-moment-locks") || "{}");
+          else savedLocks = JSON.parse(await FileSystem.readAsStringAsync(lockPath) || "{}");
+          savedLocks[momentLockKey] = uploadedAt;
+          if (Platform.OS === "web") window.localStorage.setItem("utanexa-reel-moment-locks", JSON.stringify(savedLocks));
+          else await FileSystem.writeAsStringAsync(lockPath, JSON.stringify(savedLocks));
+        } catch {}
+        setReelUploadState("idle"); setReelUploadProgress(0); setReelUploadingMomentId(null);
+        return;
+      }
       setReelUploadState("idle"); setReelUploadProgress(0); setReelUploadingMomentId(null);
-      notify("Reel upload failed", error?.message || "Please try again.");
+      notify("Reel upload failed", errorMessage || "Please try again.");
     } finally {
       reelUploadActiveRef.current = false;
       reelDownloadRef.current = null; reelUploadXhrRef.current = null;
