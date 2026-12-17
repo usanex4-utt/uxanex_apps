@@ -72,7 +72,14 @@ const slice = createSlice({
       state.status = "idle";
       state.error = null;
     },
-    upsertMomentGroup(state, action) {\n      const group = action.payload;\n      if (!group?.user_id) return;\n      const index = state.groups.findIndex((item) => String(item.user_id) === String(group.user_id));\n      if (index >= 0) state.groups[index] = group;\n      else state.groups.push(group);\n      state.lastFetchedAt = Date.now();\n    },\n    clearMoments(state) {
+    upsertMomentGroup(state, action) {
+      const group = action.payload;
+      if (!group?.user_id) return;
+      const index = state.groups.findIndex((item) => String(item.user_id) === String(group.user_id));
+      if (index >= 0) state.groups[index] = group;
+      else state.groups.push(group);
+      state.lastFetchedAt = Date.now();
+    },\n    clearMoments(state) {
       state.groups = [];
       state.status = "idle";
       state.error = null;
@@ -93,7 +100,13 @@ const slice = createSlice({
         state.lastFetchedAt = Date.now();
       })
 
-      .addCase(refreshUnhiddenMomentGroup.fulfilled, (state, action) => {\n        const group = action.payload;\n        const index = state.groups.findIndex((item) => String(item.user_id) === String(group.user_id));\n        if (index >= 0) state.groups[index] = group;\n        else state.groups.push(group);\n        state.lastFetchedAt = Date.now();\n      })\n      .addCase(fetchStoryRow.rejected, (state, action) => {
+      .addCase(refreshUnhiddenMomentGroup.fulfilled, (state, action) => {
+        const group = action.payload;
+        const index = state.groups.findIndex((item) => String(item.user_id) === String(group.user_id));
+        if (index >= 0) state.groups[index] = group;
+        else state.groups.push(group);
+        state.lastFetchedAt = Date.now();
+      })\n      .addCase(fetchStoryRow.rejected, (state, action) => {
         state.status = "idle";
         state.error = action.payload || action.error.message;
       });
