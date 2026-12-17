@@ -5,7 +5,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { MomentsAPI } from "../../api/moments";
 import { useDispatch } from "react-redux";
 import { useAuth } from "../../context/AuthContext";
-import { fetchStoryRow } from "../../store/slices/momentsSlice";
+import { refreshUnhiddenMomentGroup } from "../../store/slices/momentsSlice";
 
 const ROWS = [
   ["comments_enabled", "Comments", "Allow others to comment on your moments"],
@@ -47,7 +47,7 @@ export default function MomentSettingsScreen({ navigation }) {
     try {
       await MomentsAPI.unhideOne(moment.id);
       setHiddenMoments((items) => items.filter((item) => String(item.id) !== String(moment.id)));
-      if (userId) dispatch(fetchStoryRow(userId));
+      if (userId) {\n        const result = await dispatch(refreshUnhiddenMomentGroup({ userId, momentId: moment.id }));\n        if (refreshUnhiddenMomentGroup.rejected.match(result)) {\n          console.log("Unhide status refresh failed:", result.payload || result.error?.message);\n        }\n      }
       Alert.alert("Unhidden", "This status will appear on Home again.");
     } catch (e) {
       Alert.alert("Failed", e.message || "Unable to unhide status.");
