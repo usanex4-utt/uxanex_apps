@@ -294,6 +294,7 @@ export default function MomentViewer({
       }
       if (String(current.caption || "").trim()) form.append("caption", String(current.caption).trim());
       form.append("category", "reels");
+      form.append("moment_id", String(current.id));
       const token = await getSessionToken();
       if (reelUploadCancelledRef.current) return;
       await new Promise((resolve, reject) => {
