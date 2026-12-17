@@ -1546,7 +1546,7 @@ export default function MomentViewer({
                 className="h-11 px-3 rounded-full items-center justify-center active:opacity-80"
                 style={{ marginLeft: "auto" }}
               >
-                <Text className="text-white text-[12px] font-bold">
+                <Text className="text-white text-[14px] font-bold">
                   View
                 </Text>
               </Pressable>
