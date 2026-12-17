@@ -437,7 +437,7 @@ export default function HomeScreen({ navigation }) {
           onPress={() => setMenu(true)}
           className="w-10 h-10 items-center justify-center active:opacity-70"
         >
-          <View style={{ width: 22, height: 18, justifyContent: "space-between", alignItems: "flex-end" }}>
+          <View style={{ width: 22, height: 18, justifyContent: "space-between", alignItems: "flex-start" }}>
             <View style={{ width: 22, height: 2, borderRadius: 2, backgroundColor: "#fff" }} />
             <View style={{ width: 16, height: 2, borderRadius: 2, backgroundColor: "#fff" }} />
             <View style={{ width: 11, height: 2, borderRadius: 2, backgroundColor: "#fff" }} />
