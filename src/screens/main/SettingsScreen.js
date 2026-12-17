@@ -65,7 +65,7 @@ export default function SettingsScreen({ navigation }) {
   const { signOut } = useAuth();
 
   return (
-    <SafeAreaView className="flex-1 bg-black" edges={["top"]}>
+    <SafeAreaView className="flex-1 bg-[#1A1E21]" edges={["top"]}>
       <View className="h-16 flex-row items-center px-4 border-b border-white/10">
         <Pressable
           onPress={() => navigation.goBack()}
