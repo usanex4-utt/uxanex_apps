@@ -1743,7 +1743,7 @@ export default function MomentViewer({
               )}
 
             {isMine && current?.moment_type === "video" && (
-              <View style={{ alignItems: "center", justifyContent: "center" }}>
+              <View style={{ flex: 1.05, minWidth: 0, alignItems: "stretch", justifyContent: "center" }}>
                 {showReelUploadedHint && reelUploadedMomentIds.has(String(current.id)) && (
                   <Animated.View pointerEvents="none" style={{ position: "absolute", bottom: 48, opacity: reelUploadedHintOpacity, backgroundColor: "rgba(0,0,0,0.82)", paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12, minWidth: 108, alignItems: "center" }}>
                     <Text style={{ color: "#fff", fontSize: 11, fontWeight: "700" }}>Reel uploaded</Text>
