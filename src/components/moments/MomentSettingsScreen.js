@@ -88,7 +88,7 @@ export default function MomentSettingsScreen({ navigation }) {
 
       {loading || !settings
         ? <ActivityIndicator color="#247cff" className="mt-10" />
-        : <ScrollView contentContainerClassName="px-4 pt-2 pb-12 gap-2">
+        : <ScrollView style={{ backgroundColor: "#1A1E21" }} contentContainerClassName="px-4 pt-2 pb-12 gap-2">
             <View className="mb-2">
               <Text className="text-white text-[18px] font-extrabold mb-1">Permissions</Text>
               <Text className="text-[#71809a] text-[12px]">
