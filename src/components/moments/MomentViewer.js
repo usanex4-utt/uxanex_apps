@@ -193,6 +193,7 @@ export default function MomentViewer({
     reelUploadXhrRef.current = null;
     setReelUploadState("idle");
     setReelUploadProgress(0);
+    setPaused(false);
   };
 
   const uploadMomentAsReel = async () => {
