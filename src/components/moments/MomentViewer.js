@@ -736,6 +736,23 @@ export default function MomentViewer({
   };
 
   // ==================================================
+  // HIDE MOMENT
+  // ==================================================
+
+  const hideMoment = async () => {
+    if (!current) return;
+    try {
+      await MomentsAPI.hideOne(current.id);
+      setMoreOpen(false);
+      onMutated && onMutated();
+      onClose && onClose();
+    } catch (e) {
+      setMoreOpen(false);
+      notify("Hide failed", e.message || "Please try again.");
+    }
+  };
+
+  // ==================================================
   // REPORT
   // ==================================================
 
@@ -1167,7 +1184,7 @@ export default function MomentViewer({
                     active={activeQuickAction === "hide"}
                     onPressIn={() => setActiveQuickAction("hide")}
                     onPressOut={() => setActiveQuickAction(null)}
-                    onPress={() => { setMoreOpen(false); onClose && onClose(); }}
+                    onPress={hideMoment}
                   />
                   <QuickStatusAction
                     icon="flag-outline"
