@@ -1798,7 +1798,7 @@ export default function MomentViewer({
                   accessibilityLabel={reelUploadState === "uploading" && reelUploadingMomentId === String(current.id) ? "Cancel Reel upload" : "Add Reel"}
                 >
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                    {reelUploadState === "uploading" && reelUploadingMomentId === String(current.id) ? <Text style={{ color: "#fff", fontSize: 13, fontWeight: "700" }}>Cancel</Text> : <><Ionicons name="videocam-outline" size={16} color="#fff" /><Text style={{ color: "#fff", fontSize: 13, fontWeight: "700" }}>Add Reel</Text></>}
+                    {reelUploadState === "uploading" && reelUploadingMomentId === String(current.id) ? <Text style={{ color: "#fff", fontSize: 13, fontWeight: "700" }}>Cancel</Text> : <><Ionicons name="videocam-outline" size={18} color="#fff" /><Text style={{ color: "#fff", fontSize: 13, fontWeight: "700" }}>Add Reel</Text></>}
                   </View>
                 </Pressable>
               </View>
@@ -1811,7 +1811,7 @@ export default function MomentViewer({
                 style={{ width: 72, backgroundColor: "rgba(10,12,18,0.48)", borderWidth: 1, borderColor: "rgba(255,255,255,0.42)" }}
               >
                 <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 }}>
-                  <Ionicons name="eye-outline" size={17} color="#fff" />
+                  <Ionicons name="eye-outline" size={18} color="#fff" />
                   <Text className="text-white text-[13px] font-bold">View</Text>
                 </View>
               </Pressable>
