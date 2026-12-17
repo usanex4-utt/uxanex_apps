@@ -141,6 +141,7 @@ export default function MomentViewer({
   const [muted, setMuted] = useState(false);
 
   const [commentsOpen, setCommentsOpen] = useState(false);
+  const [commentsCount, setCommentsCount] = useState(0);
   const [inlineCommentOpen, setInlineCommentOpen] = useState(false);
   const [inlineComment, setInlineComment] = useState("");
   const [inlineCommentSending, setInlineCommentSending] = useState(false);
@@ -171,6 +172,23 @@ export default function MomentViewer({
       hideSub.remove();
     };
   }, [inlineCommentOpen, inlineCommentSending]);
+
+  useEffect(() => {
+    let active = true;
+    if (!visible || !isMine || !current?.id) {
+      setCommentsCount(0);
+      return () => { active = false; };
+    }
+    MomentsAPI.comments(current.id)
+      .then((data) => {
+        if (!active) return;
+        const comments = data.comments || [];
+        const people = new Set(comments.map((item) => String(item.user_id || item.sender_user_id || item.username || item.id)));
+        setCommentsCount(people.size);
+      })
+      .catch(() => { if (active) setCommentsCount(0); });
+    return () => { active = false; };
+  }, [visible, isMine, current?.id]);
 
   const sendInlineComment = async () => {
     const content = inlineComment.trim();
@@ -1452,10 +1470,11 @@ export default function MomentViewer({
                 }}
                 className="flex-1 h-11 rounded-full bg-white/15 border border-white/25 flex-row items-center px-4 active:opacity-80"
               >
-                <Ionicons name="chatbubble-outline" size={16} color="#fff" />
+                <Ionicons name="pulse-outline" size={16} color="#fff" />
                 <Text className="text-white text-[12px] font-semibold ml-2 flex-1">
-                  Add a comment
+                  Activity
                 </Text>
+                <Text className="text-white text-[12px] font-bold">{commentsCount}</Text>
               </Pressable>
 
               {!isMine && (
@@ -1849,7 +1868,7 @@ const CommentSheet = ({
 
             <View style={{ height: 52, flexDirection: "row", alignItems: "center", justifyContent: "center", borderBottomWidth: 1, borderBottomColor: "rgba(255,255,255,0.10)" }}>
               <Text style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "800", letterSpacing: 0.2 }}>
-                Comments
+                Activity
               </Text>
               {isMomentOwner && (
                 <Text style={{ color: "#9AA9BF", fontSize: 13, marginLeft: 6 }}>
@@ -1893,10 +1912,10 @@ const CommentSheet = ({
                     <Ionicons name="chatbubble-outline" size={34} color="#F4F6FA" />
                   </View>
                   <Text style={{ color: "#FFFFFF", fontSize: 19, fontWeight: "800", marginBottom: 7 }}>
-                    No comments yet
+                    No comment
                   </Text>
                   <Text style={{ color: "#9AA9BF", fontSize: 13, textAlign: "center", lineHeight: 19 }}>
-                    Be the first to share your thoughts.
+                    No comment activity yet.
                   </Text>
                 </View>
               )}
