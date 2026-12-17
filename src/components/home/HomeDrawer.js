@@ -1,95 +1,105 @@
-
 import React from "react";
 import {
   View,
   Text,
   Pressable,
   Modal,
-  Image,
+  ScrollView,
+  Alert,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
-// Reusable Drawer Row
-const DrawerRow = ({ icon, label, onPress, danger = false }) => (
+const SECTIONS = [
+  {
+    title: "ACCOUNT",
+    items: [
+      { icon: "person-circle-outline", label: "Profile Settings", screen: "Profile" },
+      { icon: "settings-outline", label: "Account Settings" },
+      { icon: "shield-checkmark-outline", label: "Privacy & Security" },
+      { icon: "person-remove-outline", label: "Blocked Users" },
+      { icon: "checkmark-done-circle-outline", label: "Account Verification" },
+      { icon: "megaphone-outline", label: "Ad Profile" },
+    ],
+  },
+  {
+    title: "APP SETTINGS",
+    items: [
+      { icon: "notifications-outline", label: "Notification Settings" },
+      { icon: "chatbubble-ellipses-outline", label: "Chat Settings" },
+      { icon: "heart-outline", label: "Couple Settings" },
+      { icon: "people-outline", label: "Connection Settings" },
+      { icon: "time-outline", label: "Moment Settings", screen: "MomentSettings" },
+      { icon: "videocam-outline", label: "Reels Settings" },
+      { icon: "analytics-outline", label: "Analysis", screen: "ReelAnalysis" },
+    ],
+  },
+  {
+    title: "AI",
+    items: [
+      { icon: "sparkles-outline", label: "Spirit AI Settings", screen: "AiSpirit" },
+    ],
+  },
+  {
+    title: "HELP & INFORMATION",
+    items: [
+      { icon: "headset-outline", label: "Help & Support" },
+      { icon: "document-text-outline", label: "Policies" },
+      { icon: "information-circle-outline", label: "About UtaNexa" },
+    ],
+  },
+];
+
+const DrawerRow = ({ icon, label, onPress }) => (
   <Pressable
     onPress={onPress}
-    className="h-12 flex-row items-center px-3 rounded-2xl mb-1 active:opacity-70"
+    className="min-h-[48px] flex-row items-center px-2 rounded-xl mb-1 active:bg-white/5"
+    accessibilityRole="button"
+    accessibilityLabel={label}
   >
-    <View
-      className={`w-8 h-8 rounded-xl items-center justify-center ${
-        danger ? "bg-red-500/12" : "bg-white/6"
-      }`}
-    >
-      <Ionicons
-        name={icon}
-        size={17}
-        color={danger ? "#ff6b6b" : "#bec8d5"}
-      />
+    <View className="w-8 h-8 items-center justify-center mr-3">
+      <Ionicons name={icon} size={21} color="#FFFFFF" />
     </View>
-
-    <Text
-      className={`ml-3 text-[14px] font-medium ${
-        danger ? "text-red-400" : "text-[#bec8d5]"
-      }`}
-    >
-      {label}
-    </Text>
-
-    <View className="flex-1" />
-
-    <Ionicons
-      name="chevron-forward"
-      size={15}
-      color="#64748b"
-    />
+    <Text className="flex-1 text-[14px] font-medium text-white">{label}</Text>
+    <Ionicons name="chevron-forward" size={16} color="#AAB0B5" />
   </Pressable>
 );
 
-// AI Spirit Drawer Row
-const AiSpiritRow = ({ onPress }) => (
-  <Pressable
-    onPress={onPress}
-    className="h-12 flex-row items-center px-3 rounded-2xl mb-1 active:opacity-70"
-  >
-    <View className="w-8 h-8 rounded-xl items-center justify-center bg-[#7950d8]/15">
-      <Image
-        source={require("../../../assets/loading.gif")}
-        style={{
-          width: 27,
-          height: 27,
-        }}
-        resizeMode="contain"
-      />
-    </View>
-
-    <Text className="ml-3 text-[14px] font-medium text-[#c4b5fd]">
-      AI Spirit Settings
-    </Text>
-
-    <View className="flex-1" />
-
-    <Ionicons
-      name="chevron-forward"
-      size={16}
-      color="#8290a8"
-    />
-  </Pressable>
-);
-
-export default function HomeDrawer({
-  visible,
-  onClose,
-  navigation,
-  onSignOut,
-}) {
+export default function HomeDrawer({ visible, onClose, navigation, onSignOut }) {
   const navigateTo = (screen, params) => {
     onClose?.();
     navigation.navigate(screen, params);
   };
 
-  const handleSignOut = () => {
+  const handleRowPress = (item) => {
+    if (item.screen === "AiSpirit") {
+      navigateTo("AiSpirit", { isOwner: true });
+      return;
+    }
+    if (item.screen) {
+      navigateTo(item.screen, item.screen === "Profile" ? { me: true } : undefined);
+      return;
+    }
     onClose?.();
-    onSignOut?.();
+    Alert.alert(item.label, "This setting will be available soon.");
+  };
+
+  const handleSignOut = () => {
+    Alert.alert("Logout Account", "Are you sure you want to logout?", [
+      { text: "Cancel", style: "cancel" },
+      { text: "Logout", style: "destructive", onPress: () => {
+        onClose?.();
+        onSignOut?.();
+      }},
+    ]);
+  };
+
+  const handleDeleteAccount = () => {
+    onClose?.();
+    Alert.alert(
+      "Delete Account",
+      "Account deletion is not available from this menu yet. Your account will not be changed.",
+      [{ text: "OK" }]
+    );
   };
 
   return (
@@ -100,84 +110,62 @@ export default function HomeDrawer({
       onRequestClose={onClose}
       statusBarTranslucent
     >
-      <Pressable
-        className="flex-1 bg-black/65 flex-row"
-        onPress={onClose}
-      >
-        {/* Drawer */}
+      <Pressable className="flex-1 bg-black/65 flex-row" onPress={onClose}>
         <Pressable
-          className="w-[250px] max-w-[76%] h-[92%] mt-6 mb-6 self-start rounded-[28px] bg-[#292929] border border-[#414141] px-4 pt-10 pb-8 overflow-hidden"
+          className="w-[250px] max-w-[76%] h-[92%] mt-6 mb-6 self-start rounded-[28px] bg-[#1A1E21] border border-[#41474B] px-3 pt-5 pb-4 overflow-hidden"
           onPress={() => {}}
         >
-          {/* Header */}
-          <View className="flex-row justify-between items-center mb-8">
-            <Text className="text-[20px] font-extrabold tracking-tight">
-              <Text className="text-brand">UTA</Text>
-              <Text className="text-white">NEXA</Text>
-            </Text>
-
+          <View className="flex-row items-center px-1 pb-4 border-b border-[#41474B]">
             <Pressable
               onPress={onClose}
-              className="w-9 h-9 rounded-full bg-white/6 border border-white/10 items-center justify-center active:opacity-70"
+              hitSlop={10}
+              className="w-9 h-9 rounded-full items-center justify-center bg-white/5 mr-2"
             >
-              <Ionicons
-                name="close"
-                size={18}
-                color="#d9e1eb"
-              />
+              <Ionicons name="arrow-back" size={21} color="#FFFFFF" />
             </Pressable>
+            <Text className="text-white text-[18px] font-bold">Settings</Text>
           </View>
 
-          {/* Explore */}
-          <Text className="text-[#5d6a80] text-[12px] font-semibold px-3 mt-2 mb-2">
-            Explore
-          </Text>
+          <ScrollView
+            className="flex-1"
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ paddingTop: 14, paddingBottom: 18 }}
+          >
+            {SECTIONS.map((section) => (
+              <View key={section.title} className="mb-4">
+                <Text className="text-[#929BA2] text-[10px] font-bold tracking-[1.4px] px-2 mb-2">
+                  {section.title}
+                </Text>
+                {section.items.map((item) => (
+                  <DrawerRow
+                    key={item.label}
+                    icon={item.icon}
+                    label={item.label}
+                    onPress={() => handleRowPress(item)}
+                  />
+                ))}
+              </View>
+            ))}
 
-          <DrawerRow
-            icon="settings-outline"
-            label="Moment Settings"
-            onPress={() => navigateTo("MomentSettings")}
-          />
-
-          {/* AI Spirit */}
-          <AiSpiritRow
-            onPress={() =>
-              navigateTo("AiSpirit", {
-                isOwner: true,
-              })
-            }
-          />
-
-          {/* Creator Hub */}
-          <Text className="text-[#5d6a80] text-[12px] font-semibold px-3 mt-5 mb-2">
-            Creator Hub
-          </Text>
-
-          <DrawerRow
-            icon="medal-outline"
-            label="Badges"
-            onPress={() =>
-              navigateTo("BadgesComingSoon")
-            }
-          />
-
-          <DrawerRow
-            icon="wallet-outline"
-            label="Monetization"
-            onPress={() =>
-              navigateTo("MonetizationComingSoon")
-            }
-          />
-
-          {/* Logout */}
-          <View className="h-px bg-white/8 my-4" />
-
-          <DrawerRow
-            icon="log-out-outline"
-            label="Log out"
-            danger
-            onPress={handleSignOut}
-          />
+            <View className="border-t border-[#41474B] pt-3 mt-1">
+              <DrawerRow
+                icon="log-out-outline"
+                label="Logout Account"
+                onPress={handleSignOut}
+              />
+              <Pressable
+                onPress={handleDeleteAccount}
+                className="min-h-[48px] flex-row items-center px-2 rounded-xl active:bg-red-500/10"
+              >
+                <View className="w-8 h-8 items-center justify-center mr-3">
+                  <Ionicons name="trash-outline" size={21} color="#FF6262" />
+                </View>
+                <Text className="flex-1 text-[14px] font-medium text-[#FF6262]">Delete Account</Text>
+                <Ionicons name="chevron-forward" size={16} color="#FF7777" />
+              </Pressable>
+            </View>
+            <Text className="text-[#778188] text-[10px] text-center mt-3">UtaNexa Settings</Text>
+          </ScrollView>
         </Pressable>
       </Pressable>
     </Modal>
