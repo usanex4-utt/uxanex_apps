@@ -1272,7 +1272,7 @@ export default function MomentViewer({
                 className="absolute left-4 right-4 px-4 py-3 rounded-2xl bg-black/55"
                 style={{
                   pointerEvents: "none",
-                  bottom: (keyboardHeight > 0 && !isMine ? keyboardHeight : insets.bottom) + 76,
+                  bottom: (keyboardHeight > 0 && !isMine ? keyboardHeight : insets.bottom) + 64,
                 }}
               >
                 <Text className="text-white text-[14px] leading-5">
