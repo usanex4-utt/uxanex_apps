@@ -156,6 +156,30 @@ export default function MomentViewer({
   const [reelUploadingMomentId, setReelUploadingMomentId] = useState(null);
   const [showReelUploadedHint, setShowReelUploadedHint] = useState(false);
   const reelUploadedHintOpacity = useRef(new Animated.Value(0)).current;
+  const [showBurstComingSoon, setShowBurstComingSoon] = useState(false);
+  const burstScale = useRef(new Animated.Value(1)).current;
+  const burstHintOpacity = useRef(new Animated.Value(0)).current;
+  const burstHintTimer = useRef(null);
+
+  const handleBurstPress = useCallback(() => {
+    Animated.sequence([
+      Animated.spring(burstScale, { toValue: 1.38, useNativeDriver: true, speed: 32, bounciness: 8 }),
+      Animated.spring(burstScale, { toValue: 1, useNativeDriver: true, speed: 24, bounciness: 7 }),
+    ]).start();
+    if (burstHintTimer.current) clearTimeout(burstHintTimer.current);
+    setShowBurstComingSoon(true);
+    burstHintOpacity.setValue(0);
+    Animated.timing(burstHintOpacity, { toValue: 1, duration: 180, useNativeDriver: true }).start();
+    burstHintTimer.current = setTimeout(() => {
+      Animated.timing(burstHintOpacity, { toValue: 0, duration: 300, useNativeDriver: true }).start(({ finished }) => {
+        if (finished) setShowBurstComingSoon(false);
+      });
+    }, 1500);
+  }, [burstScale, burstHintOpacity]);
+
+  useEffect(() => () => {
+    if (burstHintTimer.current) clearTimeout(burstHintTimer.current);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -1356,6 +1380,20 @@ export default function MomentViewer({
             </Pressable>
           )}
 
+          {isMine && !moreOpen && (
+            <Pressable
+              onPress={handleBurstPress}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel="Coming soon"
+              style={{ width: 38, height: 40, alignItems: "center", justifyContent: "center", marginRight: 2 }}
+            >
+              <Animated.View style={{ transform: [{ scale: burstScale }] }}>
+                <Ionicons name="sparkles" size={25} color="#FFFFFF" />
+              </Animated.View>
+            </Pressable>
+          )}
+
           {moreOpen ? (
             <View
               style={{
@@ -1469,6 +1507,16 @@ export default function MomentViewer({
           className="absolute left-0 right-0"
           style={{ top: viewerTopInset, bottom: isMine && current?.moment_type === "video" ? 0 : insets.bottom + 64 }}
         >
+          {showBurstComingSoon && (
+            <Animated.View
+              pointerEvents="none"
+              style={{ position: "absolute", top: 72, left: 0, right: 0, alignItems: "center", zIndex: 30, opacity: burstHintOpacity }}
+            >
+              <View style={{ paddingHorizontal: 17, paddingVertical: 9, borderRadius: 18, backgroundColor: "rgba(20,22,28,0.88)", borderWidth: 1, borderColor: "rgba(255,255,255,0.18)" }}>
+                <Text style={{ color: "#FFFFFF", fontSize: 13, fontWeight: "700" }}>Coming soon</Text>
+              </View>
+            </Animated.View>
+          )}
           {renderBody()}
           {likedPulse && (
             <>
