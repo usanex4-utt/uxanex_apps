@@ -47,7 +47,12 @@ export default function MomentSettingsScreen({ navigation }) {
     try {
       await MomentsAPI.unhideOne(moment.id);
       setHiddenMoments((items) => items.filter((item) => String(item.id) !== String(moment.id)));
-      if (userId) {\n        const result = await dispatch(refreshUnhiddenMomentGroup({ userId, momentId: moment.id }));\n        if (refreshUnhiddenMomentGroup.rejected.match(result)) {\n          console.log("Unhide status refresh failed:", result.payload || result.error?.message);\n        }\n      }
+      if (userId) {
+        const result = await dispatch(refreshUnhiddenMomentGroup({ userId, momentId: moment.id }));
+        if (refreshUnhiddenMomentGroup.rejected.match(result)) {
+          console.log("Unhide status refresh failed:", result.payload || result.error?.message);
+        }
+      }
       Alert.alert("Unhidden", "This status will appear on Home again.");
     } catch (e) {
       Alert.alert("Failed", e.message || "Unable to unhide status.");
