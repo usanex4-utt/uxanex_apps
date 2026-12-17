@@ -435,9 +435,13 @@ export default function HomeScreen({ navigation }) {
       <View className="h-16 flex-row items-center justify-between px-4">
         <Pressable
           onPress={() => setMenu(true)}
-          className="w-10 h-10 rounded-full bg-white/6 border border-white/10 items-center justify-center active:opacity-70"
+          className="w-10 h-10 items-center justify-center active:opacity-70"
         >
-          <Ionicons name="menu" size={22} color="#d9e1eb" />
+          <View style={{ width: 22, height: 18, justifyContent: "space-between", alignItems: "flex-end" }}>
+            <View style={{ width: 22, height: 2, borderRadius: 2, backgroundColor: "#fff" }} />
+            <View style={{ width: 16, height: 2, borderRadius: 2, backgroundColor: "#fff" }} />
+            <View style={{ width: 11, height: 2, borderRadius: 2, backgroundColor: "#fff" }} />
+          </View>
         </Pressable>
 
         <Text className="text-[22px] font-extrabold tracking-tight">
