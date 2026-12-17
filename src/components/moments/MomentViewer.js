@@ -152,9 +152,35 @@ export default function MomentViewer({
   const [reelUploadState, setReelUploadState] = useState("idle");
   const [reelUploadProgress, setReelUploadProgress] = useState(0);
   const [reelUploadedMomentIds, setReelUploadedMomentIds] = useState(() => new Set());
+  const [reelUploadLocksLoaded, setReelUploadLocksLoaded] = useState(false);
   const [reelUploadingMomentId, setReelUploadingMomentId] = useState(null);
   const [showReelUploadedHint, setShowReelUploadedHint] = useState(false);
   const reelUploadedHintOpacity = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    let active = true;
+    const loadReelUploadLocks = async () => {
+      try {
+        const path = (FileSystem.documentDirectory || FileSystem.cacheDirectory) + "utanexa-reel-moment-locks.json";
+        const raw = await FileSystem.readAsStringAsync(path);
+        const saved = JSON.parse(raw || "{}");
+        const now = Date.now();
+        const validIds = Object.entries(saved)
+          .filter(([key, timestamp]) => key.startsWith(String(viewerId || "unknown") + ":") && Number(timestamp) > 0 && now - Number(timestamp) < 24 * 60 * 60 * 1000)
+          .map(([key]) => key.slice(String(viewerId || "unknown").length + 1));
+        if (active) setReelUploadedMomentIds(new Set(validIds));
+        const cleaned = Object.fromEntries(Object.entries(saved).filter(([, timestamp]) => Number(timestamp) > 0 && now - Number(timestamp) < 24 * 60 * 60 * 1000));
+        await FileSystem.writeAsStringAsync(path, JSON.stringify(cleaned));
+      } catch {
+        if (active) setReelUploadedMomentIds(new Set());
+      } finally {
+        if (active) setReelUploadLocksLoaded(true);
+      }
+    };
+    setReelUploadLocksLoaded(false);
+    loadReelUploadLocks();
+    return () => { active = false; };
+  }, [viewerId]);
   const reelUploadXhrRef = useRef(null);
   const reelDownloadRef = useRef(null);
   const reelUploadCancelledRef = useRef(false);
@@ -200,7 +226,7 @@ export default function MomentViewer({
   };
 
   const uploadMomentAsReel = async () => {
-    if (!current || reelUploadState === "uploading" || reelUploadedMomentIds.has(String(current.id))) return;
+    if (!current || !reelUploadLocksLoaded || reelUploadState === "uploading" || reelUploadedMomentIds.has(String(current.id))) return;
     const sourceUrl = mediaUri(current);
     if (!sourceUrl) { notify("Upload failed", "Moment video is not available."); return; }
     reelUploadCancelledRef.current = false;
@@ -261,6 +287,13 @@ export default function MomentViewer({
       });
       if (reelUploadCancelledRef.current) return;
       setReelUploadProgress(100);
+      const uploadedAt = Date.now();
+      const momentLockKey = String(viewerId || "unknown") + ":" + String(current.id);
+      const lockPath = (FileSystem.documentDirectory || FileSystem.cacheDirectory) + "utanexa-reel-moment-locks.json";
+      let savedLocks = {};
+      try { savedLocks = JSON.parse(await FileSystem.readAsStringAsync(lockPath) || "{}"); } catch {}
+      savedLocks[momentLockKey] = uploadedAt;
+      await FileSystem.writeAsStringAsync(lockPath, JSON.stringify(savedLocks));
       setReelUploadedMomentIds((previous) => new Set([...previous, String(current.id)]));
       setReelUploadState("idle");
       setReelUploadingMomentId(null);
@@ -1654,6 +1687,7 @@ export default function MomentViewer({
                 <Pressable
                   onPress={() => {
                     if (reelUploadState === "uploading" && reelUploadingMomentId === String(current.id)) { cancelMomentReelUpload(); return; }
+                    if (!reelUploadLocksLoaded) return;
                     if (reelUploadedMomentIds.has(String(current.id))) {
                       setShowReelUploadedHint(true);
                       reelUploadedHintOpacity.stopAnimation();
