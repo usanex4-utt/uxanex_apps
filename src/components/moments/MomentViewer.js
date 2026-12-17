@@ -142,6 +142,9 @@ export default function MomentViewer({
 
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [commentsCount, setCommentsCount] = useState(0);
+  const [showNoCommentHint, setShowNoCommentHint] = useState(false);
+  const noCommentHintOpacity = useRef(new Animated.Value(0)).current;
+  const noCommentHintTimer = useRef(null);
   const [inlineCommentOpen, setInlineCommentOpen] = useState(false);
   const [inlineComment, setInlineComment] = useState("");
   const [inlineCommentSending, setInlineCommentSending] = useState(false);
@@ -1452,7 +1455,27 @@ export default function MomentViewer({
               <Pressable
                 onPress={() => {
                   if (isMine) {
-                    setCommentsOpen(true);
+                    if (commentsCount > 0) {
+                      setCommentsOpen(true);
+                    } else {
+                      if (noCommentHintTimer.current) clearTimeout(noCommentHintTimer.current);
+                      setShowNoCommentHint(true);
+                      noCommentHintOpacity.setValue(0);
+                      Animated.timing(noCommentHintOpacity, {
+                        toValue: 1,
+                        duration: 220,
+                        useNativeDriver: true,
+                      }).start();
+                      noCommentHintTimer.current = setTimeout(() => {
+                        Animated.timing(noCommentHintOpacity, {
+                          toValue: 0,
+                          duration: 650,
+                          useNativeDriver: true,
+                        }).start(({ finished }) => {
+                          if (finished) setShowNoCommentHint(false);
+                        });
+                      }, 1300);
+                    }
                   } else {
                     wasPausedBeforeComment.current = pausedRef.current;
                     setPaused(true);
@@ -1471,11 +1494,31 @@ export default function MomentViewer({
                 }}
                 className="flex-1 h-11 rounded-full bg-white/15 border border-white/25 flex-row items-center px-4 active:opacity-80"
               >
-                <Ionicons name="pulse-outline" size={16} color="#fff" />
-                <Text className="text-white text-[12px] font-semibold ml-2 flex-1">
+                <Ionicons name="pulse-outline" size={14} color="#fff" />
+                <Text className="text-white text-[11px] font-semibold ml-2 flex-1">
                   Activity
                 </Text>
-                <Text className="text-white text-[12px] font-bold">{commentsCount}</Text>
+                <Text className="text-white text-[10px] font-bold">{commentsCount}</Text>
+                {isMine && showNoCommentHint && (
+                  <Animated.View
+                    pointerEvents="none"
+                    style={{
+                      position: "absolute",
+                      bottom: 50,
+                      left: 12,
+                      paddingHorizontal: 11,
+                      paddingVertical: 6,
+                      borderRadius: 14,
+                      backgroundColor: "rgba(20,22,28,0.92)",
+                      borderWidth: 1,
+                      borderColor: "rgba(255,255,255,0.16)",
+                      opacity: noCommentHintOpacity,
+                      transform: [{ translateY: noCommentHintOpacity.interpolate({ inputRange: [0, 1], outputRange: [5, 0] }) }],
+                    }}
+                  >
+                    <Text style={{ color: "#FFFFFF", fontSize: 11, fontWeight: "600" }}>No comment</Text>
+                  </Animated.View>
+                )}
               </Pressable>
 
               {!isMine && (
