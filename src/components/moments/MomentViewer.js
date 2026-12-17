@@ -208,7 +208,8 @@ export default function MomentViewer({
       setQuickEmojiTrayOpen(false);
       Keyboard.dismiss();
       if (!wasPausedBeforeComment.current) setPaused(false);
-      showToast("Reaction sent");
+      setShareToast({ msg: "Reaction sent", type: "reaction" });
+      setTimeout(() => setShareToast(null), 2000);
       onMutated && onMutated();
     } catch (error) {
       notify("Failed", error.message || "Could not post comment.");
@@ -1492,16 +1493,24 @@ export default function MomentViewer({
             }}
           >
             <View
-              className="bg-black/90 px-6 py-4 rounded-2xl items-center border border-white/20"
-              style={TOAST_SHADOW}
+              className={shareToast.type === "reaction"
+                ? "px-5 py-3 rounded-xl items-center"
+                : "bg-black/90 px-6 py-4 rounded-2xl items-center border border-white/20"}
+              style={shareToast.type === "reaction"
+                ? { backgroundColor: "rgba(0,0,0,0.38)" }
+                : TOAST_SHADOW}
             >
-              <Ionicons
-                name="checkmark-circle"
-                size={44}
-                color="#43d9a3"
-              />
+              {shareToast.type !== "reaction" && (
+                <Ionicons
+                  name="checkmark-circle"
+                  size={44}
+                  color="#43d9a3"
+                />
+              )}
 
-              <Text className="text-white font-bold mt-2 text-[14px]">
+              <Text className={shareToast.type === "reaction"
+                ? "text-white font-medium text-[14px]"
+                : "text-white font-bold mt-2 text-[14px]"}>
                 {shareToast.msg}
               </Text>
             </View>
