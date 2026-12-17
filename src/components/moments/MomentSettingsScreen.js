@@ -3,6 +3,9 @@ import { View, Text, Pressable, ScrollView, Switch, ActivityIndicator, Alert } f
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { MomentsAPI } from "../../api/moments";
+import { useDispatch } from "react-redux";
+import { useAuth } from "../../context/AuthContext";
+import { fetchStoryRow } from "../../store/slices/momentsSlice";
 
 const ROWS = [
   ["comments_enabled", "Comments", "Allow others to comment on your moments"],
@@ -12,6 +15,9 @@ const ROWS = [
 ];
 
 export default function MomentSettingsScreen({ navigation }) {
+  const dispatch = useDispatch();
+  const { user } = useAuth();
+  const userId = user?.user_id;
   const [settings, setSettings] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -41,6 +47,7 @@ export default function MomentSettingsScreen({ navigation }) {
     try {
       await MomentsAPI.unhideOne(moment.id);
       setHiddenMoments((items) => items.filter((item) => String(item.id) !== String(moment.id)));
+      if (userId) dispatch(fetchStoryRow(userId));
       Alert.alert("Unhidden", "This status will appear on Home again.");
     } catch (e) {
       Alert.alert("Failed", e.message || "Unable to unhide status.");
