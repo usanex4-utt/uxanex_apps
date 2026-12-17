@@ -106,7 +106,7 @@ export default function HomeDrawer({
       >
         {/* Drawer */}
         <Pressable
-          className="w-[290px] max-w-[84%] h-[92%] mt-6 mb-6 self-start rounded-[28px] bg-[#292929] border border-[#414141] px-4 pt-10 pb-8 overflow-hidden"
+          className="w-[250px] max-w-[76%] h-[92%] mt-6 mb-6 self-start rounded-[28px] bg-[#292929] border border-[#414141] px-4 pt-10 pb-8 overflow-hidden"
           onPress={() => {}}
         >
           {/* Header */}
