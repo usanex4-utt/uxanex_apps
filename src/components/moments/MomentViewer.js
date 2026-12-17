@@ -1356,7 +1356,7 @@ export default function MomentViewer({
             {quickEmojiTrayOpen && (
               <Animated.View
                 {...quickEmojiPanResponder.panHandlers}
-                style={{ position: "absolute", top: "41%", alignSelf: "center", width: 222, zIndex: 36, flexDirection: "row", flexWrap: "wrap", justifyContent: "center", alignItems: "center", paddingVertical: 8, borderRadius: 18, backgroundColor: "rgba(0,0,0,0.18)", transform: [{ translateY: quickEmojiTranslateY }] }}
+                style={{ position: "absolute", top: "41%", alignSelf: "center", width: 222, zIndex: 36, flexDirection: "row", flexWrap: "wrap", justifyContent: "center", alignItems: "center", paddingVertical: 8, borderRadius: 18, backgroundColor: "transparent", transform: [{ translateY: quickEmojiTranslateY }] }}
               >
                 {["😂", "😮", "😍", "😢", "👏", "🔥"].map((emoji) => (
                   <Pressable
