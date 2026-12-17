@@ -1492,9 +1492,10 @@ export default function MomentViewer({
                     });
                   }
                 }}
-                className="flex-1 h-11 rounded-full bg-white/15 border border-white/25 flex-row items-center px-4 active:opacity-80"
+                style={{ width: "50%", height: 44, borderRadius: 999, backgroundColor: "rgba(255,255,255,0.15)", borderWidth: 1, borderColor: "rgba(255,255,255,0.25)", flexDirection: "row", alignItems: "center", paddingHorizontal: 16 }}
+                className="active:opacity-80"
               >
-                <Ionicons name="pulse-outline" size={14} color="#fff" />
+                <Ionicons name="pulse-outline" size={18} color="#fff" />
                 <Text className="text-white text-[11px] font-semibold ml-2 flex-1">
                   Activity
                 </Text>
