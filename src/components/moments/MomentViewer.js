@@ -293,7 +293,9 @@ export default function MomentViewer({
       let savedLocks = {};
       try { savedLocks = JSON.parse(await FileSystem.readAsStringAsync(lockPath) || "{}"); } catch {}
       savedLocks[momentLockKey] = uploadedAt;
-      await FileSystem.writeAsStringAsync(lockPath, JSON.stringify(savedLocks));
+      try { await FileSystem.writeAsStringAsync(lockPath, JSON.stringify(savedLocks)); } catch (storageError) {
+        console.warn("Could not persist Moment Reel upload lock:", storageError?.message || storageError);
+      }
       setReelUploadedMomentIds((previous) => new Set([...previous, String(current.id)]));
       setReelUploadState("idle");
       setReelUploadingMomentId(null);
