@@ -155,6 +155,7 @@ export default function MomentViewer({
     });
     const hideSub = Keyboard.addListener(hideEvent, () => {
       setKeyboardHeight(0);
+      setQuickEmojiTrayOpen(false);
       // Back button / keyboard dismissal cancels an unsent status comment.
       if (inlineCommentOpen && !inlineCommentSending) {
         setInlineComment("");
@@ -181,8 +182,10 @@ export default function MomentViewer({
       ));
       setInlineComment("");
       setInlineCommentOpen(false);
+      setQuickEmojiTrayOpen(false);
       Keyboard.dismiss();
       if (!wasPausedBeforeComment.current) setPaused(false);
+      showToast("Reaction sent");
       onMutated && onMutated();
     } catch (error) {
       notify("Failed", error.message || "Could not post comment.");
@@ -1267,10 +1270,19 @@ export default function MomentViewer({
                   if (isMine) {
                     setCommentsOpen(true);
                   } else {
-                    setQuickEmojiTrayOpen(false);
                     wasPausedBeforeComment.current = pausedRef.current;
                     setPaused(true);
                     setInlineCommentOpen(true);
+                    setQuickEmojiTrayOpen(true);
+                    quickEmojiTranslateY.setValue(260);
+                    requestAnimationFrame(() => {
+                      Animated.spring(quickEmojiTranslateY, {
+                        toValue: 0,
+                        useNativeDriver: true,
+                        damping: 18,
+                        stiffness: 170,
+                      }).start();
+                    });
                   }
                 }}
                 className="flex-1 h-11 rounded-full bg-white/15 border border-white/25 flex-row items-center px-4 active:opacity-80"
@@ -1332,9 +1344,9 @@ export default function MomentViewer({
             {quickEmojiTrayOpen && (
               <Animated.View
                 {...quickEmojiPanResponder.panHandlers}
-                style={{ position: "absolute", left: 0, right: 0, top: "44%", zIndex: 36, flexDirection: "row", justifyContent: "space-evenly", alignItems: "center", transform: [{ translateY: quickEmojiTranslateY }] }}
+                style={{ position: "absolute", top: "41%", alignSelf: "center", width: 222, zIndex: 36, flexDirection: "row", flexWrap: "wrap", justifyContent: "center", alignItems: "center", paddingVertical: 8, borderRadius: 18, backgroundColor: "rgba(0,0,0,0.18)", transform: [{ translateY: quickEmojiTranslateY }] }}
               >
-                {["😂", "🎉", "😍", "🔥", "🙏", "👍"].map((emoji) => (
+                {["😂", "😮", "😍", "😢", "👏", "🔥"].map((emoji) => (
                   <Pressable
                     key={emoji}
                     onPress={() => {
@@ -1344,7 +1356,7 @@ export default function MomentViewer({
                     disabled={inlineCommentSending}
                     accessibilityRole="button"
                     accessibilityLabel="Send quick emoji comment"
-                    style={{ width: 48, height: 58, alignItems: "center", justifyContent: "center", opacity: inlineCommentSending ? 0.55 : 1 }}
+                    style={{ width: 72, height: 62, alignItems: "center", justifyContent: "center", opacity: inlineCommentSending ? 0.55 : 1 }}
                   >
                     <Text style={{ fontSize: 36, backgroundColor: "transparent" }}>{emoji}</Text>
                   </Pressable>
