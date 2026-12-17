@@ -10,7 +10,7 @@ const Btn = ({ icon, onPress, active }) => (
   </Pressable>
 );
 
-export default function ChatHeader({ peer, name, status, live, online, error, searchOpen, query, setQuery, setSearchOpen, onMenu, onCall, onCouple, onBack, onProfile }) {
+export default function ChatHeader({ peer, name, status, live, online, error, searchOpen, query, setQuery, setSearchOpen, onMenu, onCouple, onBack, onProfile }) {
   if (searchOpen) {
     return (
       <View className="h-16 flex-row items-center px-3 border-b border-white/5 bg-[#000000]">
@@ -36,7 +36,6 @@ export default function ChatHeader({ peer, name, status, live, online, error, se
         </View>
       </Pressable>
       <Btn icon="heart-circle-outline" onPress={onCouple} />
-      <Btn icon="call-outline" onPress={onCall} />
       <Btn icon="ellipsis-horizontal" onPress={onMenu} />
     </View>
   );

@@ -38,8 +38,3 @@ export const URL_RE = /(https?:\/\/[^\s]+)/gi;
 export const EMOJIS = ("😀 😃 😄 😁 😆 😅 😂 🤣 🙂 😉 😊 😇 🥰 😍 🤩 😘 😋 😛 😜 🤪 🤗 🤔 🤐 😐 😴 😎 🥳 😢 😭 😡 🥺 😱 " +
   "👍 👎 👏 🙌 🙏 💪 👋 🤝 ✌️ 🤞 👌 🔥 ✨ 🎉 💯 ❤️ 🧡 💛 💚 💙 💜 🖤 💔 💕 💖 🌹 ☕ 🍕 🎂 🎁 ✅ ❌").split(" ");
 
-export const callDeepLink = (me) => {
-  const uid = String(me?.user_id ?? me?.id ?? "").trim();
-  if (!uid) return null;
-  return `https://uxanexapps.vercel.app/chat/${encodeURIComponent(uid)}`;
-};

@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 import { View, Text, Modal, Pressable, FlatList, Image, Linking, Share, Switch, Alert } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { absUrl } from "../../api/client";
-import { chatDateLabel, hhmm, seen, callUrl } from "./chatUtils";
+import { chatDateLabel, hhmm, seen,  } from "./chatUtils";
 
 const Sheet = ({ visible, onClose, title, children }) => (
   <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
@@ -20,29 +20,6 @@ const Sheet = ({ visible, onClose, title, children }) => (
   </Modal>
 );
 
-const Row = ({ title, sub, onPress }) => (
-  <Pressable onPress={onPress} className="flex-row items-center px-4 py-4 mb-2.5 rounded-2xl bg-[#18233a] active:opacity-80">
-    <View className="flex-1">
-      <Text className="text-white text-[15px] font-medium">{title}</Text>
-      <Text className="text-[#8493ab] text-[12px] mt-0.5">{sub}</Text>
-    </View>
-    <Ionicons name="chevron-forward" size={16} color="#c4d2ea" />
-  </Pressable>
-);
-
-export const CallSheet = ({
-  visible,
-  onClose,
-  onVoiceCall,
-  onVideoCall,
-  onShareLink,
-}) => (
-  <Sheet visible={visible} onClose={onClose} title="Connect with this person">
-    <Row title="Voice call" sub="Private audio call" onPress={() => { onClose(); onVoiceCall(); }} />
-    <Row title="Video call" sub="Private video call" onPress={() => { onClose(); onVideoCall(); }} />
-    <Row title="Share meeting link" sub="Send a link so they can call you back" onPress={() => { onClose(); onShareLink(); }} />
-  </Sheet>
-);
 
 export const PrivacySheet = ({ visible, onClose, shareTyping, setShareTyping, online, lastSeen, name }) => (
   <Sheet visible={visible} onClose={onClose} title="Privacy">

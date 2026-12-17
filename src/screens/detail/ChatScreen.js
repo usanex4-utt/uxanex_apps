@@ -1,6 +1,3 @@
-// src/screens/detail/ChatScreen.js
-import { Share,  } from "react-native";
-import {  callDeepLink } from "../../components/chat/chatUtils";
 import React, {
   useCallback,
   useEffect,
@@ -42,7 +39,7 @@ import ChatMessage from "../../components/chat/ChatMessage";
 import ChatComposer from "../../components/chat/ChatComposer";
 import ChatSkeleton from "../../components/chat/ChatSkeleton";
 
-import { CallSheet, PrivacySheet, MediaSheet, MenuList } from "../../components/chat/ChatSheets";
+import {  PrivacySheet, MediaSheet, MenuList } from "../../components/chat/ChatSheets";
 
 import { chatController } from "../../store/controllers/chatController";
 import {
@@ -179,7 +176,6 @@ export default function ChatScreen({ navigation, route }) {
   const [attachOpen, setAttachOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
-  const [callOpen, setCallOpen] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [mediaOpen, setMediaOpen] = useState(false);
   const [emojiOpen, setEmojiOpen] = useState(false);
@@ -639,40 +635,6 @@ export default function ChatScreen({ navigation, route }) {
   }, []);
 
 
-const openCall = useCallback(
-  (mode) => {
-    const numericPeerId = Number(peer.id ?? peer.db_id);
-    if (!numericPeerId) {
-      Alert.alert("Call unavailable", "Missing peer id. Reopen the chat.");
-      return;
-    }
-    navigation.navigate("Call", {
-      peerUserId: numericPeerId,
-      peerName: peer?.name || peer?.username || "Chat",
-      mode,
-      isIncoming: false,
-      myUserId: currentDbId,   // ← NEW: numeric DB id
-    });
-  },
-  [peer, navigation, currentDbId]
-);
-
-  const shareCallLink = useCallback(async () => {
-    const link = callDeepLink(user);
-    if (!link) {
-      Alert.alert("Share unavailable", "Your user id is missing.");
-      return;
-    }
-    try {
-      await Share.share({
-        message: `📞 Call me on UtaNexa: ${link}`,
-      });
-    } catch {
-      // user cancelled
-    }
-  }, [user]);
-
-
   // =====================================================
   // SEARCH / FILTER
   // =====================================================
@@ -772,10 +734,7 @@ const openCall = useCallback(
           setMoreOpen(false);
           setMenuOpen((v) => !v);
         }}
-        onCall={() => {
-          closeAll();
-          setCallOpen(true);
-        }}
+    
         onCouple={() => navigation.navigate("CoupleChat", { user: peer })}
         onBack={() => {
           if (navigation.canGoBack()) navigation.goBack();
@@ -1005,13 +964,7 @@ const openCall = useCallback(
         </>
       ) : null}
 
-      <CallSheet
-        visible={callOpen}
-        onClose={() => setCallOpen(false)}
-        onVoiceCall={() => openCall("voice")}
-        onVideoCall={() => openCall("video")}
-        onShareLink={shareCallLink}
-      />
+      
       <PrivacySheet
         visible={privacyOpen}
         onClose={() => setPrivacyOpen(false)}
