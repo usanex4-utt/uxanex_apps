@@ -18,6 +18,7 @@ import {
   Easing,
   PanResponder,
   BackHandler,
+  Dimensions,
 } from "react-native";
 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -310,6 +311,45 @@ export default function MomentViewer({
   const flyingHeart = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
   const flyingHeartScale = useRef(new Animated.Value(0.85)).current;
   const flyingHeartOpacity = useRef(new Animated.Value(1)).current;
+  const [flyingEmoji, setFlyingEmoji] = useState("");
+  const flyingEmojiPosition = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
+  const flyingEmojiScale = useRef(new Animated.Value(1)).current;
+  const flyingEmojiOpacity = useRef(new Animated.Value(1)).current;
+
+  const playFlyingEmoji = (emoji) => {
+    const { width, height } = Dimensions.get("window");
+    const startX = width / 2 - 24;
+    const startY = height * 0.41;
+    setFlyingEmoji(emoji);
+    flyingEmojiPosition.setValue({ x: startX, y: startY });
+    flyingEmojiScale.setValue(1);
+    flyingEmojiOpacity.setValue(1);
+    Animated.parallel([
+      Animated.timing(flyingEmojiPosition, {
+        toValue: { x: 64, y: viewerTopInset + 38 },
+        duration: 720,
+        easing: Easing.inOut(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.sequence([
+        Animated.spring(flyingEmojiScale, {
+          toValue: 1.65, friction: 5, useNativeDriver: true,
+        }),
+        Animated.timing(flyingEmojiScale, {
+          toValue: 0.42, duration: 470, easing: Easing.in(Easing.quad), useNativeDriver: true,
+        }),
+      ]),
+      Animated.timing(flyingEmojiOpacity, {
+        toValue: 0, duration: 720, easing: Easing.in(Easing.quad), useNativeDriver: true,
+      }),
+    ]).start(() => {
+      setFlyingEmoji("");
+      flyingEmojiPosition.setValue({ x: 0, y: 0 });
+      flyingEmojiScale.setValue(1);
+      flyingEmojiOpacity.setValue(1);
+      sendInlineEmojiComment(emoji);
+    });
+  };
 
   const indexRef = useRef(index);
   const momentsRef = useRef(moments);
@@ -1200,6 +1240,26 @@ export default function MomentViewer({
             </>
           )}
 
+          {Boolean(flyingEmoji) && (
+            <Animated.View
+              pointerEvents="none"
+              style={{
+                position: "absolute",
+                left: 0,
+                top: 0,
+                zIndex: 45,
+                opacity: flyingEmojiOpacity,
+                transform: [
+                  { translateX: flyingEmojiPosition.x },
+                  { translateY: flyingEmojiPosition.y },
+                  { scale: flyingEmojiScale },
+                ],
+              }}
+            >
+              <Text style={{ fontSize: 42, includeFontPadding: false }}>{flyingEmoji}</Text>
+            </Animated.View>
+          )}
+
           {current.caption &&
             current.moment_type !== "text" && (
               <View
@@ -1363,14 +1423,14 @@ export default function MomentViewer({
                     key={emoji}
                     onPress={() => {
                       setQuickEmojiTrayOpen(false);
-                      sendInlineEmojiComment(emoji);
+                      playFlyingEmoji(emoji);
                     }}
                     disabled={inlineCommentSending}
                     accessibilityRole="button"
                     accessibilityLabel="Send quick emoji comment"
-                    style={{ width: 72, height: 62, alignItems: "center", justifyContent: "center", opacity: inlineCommentSending ? 0.55 : 1 }}
+                    style={{ width: 76, height: 66, alignItems: "center", justifyContent: "center", opacity: inlineCommentSending ? 0.55 : 1 }}
                   >
-                    <Text style={{ fontSize: 36, backgroundColor: "transparent" }}>{emoji}</Text>
+                    <Text style={{ fontSize: 40, backgroundColor: "transparent" }}>{emoji}</Text>
                   </Pressable>
                 ))}
               </Animated.View>
