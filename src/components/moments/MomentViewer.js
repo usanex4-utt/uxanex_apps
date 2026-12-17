@@ -1543,16 +1543,11 @@ export default function MomentViewer({
             {isMine && (
               <Pressable
                 onPress={() => setViewsOpen(true)}
-                className="h-11 px-3 rounded-full bg-white/15 border border-white/25 flex-row items-center active:opacity-80"
+                className="h-11 px-3 rounded-full items-center justify-center active:opacity-80"
+                style={{ marginLeft: "auto" }}
               >
-                <Ionicons
-                  name="eye-outline"
-                  size={15}
-                  color="#fff"
-                />
-
-                <Text className="text-white text-[12px] font-bold ml-1">
-                  {current.views_count || 0}
+                <Text className="text-white text-[12px] font-bold">
+                  View
                 </Text>
               </Pressable>
             )}
