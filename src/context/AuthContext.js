@@ -84,10 +84,25 @@ export function AuthProvider({ children }) {
   const signOut = useCallback(async () => {
     registeredForUser.current = null;
 
-    // ✅ ADD — browser push cleanup
-    await unregisterWebPushNotifications();
+    // Push cleanup must not prevent the user from leaving the account.
+    try {
+      await unregisterWebPushNotifications();
+    } catch (error) {
+      console.log("Push logout cleanup failed:", error?.message || error);
+    }
 
-    await dispatch(signOutThunk());
+    // Clear the authenticated state so Navigation switches to Login.
+    try {
+      await dispatch(signOutThunk()).unwrap();
+    } catch (error) {
+      console.log("Server logout failed; clearing local session:", error?.message || error);
+      try {
+        await clearSession();
+      } catch (clearError) {
+        console.log("Local session cleanup failed:", clearError?.message || clearError);
+      }
+      dispatch(clearUser());
+    }
   }, [dispatch]);
 
   // ── Sign in user ──────────────────────────────────
