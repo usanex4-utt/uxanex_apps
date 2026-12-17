@@ -1389,12 +1389,7 @@ export default function MomentViewer({
               style={{ width: 38, height: 40, alignItems: "center", justifyContent: "center", marginRight: 2 }}
             >
               <Animated.View style={{ width: 34, height: 34, alignItems: "center", justifyContent: "center", transform: [{ scale: burstScale }] }}>
-                <View pointerEvents="none" style={{ position: "absolute", left: 3, right: 3, bottom: 3, height: 17, flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between" }}>
-                  {[9, 15, 12, 21].map((height, i) => (
-                    <View key={i} style={{ width: 5, height, borderWidth: 1.5, borderColor: "#FFFFFF", borderBottomWidth: 0, borderTopLeftRadius: 1, borderTopRightRadius: 1 }} />
-                  ))}
-                </View>
-                <Ionicons name="trending-up" size={31} color="#FFFFFF" style={{ position: "absolute", top: -1, right: -1 }} />
+                <Ionicons name="trending-up" size={32} color="#FFFFFF" />
               </Animated.View>
             </Pressable>
           )}
@@ -1784,9 +1779,10 @@ export default function MomentViewer({
                 className="h-11 rounded-full items-center justify-center active:opacity-80"
                 style={{ width: 72, backgroundColor: "rgba(10,12,18,0.48)", borderWidth: 1, borderColor: "rgba(255,255,255,0.42)" }}
               >
-                <Text className="text-white text-[14px] font-bold">
-                  View
-                </Text>
+                <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 }}>
+                  <Ionicons name="eye-outline" size={17} color="#fff" />
+                  <Text className="text-white text-[13px] font-bold">View</Text>
+                </View>
               </Pressable>
             )}
 
