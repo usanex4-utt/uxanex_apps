@@ -223,13 +223,24 @@ export default function MomentViewer({
   }, [quickEmojiTrayOpen]);
 
   useEffect(() => {
-    if (!quickEmojiTrayOpen) return;
+    if (!inlineCommentOpen && !quickEmojiTrayOpen) return;
+
     const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      // Let Android close the keyboard first. The keyboard-hide listener then
+      // closes the comment composer and emoji tray together.
+      if (keyboardHeight > 0) return false;
+
+      // If the keyboard is already closed, Back closes the whole composer.
       setQuickEmojiTrayOpen(false);
+      quickEmojiTrayOpenRef.current = false;
+      setInlineComment("");
+      setInlineCommentOpen(false);
+      if (!wasPausedBeforeComment.current) setPaused(false);
       return true;
     });
+
     return () => subscription.remove();
-  }, [quickEmojiTrayOpen]);
+  }, [inlineCommentOpen, quickEmojiTrayOpen, keyboardHeight]);
 
   const quickEmojiPanResponder = useRef(PanResponder.create({
     onStartShouldSetPanResponder: () => false,
