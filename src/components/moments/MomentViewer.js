@@ -1483,7 +1483,7 @@ export default function MomentViewer({
           {isMine && current?.moment_type === "video" && reelUploadState !== "idle" && (
             <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center", zIndex: 18 }}>
               <View style={{ width: 112, height: 112, borderRadius: 56, backgroundColor: "rgba(0,0,0,0.68)", borderWidth: 3, borderColor: reelUploadState === "uploaded" ? "#35d39a" : "rgba(255,255,255,0.25)", alignItems: "center", justifyContent: "center" }}>
-                {reelUploadState === "uploaded" ? <Ionicons name="checkmark-circle" size={38} color="#35d39a" /> : <><ActivityIndicator size="large" color="#fff" /><Text style={{ color: "#fff", fontSize: 17, fontWeight: "800", marginTop: 5 }}>{reelUploadProgress}%</Text></>}
+                {reelUploadState === "uploaded" ? null : <><ActivityIndicator size="large" color="#fff" /><Text style={{ color: "#fff", fontSize: 17, fontWeight: "800", marginTop: 5 }}>{reelUploadProgress}%</Text></>}
               </View>
               {reelUploadState === "uploaded" && <Text style={{ color: "#fff", fontSize: 15, fontWeight: "800", marginTop: 10 }}>Uploaded</Text>}
             </View>
