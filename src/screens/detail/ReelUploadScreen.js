@@ -36,7 +36,7 @@ export default function ReelUploadScreen({ navigation, route }) {
     const prepareMomentVideo = async () => {
       try {
         let localUri = sourceMomentVideoUrl;
-        if (/^https?:\\/\\//i.test(sourceMomentVideoUrl)) {
+        if (/^https?:\/\//i.test(sourceMomentVideoUrl)) {
           const directory = FileSystem.cacheDirectory || FileSystem.documentDirectory;
           if (!directory) throw new Error("Video cache is unavailable.");
           const downloaded = await FileSystem.downloadAsync(
