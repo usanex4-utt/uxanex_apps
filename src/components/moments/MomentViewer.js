@@ -1,5 +1,6 @@
 
 import React, { useEffect, useRef, useState, useCallback } from "react";
+import { useNavigation } from "@react-navigation/native";
 import {
   Modal,
   View,
@@ -130,6 +131,7 @@ export default function MomentViewer({
   onMutated,
 }) {
   const insets = useSafeAreaInsets();
+  const navigation = useNavigation();
 
   // Keep the system status bar visible and place moment content below it.
   const viewerTopInset = insets.top || 0;
@@ -1539,6 +1541,20 @@ export default function MomentViewer({
 
                 </>
               )}
+
+            {isMine && current?.moment_type === "video" && (
+              <Pressable
+                onPress={() => navigation.navigate("ReelUpload", {
+                  sourceMomentVideoUrl: mediaUri(current),
+                  sourceMomentCaption: current.caption || "",
+                })}
+                className="h-11 px-3 rounded-full items-center justify-center active:opacity-80"
+                accessibilityRole="button"
+                accessibilityLabel="Add Reel"
+              >
+                <Text className="text-white text-[13px] font-bold">Add Reel</Text>
+              </Pressable>
+            )}
 
             {isMine && (
               <Pressable
