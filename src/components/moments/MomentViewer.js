@@ -278,11 +278,21 @@ export default function MomentViewer({
         xhr.onload = () => {
           reelUploadXhrRef.current = null;
           let data = {}; try { data = JSON.parse(xhr.responseText || "{}"); } catch {}
-          if (xhr.status >= 200 && xhr.status < 300) resolve(data);
+          if (reelUploadCancelledRef.current) {
+            const error = new Error("Upload cancelled.");
+            error.name = "AbortError";
+            reject(error);
+          } else if (xhr.status >= 200 && xhr.status < 300) resolve(data);
           else reject(new Error(data?.detail || data?.message || "Upload failed (" + xhr.status + ")"));
         };
         xhr.onerror = () => reject(new Error("Network error while uploading Reel."));
         xhr.onabort = () => { const error = new Error("Upload cancelled."); error.name = "AbortError"; reject(error); };
+        if (reelUploadCancelledRef.current) {
+          const error = new Error("Upload cancelled.");
+          error.name = "AbortError";
+          reject(error);
+          return;
+        }
         xhr.send(form);
       });
       if (reelUploadCancelledRef.current) return;
@@ -1719,7 +1729,7 @@ export default function MomentViewer({
               <Pressable
                 onPress={() => setViewsOpen(true)}
                 className="h-11 px-3 rounded-full items-center justify-center active:opacity-80"
-                style={{ marginLeft: "auto" }}
+                style={{ marginLeft: "auto", backgroundColor: "rgba(255,255,255,0.17)", borderWidth: 1, borderColor: "rgba(255,255,255,0.28)" }}
               >
                 <Text className="text-white text-[14px] font-bold">
                   View
