@@ -1388,8 +1388,13 @@ export default function MomentViewer({
               accessibilityLabel="Coming soon"
               style={{ width: 38, height: 40, alignItems: "center", justifyContent: "center", marginRight: 2 }}
             >
-              <Animated.View style={{ transform: [{ scale: burstScale }] }}>
-                <Ionicons name="sparkles" size={25} color="#FFFFFF" />
+              <Animated.View style={{ width: 34, height: 34, alignItems: "center", justifyContent: "center", transform: [{ scale: burstScale }] }}>
+                <View pointerEvents="none" style={{ position: "absolute", left: 3, right: 3, bottom: 3, height: 17, flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between" }}>
+                  {[9, 15, 12, 21].map((height, i) => (
+                    <View key={i} style={{ width: 5, height, borderWidth: 1.5, borderColor: "#FFFFFF", borderBottomWidth: 0, borderTopLeftRadius: 1, borderTopRightRadius: 1 }} />
+                  ))}
+                </View>
+                <Ionicons name="trending-up" size={31} color="#FFFFFF" style={{ position: "absolute", top: -1, right: -1 }} />
               </Animated.View>
             </Pressable>
           )}
@@ -1616,8 +1621,8 @@ export default function MomentViewer({
         {/* FOOTER */}
 
         <View
-          className="absolute left-0 right-0 z-20 px-4"
-          style={{ bottom: keyboardHeight > 0 && !isMine ? keyboardHeight + 8 : insets.bottom + 16 }}
+          className="absolute left-0 right-0 z-20 px-3"
+          style={{ bottom: keyboardHeight > 0 && !isMine ? keyboardHeight + 8 : insets.bottom + 8 }}
         >
           {inlineCommentOpen && !isMine ? (
             <View className="flex-row items-center gap-2 rounded-full px-1 py-1" style={{ backgroundColor: "transparent", borderWidth: 0 }}>
@@ -1648,7 +1653,7 @@ export default function MomentViewer({
 
             </View>
           ) : (
-            <View className="flex-row items-center gap-3">
+            <View className="flex-row items-center" style={{ gap: 8 }}>
               <Pressable
                 onPress={() => {
                   if (isMine) {
@@ -1689,7 +1694,7 @@ export default function MomentViewer({
                     });
                   }
                 }}
-                style={{ width: "50%", height: 44, borderRadius: 999, backgroundColor: "rgba(255,255,255,0.15)", borderWidth: 1, borderColor: "rgba(255,255,255,0.25)", flexDirection: "row", alignItems: "center", paddingHorizontal: 16 }}
+                style={{ flex: 1, minWidth: 0, height: 44, borderRadius: 999, backgroundColor: "rgba(10,12,18,0.48)", borderWidth: 1, borderColor: "rgba(255,255,255,0.42)", flexDirection: "row", alignItems: "center", paddingHorizontal: 12 }}
                 className="active:opacity-80"
               >
                 <Ionicons name="pulse-outline" size={18} color="#fff" />
@@ -1761,8 +1766,8 @@ export default function MomentViewer({
                     }
                     uploadMomentAsReel();
                   }}
-                  className="h-11 px-3 rounded-full items-center justify-center active:opacity-80"
-                  style={{ backgroundColor: "rgba(255,255,255,0.17)", borderWidth: 1, borderColor: "rgba(255,255,255,0.28)" }}
+                  className="h-11 rounded-full items-center justify-center active:opacity-80"
+                  style={{ flex: 1.05, minWidth: 0, paddingHorizontal: 8, backgroundColor: "rgba(10,12,18,0.48)", borderWidth: 1, borderColor: "rgba(255,255,255,0.42)" }}
                   accessibilityRole="button"
                   accessibilityLabel={reelUploadState === "uploading" && reelUploadingMomentId === String(current.id) ? "Cancel Reel upload" : "Add Reel"}
                 >
@@ -1776,8 +1781,8 @@ export default function MomentViewer({
             {isMine && (
               <Pressable
                 onPress={() => setViewsOpen(true)}
-                className="h-11 px-3 rounded-full items-center justify-center active:opacity-80"
-                style={{ marginLeft: "auto", backgroundColor: "rgba(255,255,255,0.17)", borderWidth: 1, borderColor: "rgba(255,255,255,0.28)" }}
+                className="h-11 rounded-full items-center justify-center active:opacity-80"
+                style={{ width: 72, backgroundColor: "rgba(10,12,18,0.48)", borderWidth: 1, borderColor: "rgba(255,255,255,0.42)" }}
               >
                 <Text className="text-white text-[14px] font-bold">
                   View
