@@ -173,23 +173,6 @@ export default function MomentViewer({
     };
   }, [inlineCommentOpen, inlineCommentSending]);
 
-  useEffect(() => {
-    let active = true;
-    if (!visible || !isMine || !current?.id) {
-      setCommentsCount(0);
-      return () => { active = false; };
-    }
-    MomentsAPI.comments(current.id)
-      .then((data) => {
-        if (!active) return;
-        const comments = data.comments || [];
-        const people = new Set(comments.map((item) => String(item.user_id || item.sender_user_id || item.username || item.id)));
-        setCommentsCount(people.size);
-      })
-      .catch(() => { if (active) setCommentsCount(0); });
-    return () => { active = false; };
-  }, [visible, isMine, current?.id]);
-
   const sendInlineComment = async () => {
     const content = inlineComment.trim();
     if (!content || inlineCommentSending || !current?.id) return;
@@ -412,6 +395,24 @@ export default function MomentViewer({
         viewerId != null &&
         String(current.user_id) === String(viewerId))
   );
+
+  useEffect(() => {
+    let active = true;
+    if (!visible || !isMine || !current?.id) {
+      setCommentsCount(0);
+      return () => { active = false; };
+    }
+    MomentsAPI.comments(current.id)
+      .then((data) => {
+        if (!active) return;
+        const comments = data.comments || [];
+        const people = new Set(comments.map((item) => String(item.user_id || item.sender_user_id || item.username || item.id)));
+        setCommentsCount(people.size);
+      })
+      .catch(() => { if (active) setCommentsCount(0); });
+    return () => { active = false; };
+  }, [visible, isMine, current?.id]);
+
 
   const momentOwnerId = owner?.user_id ?? owner?.id ?? current?.user_id;
   const [ownerFollowing, setOwnerFollowing] = useState(false);
