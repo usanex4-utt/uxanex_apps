@@ -8,10 +8,10 @@ import { useAuth } from "../../context/AuthContext";
 import { refreshUnhiddenMomentGroup } from "../../store/slices/momentsSlice";
 
 const ROWS = [
-  ["comments_enabled", "Comments", "Allow others to comment on your moments"],
-  ["reactions_enabled", "Reactions", "Allow others to react to your moments"],
-  ["viewers_visible", "Viewer list", "Let you see who viewed your moments"],
-  ["notifications_enabled", "Notifications", "Notify me about moment reactions & comments"],
+  ["comments_enabled", "Comments", "Allow others to comment on your moments", "chatbubble-ellipses-outline", "#62B6FF"],
+  ["reactions_enabled", "Reactions", "Allow others to react to your moments", "heart-outline", "#FF6B91"],
+  ["viewers_visible", "Viewer list", "Let you see who viewed your moments", "eye-outline", "#A78BFA"],
+  ["notifications_enabled", "Notifications", "Notify me about moment reactions & comments", "notifications-outline", "#F5B84B"],
 ];
 
 export default function MomentSettingsScreen({ navigation }) {
@@ -71,10 +71,10 @@ export default function MomentSettingsScreen({ navigation }) {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-[#05070b]">
+    <SafeAreaView className="flex-1 bg-[#292929]">
       <View className="h-14 flex-row items-center px-3">
         <Pressable onPress={() => navigation.goBack()} hitSlop={8}
-          className="w-10 h-10 rounded-full bg-white/8 items-center justify-center">
+          className="w-10 h-10 rounded-full bg-[#3A3A3A] items-center justify-center">
           <Ionicons name="chevron-back" size={22} color="#fff" />
         </Pressable>
         <Text className="flex-1 text-center text-white text-[16px] font-bold">Moments</Text>
@@ -95,9 +95,13 @@ export default function MomentSettingsScreen({ navigation }) {
                 Control how others interact with your moments.
               </Text>
             </View>
-            {ROWS.map(([k, label, sub]) => (
+            {ROWS.map(([k, label, sub, icon, iconColor]) => (
               <View key={k} className="flex-row items-center p-4 rounded-2xl
-                                       bg-white/4 border border-white/8">
+                                       bg-[#353535] border border-[#414141]">
+                <View className="w-11 h-11 rounded-2xl items-center justify-center mr-3"
+                  style={{ backgroundColor: iconColor + "22" }}>
+                  <Ionicons name={icon} size={22} color={iconColor} />
+                </View>
                 <View className="flex-1 pr-3">
                   <Text className="text-white text-[14px] font-semibold">{label}</Text>
                   <Text className="text-[#71809a] text-[11px] mt-0.5">{sub}</Text>
@@ -107,7 +111,12 @@ export default function MomentSettingsScreen({ navigation }) {
               </View>
             ))}
             <View className="mt-4 mb-1">
-              <Text className="text-white text-[18px] font-extrabold mb-1">Hidden statuses</Text>
+              <View className="flex-row items-center mb-1">
+                <View className="w-9 h-9 rounded-xl bg-[#A78BFA]/20 items-center justify-center mr-2">
+                  <Ionicons name="eye-off-outline" size={20} color="#B9A2FF" />
+                </View>
+                <Text className="text-white text-[18px] font-extrabold">Hidden statuses</Text>
+              </View>
               <Text className="text-[#71809a] text-[12px]">
                 Statuses you hide are saved here. Unhide them to show them on Home again.
               </Text>
@@ -115,7 +124,7 @@ export default function MomentSettingsScreen({ navigation }) {
             {hiddenMoments.length === 0 ? (
               <Text className="text-[#71809a] text-[12px] px-1 py-3">No hidden statuses.</Text>
             ) : hiddenMoments.map((moment) => (
-              <View key={String(moment.id)} className="flex-row items-center p-3 rounded-2xl bg-white/4 border border-white/8">
+              <View key={String(moment.id)} className="flex-row items-center p-3 rounded-2xl bg-[#353535] border border-[#414141]">
                 <View className="flex-1 pr-3">
                   <Text className="text-white text-[13px] font-semibold" numberOfLines={2}>
                     {moment.caption || "Status"}
@@ -127,7 +136,7 @@ export default function MomentSettingsScreen({ navigation }) {
                 <Pressable
                   onPress={() => unhide(moment)}
                   disabled={!!unhidingId}
-                  className="px-3 py-2 rounded-xl bg-[#247cff]/20"
+                  className="px-3 py-2 rounded-xl bg-[#247cff]/25"
                 >
                   {unhidingId === moment.id
                     ? <ActivityIndicator size="small" color="#8fb4ff" />
@@ -136,9 +145,11 @@ export default function MomentSettingsScreen({ navigation }) {
               </View>
             ))}
             <Pressable onPress={() => navigation.navigate("MomentArchive")}
-              className="flex-row items-center p-4 rounded-2xl bg-white/4
-                         border border-white/8 active:opacity-80">
-              <Ionicons name="archive-outline" size={20} color="#8fb4ff" />
+              className="flex-row items-center p-4 rounded-2xl bg-[#353535]
+                         border border-[#414141] active:opacity-80">
+              <View className="w-11 h-11 rounded-2xl bg-[#8FB4FF]/20 items-center justify-center">
+                <Ionicons name="archive-outline" size={22} color="#8fb4ff" />
+              </View>
               <Text className="flex-1 ml-3 text-white text-[14px] font-semibold">
                 Archive
               </Text>
