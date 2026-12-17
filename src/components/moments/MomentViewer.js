@@ -29,6 +29,8 @@ import * as Clipboard from "expo-clipboard";
 
 import { Avatar } from "../ui";
 import { MomentsAPI } from "../../api/moments";
+import { api } from "../../api/client";
+import { EP } from "../../api/endpoints";
 
 import {
   mediaUri,
@@ -392,6 +394,47 @@ export default function MomentViewer({
         viewerId != null &&
         String(current.user_id) === String(viewerId))
   );
+
+  const momentOwnerId = owner?.user_id ?? owner?.id ?? current?.user_id;
+  const [ownerFollowing, setOwnerFollowing] = useState(false);
+  const [ownerFollowLoading, setOwnerFollowLoading] = useState(false);
+  const canFollowOwner = Boolean(
+    visible && momentOwnerId != null && viewerId != null &&
+    String(momentOwnerId) !== String(viewerId) && !isMine
+  );
+
+  useEffect(() => {
+    let active = true;
+    setOwnerFollowing(false);
+    if (!canFollowOwner) return () => { active = false; };
+
+    api(EP.followStatus(String(momentOwnerId)))
+      .then((data) => {
+        if (active) setOwnerFollowing(Boolean(data?.is_following));
+      })
+      .catch((error) => {
+        console.warn("[MomentViewer] Follow status load failed:", error?.message || error);
+      });
+
+    return () => { active = false; };
+  }, [canFollowOwner, momentOwnerId]);
+
+  const toggleOwnerFollow = async () => {
+    if (!canFollowOwner || ownerFollowLoading) return;
+    const nextFollowing = !ownerFollowing;
+    setOwnerFollowLoading(true);
+    try {
+      await api(nextFollowing ? EP.follow : EP.unfollow, {
+        method: "POST",
+        body: { user_id: String(momentOwnerId) },
+      });
+      setOwnerFollowing(nextFollowing);
+    } catch (error) {
+      notify("Follow failed", error?.message || "Could not update follow status.");
+    } finally {
+      setOwnerFollowLoading(false);
+    }
+  };
 
   useEffect(() => {
     if (inlineCommentOpen && !isMine) {
@@ -1121,6 +1164,32 @@ export default function MomentViewer({
                 : ""}
             </Text>
           </View>
+
+          {canFollowOwner && (
+            <Pressable
+              onPress={toggleOwnerFollow}
+              disabled={ownerFollowLoading}
+              accessibilityRole="button"
+              accessibilityLabel={ownerFollowing ? "Following" : "Follow"}
+              style={{
+                minWidth: ownerFollowing ? 88 : 72,
+                height: 34,
+                paddingHorizontal: 12,
+                borderRadius: 10,
+                alignItems: "center",
+                justifyContent: "center",
+                marginRight: 8,
+                backgroundColor: ownerFollowing ? "rgba(255,255,255,0.10)" : "#247DFE",
+                borderWidth: ownerFollowing ? 1.3 : 1,
+                borderColor: ownerFollowing ? "rgba(255,255,255,0.72)" : "#247DFE",
+                opacity: ownerFollowLoading ? 0.65 : 1,
+              }}
+            >
+              <Text style={{ color: "#fff", fontSize: 12, fontWeight: "700" }}>
+                {ownerFollowLoading ? "..." : ownerFollowing ? "Following" : "Follow"}
+              </Text>
+            </Pressable>
+          )}
 
           {moreOpen ? (
             <View
