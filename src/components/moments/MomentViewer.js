@@ -1386,7 +1386,7 @@ export default function MomentViewer({
               hitSlop={10}
               accessibilityRole="button"
               accessibilityLabel="Coming soon"
-              style={{ width: 38, height: 40, alignItems: "center", justifyContent: "center", marginRight: 2 }}
+              style={{ width: 38, height: 40, alignItems: "center", justifyContent: "center", marginRight: 2, transform: [{ translateX: -4 }] }}
             >
               <Animated.View style={{ width: 34, height: 34, alignItems: "center", justifyContent: "center", transform: [{ scale: burstScale }] }}>
                 <Ionicons name="trending-up" size={32} color="#FFFFFF" />
