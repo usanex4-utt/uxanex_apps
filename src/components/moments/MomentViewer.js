@@ -339,7 +339,7 @@ export default function MomentViewer({
       }),
       Animated.sequence([
         Animated.spring(flyingEmojiScale, {
-          toValue: 1.65, friction: 5, useNativeDriver: true,
+          toValue: 1.8, friction: 5, useNativeDriver: true,
         }),
         Animated.timing(flyingEmojiScale, {
           toValue: 0.42, duration: 470, easing: Easing.in(Easing.quad), useNativeDriver: true,
@@ -1262,7 +1262,7 @@ export default function MomentViewer({
                 ],
               }}
             >
-              <Text style={{ fontSize: 42, includeFontPadding: false }}>{flyingEmoji}</Text>
+              <Text style={{ fontSize: 56, includeFontPadding: false }}>{flyingEmoji}</Text>
             </Animated.View>
           )}
 
@@ -1272,7 +1272,7 @@ export default function MomentViewer({
                 className="absolute left-4 right-4 px-4 py-3 rounded-2xl bg-black/55"
                 style={{
                   pointerEvents: "none",
-                  bottom: (keyboardHeight > 0 && !isMine ? keyboardHeight : insets.bottom) + 64,
+                  bottom: (keyboardHeight > 0 && !isMine ? keyboardHeight : insets.bottom) + 44,
                 }}
               >
                 <Text className="text-white text-[14px] leading-5">
