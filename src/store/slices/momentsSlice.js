@@ -79,7 +79,8 @@ const slice = createSlice({
       if (index >= 0) state.groups[index] = group;
       else state.groups.push(group);
       state.lastFetchedAt = Date.now();
-    },\n    clearMoments(state) {
+    },
+    clearMoments(state) {
       state.groups = [];
       state.status = "idle";
       state.error = null;
@@ -106,7 +107,8 @@ const slice = createSlice({
         if (index >= 0) state.groups[index] = group;
         else state.groups.push(group);
         state.lastFetchedAt = Date.now();
-      })\n      .addCase(fetchStoryRow.rejected, (state, action) => {
+      })
+      .addCase(fetchStoryRow.rejected, (state, action) => {
         state.status = "idle";
         state.error = action.payload || action.error.message;
       });
