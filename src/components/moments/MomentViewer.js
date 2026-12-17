@@ -185,7 +185,6 @@ export default function MomentViewer({
       setQuickEmojiTrayOpen(false);
       Keyboard.dismiss();
       if (!wasPausedBeforeComment.current) setPaused(false);
-      showToast("Reaction sent");
       onMutated && onMutated();
     } catch (error) {
       notify("Failed", error.message || "Could not post comment.");
@@ -205,8 +204,10 @@ export default function MomentViewer({
       ));
       setInlineComment("");
       setInlineCommentOpen(false);
+      setQuickEmojiTrayOpen(false);
       Keyboard.dismiss();
       if (!wasPausedBeforeComment.current) setPaused(false);
+      showToast("Reaction sent");
       onMutated && onMutated();
     } catch (error) {
       notify("Failed", error.message || "Could not post comment.");
