@@ -1,9 +1,10 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { View, Text, Pressable, ScrollView, TextInput, Alert, ActivityIndicator, KeyboardAvoidingView, Platform } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { api } from "../../api/client";
 import { EP } from "../../api/endpoints";
+import * as FileSystem from "expo-file-system";
 import VideoPicker from "../../components/reel-upload/VideoPicker";
 import TagField, { Field, inputBase, parseTags, TagChips } from "../../components/reel-upload/TagField";
 import CategoryPicker from "../../components/reel-upload/CategoryPicker";
@@ -11,9 +12,11 @@ import LanguagePicker from "../../components/reel-upload/LanguagePicker";
 
 const MIME = { mp4: "video/mp4", mov: "video/quicktime", webm: "video/webm", mkv: "video/x-matroska" };
 
-export default function ReelUploadScreen({ navigation }) {
+export default function ReelUploadScreen({ navigation, route }) {
+  const sourceMomentVideoUrl = route?.params?.sourceMomentVideoUrl;
+  const sourceMomentCaption = route?.params?.sourceMomentCaption || "";
   const [video, setVideo] = useState(null);
-  const [caption, setCaption] = useState("");
+  const [caption, setCaption] = useState(sourceMomentCaption);
   const [hashtags, setHashtags] = useState("");
   const [language, setLanguage] = useState("");
   const [category, setCategory] = useState("reels");
@@ -23,6 +26,40 @@ export default function ReelUploadScreen({ navigation }) {
   const [toast, setToast] = useState(null);
   
   const abortRef = useRef(null);
+
+  // When opened from an owner's video Moment, reuse that exact video and caption.
+  useEffect(() => {
+    let active = true;
+    if (!sourceMomentVideoUrl) return () => { active = false; };
+
+    setCaption(sourceMomentCaption);
+    const prepareMomentVideo = async () => {
+      try {
+        let localUri = sourceMomentVideoUrl;
+        if (/^https?:\\/\\//i.test(sourceMomentVideoUrl)) {
+          const directory = FileSystem.cacheDirectory || FileSystem.documentDirectory;
+          if (!directory) throw new Error("Video cache is unavailable.");
+          const downloaded = await FileSystem.downloadAsync(
+            sourceMomentVideoUrl,
+            `${directory}utanexa-moment-reel-${Date.now()}.mp4`
+          );
+          localUri = downloaded?.uri;
+        }
+        if (!localUri) throw new Error("Could not prepare this Moment video.");
+        if (active) {
+          setVideo({
+            uri: localUri,
+            fileName: "utanexa-moment-reel.mp4",
+            mimeType: "video/mp4",
+          });
+        }
+      } catch (error) {
+        if (active) setToast({ type: "error", msg: error?.message || "Could not load Moment video." });
+      }
+    };
+    prepareMomentVideo();
+    return () => { active = false; };
+  }, [sourceMomentVideoUrl, sourceMomentCaption]);
 
   const buildFormData = async () => {
     const extFromUri = (video.uri.split("?")[0].split(".").pop() || "").toLowerCase();
