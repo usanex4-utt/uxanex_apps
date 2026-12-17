@@ -1172,9 +1172,9 @@ export default function MomentViewer({
               accessibilityRole="button"
               accessibilityLabel={ownerFollowing ? "Following" : "Follow"}
               style={{
-                minWidth: ownerFollowing ? 88 : 72,
-                height: 34,
-                paddingHorizontal: 12,
+                minWidth: ownerFollowing ? 80 : 66,
+                height: 30,
+                paddingHorizontal: 10,
                 borderRadius: 10,
                 alignItems: "center",
                 justifyContent: "center",
@@ -1185,7 +1185,7 @@ export default function MomentViewer({
                 opacity: ownerFollowLoading ? 0.65 : 1,
               }}
             >
-              <Text style={{ color: "#fff", fontSize: 12, fontWeight: "700" }}>
+              <Text style={{ color: "#fff", fontSize: 11, fontWeight: "700" }}>
                 {ownerFollowLoading ? "..." : ownerFollowing ? "Following" : "Follow"}
               </Text>
             </Pressable>
