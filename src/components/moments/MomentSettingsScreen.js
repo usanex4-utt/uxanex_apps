@@ -15,12 +15,18 @@ export default function MomentSettingsScreen({ navigation }) {
   const [settings, setSettings] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [hiddenMoments, setHiddenMoments] = useState([]);
+  const [unhidingId, setUnhidingId] = useState(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
       const d = await MomentsAPI.getSettings();
       setSettings(d.settings);
+      try {
+        const hidden = await MomentsAPI.hidden();
+        setHiddenMoments(hidden?.moments || []);
+      } catch { setHiddenMoments([]); }
     } catch { setSettings(null); }
     setLoading(false);
   }, []);
@@ -28,6 +34,20 @@ export default function MomentSettingsScreen({ navigation }) {
   useEffect(() => { load(); }, [load]);
 
   const update = (patch) => setSettings((s) => ({ ...s, ...patch }));
+
+  const unhide = async (moment) => {
+    if (unhidingId) return;
+    setUnhidingId(moment.id);
+    try {
+      await MomentsAPI.unhideOne(moment.id);
+      setHiddenMoments((items) => items.filter((item) => String(item.id) !== String(moment.id)));
+      Alert.alert("Unhidden", "This status will appear on Home again.");
+    } catch (e) {
+      Alert.alert("Failed", e.message || "Unable to unhide status.");
+    } finally {
+      setUnhidingId(null);
+    }
+  };
 
   const save = async () => {
     setSaving(true);
@@ -72,6 +92,35 @@ export default function MomentSettingsScreen({ navigation }) {
                 </View>
                 <Switch value={!!settings[k]} onValueChange={(v) => update({ [k]: v })}
                   trackColor={{ true: "#247cff", false: "#33415c" }} />
+              </View>
+            ))}
+            <View className="mt-4 mb-1">
+              <Text className="text-white text-[18px] font-extrabold mb-1">Hidden statuses</Text>
+              <Text className="text-[#71809a] text-[12px]">
+                Statuses you hide are saved here. Unhide them to show them on Home again.
+              </Text>
+            </View>
+            {hiddenMoments.length === 0 ? (
+              <Text className="text-[#71809a] text-[12px] px-1 py-3">No hidden statuses.</Text>
+            ) : hiddenMoments.map((moment) => (
+              <View key={String(moment.id)} className="flex-row items-center p-3 rounded-2xl bg-white/4 border border-white/8">
+                <View className="flex-1 pr-3">
+                  <Text className="text-white text-[13px] font-semibold" numberOfLines={2}>
+                    {moment.caption || "Status"}
+                  </Text>
+                  <Text className="text-[#71809a] text-[11px] mt-1">
+                    {moment.moment_type || "Moment"}
+                  </Text>
+                </View>
+                <Pressable
+                  onPress={() => unhide(moment)}
+                  disabled={!!unhidingId}
+                  className="px-3 py-2 rounded-xl bg-[#247cff]/20"
+                >
+                  {unhidingId === moment.id
+                    ? <ActivityIndicator size="small" color="#8fb4ff" />
+                    : <Text className="text-[#8fb4ff] text-[12px] font-semibold">Unhide</Text>}
+                </Pressable>
               </View>
             ))}
             <Pressable onPress={() => navigation.navigate("MomentArchive")}
