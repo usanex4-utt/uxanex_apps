@@ -227,13 +227,19 @@ export default function MomentViewer({
     if (!inlineCommentOpen && !quickEmojiTrayOpen) return;
 
     const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
-      // Let Android close the keyboard first. The keyboard-hide listener then
-      // closes the comment composer and emoji tray together.
+      // Back should dismiss the emoji tray immediately, before handling keyboard.
+      if (quickEmojiTrayOpenRef.current) {
+        setQuickEmojiTrayOpen(false);
+        quickEmojiTrayOpenRef.current = false;
+        quickEmojiTranslateY.stopAnimation();
+        quickEmojiTranslateY.setValue(260);
+        return true;
+      }
+
+      // If the keyboard is visible, let Android dismiss it first.
       if (keyboardHeight > 0) return false;
 
-      // If the keyboard is already closed, Back closes the whole composer.
-      setQuickEmojiTrayOpen(false);
-      quickEmojiTrayOpenRef.current = false;
+      // If the keyboard is already closed, Back closes the comment composer.
       setInlineComment("");
       setInlineCommentOpen(false);
       if (!wasPausedBeforeComment.current) setPaused(false);
@@ -1416,7 +1422,7 @@ export default function MomentViewer({
             {quickEmojiTrayOpen && (
               <Animated.View
                 {...quickEmojiPanResponder.panHandlers}
-                style={{ position: "absolute", top: "41%", alignSelf: "center", width: 222, zIndex: 36, flexDirection: "row", flexWrap: "wrap", justifyContent: "center", alignItems: "center", paddingVertical: 8, borderRadius: 18, backgroundColor: "transparent", transform: [{ translateY: quickEmojiTranslateY }] }}
+                style={{ position: "absolute", top: "41%", alignSelf: "center", width: 252, zIndex: 36, flexDirection: "row", flexWrap: "wrap", justifyContent: "center", alignItems: "center", paddingVertical: 8, borderRadius: 18, backgroundColor: "transparent", transform: [{ translateY: quickEmojiTranslateY }] }}
               >
                 {["😂", "😮", "😍", "😢", "👏", "🔥"].map((emoji) => (
                   <Pressable
