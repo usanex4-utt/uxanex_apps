@@ -1,6 +1,5 @@
 
 import React, { useEffect, useRef, useState, useCallback } from "react";
-import { useNavigation } from "@react-navigation/native";
 import {
   Modal,
   View,
@@ -132,7 +131,6 @@ export default function MomentViewer({
   onMutated,
 }) {
   const insets = useSafeAreaInsets();
-  const navigation = useNavigation();
 
   // Keep the system status bar visible and place moment content below it.
   const viewerTopInset = insets.top || 0;
