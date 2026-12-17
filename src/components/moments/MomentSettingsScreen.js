@@ -71,7 +71,7 @@ export default function MomentSettingsScreen({ navigation }) {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-[#292929]">
+    <SafeAreaView className="flex-1 bg-[#1A1E21]">
       <View className="h-14 flex-row items-center px-3">
         <Pressable onPress={() => navigation.goBack()} hitSlop={8}
           className="w-10 h-10 rounded-full bg-[#3A3A3A] items-center justify-center">
