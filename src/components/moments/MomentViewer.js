@@ -1289,7 +1289,7 @@ export default function MomentViewer({
               accessibilityRole="button"
               accessibilityLabel="Open status actions"
             >
-              <View style={{ width: 22, height: 18, justifyContent: "space-between", alignItems: "flex-end" }}>
+              <View style={{ width: 22, height: 18, justifyContent: "space-between", alignItems: "flex-start" }}>
                 <View style={{ width: 22, height: 2, borderRadius: 2, backgroundColor: "#fff" }} />
                 <View style={{ width: 16, height: 2, borderRadius: 2, backgroundColor: "#fff" }} />
                 <View style={{ width: 11, height: 2, borderRadius: 2, backgroundColor: "#fff" }} />
