@@ -27,10 +27,11 @@ import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { Video, ResizeMode } from "expo-av";
 import * as Clipboard from "expo-clipboard";
+import * as FileSystem from "expo-file-system";
 
 import { Avatar } from "../ui";
 import { MomentsAPI } from "../../api/moments";
-import { api } from "../../api/client";
+import { api, absUrl, getSessionToken, cookieHeader } from "../../api/client";
 import { EP } from "../../api/endpoints";
 
 import {
@@ -150,6 +151,12 @@ export default function MomentViewer({
   const [inlineCommentOpen, setInlineCommentOpen] = useState(false);
   const [inlineComment, setInlineComment] = useState("");
   const [inlineCommentSending, setInlineCommentSending] = useState(false);
+  const [reelUploadState, setReelUploadState] = useState("idle");
+  const [reelUploadProgress, setReelUploadProgress] = useState(0);
+  const reelUploadXhrRef = useRef(null);
+  const reelDownloadRef = useRef(null);
+  const reelUploadCancelledRef = useRef(false);
+
   const [quickEmojiTrayOpen, setQuickEmojiTrayOpen] = useState(false);
   const quickEmojiTranslateY = useRef(new Animated.Value(260)).current;
   const [keyboardHeight, setKeyboardHeight] = useState(0);
@@ -178,6 +185,88 @@ export default function MomentViewer({
     };
   }, [inlineCommentOpen, inlineCommentSending]);
 
+  const cancelMomentReelUpload = () => {
+    reelUploadCancelledRef.current = true;
+    try { reelDownloadRef.current?.cancelAsync?.(); } catch {}
+    try { reelUploadXhrRef.current?.abort?.(); } catch {}
+    reelDownloadRef.current = null;
+    reelUploadXhrRef.current = null;
+    setReelUploadState("idle");
+    setReelUploadProgress(0);
+  };
+
+  const uploadMomentAsReel = async () => {
+    if (!current || reelUploadState === "uploading" || reelUploadState === "uploaded") return;
+    const sourceUrl = mediaUri(current);
+    if (!sourceUrl) { notify("Upload failed", "Moment video is not available."); return; }
+    reelUploadCancelledRef.current = false;
+    setReelUploadState("uploading");
+    setReelUploadProgress(0);
+    setPaused(true);
+    try {
+      let localUri = sourceUrl;
+      if (Platform.OS !== "web" && /^https?:\/\//i.test(sourceUrl)) {
+        const directory = FileSystem.cacheDirectory || FileSystem.documentDirectory;
+        if (!directory) throw new Error("Video cache is unavailable.");
+        const download = FileSystem.createDownloadResumable(sourceUrl, directory + "utanexa-moment-reel-" + Date.now() + ".mp4", {}, (event) => {
+          if (event.totalBytesExpectedToWrite > 0) setReelUploadProgress(Math.min(10, Math.round(event.totalBytesWritten / event.totalBytesExpectedToWrite * 10)));
+        });
+        reelDownloadRef.current = download;
+        const downloaded = await download.downloadAsync();
+        reelDownloadRef.current = null;
+        if (reelUploadCancelledRef.current) return;
+        localUri = downloaded?.uri;
+      }
+      const form = new FormData();
+      const filename = "utanexa-moment-reel.mp4";
+      if (Platform.OS === "web") {
+        const response = await fetch(sourceUrl);
+        if (!response.ok) throw new Error("Could not load Moment video.");
+        const blob = await response.blob();
+        form.append("video", new File([blob], filename, { type: blob.type || "video/mp4" }), filename);
+      } else {
+        if (!localUri) throw new Error("Could not prepare Moment video.");
+        form.append("video", { uri: localUri, name: filename, type: "video/mp4" });
+      }
+      if (String(current.caption || "").trim()) form.append("caption", String(current.caption).trim());
+      form.append("category", "reels");
+      const token = await getSessionToken();
+      if (reelUploadCancelledRef.current) return;
+      await new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        reelUploadXhrRef.current = xhr;
+        xhr.open("POST", absUrl(EP.reelUpload));
+        xhr.setRequestHeader("Accept", "application/json");
+        if (token) xhr.setRequestHeader("Authorization", "Bearer " + token);
+        const cookie = cookieHeader();
+        if (cookie && Platform.OS !== "web") xhr.setRequestHeader("Cookie", cookie);
+        if (Platform.OS === "web") xhr.withCredentials = true;
+        xhr.upload.onprogress = (event) => {
+          if (event.lengthComputable) setReelUploadProgress(Math.max(10, Math.min(99, Math.round(event.loaded / event.total * 100))));
+        };
+        xhr.onload = () => {
+          reelUploadXhrRef.current = null;
+          let data = {}; try { data = JSON.parse(xhr.responseText || "{}"); } catch {}
+          if (xhr.status >= 200 && xhr.status < 300) resolve(data);
+          else reject(new Error(data?.detail || data?.message || "Upload failed (" + xhr.status + ")"));
+        };
+        xhr.onerror = () => reject(new Error("Network error while uploading Reel."));
+        xhr.onabort = () => { const error = new Error("Upload cancelled."); error.name = "AbortError"; reject(error); };
+        xhr.send(form);
+      });
+      if (reelUploadCancelledRef.current) return;
+      setReelUploadProgress(100);
+      setReelUploadState("uploaded");
+      onMutated && onMutated();
+    } catch (error) {
+      if (error?.name === "AbortError" || reelUploadCancelledRef.current) return;
+      setReelUploadState("idle"); setReelUploadProgress(0);
+      notify("Reel upload failed", error?.message || "Please try again.");
+    } finally {
+      reelDownloadRef.current = null; reelUploadXhrRef.current = null;
+      if (!reelUploadCancelledRef.current && reelUploadState !== "uploaded") setPaused(false);
+    }
+  };
   const sendInlineComment = async () => {
     const content = inlineComment.trim();
     if (!content || inlineCommentSending || !current?.id) return;
@@ -1392,6 +1481,15 @@ export default function MomentViewer({
               </View>
             )}
 
+          {isMine && current?.moment_type === "video" && reelUploadState !== "idle" && (
+            <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center", zIndex: 18 }}>
+              <View style={{ width: 112, height: 112, borderRadius: 56, backgroundColor: "rgba(0,0,0,0.68)", borderWidth: 3, borderColor: reelUploadState === "uploaded" ? "#35d39a" : "rgba(255,255,255,0.25)", alignItems: "center", justifyContent: "center" }}>
+                {reelUploadState === "uploaded" ? <Ionicons name="checkmark-circle" size={38} color="#35d39a" /> : <><ActivityIndicator size="large" color="#fff" /><Text style={{ color: "#fff", fontSize: 17, fontWeight: "800", marginTop: 5 }}>{reelUploadProgress}%</Text></>}
+              </View>
+              {reelUploadState === "uploaded" && <Text style={{ color: "#fff", fontSize: 15, fontWeight: "800", marginTop: 10 }}>Uploaded</Text>}
+            </View>
+          )}
+
           {/* TOUCH ZONES */}
 
           <View className="absolute inset-0 flex-row z-10">
@@ -1544,15 +1642,13 @@ export default function MomentViewer({
 
             {isMine && current?.moment_type === "video" && (
               <Pressable
-                onPress={() => navigation.navigate("ReelUpload", {
-                  sourceMomentVideoUrl: mediaUri(current),
-                  sourceMomentCaption: current.caption || "",
-                })}
+                onPress={reelUploadState === "uploading" ? cancelMomentReelUpload : uploadMomentAsReel}
+                disabled={reelUploadState === "uploaded"}
                 className="h-11 px-3 rounded-full items-center justify-center active:opacity-80"
                 accessibilityRole="button"
-                accessibilityLabel="Add Reel"
+                accessibilityLabel={reelUploadState === "uploading" ? "Cancel Reel upload" : reelUploadState === "uploaded" ? "Uploaded" : "Add Reel"}
               >
-                <Text className="text-white text-[13px] font-bold">Add Reel</Text>
+                <Text className="text-white text-[13px] font-bold">{reelUploadState === "uploading" ? "Cancel" : reelUploadState === "uploaded" ? "Uploaded" : "Add Reel"}</Text>
               </Pressable>
             )}
 
