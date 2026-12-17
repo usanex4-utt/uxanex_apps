@@ -1335,7 +1335,7 @@ export default function MomentViewer({
 
 
         {/* Swipe upward from the lower edge to reveal quick emoji comments. */}
-        {!isMine && !inlineCommentOpen && (
+        {!isMine && (!inlineCommentOpen || quickEmojiTrayOpen) && (
           <>
             <View
               {...quickEmojiPanResponder.panHandlers}
