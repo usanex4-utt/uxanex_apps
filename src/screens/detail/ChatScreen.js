@@ -895,29 +895,6 @@ export default function ChatScreen({ navigation, route }) {
           </View>
         ) : null}
 
-        {/* Bottom fade blends the last messages into the transparent composer area. */}
-        {!searchOpen ? (
-          <View
-            pointerEvents="none"
-            style={{
-              position: "absolute",
-              left: 0,
-              right: 0,
-              bottom: 70,
-              height: 105,
-              zIndex: 10,
-            }}
-          >
-            <LinearGradient
-              colors={["rgba(0,0,0,0)", "rgba(0,0,0,0.48)", "rgba(0,0,0,0.92)"]}
-              locations={[0, 0.55, 1]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 0, y: 1 }}
-              style={{ flex: 1 }}
-            />
-          </View>
-        ) : null}
-
         {showLatestArrow && !searchOpen ? (
           <Pressable
             onPress={() => {
