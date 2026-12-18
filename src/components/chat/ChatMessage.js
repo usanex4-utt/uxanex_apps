@@ -43,7 +43,7 @@ const COLORS = {
 // =====================================================
 
 const Header = ({ peer, name }) => (
-  <View className="items-center pt-8 pb-5">
+  <View className="items-center pt-20 pb-5">
     <View
       className="p-1 rounded-full"
       style={{
