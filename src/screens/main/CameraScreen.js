@@ -633,7 +633,7 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
                     </Text>
                   </AnimatedPressable>
                 ))}
-                <AnimatedPressable onPress={openGallery} style={[styles.modeSideButton, styles.cameraFlipButton, styles.gallerySideButton]}>
+                <AnimatedPressable onPress={openPostGallery} style={[styles.modeSideButton, styles.cameraFlipButton, styles.gallerySideButton]}>
                   {recentGalleryPhoto ? <Image source={{ uri: recentGalleryPhoto }} style={styles.modeGalleryThumbnail} /> : <Ionicons name="images-outline" size={24} color="#fff" />}
                 </AnimatedPressable>
               </View>
