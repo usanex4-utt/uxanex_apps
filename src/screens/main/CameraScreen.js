@@ -1,0 +1,226 @@
+import React, { useRef, useState } from "react";
+import {
+  View, Text, Pressable, Image, StyleSheet, Alert, Platform,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
+import { CameraView, useCameraPermissions, useMicrophonePermissions } from "expo-camera";
+import * as ImagePicker from "expo-image-picker";
+import { Video, ResizeMode } from "expo-av";
+
+export default function CameraScreen({ navigation }) {
+  const cameraRef = useRef(null);
+  const [cameraPermission, requestCameraPermission] = useCameraPermissions();
+  const [micPermission, requestMicPermission] = useMicrophonePermissions();
+  const [facing, setFacing] = useState("back");
+  const [mode, setMode] = useState("photo");
+  const [recording, setRecording] = useState(false);
+  const [captured, setCaptured] = useState(null);
+  const [capturedType, setCapturedType] = useState("image");
+
+  const openGallery = async () => {
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.All,
+        quality: 0.9,
+      });
+      if (!result.canceled && result.assets?.[0]) {
+        const asset = result.assets[0];
+        setCaptured(asset);
+        setCapturedType(asset.type === "video" ? "video" : "image");
+      }
+    } catch (error) {
+      Alert.alert("Gallery unavailable", error?.message || "Please try again.");
+    }
+  };
+
+  const takePhoto = async () => {
+    try {
+      const photo = await cameraRef.current?.takePictureAsync({ quality: 0.9 });
+      if (photo?.uri) {
+        setCaptured(photo);
+        setCapturedType("image");
+      }
+    } catch (error) {
+      Alert.alert("Camera error", error?.message || "Could not take photo.");
+    }
+  };
+
+  const startVideo = async () => {
+    try {
+      if (!micPermission?.granted) {
+        const permission = await requestMicPermission();
+        if (!permission.granted) {
+          Alert.alert("Microphone permission", "Allow microphone access to record video with sound.");
+          return;
+        }
+      }
+      setRecording(true);
+      const video = await cameraRef.current?.recordAsync({ maxDuration: 300 });
+      if (video?.uri) {
+        setCaptured({ ...video, type: "video", duration: 0 });
+        setCapturedType("video");
+      }
+    } catch (error) {
+      Alert.alert("Video error", error?.message || "Could not record video.");
+    } finally {
+      setRecording(false);
+    }
+  };
+
+  const stopVideo = () => {
+    cameraRef.current?.stopRecording();
+  };
+
+  const useCapture = (destination) => {
+    if (!captured?.uri) return;
+    const asset = {
+      ...captured,
+      uri: captured.uri,
+      type: capturedType,
+      mimeType: capturedType === "video" ? "video/mp4" : "image/jpeg",
+      fileName: capturedType === "video" ? "utanexa-camera-video.mp4" : "utanexa-camera-photo.jpg",
+    };
+    setCaptured(null);
+    if (destination === "reel") {
+      navigation.navigate("ReelUpload", { selectedAsset: asset });
+    } else {
+      navigation.navigate("MomentCreate", {
+        initialType: capturedType === "video" ? "video" : "image",
+        selectedAsset: asset,
+      });
+    }
+  };
+
+  if (!cameraPermission) {
+    return <View style={styles.permission}><Text style={styles.permissionText}>Camera is getting ready…</Text></View>;
+  }
+
+  if (!cameraPermission.granted) {
+    return (
+      <SafeAreaView style={styles.permission}>
+        <Ionicons name="camera-outline" size={58} color="#fff" />
+        <Text style={styles.permissionText}>Allow camera access to use UtaNexa Camera.</Text>
+        <Pressable style={styles.allowButton} onPress={requestCameraPermission}>
+          <Text style={styles.allowText}>Allow Camera</Text>
+        </Pressable>
+        <Pressable onPress={() => navigation.goBack()} style={styles.cancelPermission}>
+          <Text style={styles.cancelText}>Go Back</Text>
+        </Pressable>
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <View style={styles.root}>
+      {captured ? (
+        <View style={StyleSheet.absoluteFill}>
+          {capturedType === "video" ? (
+            <Video source={{ uri: captured.uri }} style={StyleSheet.absoluteFill} resizeMode={ResizeMode.CONTAIN} useNativeControls shouldPlay />
+          ) : (
+            <Image source={{ uri: captured.uri }} style={StyleSheet.absoluteFill} resizeMode="contain" />
+          )}
+        </View>
+      ) : (
+        <CameraView
+          ref={cameraRef}
+          style={StyleSheet.absoluteFill}
+          facing={facing}
+          mode={mode === "video" ? "video" : "picture"}
+          onMountError={(event) => Alert.alert("Camera unavailable", event?.message || "Please try again.")}
+        />
+      )}
+
+      <SafeAreaView style={styles.overlay} edges={["top", "bottom"]}>
+        <View style={styles.topBar}>
+          <Pressable onPress={() => navigation.goBack()} style={styles.topButton}>
+            <Ionicons name="close" size={28} color="#fff" />
+          </Pressable>
+          <Text style={styles.brand}>UTA<Text style={styles.brandWhite}>NEXA</Text></Text>
+          <Pressable onPress={() => setFacing((current) => current === "back" ? "front" : "back")} style={styles.topButton} disabled={!!captured}>
+            <Ionicons name="camera-reverse-outline" size={26} color="#fff" />
+          </Pressable>
+        </View>
+
+        <View style={styles.bottomArea}>
+          {captured ? (
+            <>
+              <Text style={styles.previewLabel}>Your capture is ready</Text>
+              <View style={styles.actionRow}>
+                <Pressable style={styles.secondaryButton} onPress={() => setCaptured(null)}>
+                  <Ionicons name="refresh" size={18} color="#fff" />
+                  <Text style={styles.buttonText}>Retake</Text>
+                </Pressable>
+                <Pressable style={styles.primaryButton} onPress={() => useCapture("moment")}>
+                  <Ionicons name="add-circle-outline" size={18} color="#fff" />
+                  <Text style={styles.buttonText}>Moment</Text>
+                </Pressable>
+                {capturedType === "video" ? (
+                  <Pressable style={styles.primaryButton} onPress={() => useCapture("reel")}>
+                    <Ionicons name="play-circle-outline" size={18} color="#fff" />
+                    <Text style={styles.buttonText}>Reel</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            </>
+          ) : (
+            <>
+              <View style={styles.modeRow}>
+                <Pressable onPress={openGallery} style={styles.galleryButton}>
+                  <Ionicons name="images-outline" size={25} color="#fff" />
+                </Pressable>
+                <Pressable onPress={() => setMode("photo")}><Text style={[styles.modeText, mode === "photo" && styles.modeActive]}>PHOTO</Text></Pressable>
+                <Pressable onPress={() => setMode("video")}><Text style={[styles.modeText, mode === "video" && styles.modeActive]}>VIDEO</Text></Pressable>
+                <View style={{ width: 42 }} />
+              </View>
+              <View style={styles.captureRow}>
+                <View style={{ width: 54 }} />
+                <Pressable
+                  onPress={mode === "photo" ? takePhoto : recording ? stopVideo : startVideo}
+                  style={[styles.shutterOuter, recording && styles.recordingOuter]}
+                >
+                  <View style={[styles.shutterInner, (mode === "video" || recording) && styles.videoShutter]} />
+                </Pressable>
+                <Pressable onPress={openGallery} style={styles.galleryButton}>
+                  <Ionicons name="images-outline" size={25} color="#fff" />
+                </Pressable>
+              </View>
+              <Text style={styles.hint}>{recording ? "Tap the red button to stop recording" : "Swipe from Home to open Camera"}</Text>
+            </>
+          )}
+        </View>
+      </SafeAreaView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: "#000" },
+  overlay: { flex: 1, justifyContent: "space-between" },
+  topBar: { height: 58, paddingHorizontal: 18, flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: "rgba(0,0,0,0.22)" },
+  topButton: { width: 42, height: 42, alignItems: "center", justifyContent: "center" },
+  brand: { color: "#168CFF", fontSize: 18, fontWeight: "900", letterSpacing: 2 },
+  brandWhite: { color: "#fff" },
+  bottomArea: { paddingBottom: 20, paddingTop: 22, backgroundColor: "rgba(0,0,0,0.64)" },
+  modeRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-around", marginBottom: 20 },
+  modeText: { color: "#b9b9b9", fontSize: 12, fontWeight: "800", letterSpacing: 1.5, padding: 8 },
+  modeActive: { color: "#fff", fontSize: 14 },
+  captureRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-around" },
+  shutterOuter: { width: 76, height: 76, borderRadius: 38, borderWidth: 5, borderColor: "#fff", alignItems: "center", justifyContent: "center" },
+  recordingOuter: { borderColor: "#ff4057" },
+  shutterInner: { width: 58, height: 58, borderRadius: 29, backgroundColor: "#fff" },
+  videoShutter: { backgroundColor: "#ff4057", borderRadius: 12, width: 34, height: 34 },
+  galleryButton: { width: 48, height: 48, alignItems: "center", justifyContent: "center", borderRadius: 14, backgroundColor: "rgba(255,255,255,0.12)" },
+  hint: { color: "#c7c7c7", fontSize: 11, textAlign: "center", marginTop: 14 },
+  previewLabel: { color: "#fff", fontSize: 13, fontWeight: "700", textAlign: "center", marginBottom: 14 },
+  actionRow: { flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 10, flexWrap: "wrap", paddingHorizontal: 12 },
+  secondaryButton: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 16, paddingVertical: 13, borderRadius: 24, backgroundColor: "#30343a" },
+  primaryButton: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 16, paddingVertical: 13, borderRadius: 24, backgroundColor: "#168cff" },
+  buttonText: { color: "#fff", fontWeight: "800", fontSize: 13 },
+  permission: { flex: 1, backgroundColor: "#090b10", alignItems: "center", justifyContent: "center", padding: 30 },
+  permissionText: { color: "#fff", textAlign: "center", fontSize: 15, marginTop: 18, lineHeight: 22 },
+  allowButton: { marginTop: 24, paddingHorizontal: 28, paddingVertical: 13, borderRadius: 25, backgroundColor: "#168cff" },
+  allowText: { color: "#fff", fontWeight: "800" },
+  cancelPermission: { marginTop: 18, padding: 10 },
+  cancelText: { color: "#cbd5e1", fontWeight: "600" },
+});
