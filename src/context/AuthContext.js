@@ -81,28 +81,31 @@ export function AuthProvider({ children }) {
   const normalizedUserId = normalizedUser?.id ?? null;
 
   // ── Sign out current user ─────────────────────────
-  const signOut = useCallback(async () => {
+  const signOut = useCallback(() => {
     registeredForUser.current = null;
 
-    // Push cleanup must not prevent the user from leaving the account.
-    try {
-      await unregisterWebPushNotifications();
-    } catch (error) {
-      console.log("Push logout cleanup failed:", error?.message || error);
-    }
+    // Start server logout first so it can read the current authenticated session.
+    const logoutTask = dispatch(signOutThunk());
 
-    // Clear the authenticated state so Navigation switches to Login.
-    try {
-      await dispatch(signOutThunk()).unwrap();
-    } catch (error) {
-      console.log("Server logout failed; clearing local session:", error?.message || error);
+    // Switch the app to the Login stack immediately; never wait for network/push cleanup.
+    dispatch(clearUser());
+
+    // Push-token cleanup is best-effort and must not block logout navigation.
+    Promise.resolve()
+      .then(() => unregisterWebPushNotifications())
+      .catch((error) => {
+        console.log("Push logout cleanup failed:", error?.message || error);
+      });
+
+    // Local session is also cleared by signOutThunk without waiting for the server.
+    logoutTask.unwrap().catch(async (error) => {
+      console.log("Logout cleanup failed:", error?.message || error);
       try {
         await clearSession();
       } catch (clearError) {
         console.log("Local session cleanup failed:", clearError?.message || clearError);
       }
-      dispatch(clearUser());
-    }
+    });
   }, [dispatch]);
 
   // ── Sign in user ──────────────────────────────────
