@@ -1725,7 +1725,7 @@ export default function MomentViewer({
               >
                 <Ionicons name="pulse-outline" size={18} color="#fff" />
                 <Text className="text-white text-[11px] font-semibold ml-2 flex-1">
-                  Activity
+                  {isMine ? "Activity" : "Add Activity"}
                 </Text>
                 <Text className="text-white text-[10px] font-bold">{commentsCount}</Text>
                 {isMine && showNoCommentHint && (
