@@ -342,23 +342,22 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
       )}
 
       <SafeAreaView style={styles.overlay} edges={["top", "bottom"]}>
-        <View style={styles.topBar}>
-          <AnimatedPressable onPress={closeScreen} style={styles.topButton}>
-            <Ionicons name="close" size={28} color="#fff" />
-          </AnimatedPressable>
-          <View style={{ flex: 1 }} />
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-            <AnimatedPressable onPress={() => { setFlashOn(false); setFacing((current) => current === "back" ? "front" : "back"); }} style={styles.topButton} disabled={!!captured}>
-              <Ionicons name="camera-reverse-outline" size={26} color="#fff" />
+        <View>
+          <View style={styles.topBar}>
+            <AnimatedPressable onPress={closeScreen} style={styles.topButton}>
+              <Ionicons name="close" size={28} color="#fff" />
             </AnimatedPressable>
+            <Text style={styles.brand}>UtaNexa</Text>
+            <AnimatedPressable onPress={() => navigation.navigate("CameraSettings")} style={styles.topButton}>
+              <Ionicons name="settings-outline" size={25} color="#fff" />
+            </AnimatedPressable>
+          </View>
+          <View style={styles.flashRow}>
             <AnimatedPressable onPress={() => setFlashOn((value) => !value)} style={styles.topButton} disabled={!!captured || facing !== "back"}>
               <View style={{ width: 28, height: 28, alignItems: "center", justifyContent: "center" }}>
                 <Ionicons name="flash" size={23} color={facing === "back" ? "#fff" : "#777"} />
                 {!flashOn ? <View style={{ position: "absolute", width: 29, height: 2, borderRadius: 2, backgroundColor: facing === "back" ? "#fff" : "#777", transform: [{ rotate: "-48deg" }] }} /> : null}
               </View>
-            </AnimatedPressable>
-            <AnimatedPressable onPress={() => navigation.navigate("CameraSettings")} style={styles.topButton}>
-              <Ionicons name="settings-outline" size={25} color="#fff" />
             </AnimatedPressable>
           </View>
         </View>
@@ -388,6 +387,9 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
           ) : (
             <>
               <View style={styles.modeRow}>
+                <AnimatedPressable onPress={() => { setFlashOn(false); setFacing((current) => current === "back" ? "front" : "back"); }} style={styles.modeSideButton} disabled={!!captured}>
+                  <Ionicons name="camera-reverse-outline" size={25} color="#fff" />
+                </AnimatedPressable>
                 {(selectedMode === "moment"
                   ? ["post", "moment", "reel"]
                   : selectedMode === "post"
@@ -409,6 +411,9 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
                     </Text>
                   </AnimatedPressable>
                 ))}
+                <AnimatedPressable onPress={openGallery} style={styles.modeSideButton}>
+                  {recentGalleryPhoto ? <Image source={{ uri: recentGalleryPhoto }} style={styles.modeGalleryThumbnail} /> : <Ionicons name="images-outline" size={24} color="#fff" />}
+                </AnimatedPressable>
               </View>
               <View style={styles.captureRow}>
                 <View style={{ width: 54 }} />
@@ -418,9 +423,7 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
                 >
                   <View style={[styles.shutterInner, (mode === "video" || recording) && styles.videoShutter]} />
                 </AnimatedPressable>
-                <AnimatedPressable onPress={openGallery} style={styles.galleryButton}>
-                  {recentGalleryPhoto ? <Image source={{ uri: recentGalleryPhoto }} style={styles.galleryThumbnail} /> : <View style={styles.galleryThumbnail} />}
-                </AnimatedPressable>
+                <View style={{ width: 54 }} />
               </View>
               {recording ? <Text style={styles.hint}>Tap the red button to stop recording</Text> : null}
             </>
@@ -435,11 +438,14 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#000" },
   overlay: { flex: 1, justifyContent: "space-between" },
   topBar: { height: 58, paddingHorizontal: 18, flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: "transparent" },
+  flashRow: { height: 42, paddingHorizontal: 18, alignItems: "flex-end", justifyContent: "center" },
   topButton: { width: 42, height: 42, alignItems: "center", justifyContent: "center" },
   brand: { color: "#168CFF", fontSize: 18, fontWeight: "900", letterSpacing: 2 },
   brandWhite: { color: "#fff" },
   bottomArea: { paddingBottom: 20, paddingTop: 22, backgroundColor: "transparent" },
-  modeRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", marginBottom: 20, paddingHorizontal: 12 },
+  modeRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 20, paddingHorizontal: 8 },
+  modeSideButton: { width: 42, height: 42, alignItems: "center", justifyContent: "center" },
+  modeGalleryThumbnail: { width: 32, height: 32, borderRadius: 7, borderWidth: 1, borderColor: "#fff" },
   modeOption: { flex: 1, alignItems: "center", justifyContent: "center" },
   modeText: { color: "#b9b9b9", fontSize: 12, fontWeight: "800", letterSpacing: 1.5, padding: 8 },
   modeActive: { color: "#fff", fontSize: 14 },
