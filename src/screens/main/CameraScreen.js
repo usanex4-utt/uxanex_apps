@@ -21,9 +21,9 @@ function AnimatedPressable({ children, style, onPress, onPressIn, onPressOut, di
   };
   return (
     <Animated.View style={{ transform: [{ scale }] }}>
-      <AnimatedPressable style={style} onPress={onPress} onPressIn={pressIn} onPressOut={pressOut} disabled={disabled}>
+      <Pressable style={style} onPress={onPress} onPressIn={pressIn} onPressOut={pressOut} disabled={disabled}>
         {children}
-      </AnimatedPressable>
+      </Pressable>
     </Animated.View>
   );
 }
