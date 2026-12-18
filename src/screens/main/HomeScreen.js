@@ -4,6 +4,7 @@ import React, {
   useMemo,
   useRef,
   useState,
+  useEffect,
 } from "react";
 
 import {View,
@@ -116,6 +117,10 @@ export default function HomeScreen({ navigation }) {
   const selectionMode = selectedConnectionIds.length > 0;
   const cameraWidth = Dimensions.get("window").width;
   const [cameraVisible, setCameraVisible] = useState(false);
+  useEffect(() => {
+    navigation.setParams({ cameraOpen: cameraVisible });
+    return () => navigation.setParams({ cameraOpen: false });
+  }, [cameraVisible, navigation]);
   // One shared progress value keeps Home and Camera perfectly synchronized.
   const cameraSwipeProgress = useRef(new Animated.Value(0)).current;
   const homeSwipeX = cameraSwipeProgress;
