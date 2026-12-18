@@ -494,6 +494,7 @@ export default function HomeScreen({ navigation }) {
   // ===================================================
 
   return (
+    <View style={{ flex: 1, overflow: "hidden", backgroundColor: "#05070b" }}>
     <SafeAreaView className="flex-1 bg-bg" edges={["top"]} style={{ transform: [{ translateX: homeSwipeX }] }} {...cameraSwipe.panHandlers}>
       {/* TOP NAVIGATION */}
 
@@ -826,11 +827,12 @@ export default function HomeScreen({ navigation }) {
         onSignOut={signOut}
         onRequestLogoutConfirm={() => setLogoutConfirmOpen(true)}
       />
-      {cameraVisible ? (
-        <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 1000, elevation: 1000, transform: [{ translateX: cameraSwipeX }] }}>
-          <CameraScreen navigation={navigation} onClose={closeCamera} onBackSwipeMove={handleCameraBackMove} onBackSwipeEnd={handleCameraBackEnd} />
-        </Animated.View>
-      ) : null}
     </SafeAreaView>
+    {cameraVisible ? (
+      <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 1000, elevation: 1000, transform: [{ translateX: cameraSwipeX }] }}>
+        <CameraScreen navigation={navigation} onClose={closeCamera} onBackSwipeMove={handleCameraBackMove} onBackSwipeEnd={handleCameraBackEnd} />
+      </Animated.View>
+    ) : null}
+    </View>
   );
 }
