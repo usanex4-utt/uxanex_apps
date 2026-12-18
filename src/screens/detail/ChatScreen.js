@@ -19,6 +19,7 @@ import {
 
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useIsFocused } from "@react-navigation/native";
 import { useDispatch, useSelector } from "react-redux";
 
@@ -870,6 +871,29 @@ export default function ChatScreen({ navigation, route }) {
             }}
           />
         )}
+
+        {/* Fade only messages passing beneath the header; the header itself has no backdrop. */}
+        {!searchOpen ? (
+          <View
+            pointerEvents="none"
+            style={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              right: 0,
+              height: 150,
+              zIndex: 10,
+            }}
+          >
+            <LinearGradient
+              colors={["rgba(0,0,0,0.88)", "rgba(0,0,0,0.52)", "rgba(0,0,0,0)"]}
+              locations={[0, 0.48, 1]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 0, y: 1 }}
+              style={{ flex: 1 }}
+            />
+          </View>
+        ) : null}
 
         {showLatestArrow && !searchOpen ? (
           <Pressable
