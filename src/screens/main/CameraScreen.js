@@ -63,6 +63,7 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
   const [facing, setFacing] = useState("back");
   const [flashOn, setFlashOn] = useState(false);
   const [mode, setMode] = useState("photo");
+  const [selectedMode, setSelectedMode] = useState("moment");
   const [recording, setRecording] = useState(false);
   const [captured, setCaptured] = useState(null);
   const [capturedType, setCapturedType] = useState("image");
@@ -383,9 +384,26 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
           ) : (
             <>
               <View style={styles.modeRow}>
-                <AnimatedPressable onPress={openGallery}><Text style={styles.modeText}>POST</Text></AnimatedPressable>
-                <AnimatedPressable onPress={() => setMode("photo")}><Text style={[styles.modeText, mode === "photo" && styles.modeActive]}>MOMENT</Text></AnimatedPressable>
-                <AnimatedPressable onPress={() => setMode("video")}><Text style={[styles.modeText, mode === "video" && styles.modeActive]}>REEL</Text></AnimatedPressable>
+                {(selectedMode === "moment"
+                  ? ["post", "moment", "reel"]
+                  : selectedMode === "post"
+                    ? ["moment", "post", "reel"]
+                    : ["post", "reel", "moment"]
+                ).map((item) => (
+                  <AnimatedPressable
+                    key={item}
+                    onPress={() => {
+                      setSelectedMode(item);
+                      if (item === "moment") setMode("photo");
+                      if (item === "reel") setMode("video");
+                      if (item === "post") openGallery();
+                    }}
+                  >
+                    <Text style={[styles.modeText, selectedMode === item && styles.modeActive]}>
+                      {item.toUpperCase()}
+                    </Text>
+                  </AnimatedPressable>
+                ))}
               </View>
               <View style={styles.captureRow}>
                 <View style={{ width: 54 }} />
