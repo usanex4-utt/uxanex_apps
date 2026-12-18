@@ -11,7 +11,7 @@ const normalizeId = (id) => {
   return String(id).trim();
 };
 
-const ConnectionRow = ({ item, user, navigation, onLongPress }) => {
+const ConnectionRow = ({ item, user, navigation, onLongPress, isSelected = false, selectionMode = false, onPressSelect }) => {
   const [isFollowing, setIsFollowing] = useState(false);
   const [followLoading, setFollowLoading] = useState(false);
 
@@ -150,19 +150,21 @@ const ConnectionRow = ({ item, user, navigation, onLongPress }) => {
 
   return (
     <Pressable
-      onPress={openChat}
+      onPress={selectionMode ? onPressSelect : openChat}
+      onLongPress={selectionMode ? undefined : onLongPress}
+      delayLongPress={350}
       className="flex-row items-center mx-0 mb-0.5 p-3.5 rounded-3xl"
       style={({ pressed }) => ({
-        backgroundColor: pressed
-          ? "rgba(47,124,255,0.18)"
-          : "transparent",
-        transform: [{ scale: pressed ? 0.97 : 1 }],
-        opacity: pressed ? 0.9 : 1,
+        backgroundColor: isSelected ? "rgba(36,125,254,0.22)" : pressed ? "rgba(47,124,255,0.18)" : "transparent",
+        borderWidth: isSelected ? 1 : 1,
+        borderColor: isSelected ? "rgba(72,150,255,0.85)" : "transparent",
+        transform: [{ scale: pressed ? 0.985 : isSelected ? 0.995 : 1 }],
+        opacity: pressed ? 0.92 : 1,
       })}
     >
       {/* Profile Avatar */}
       <Pressable
-        onPress={openProfile}
+        onPress={selectionMode ? onPressSelect : openProfile}
         className="active:opacity-80"
         hitSlop={5}
       >
