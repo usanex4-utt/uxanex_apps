@@ -383,9 +383,9 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
           ) : (
             <>
               <View style={styles.modeRow}>
+                <AnimatedPressable onPress={openGallery}><Text style={styles.modeText}>POST</Text></AnimatedPressable>
                 <AnimatedPressable onPress={() => setMode("photo")}><Text style={[styles.modeText, mode === "photo" && styles.modeActive]}>MOMENT</Text></AnimatedPressable>
                 <AnimatedPressable onPress={() => setMode("video")}><Text style={[styles.modeText, mode === "video" && styles.modeActive]}>REEL</Text></AnimatedPressable>
-                <AnimatedPressable onPress={openGallery}><Text style={styles.modeText}>POST</Text></AnimatedPressable>
               </View>
               <View style={styles.captureRow}>
                 <View style={{ width: 54 }} />
