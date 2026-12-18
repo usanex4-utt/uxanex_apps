@@ -233,7 +233,7 @@ const EmojiPicker = ({ emojis = [], onPick, onClose, onSwapPosition }) => {
               onPress={() => onPick?.(emoji)}
               style={{ width: "12.5%", alignItems: "center", paddingVertical: 5 }}
             >
-              <Text style={{ fontSize: 24 }}>{emoji}</Text>
+              <Text style={{ fontSize: 32 }}>{emoji}</Text>
             </Pressable>
           ))}
         </View>
