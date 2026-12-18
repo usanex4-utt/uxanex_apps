@@ -38,6 +38,7 @@ import { EMOJIS, seen } from "../../components/chat/chatUtils";
 import ChatHeader from "../../components/chat/ChatHeader";
 import ChatMessage from "../../components/chat/ChatMessage";
 import ChatComposer from "../../components/chat/ChatComposer";
+import { useCoupleMedia } from "./couple/useCoupleMedia";
 import ChatSkeleton from "../../components/chat/ChatSkeleton";
 
 import {  PrivacySheet, MediaSheet, MenuList } from "../../components/chat/ChatSheets";
@@ -583,6 +584,11 @@ export default function ChatScreen({ navigation, route }) {
 
 
 
+  const media = useCoupleMedia({
+    uploadAndSend: (file) => send(file),
+    closeAttach: () => setAttachOpen(false),
+  });
+
   // =====================================================
   // SELECTION
   // =====================================================
@@ -952,11 +958,25 @@ export default function ChatScreen({ navigation, route }) {
             setEmojiOpen(false);
             setAttachOpen((v) => !v);
           }}
-          onPickMedia={() => setAttachOpen(false)}
-          onPickDocument={() => setAttachOpen(false)}
-          onPickAudio={() => setAttachOpen(false)}
+          onCamera={media.openCamera}
+          onPickMedia={media.pickMedia}
+          onPickDocument={media.pickDocument}
+          onPickAudio={media.pickAudio}
+          recording={media.recording}
+          recMs={media.recMs}
+          onStartRec={media.startRec}
+          onStopRec={media.stopRec}
         />
       </KeyboardAvoidingView>
+
+      {attachOpen ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Close attachment menu"
+          onPress={() => setAttachOpen(false)}
+          style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 20 }}
+        />
+      ) : null}
 
       {menuOpen || moreOpen ? (
         <>
