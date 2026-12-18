@@ -347,7 +347,7 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
             <AnimatedPressable onPress={closeScreen} style={styles.topButton}>
               <Ionicons name="close" size={28} color="#fff" />
             </AnimatedPressable>
-            <Text style={styles.brand}>UtaNexa</Text>
+            <Text style={styles.brand}><Text style={styles.brandAccent}>UTA</Text><Text style={styles.brandWhite}>NEXA</Text></Text>
             <AnimatedPressable onPress={() => navigation.navigate("CameraSettings")} style={styles.topButton}>
               <Ionicons name="settings-outline" size={25} color="#fff" />
             </AnimatedPressable>
@@ -387,7 +387,7 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
           ) : (
             <>
               <View style={styles.modeRow}>
-                <AnimatedPressable onPress={() => { setFlashOn(false); setFacing((current) => current === "back" ? "front" : "back"); }} style={styles.modeSideButton} disabled={!!captured}>
+                <AnimatedPressable onPress={() => { setFlashOn(false); setFacing((current) => current === "back" ? "front" : "back"); }} style={[styles.modeSideButton, styles.cameraFlipButton]} disabled={!!captured}>
                   <Ionicons name="camera-reverse-outline" size={25} color="#fff" />
                 </AnimatedPressable>
                 {(selectedMode === "moment"
@@ -444,7 +444,7 @@ const styles = StyleSheet.create({
   brandWhite: { color: "#fff" },
   bottomArea: { paddingBottom: 20, paddingTop: 22, backgroundColor: "transparent" },
   modeRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 20, paddingHorizontal: 8 },
-  modeSideButton: { width: 42, height: 42, alignItems: "center", justifyContent: "center" },
+  modeSideButton: { width: 42, height: 42, alignItems: "center", justifyContent: "center" },\n  cameraFlipButton: { borderWidth: 1.5, borderColor: "#fff", borderRadius: 21 },
   modeGalleryThumbnail: { width: 32, height: 32, borderRadius: 7, borderWidth: 1, borderColor: "#fff" },
   modeOption: { flex: 1, alignItems: "center", justifyContent: "center" },
   modeText: { color: "#b9b9b9", fontSize: 12, fontWeight: "800", letterSpacing: 1.5, padding: 8 },
