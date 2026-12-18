@@ -497,7 +497,6 @@ export default function HomeScreen({ navigation }) {
               item={item}
               user={user}
               navigation={navigation}
-              onLongPress={() => setPicked(item)}
             />
           )}
           ListEmptyComponent={EmptyComponent}
