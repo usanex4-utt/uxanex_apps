@@ -19,7 +19,7 @@ export default function ChatComposer({
   onPickMedia, onPickDocument, onPickAudio, replyingTo, replyingToName, onCancelReply, inputRef, editingMessage, onCancelEdit,
 }) {
   return (
-    <View className="px-3 pt-2 pb-1" style={{ backgroundColor: "#151515" }}>
+    <View className="px-3 pt-1 pb-0" style={{ backgroundColor: "transparent" }}>
        {editingMessage ? (
         <View className="mb-2 rounded-2xl bg-[#17232d] border border-[#60A5FA]/30 overflow-hidden">
           <View className="flex-row items-center px-3 py-2">
@@ -99,15 +99,15 @@ export default function ChatComposer({
           <Pressable onPress={onToggleAttach} hitSlop={6} className="w-10 h-10 rounded-full items-center justify-center active:opacity-70">
             <Ionicons name="add" size={29} color="#f2f2f2" />
           </Pressable>
-          <View className="flex-1 flex-row items-center rounded-full bg-[#101B2C] border border-white/8 pl-4 pr-1 min-h-[48px]">
+          <View className="flex-1 flex-row items-center rounded-full bg-[#101B2C] border border-white/8 pl-4 pr-1 min-h-[42px]">
             <TextInput ref={inputRef} value={text} onChangeText={onChange} multiline maxLength={10000}
               placeholder="Message…" placeholderTextColor="#9299a5"
-              className="flex-1 max-h-[120px] py-3 text-white text-[15px]" />
+              className="flex-1 max-h-[110px] py-2 text-white text-[15px]" />
             <Pressable
               onPress={canSend ? onSend : onStartRec}
               disabled={canSend ? false : !onStartRec}
               hitSlop={6}
-              className="w-10 h-10 items-center justify-center active:opacity-70"
+              className="w-9 h-9 items-center justify-center active:opacity-70"
             >
               <Ionicons name={canSend ? "send" : "mic-outline"} size={22} color="#f2f2f2" />
             </Pressable>
@@ -115,7 +115,7 @@ export default function ChatComposer({
           <Pressable
             onPress={onToggleEmoji}
             hitSlop={6}
-            className="w-11 h-11 rounded-full items-center justify-center active:opacity-70"
+            className="w-10 h-10 rounded-full items-center justify-center active:opacity-70"
           >
             <Ionicons name={emojiOpen ? "keypad-outline" : "happy-outline"} size={23} color="#f2f2f2" />
           </Pressable>
