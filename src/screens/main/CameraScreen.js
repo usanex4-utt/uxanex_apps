@@ -242,7 +242,7 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
           )}
         </View>
       ) : (
-        {Platform.OS === "web" ? (
+        Platform.OS === "web" ? (
           React.createElement("video", {
             ref: webVideoRef,
             autoPlay: true,
