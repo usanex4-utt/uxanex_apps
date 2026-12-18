@@ -3,12 +3,12 @@ import { View, Text, Pressable } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 
-export default function ChatSettingsScreen({ navigation }) {
+export default function ChatSettingsScreen({ navigation, onBack }) {
   return (
     <SafeAreaView className="flex-1 bg-[#1A1E21]" edges={["top"]}>
       <View className="h-16 flex-row items-center px-4 border-b border-white/10">
         <Pressable
-          onPress={() => navigation.goBack()}
+          onPress={onBack || (() => navigation?.goBack())}
           hitSlop={10}
           className="w-10 h-10 items-center justify-center rounded-full active:bg-white/10"
         >
