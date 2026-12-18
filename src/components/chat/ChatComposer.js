@@ -21,7 +21,7 @@ export default function ChatComposer({
   return (
     <View className="px-3 pt-1 pb-1" style={{ backgroundColor: "transparent" }}>
        {editingMessage ? (
-        <View className="mb-2 rounded-2xl bg-[#17232d] border border-[#60A5FA]/30 overflow-hidden">
+        <View className="mb-2 rounded-2xl bg-[#151515] border border-white/10 overflow-hidden">
           <View className="flex-row items-center px-3 py-2">
             <Ionicons name="create-outline" size={18} color="#60A5FA" />
             <View className="flex-1 ml-2">
@@ -45,7 +45,7 @@ export default function ChatComposer({
           </View>
         </View>
       ) : replyingTo ? (
-        <View className="mb-2 rounded-2xl bg-[#17232d] border border-white/10 overflow-hidden">
+        <View className="mb-2 rounded-2xl bg-[#151515] border border-white/10 overflow-hidden">
           <View className="flex-row items-stretch">
             <View className="w-1 bg-[#8bb8ff]" />
 
@@ -96,10 +96,10 @@ export default function ChatComposer({
         </View>
       ) : (
         <View className="flex-row items-center gap-2">
-          <Pressable onPress={onToggleAttach} hitSlop={6} className="w-10 h-10 rounded-full border border-white/40 items-center justify-center active:opacity-70">
+          <Pressable onPress={onToggleAttach} hitSlop={6} className="w-10 h-10 rounded-full border border-white/40 bg-[#151515] items-center justify-center active:opacity-70">
             <Ionicons name="add" size={29} color="#f2f2f2" />
           </Pressable>
-          <View className="flex-1 flex-row items-center rounded-full bg-[#101B2C] border border-white/8 pl-4 pr-1 min-h-[42px]">
+          <View className="flex-1 flex-row items-center rounded-full bg-[#151515] border border-white/10 pl-4 pr-1 min-h-[42px]">
             <TextInput ref={inputRef} value={text} onChangeText={onChange} multiline maxLength={10000}
               placeholder="Message…" placeholderTextColor="#9299a5"
               className="flex-1 max-h-[110px] py-2 text-white text-[15px]" />
