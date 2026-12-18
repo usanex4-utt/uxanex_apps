@@ -89,6 +89,7 @@ export default function HomeScreen({ navigation }) {
 
   const [filter, setFilter] = useState("all");
   const [menu, setMenu] = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [create, setCreate] = useState(false);
   const [momentCreateOpen, setMomentCreateOpen] = useState(false);
   const momentSheetY = useRef(new Animated.Value(0)).current;
@@ -727,6 +728,27 @@ export default function HomeScreen({ navigation }) {
         </Pressable>
       </Modal>
 
+
+      <Modal visible={logoutConfirmOpen} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setLogoutConfirmOpen(false)}>
+        <Pressable className="flex-1 items-center justify-center px-7" style={{ backgroundColor: "rgba(0,0,0,0.78)" }} onPress={() => setLogoutConfirmOpen(false)}>
+          <Pressable onPress={() => {}} className="w-full rounded-[26px] p-5" style={{ backgroundColor: "#1A1E21", borderWidth: 1, borderColor: "#596168" }}>
+            <View className="w-12 h-12 rounded-full items-center justify-center mb-3" style={{ backgroundColor: "#30383D" }}>
+              <Ionicons name="log-out-outline" size={25} color="#FFFFFF" />
+            </View>
+            <Text className="text-white text-[19px] font-bold">Logout Account?</Text>
+            <Text className="text-[#C5CDD2] text-[14px] mt-2 leading-5">Are you sure you want to logout from UtaNexa?</Text>
+            <View className="flex-row mt-6" style={{ gap: 10 }}>
+              <Pressable onPress={() => setLogoutConfirmOpen(false)} className="flex-1 items-center justify-center rounded-xl py-3.5" style={{ backgroundColor: "#343D42" }}>
+                <Text className="text-white font-semibold">Cancel</Text>
+              </Pressable>
+              <Pressable onPress={() => { setLogoutConfirmOpen(false); signOut(); }} className="flex-1 items-center justify-center rounded-xl py-3.5" style={{ backgroundColor: "#FFFFFF" }}>
+                <Text className="text-[#111619] font-bold">Logout</Text>
+              </Pressable>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
       {/* HOME DRAWER */}
 
       <HomeDrawer
@@ -738,6 +760,7 @@ export default function HomeScreen({ navigation }) {
         FILTERS={FILTERS}
         navigation={navigation}
         onSignOut={signOut}
+        onRequestLogoutConfirm={() => setLogoutConfirmOpen(true)}
       />
     </SafeAreaView>
   );
