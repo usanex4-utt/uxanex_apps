@@ -182,6 +182,7 @@ function Tabs() {
         if (keyboardVisible) return null;
 
         const activeRoute = state.routes[state.index];
+        if (activeRoute?.name === "Home" && activeRoute?.params?.cameraOpen) return null;
         const isReelsScreen = activeRoute?.name === "Reels";
 
         return (
