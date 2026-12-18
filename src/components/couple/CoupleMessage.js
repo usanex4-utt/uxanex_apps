@@ -28,9 +28,9 @@ export default function CoupleMessage({ item, user, accent, isMine }) {
       className={`max-w-[80%] rounded-[22px] overflow-hidden ${
         hasMedia && !item?.content ? "p-1" : "px-4 pt-2.5 pb-2"
       } ${
-        isMine ? "rounded-br-md" : "bg-white border border-black/5 rounded-bl-md"
+        isMine ? "rounded-br-md" : "rounded-bl-md"
       } ${isPending ? "opacity-70" : ""}`}
-      style={isMine ? { backgroundColor: accent } : undefined}
+      style={{\n        backgroundColor: isMine ? "rgba(31,105,205,0.96)" : "rgba(250,252,255,0.94)",\n        borderWidth: 1,\n        borderColor: isMine ? "rgba(135,190,255,0.55)" : "rgba(255,255,255,0.95)",\n        shadowColor: isMine ? "#1d5da8" : "#66758a",\n        shadowOpacity: 0.16,\n        shadowRadius: 9,\n        shadowOffset: { width: 0, height: 3 },\n        elevation: 2,\n      }}
     >
       {isImg && url ? (
         <Pressable onPress={() => Linking.openURL(url)}>
