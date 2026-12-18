@@ -945,6 +945,7 @@ export default function ChatScreen({ navigation, route }) {
           onChange={onChange}
           onSend={() => send()}
           canSend={canSend}
+          sending={sending}
           emojiOpen={emojiOpen}
           attachOpen={attachOpen}
           onToggleEmoji={() => {
