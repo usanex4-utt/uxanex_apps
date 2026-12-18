@@ -1,6 +1,7 @@
 import React from "react";
 import { View, Text, TextInput, Pressable, ActivityIndicator } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { BlurView } from "expo-blur";
 import { mmss } from "./coupleUtils";
 
 export default function CoupleComposer({
@@ -9,13 +10,13 @@ export default function CoupleComposer({
   onPickMedia, onPickDocument, onPickAudio, conn,
 }) {
   return (
-    <View className="px-3 pt-2.5 pb-3 bg-white/95 border-t border-black/5">
+    <View className="px-3 pt-2.5 pb-3 overflow-hidden" style={{ backgroundColor: "rgba(255,255,255,0.16)", borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.34)" }}>\n      <BlurView intensity={48} tint="light" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
       {recording ? (
         <View className="flex-row items-center gap-2">
           <Pressable onPress={() => onStopRec(false)} className="w-11 h-11 rounded-full bg-black/70 items-center justify-center active:opacity-70">
             <Ionicons name="trash-outline" size={20} color="#ffffff" />
           </Pressable>
-          <View className="flex-1 h-12 rounded-[24px] bg-[#f6f2f6] border border-black/5 flex-row items-center px-4">
+          <View className="flex-1 h-12 rounded-[24px] bg-white/65 border border-white/70 flex-row items-center px-4">
             <View className="w-2.5 h-2.5 rounded-full bg-red-500 mr-3" />
             <Text className="text-[#382b3b] text-[15px] font-medium">{mmss(recMs)}</Text>
             <Text className="text-[#968b98] text-[12px] ml-3">Recording…</Text>
@@ -27,7 +28,7 @@ export default function CoupleComposer({
         </View>
       ) : (
         <View className="flex-row items-center gap-2">
-          <View className="flex-1 flex-row items-center rounded-[24px] bg-[#f6f2f6] border border-black/5 pl-2 pr-1 min-h-[48px]">
+          <View className="flex-1 flex-row items-center rounded-[24px] bg-white/65 border border-white/70 pl-2 pr-1 min-h-[48px]">
             <Pressable onPress={onToggleEmoji} hitSlop={6} className="w-9 h-9 items-center justify-center active:opacity-70">
               <Ionicons name={emojiOpen ? "keypad-outline" : "happy-outline"} size={23} color="#968b98" />
             </Pressable>
