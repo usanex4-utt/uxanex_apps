@@ -27,10 +27,10 @@ import { hhmm } from "./chatUtils";
 
 const COLORS = {
   background: "#080c16",
-  outgoing: "#16365F",
+  outgoing: "#247DFE",
   incoming: "#101B2C",
   incomingBorder: "#263D5C",
-  outgoingBorder: "#285184",
+  outgoingBorder: "#247DFE",
   white: "#FFFFFF",
   text: "#F2F5FA",
   muted: "#A0AEC0",
