@@ -99,7 +99,7 @@ export default function SettingsScreen({ navigation }) {
                   key={item.label}
                   icon={item.icon}
                   label={item.label}
-                  onPress={item.route ? () => navigation.navigate(item.route) : undefined}
+                  onPress={item.route ? () => navigation.push(item.route) : undefined}
                 />
               ))}
             </View>
