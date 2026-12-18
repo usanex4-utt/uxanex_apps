@@ -113,6 +113,17 @@ export default function HomeScreen({ navigation }) {
   const [picked, setPicked] = useState(null);
   const [selectedConnectionIds, setSelectedConnectionIds] = useState([]);
   const selectionMode = selectedConnectionIds.length > 0;
+  const cameraSwipe = useRef(PanResponder.create({
+    onMoveShouldSetPanResponderCapture: (_, gesture) =>
+      gesture.x0 <= 30 &&
+      gesture.dx > 38 &&
+      Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.25,
+    onPanResponderRelease: (_, gesture) => {
+      if (gesture.dx > 65 && Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.25) {
+        navigation.navigate("Camera");
+      }
+    },
+  })).current;
   const toggleConnectionSelection = useCallback((item) => {
     const id = String(item?.user_id ?? item?.id ?? "");
     if (!id) return;
@@ -437,7 +448,7 @@ export default function HomeScreen({ navigation }) {
   // ===================================================
 
   return (
-    <SafeAreaView className="flex-1 bg-bg" edges={["top"]}>
+    <SafeAreaView className="flex-1 bg-bg" edges={["top"]} {...cameraSwipe.panHandlers}>
       {/* TOP NAVIGATION */}
 
       <View className="h-16 flex-row items-center justify-between px-4">
