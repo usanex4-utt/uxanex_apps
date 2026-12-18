@@ -12,7 +12,13 @@ export default function CoupleHeader({ partner, onBack, conn, typing, online, la
     : online ? "online"
     : (() => {
         const d = parseTime(lastSeen);
-        return d ? `last seen ${d.toLocaleDateString([], { day: "numeric", month: "short" })} ${d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", hour12: true })}` : "Couple chat";
+        return d ? (() => {
+          const hour = d.getHours();
+          const hour12 = hour % 12 || 12;
+          const minute = String(d.getMinutes()).padStart(2, "0");
+          const period = hour >= 12 ? "PM" : "AM";
+          return `last seen ${d.toLocaleDateString([], { day: "numeric", month: "short" })} ${hour12}:${minute} ${period}`;
+        })() : "Couple chat";
       })();
 
   return (
