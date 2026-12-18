@@ -25,21 +25,10 @@ export default function ChatComposer({
           <View className="flex-row items-center px-3 py-2">
             <Ionicons name="create-outline" size={18} color="#60A5FA" />
             <View className="flex-1 ml-2">
-              <Text className="text-[#60A5FA] text-sm font-bold">
-                Editing message
-              </Text>
-              <Text
-                className="text-[#d5deea] text-xs"
-                numberOfLines={1}
-              >
-                {editingMessage.content}
-              </Text>
+              <Text className="text-[#60A5FA] text-sm font-bold">Editing message</Text>
+              <Text className="text-[#d5deea] text-xs" numberOfLines={1}>{editingMessage.content}</Text>
             </View>
-            <Pressable
-              onPress={onCancelEdit}
-              hitSlop={12}
-              className="px-2 py-1"
-            >
+            <Pressable onPress={onCancelEdit} hitSlop={12} className="px-2 py-1">
               <Ionicons name="close" size={22} color="#c4d2ea" />
             </Pressable>
           </View>
@@ -48,33 +37,18 @@ export default function ChatComposer({
         <View className="mb-2 rounded-2xl bg-[#151515] border border-white/10 overflow-hidden">
           <View className="flex-row items-stretch">
             <View className="w-1 bg-[#8bb8ff]" />
-
             <View className="flex-1 px-3 py-2">
               <Text className="text-[#8bb8ff] text-sm font-bold mb-1">
-                {replyingToName ||
-                  replyingTo.sender_name ||
-                  replyingTo.sender?.name ||
-                  "Message"}
+                {replyingToName || replyingTo.sender_name || replyingTo.sender?.name || "Message"}
               </Text>
-
-              <Text
-                className="text-[#d5deea] text-sm"
-                numberOfLines={2}
-                ellipsizeMode="tail"
-              >
+              <Text className="text-[#d5deea] text-sm" numberOfLines={2} ellipsizeMode="tail">
                 {replyingTo.content ||
                   (replyingTo.media_type === "image" ? "📷 Photo" :
                   replyingTo.media_type === "video" ? "🎥 Video" :
-                  replyingTo.media_type === "audio" ? "🎤 Voice message" :
-                  "📎 File")}
+                  replyingTo.media_type === "audio" ? "🎤 Voice message" : "📎 File")}
               </Text>
             </View>
-
-            <Pressable
-              onPress={onCancelReply}
-              hitSlop={12}
-              className="px-3 items-center justify-center"
-            >
+            <Pressable onPress={onCancelReply} hitSlop={12} className="px-3 items-center justify-center">
               <Ionicons name="close" size={22} color="#c4d2ea" />
             </Pressable>
           </View>
@@ -82,16 +56,16 @@ export default function ChatComposer({
       ) : null}
       {recording ? (
         <View className="flex-row items-center gap-2">
-          <Pressable onPress={() => onStopRec(false)} className="w-11 h-11 rounded-full bg-[#151515] items-center justify-center active:opacity-70">
+          <Pressable onPress={() => onStopRec(false)} className="w-10 h-10 rounded-full border border-white/40 bg-[#151515] items-center justify-center active:opacity-70">
             <Ionicons name="trash-outline" size={20} color="#ffffff" />
           </Pressable>
-          <View className="flex-1 h-12 rounded-full bg-[#101B2C] border border-white/8 flex-row items-center px-4">
+          <View className="flex-1 min-h-[42px] rounded-full bg-[#151515] border border-white/10 flex-row items-center px-4">
             <View className="w-2.5 h-2.5 rounded-full bg-[#ff5f6d] mr-3" />
             <Text className="text-white text-[15px] font-medium">{mmss(recMs)}</Text>
-            <Text className="text-[#8493ab] text-[12px] ml-3">Recording…</Text>
+            <Text className="text-[#9299a5] text-[12px] ml-3">Recording…</Text>
           </View>
-          <Pressable onPress={() => onStopRec(true)} className="w-11 h-11 rounded-full bg-[#247DFE] items-center justify-center active:opacity-80">
-            <Ionicons name="arrow-up" size={22} color="#FFFFFF" />
+          <Pressable onPress={() => onStopRec(true)} className="w-10 h-10 rounded-full border border-white/40 bg-[#151515] items-center justify-center active:opacity-70">
+            <Ionicons name="arrow-up" size={22} color="#60A5FA" />
           </Pressable>
         </View>
       ) : (
@@ -111,39 +85,27 @@ export default function ChatComposer({
               accessibilityLabel={text.trim().length > 0 ? "Send message" : "Record voice message"}
               className="w-9 h-9 items-center justify-center active:opacity-70"
             >
-              <Ionicons
-                name={text.trim().length > 0 ? "send" : "mic-outline"}
-                size={22}
-                color={text.trim().length > 0 ? "#60A5FA" : "#f2f2f2"}
-              />
+              <Ionicons name={text.trim().length > 0 ? "send" : "mic-outline"} size={22}
+                color={text.trim().length > 0 ? "#60A5FA" : "#f2f2f2"} />
             </Pressable>
           </View>
-          <Pressable
-            onPress={onToggleEmoji}
-            hitSlop={6}
-            className="w-10 h-10 rounded-full border border-white/40 items-center justify-center active:opacity-70"
-          >
+          <Pressable onPress={onToggleEmoji} hitSlop={6}
+            className="w-10 h-10 rounded-full border border-white/40 items-center justify-center active:opacity-70">
             <Ionicons name={emojiOpen ? "keypad-outline" : "happy-outline"} size={23} color="#f2f2f2" />
           </Pressable>
         </View>
       )}
       {attachOpen ? (
-        <View
-          className="absolute left-3 rounded-xl bg-[#151515] overflow-hidden"
-          style={{ bottom: 78, width: 142, elevation: 18, zIndex: 40 }}
-        >
+        <View className="absolute left-3 rounded-xl bg-[#151515] overflow-hidden"
+          style={{ bottom: 78, width: 142, elevation: 18, zIndex: 40 }}>
           {[
             ["Camera", onCamera],
             ["Document", onPickDocument],
             ["Gallery", onPickMedia],
             ["Audio", onPickAudio],
-          ].map(([label, action], index) => (
-            <Pressable
-              key={label}
-              onPress={action}
-              className="px-3 py-2.5 active:bg-white/10"
-              android_ripple={{ color: "rgba(255,255,255,0.08)" }}
-            >
+          ].map(([label, action]) => (
+            <Pressable key={label} onPress={action} className="px-3 py-2.5 active:bg-white/10"
+              android_ripple={{ color: "rgba(255,255,255,0.08)" }}>
               <Text className="text-[#EEEEEE] text-[14px] font-medium">{label}</Text>
             </Pressable>
           ))}
