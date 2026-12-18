@@ -181,6 +181,7 @@ export default function ChatScreen({ navigation, route }) {
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [mediaOpen, setMediaOpen] = useState(false);
   const [emojiOpen, setEmojiOpen] = useState(false);
+  const [emojiPanelAbove, setEmojiPanelAbove] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [muted, setMuted] = useState(false);
@@ -918,6 +919,15 @@ export default function ChatScreen({ navigation, route }) {
 
         {typing && !error ? <ChatMessage.TypingIndicator /> : null}
 
+        {emojiOpen && emojiPanelAbove ? (
+          <ChatMessage.EmojiPicker
+            emojis={EMOJIS}
+            onPick={(emoji) => setText((prev) => prev + emoji)}
+            onClose={() => setEmojiOpen(false)}
+            onSwapPosition={() => setEmojiPanelAbove(false)}
+          />
+        ) : null}
+
         <ChatComposer
           text={text}
           editingMessage={editingMessage}
@@ -962,10 +972,12 @@ export default function ChatScreen({ navigation, route }) {
           onStopRec={media.stopRec}
         />
 
-        {emojiOpen ? (
+        {emojiOpen && !emojiPanelAbove ? (
           <ChatMessage.EmojiPicker
             emojis={EMOJIS}
             onPick={(emoji) => setText((prev) => prev + emoji)}
+            onClose={() => setEmojiOpen(false)}
+            onSwapPosition={() => setEmojiPanelAbove(true)}
           />
         ) : null}
       </KeyboardAvoidingView>
