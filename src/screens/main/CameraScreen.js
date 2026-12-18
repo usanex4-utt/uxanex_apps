@@ -48,9 +48,15 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
   const [capturedType, setCapturedType] = useState("image");
   const [recentGalleryPhoto, setRecentGalleryPhoto] = useState(null);
 
-  // Show the newest gallery photo as the camera's gallery shortcut (native app).
+  // Keep a previously selected gallery photo visible in the browser.
   useEffect(() => {
-    if (Platform.OS === "web") return;
+    if (Platform.OS === "web") {
+      try {
+        const savedPhoto = window.localStorage.getItem("utanexa_camera_recent_photo");
+        if (savedPhoto) setRecentGalleryPhoto(savedPhoto);
+      } catch (_) {}
+      return;
+    }
     let active = true;
     const loadRecentGalleryPhoto = async () => {
       try {
@@ -127,7 +133,23 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
         const asset = result.assets[0];
         setCaptured(asset);
         setCapturedType(asset.type === "video" ? "video" : "image");
-        if (asset.type !== "video" && asset.uri) setRecentGalleryPhoto(asset.uri);
+        if (asset.type !== "video" && asset.uri) {
+          setRecentGalleryPhoto(asset.uri);
+          if (Platform.OS === "web") {
+            try {
+              const response = await fetch(asset.uri);
+              const blob = await response.blob();
+              const reader = new FileReader();
+              reader.onloadend = () => {
+                if (typeof reader.result === "string") {
+                  try { window.localStorage.setItem("utanexa_camera_recent_photo", reader.result); } catch (_) {}
+                  setRecentGalleryPhoto(reader.result);
+                }
+              };
+              reader.readAsDataURL(blob);
+            } catch (_) {}
+          }
+        }
       }
     } catch (error) {
       Alert.alert("Gallery unavailable", error?.message || "Please try again.");
@@ -331,11 +353,7 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
                   <View style={[styles.shutterInner, (mode === "video" || recording) && styles.videoShutter]} />
                 </Pressable>
                 <Pressable onPress={openGallery} style={styles.galleryButton}>
-                  {recentGalleryPhoto ? (
-                    <Image source={{ uri: recentGalleryPhoto }} style={styles.galleryThumbnail} />
-                  ) : (
-                    <Ionicons name="images-outline" size={25} color="#fff" />
-                  )}
+                  {recentGalleryPhoto ? <Image source={{ uri: recentGalleryPhoto }} style={styles.galleryThumbnail} /> : <View style={styles.galleryThumbnail} />}
                 </Pressable>
               </View>
               {recording ? <Text style={styles.hint}>Tap the red button to stop recording</Text> : null}
