@@ -1392,22 +1392,23 @@ export default function MomentViewer({
               accessibilityRole="button"
               accessibilityLabel={ownerFollowing ? "Following" : "Follow"}
               style={{
-                minWidth: ownerFollowing ? 80 : 66,
-                height: 30,
-                paddingHorizontal: 10,
-                borderRadius: 10,
+                width: 40,
+                height: 40,
+                borderRadius: 20,
                 alignItems: "center",
                 justifyContent: "center",
                 marginRight: 8,
-                backgroundColor: ownerFollowing ? "rgba(255,255,255,0.10)" : "#247DFE",
-                borderWidth: ownerFollowing ? 1.3 : 1,
-                borderColor: ownerFollowing ? "rgba(255,255,255,0.72)" : "#247DFE",
+                backgroundColor: "#000000",
+                borderWidth: 1,
+                borderColor: "rgba(255,255,255,0.28)",
                 opacity: ownerFollowLoading ? 0.65 : 1,
               }}
             >
-              <Text style={{ color: "#fff", fontSize: 11, fontWeight: "700" }}>
-                {ownerFollowLoading ? "..." : ownerFollowing ? "Following" : "Follow"}
-              </Text>
+              <Ionicons
+                name={ownerFollowLoading ? "ellipsis-horizontal" : ownerFollowing ? "person" : "person-add-outline"}
+                size={20}
+                color="#FFFFFF"
+              />
             </Pressable>
           )}
 
@@ -1756,7 +1757,7 @@ export default function MomentViewer({
                     onPress={(event) => performLike(event)}
                     accessibilityRole="button"
                     accessibilityLabel="Like status"
-                    className="w-11 h-11 rounded-full bg-white/15 border border-white/25 items-center justify-center active:opacity-80"
+                    className="w-11 h-11 rounded-full bg-black border border-white/30 items-center justify-center active:opacity-80"
                   >
                     <Ionicons
                       name={(likedLocally || current.my_reaction === "❤️") ? "heart" : "heart-outline"}
