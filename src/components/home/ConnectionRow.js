@@ -176,13 +176,8 @@ const ConnectionRow = ({ item, user, navigation, onLongPress, isSelected = false
         else openChat();
       }}
       onLongPress={Platform.OS === "web" ? undefined : (selectionMode ? undefined : onLongPress)}
-      onTouchStart={startBrowserTouchHold}
-      onTouchEnd={finishBrowserHold}
-      onTouchMove={finishBrowserHold}
-      onTouchCancel={finishBrowserHold}
-      onPointerDown={startBrowserPointerHold}
-      onPointerUp={finishBrowserHold}
-      onPointerLeave={finishBrowserHold}
+      onPressIn={startBrowserTouchHold}
+      onPressOut={finishBrowserHold}
       onContextMenu={(event) => {
         event?.preventDefault?.();
         if (!selectionMode && onLongPress && !browserHoldFired.current) {
@@ -201,7 +196,13 @@ const ConnectionRow = ({ item, user, navigation, onLongPress, isSelected = false
     >
       {/* Profile Avatar */}
       <Pressable
-        onPress={selectionMode ? onPressSelect : openProfile}
+        onPress={() => {
+          if (webLongPressTriggered.current) { webLongPressTriggered.current = false; return; }
+          if (selectionMode) onPressSelect?.();
+          else openProfile();
+        }}
+        onPressIn={startBrowserTouchHold}
+        onPressOut={finishBrowserHold}
         className="active:opacity-80"
         hitSlop={5}
       >
@@ -224,11 +225,17 @@ const ConnectionRow = ({ item, user, navigation, onLongPress, isSelected = false
 
     {!!item.ai_spirit_available && (
      <Pressable
-  onPress={() => selectionMode ? onPressSelect?.() : navigation.navigate("AiSpirit", {
+  onPress={() => {
+    if (webLongPressTriggered.current) { webLongPressTriggered.current = false; return; }
+    if (selectionMode) onPressSelect?.();
+    else navigation.navigate("AiSpirit", {
       ownerId: item.id,
       ownerName: item.name || item.username,
       isOwner: false,
-    })}
+    });
+  }}
+  onPressIn={startBrowserTouchHold}
+  onPressOut={finishBrowserHold}
   hitSlop={10}
   className="ml-2 w-9 h-9 rounded-full items-center justify-center"
   style={{
@@ -356,7 +363,13 @@ const ConnectionRow = ({ item, user, navigation, onLongPress, isSelected = false
         {/* Never show Follow button on own profile */}
         {!isOwnProfile && targetUserId && (
           <Pressable
-            onPress={selectionMode ? onPressSelect : handleFollowToggle}
+            onPress={() => {
+              if (webLongPressTriggered.current) { webLongPressTriggered.current = false; return; }
+              if (selectionMode) onPressSelect?.();
+              else handleFollowToggle();
+            }}
+            onPressIn={startBrowserTouchHold}
+            onPressOut={finishBrowserHold}
             disabled={selectionMode || followLoading}
             className="min-w-0 h-9 px-3 rounded-[12px] items-center justify-center self-end active:opacity-80"
             style={
