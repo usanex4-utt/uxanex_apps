@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import {
   View,
   Text,
@@ -65,8 +65,6 @@ const DrawerRow = ({ icon, label, onPress }) => (
 );
 
 export default function HomeDrawer({ visible, onClose, navigation, onRequestLogoutConfirm }) {
-  const [confirmLogout, setConfirmLogout] = useState(false);
-
   const navigateTo = (screen, params) => {
     onClose?.();
     navigation.navigate(screen, params);
@@ -86,7 +84,6 @@ export default function HomeDrawer({ visible, onClose, navigation, onRequestLogo
   };
 
   const handleSignOut = () => {
-    setConfirmLogout(false);
     onClose?.();
     requestAnimationFrame(() => onRequestLogoutConfirm?.());
   };
