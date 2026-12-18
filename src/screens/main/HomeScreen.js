@@ -116,64 +116,55 @@ export default function HomeScreen({ navigation }) {
   const selectionMode = selectedConnectionIds.length > 0;
   const cameraWidth = Dimensions.get("window").width;
   const [cameraVisible, setCameraVisible] = useState(false);
-  const homeSwipeX = useRef(new Animated.Value(0)).current;
-  const cameraSwipeX = useRef(new Animated.Value(-cameraWidth)).current;
+  // One shared progress value keeps Home and Camera perfectly synchronized.
+  const cameraSwipeProgress = useRef(new Animated.Value(0)).current;
+  const homeSwipeX = cameraSwipeProgress;
+  const cameraSwipeX = cameraSwipeProgress.interpolate({
+    inputRange: [0, cameraWidth],
+    outputRange: [-cameraWidth, 0],
+    extrapolate: "clamp",
+  });
   const closeCamera = useCallback(() => {
-    Animated.parallel([
-      Animated.spring(homeSwipeX, { toValue: 0, useNativeDriver: true, damping: 24, stiffness: 190 }),
-      Animated.spring(cameraSwipeX, { toValue: -cameraWidth, useNativeDriver: true, damping: 24, stiffness: 190 }),
-    ]).start(() => setCameraVisible(false));
-  }, [homeSwipeX, cameraSwipeX, cameraWidth]);
+    Animated.spring(cameraSwipeProgress, {
+      toValue: 0, useNativeDriver: true, damping: 24, stiffness: 190,
+    }).start(() => setCameraVisible(false));
+  }, [cameraSwipeProgress, cameraWidth]);
   const handleCameraBackMove = useCallback((dx) => {
-    homeSwipeX.setValue(Math.max(0, Math.min(cameraWidth, cameraWidth + dx)));
-    cameraSwipeX.setValue(dx);
-  }, [homeSwipeX, cameraSwipeX, cameraWidth]);
+    cameraSwipeProgress.setValue(Math.max(0, Math.min(cameraWidth, cameraWidth + dx)));
+  }, [cameraSwipeProgress, cameraWidth]);
   const handleCameraBackEnd = useCallback((shouldClose) => {
-    Animated.spring(homeSwipeX, {
+    Animated.spring(cameraSwipeProgress, {
       toValue: shouldClose ? 0 : cameraWidth,
       useNativeDriver: true, damping: 24, stiffness: 190,
     }).start(({ finished }) => {
       if (finished && shouldClose) setCameraVisible(false);
     });
-    Animated.spring(cameraSwipeX, {
-      toValue: shouldClose ? -cameraWidth : 0,
-      useNativeDriver: true, damping: 24, stiffness: 190,
-    }).start();
-  }, [homeSwipeX, cameraSwipeX, cameraWidth]);
+  }, [cameraSwipeProgress, cameraWidth]);
   const cameraSwipe = useRef(PanResponder.create({
     onMoveShouldSetPanResponderCapture: (_, gesture) =>
       gesture.x0 <= 30 && gesture.dx > 8 &&
       Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.2,
     onPanResponderGrant: () => {
-      homeSwipeX.setValue(0);
-      cameraSwipeX.setValue(-cameraWidth);
+      cameraSwipeProgress.setValue(0);
       setCameraVisible(true);
     },
     onPanResponderMove: (_, gesture) => {
       const dx = Math.max(0, Math.min(cameraWidth, gesture.dx));
-      homeSwipeX.setValue(dx);
-      cameraSwipeX.setValue(-cameraWidth + dx);
+      cameraSwipeProgress.setValue(dx);
     },
     onPanResponderRelease: (_, gesture) => {
       const open = gesture.dx > cameraWidth * 0.24 || gesture.vx > 0.65;
-      Animated.parallel([
-        Animated.spring(homeSwipeX, {
-          toValue: open ? cameraWidth : 0, useNativeDriver: true,
-          damping: 24, stiffness: 190, mass: 0.8,
-        }),
-        Animated.spring(cameraSwipeX, {
-          toValue: open ? 0 : -cameraWidth, useNativeDriver: true,
-          damping: 24, stiffness: 190, mass: 0.8,
-        }),
-      ]).start(({ finished }) => {
+      Animated.spring(cameraSwipeProgress, {
+        toValue: open ? cameraWidth : 0, useNativeDriver: true,
+        damping: 24, stiffness: 190, mass: 0.8,
+      }).start(({ finished }) => {
         if (finished && !open) setCameraVisible(false);
       });
     },
     onPanResponderTerminate: () =>
-      Animated.parallel([
-        Animated.timing(homeSwipeX, { toValue: 0, duration: 160, useNativeDriver: true }),
-        Animated.timing(cameraSwipeX, { toValue: -cameraWidth, duration: 160, useNativeDriver: true }),
-      ]).start(() => setCameraVisible(false)),
+      Animated.timing(cameraSwipeProgress, {
+        toValue: 0, duration: 160, useNativeDriver: true,
+      }).start(() => setCameraVisible(false)),
   })).current;
   const toggleConnectionSelection = useCallback((item) => {
     const id = String(item?.user_id ?? item?.id ?? "");
