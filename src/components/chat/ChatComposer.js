@@ -19,7 +19,7 @@ export default function ChatComposer({
   onPickMedia, onPickDocument, onPickAudio, replyingTo, replyingToName, onCancelReply, inputRef, editingMessage, onCancelEdit,
 }) {
   return (
-    <View className="px-3 pt-1 pb-1" style={{ backgroundColor: "transparent" }}>
+    <View className="px-3 pt-1 pb-1" style={{ backgroundColor: "transparent", zIndex: attachOpen ? 40 : 1 }}>
        {editingMessage ? (
         <View className="mb-2 rounded-2xl bg-[#151515] border border-white/10 overflow-hidden">
           <View className="flex-row items-center px-3 py-2">
@@ -122,15 +122,26 @@ export default function ChatComposer({
         </View>
       )}
       {attachOpen ? (
-        <>
-          <Pressable className="absolute inset-0" onPress={onToggleAttach} />
-          <View className="absolute left-3 rounded-2xl bg-[#101a2e] border border-white/8 overflow-hidden"
-            style={{ bottom: 78, width: 210, elevation: 12 }}>
-            <MenuRow icon="images-outline" title="Photos & videos" onPress={onPickMedia} />
-            <MenuRow icon="document-text-outline" title="Document" onPress={onPickDocument} />
-            <MenuRow icon="musical-notes-outline" title="Audio file" onPress={onPickAudio} />
-          </View>
-        </>
+        <View
+          className="absolute left-3 rounded-xl bg-[#151515] overflow-hidden"
+          style={{ bottom: 78, width: 142, elevation: 18, zIndex: 40 }}
+        >
+          {[
+            ["Camera", onCamera],
+            ["Document", onPickDocument],
+            ["Gallery", onPickMedia],
+            ["Audio", onPickAudio],
+          ].map(([label, action], index) => (
+            <Pressable
+              key={label}
+              onPress={action}
+              className="px-3 py-2.5 active:bg-white/10"
+              android_ripple={{ color: "rgba(255,255,255,0.08)" }}
+            >
+              <Text className="text-[#EEEEEE] text-[14px] font-medium">{label}</Text>
+            </Pressable>
+          ))}
+        </View>
       ) : null}
     </View>
   );
