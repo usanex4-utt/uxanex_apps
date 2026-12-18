@@ -27,10 +27,10 @@ import { hhmm } from "./chatUtils";
 
 const COLORS = {
   background: "#080c16",
-  outgoing: "#247DFE",
+  outgoing: "#1F68D2",
   incoming: "#101B2C",
   incomingBorder: "#263D5C",
-  outgoingBorder: "#247DFE",
+  outgoingBorder: "#397FE0",
   white: "#FFFFFF",
   text: "#F2F5FA",
   muted: "#A0AEC0",
@@ -485,6 +485,13 @@ const Message = memo(
         : "flex-start",
 
       maxWidth: "80%",
+      ...(isMine ? {
+        shadowColor: "#4C9AFF",
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.22,
+        shadowRadius: 6,
+        elevation: 3,
+      } : {}),
     };
 
     return (
