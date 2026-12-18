@@ -55,6 +55,7 @@ import ForgotPasswordScreen from "../screens/auth/ForgotPasswordScreen";
 // MAIN SCREENS
 import HomeScreen from "../screens/main/HomeScreen";
 import CameraScreen from "../screens/main/CameraScreen";
+import CameraSettingsScreen from "../screens/main/CameraSettingsScreen";
 import ReelsScreen from "../screens/main/ReelsScreen";
 import SearchScreen from "../screens/main/SearchScreen";
 import NotificationsScreen from "../screens/main/NotificationsScreen";
@@ -324,6 +325,7 @@ function MainNavigation() {
       <MainStack.Screen name="ReelAnalysis" component={ReelAnalysisScreen} />
       <MainStack.Screen name="Settings" component={SettingsScreen} />
       <MainStack.Screen name="Camera" component={CameraScreen} options={{ animation: "slide_from_left", gestureEnabled: false }} />
+      <MainStack.Screen name="CameraSettings" component={CameraSettingsScreen} options={{ animation: "slide_from_right" }} />
       <MainStack.Screen name="ChatSettings" component={ChatSettingsScreen} />
       <MainStack.Screen name="Followers" component={FollowersScreen} />
 
