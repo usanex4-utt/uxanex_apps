@@ -498,8 +498,8 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
             </View>
           ) : null}
           <View style={styles.postEditorCaptionWrap}>
-            <TextInput value={postCaption} onChangeText={setPostCaption} placeholder="Write a caption..." placeholderTextColor="#858585" multiline maxLength={2200} style={styles.postEditorCaption} />
-            <Text style={styles.postEditorCountLabel}>{postCaption.length}/2200</Text>
+            <TextInput value={postCaption} onChangeText={setPostCaption} placeholder="Write a caption..." placeholderTextColor="#858585" multiline maxLength={50} style={styles.postEditorCaption} />
+            <Text style={styles.postEditorCountLabel}>{postCaption.length}/50</Text>
           </View>
           <View style={styles.postEditorNotice}>
             <Ionicons name="information-circle-outline" size={18} color="#9aa0a6" />
