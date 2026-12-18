@@ -25,7 +25,7 @@ export default function CameraSettingsScreen({ navigation }) {
   const [shutterSound, setShutterSound] = useState(true);
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#090b10" }} edges={["top", "bottom"]}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#000" }} edges={["top", "bottom"]}>
       <View style={{ height: 58, flexDirection: "row", alignItems: "center", paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: "rgba(255,255,255,0.08)" }}>
         <Pressable onPress={() => navigation.goBack()} hitSlop={12} style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center" }}>
           <Ionicons name="arrow-back" size={24} color="#fff" />
