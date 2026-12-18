@@ -42,6 +42,7 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
   const [cameraPermission, requestCameraPermission] = useCameraPermissions();
   const [micPermission, requestMicPermission] = useMicrophonePermissions();
   const [facing, setFacing] = useState("back");
+  const [flashOn, setFlashOn] = useState(false);
   const [mode, setMode] = useState("photo");
   const [recording, setRecording] = useState(false);
   const [captured, setCaptured] = useState(null);
@@ -79,6 +80,14 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
       subscription.remove();
     };
   }, []);
+
+  // Apply flashlight to browser camera when the device supports torch.
+  useEffect(() => {
+    if (Platform.OS !== "web") return;
+    const track = webStreamRef.current?.getVideoTracks?.()[0];
+    if (!track?.applyConstraints) return;
+    track.applyConstraints({ advanced: [{ torch: flashOn && facing === "back" }] }).catch(() => {});
+  }, [flashOn, facing]);
 
   // Browser camera: explicitly select the physical rear/front device.
   // This avoids Android Chrome treating facingMode:"environment" as a soft preference.
@@ -307,6 +316,7 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
           style={StyleSheet.absoluteFill}
           facing={facing}
           mode={mode === "video" ? "video" : "picture"}
+          enableTorch={flashOn && facing === "back"}
           onMountError={(event) => Alert.alert("Camera unavailable", event?.message || "Please try again.")}
         />
       )}
@@ -317,9 +327,14 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
             <Ionicons name="close" size={28} color="#fff" />
           </Pressable>
           <Text style={styles.brand}>UTA<Text style={styles.brandWhite}>NEXA</Text></Text>
-          <Pressable onPress={() => setFacing((current) => current === "back" ? "front" : "back")} style={styles.topButton} disabled={!!captured}>
-            <Ionicons name="camera-reverse-outline" size={26} color="#fff" />
-          </Pressable>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <Pressable onPress={() => setFlashOn((value) => !value)} style={styles.topButton} disabled={!!captured || facing !== "back"}>
+              <Ionicons name={flashOn ? "flash" : "flash-off"} size={23} color={facing === "back" ? "#fff" : "#777"} />
+            </Pressable>
+            <Pressable onPress={() => { setFlashOn(false); setFacing((current) => current === "back" ? "front" : "back"); }} style={styles.topButton} disabled={!!captured}>
+              <Ionicons name="camera-reverse-outline" size={26} color="#fff" />
+            </Pressable>
+          </View>
         </View>
 
         <View style={styles.bottomArea}>
