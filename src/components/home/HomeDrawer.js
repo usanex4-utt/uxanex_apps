@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   View,
   Text,
@@ -65,6 +65,8 @@ const DrawerRow = ({ icon, label, onPress }) => (
 );
 
 export default function HomeDrawer({ visible, onClose, navigation, onSignOut }) {
+  const [confirmLogout, setConfirmLogout] = useState(false);
+
   const navigateTo = (screen, params) => {
     onClose?.();
     navigation.navigate(screen, params);
@@ -84,13 +86,17 @@ export default function HomeDrawer({ visible, onClose, navigation, onSignOut }) 
   };
 
   const handleSignOut = () => {
-    Alert.alert("Logout Account", "Are you sure you want to logout?", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Logout", style: "destructive", onPress: () => {
-        onClose?.();
-        onSignOut?.();
-      }},
-    ]);
+    setConfirmLogout(true);
+  };
+
+  const confirmAndLogout = () => {
+    setConfirmLogout(false);
+    onClose?.();
+    if (typeof onSignOut === "function") {
+      onSignOut();
+    } else {
+      console.error("[Logout] onSignOut callback is missing.");
+    }
   };
 
   const handleDeleteAccount = () => {
@@ -166,6 +172,44 @@ export default function HomeDrawer({ visible, onClose, navigation, onSignOut }) 
             </View>
             <Text className="text-[#778188] text-[10px] text-center mt-3">UtaNexa Settings</Text>
           </ScrollView>
+
+          {confirmLogout && (
+            <View
+              style={{
+                position: "absolute",
+                left: 0,
+                right: 0,
+                top: 0,
+                bottom: 0,
+                backgroundColor: "rgba(0,0,0,0.78)",
+                alignItems: "center",
+                justifyContent: "center",
+                padding: 18,
+              }}
+            >
+              <View className="w-full rounded-2xl bg-[#252B2F] border border-[#596168] p-4">
+                <Ionicons name="log-out-outline" size={28} color="#FFFFFF" />
+                <Text className="text-white text-[17px] font-bold mt-3">Logout Account?</Text>
+                <Text className="text-[#C5CDD2] text-[13px] mt-2">Are you sure you want to logout from UtaNexa?</Text>
+                <View className="flex-row mt-5" style={{ gap: 10 }}>
+                  <Pressable
+                    onPress={() => setConfirmLogout(false)}
+                    className="flex-1 items-center justify-center rounded-xl py-3 bg-[#41494F]"
+                    accessibilityRole="button"
+                  >
+                    <Text className="text-white font-semibold">Cancel</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={confirmAndLogout}
+                    className="flex-1 items-center justify-center rounded-xl py-3 bg-[#FFFFFF]"
+                    accessibilityRole="button"
+                  >
+                    <Text className="text-[#111619] font-bold">Logout</Text>
+                  </Pressable>
+                </View>
+              </View>
+            </View>
+          )}
         </Pressable>
       </Pressable>
     </Modal>
