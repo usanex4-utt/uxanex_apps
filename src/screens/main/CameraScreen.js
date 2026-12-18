@@ -9,6 +9,25 @@ import * as ImagePicker from "expo-image-picker";
 import * as MediaLibrary from "expo-media-library";
 import { Video, ResizeMode } from "expo-av";
 
+function AnimatedPressable({ children, style, onPress, onPressIn, onPressOut, disabled }) {
+  const scale = useRef(new Animated.Value(1)).current;
+  const pressIn = () => {
+    Animated.spring(scale, { toValue: 1.16, useNativeDriver: true, speed: 35, bounciness: 7 }).start();
+    onPressIn?.();
+  };
+  const pressOut = () => {
+    Animated.spring(scale, { toValue: 1, useNativeDriver: true, speed: 28, bounciness: 5 }).start();
+    onPressOut?.();
+  };
+  return (
+    <Animated.View style={{ transform: [{ scale }] }}>
+      <AnimatedPressable style={style} onPress={onPress} onPressIn={pressIn} onPressOut={pressOut} disabled={disabled}>
+        {children}
+      </AnimatedPressable>
+    </Animated.View>
+  );
+}
+
 export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onBackSwipeEnd }) {
   const screenWidth = Dimensions.get("window").width;
   const backSwipeX = useRef(new Animated.Value(0)).current;
@@ -281,12 +300,12 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
       <SafeAreaView style={styles.permission}>
         <Ionicons name="camera-outline" size={58} color="#fff" />
         <Text style={styles.permissionText}>Allow camera access to use UtaNexa Camera.</Text>
-        <Pressable style={styles.allowButton} onPress={requestCameraPermission}>
+        <AnimatedPressable style={styles.allowButton} onPress={requestCameraPermission}>
           <Text style={styles.allowText}>Allow Camera</Text>
-        </Pressable>
-        <Pressable onPress={closeScreen} style={styles.cancelPermission}>
+        </AnimatedPressable>
+        <AnimatedPressable onPress={closeScreen} style={styles.cancelPermission}>
           <Text style={styles.cancelText}>Go Back</Text>
-        </Pressable>
+        </AnimatedPressable>
       </SafeAreaView>
     );
   }
@@ -323,17 +342,20 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
 
       <SafeAreaView style={styles.overlay} edges={["top", "bottom"]}>
         <View style={styles.topBar}>
-          <Pressable onPress={closeScreen} style={styles.topButton}>
+          <AnimatedPressable onPress={closeScreen} style={styles.topButton}>
             <Ionicons name="close" size={28} color="#fff" />
-          </Pressable>
+          </AnimatedPressable>
           <Text style={styles.brand}>UTA<Text style={styles.brandWhite}>NEXA</Text></Text>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-            <Pressable onPress={() => setFlashOn((value) => !value)} style={styles.topButton} disabled={!!captured || facing !== "back"}>
-              <Ionicons name={flashOn ? "flash" : "flash-off"} size={23} color={facing === "back" ? "#fff" : "#777"} />
-            </Pressable>
-            <Pressable onPress={() => { setFlashOn(false); setFacing((current) => current === "back" ? "front" : "back"); }} style={styles.topButton} disabled={!!captured}>
+            <AnimatedPressable onPress={() => setFlashOn((value) => !value)} style={styles.topButton} disabled={!!captured || facing !== "back"}>
+              <View style={{ width: 28, height: 28, alignItems: "center", justifyContent: "center" }}>
+                <Ionicons name="flash" size={23} color={facing === "back" ? "#fff" : "#777"} />
+                {!flashOn ? <View style={{ position: "absolute", width: 29, height: 2, borderRadius: 2, backgroundColor: facing === "back" ? "#fff" : "#777", transform: [{ rotate: "-48deg" }] }} /> : null}
+              </View>
+            </AnimatedPressable>
+            <AnimatedPressable onPress={() => { setFlashOn(false); setFacing((current) => current === "back" ? "front" : "back"); }} style={styles.topButton} disabled={!!captured}>
               <Ionicons name="camera-reverse-outline" size={26} color="#fff" />
-            </Pressable>
+            </AnimatedPressable>
           </View>
         </View>
 
@@ -342,39 +364,39 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
             <>
               <Text style={styles.previewLabel}>Your capture is ready</Text>
               <View style={styles.actionRow}>
-                <Pressable style={styles.secondaryButton} onPress={() => setCaptured(null)}>
+                <AnimatedPressable style={styles.secondaryButton} onPress={() => setCaptured(null)}>
                   <Ionicons name="refresh" size={18} color="#fff" />
                   <Text style={styles.buttonText}>Retake</Text>
-                </Pressable>
-                <Pressable style={styles.primaryButton} onPress={() => useCapture("moment")}>
+                </AnimatedPressable>
+                <AnimatedPressable style={styles.primaryButton} onPress={() => useCapture("moment")}>
                   <Ionicons name="add-circle-outline" size={18} color="#fff" />
                   <Text style={styles.buttonText}>Moment</Text>
-                </Pressable>
+                </AnimatedPressable>
                 {capturedType === "video" ? (
-                  <Pressable style={styles.primaryButton} onPress={() => useCapture("reel")}>
+                  <AnimatedPressable style={styles.primaryButton} onPress={() => useCapture("reel")}>
                     <Ionicons name="play-circle-outline" size={18} color="#fff" />
                     <Text style={styles.buttonText}>Reel</Text>
-                  </Pressable>
+                  </AnimatedPressable>
                 ) : null}
               </View>
             </>
           ) : (
             <>
               <View style={styles.modeRow}>
-                <Pressable onPress={() => setMode("photo")}><Text style={[styles.modeText, mode === "photo" && styles.modeActive]}>PHOTO</Text></Pressable>
-                <Pressable onPress={() => setMode("video")}><Text style={[styles.modeText, mode === "video" && styles.modeActive]}>VIDEO</Text></Pressable>
+                <AnimatedPressable onPress={() => setMode("photo")}><Text style={[styles.modeText, mode === "photo" && styles.modeActive]}>PHOTO</Text></AnimatedPressable>
+                <AnimatedPressable onPress={() => setMode("video")}><Text style={[styles.modeText, mode === "video" && styles.modeActive]}>VIDEO</Text></AnimatedPressable>
               </View>
               <View style={styles.captureRow}>
                 <View style={{ width: 54 }} />
-                <Pressable
+                <AnimatedPressable
                   onPress={mode === "photo" ? takePhoto : recording ? stopVideo : startVideo}
                   style={[styles.shutterOuter, recording && styles.recordingOuter]}
                 >
                   <View style={[styles.shutterInner, (mode === "video" || recording) && styles.videoShutter]} />
-                </Pressable>
-                <Pressable onPress={openGallery} style={styles.galleryButton}>
+                </AnimatedPressable>
+                <AnimatedPressable onPress={openGallery} style={styles.galleryButton}>
                   {recentGalleryPhoto ? <Image source={{ uri: recentGalleryPhoto }} style={styles.galleryThumbnail} /> : <View style={styles.galleryThumbnail} />}
-                </Pressable>
+                </AnimatedPressable>
               </View>
               {recording ? <Text style={styles.hint}>Tap the red button to stop recording</Text> : null}
             </>
