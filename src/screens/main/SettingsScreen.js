@@ -21,6 +21,12 @@ const SECTIONS = [
     ],
   },
   {
+    title: "CHAT",
+    items: [
+      { icon: "chatbubble-ellipses-outline", label: "Chat settings", route: "ChatSettings" },
+    ],
+  },
+  {
     title: "PERFORMANCE",
     items: [
       { icon: "notifications-outline", label: "Notifications" },
@@ -89,7 +95,12 @@ export default function SettingsScreen({ navigation }) {
             </Text>
             <View className="rounded-2xl bg-[#292929] px-3 py-1">
               {section.items.map((item) => (
-                <SettingRow key={item.label} icon={item.icon} label={item.label} />
+                <SettingRow
+                  key={item.label}
+                  icon={item.icon}
+                  label={item.label}
+                  onPress={item.route ? () => navigation.navigate(item.route) : undefined}
+                />
               ))}
             </View>
           </View>
