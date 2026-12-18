@@ -1,6 +1,6 @@
 import React, { useRef, useState } from "react";
 import {
-  View, Text, Pressable, Image, StyleSheet, Alert, Platform,
+  View, Text, Pressable, Image, StyleSheet, Alert, Platform, Animated, PanResponder, Dimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -8,7 +8,20 @@ import { CameraView, useCameraPermissions, useMicrophonePermissions } from "expo
 import * as ImagePicker from "expo-image-picker";
 import { Video, ResizeMode } from "expo-av";
 
-export default function CameraScreen({ navigation }) {
+export default function CameraScreen({ navigation, onClose }) {
+  const screenWidth = Dimensions.get("window").width;
+  const backSwipeX = useRef(new Animated.Value(0)).current;
+  const closeScreen = () => onClose ? onClose() : navigation.goBack();
+  const backSwipe = useRef(PanResponder.create({
+    onMoveShouldSetPanResponderCapture: (_, gesture) => gesture.dx < -12 && Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.25,
+    onPanResponderMove: (_, gesture) => backSwipeX.setValue(Math.min(0, gesture.dx)),
+    onPanResponderRelease: (_, gesture) => {
+      const close = gesture.dx < -screenWidth * 0.22 || gesture.vx < -0.65;
+      Animated.spring(backSwipeX, { toValue: close ? -screenWidth : 0, useNativeDriver: true, damping: 24, stiffness: 190, mass: 0.8 })
+        .start(({ finished }) => { if (finished && close) closeScreen(); });
+    },
+    onPanResponderTerminate: () => Animated.spring(backSwipeX, { toValue: 0, useNativeDriver: true }).start(),
+  })).current;
   const cameraRef = useRef(null);
   const [cameraPermission, requestCameraPermission] = useCameraPermissions();
   const [micPermission, requestMicPermission] = useMicrophonePermissions();
@@ -104,7 +117,7 @@ export default function CameraScreen({ navigation }) {
         <Pressable style={styles.allowButton} onPress={requestCameraPermission}>
           <Text style={styles.allowText}>Allow Camera</Text>
         </Pressable>
-        <Pressable onPress={() => navigation.goBack()} style={styles.cancelPermission}>
+        <Pressable onPress={closeScreen} style={styles.cancelPermission}>
           <Text style={styles.cancelText}>Go Back</Text>
         </Pressable>
       </SafeAreaView>
@@ -112,7 +125,7 @@ export default function CameraScreen({ navigation }) {
   }
 
   return (
-    <View style={styles.root}>
+    <Animated.View {...backSwipe.panHandlers} style={[styles.root, { transform: [{ translateX: backSwipeX }] }]}>
       {captured ? (
         <View style={StyleSheet.absoluteFill}>
           {capturedType === "video" ? (
@@ -190,7 +203,7 @@ export default function CameraScreen({ navigation }) {
           )}
         </View>
       </SafeAreaView>
-    </View>
+    </Animated.View>
   );
 }
 
