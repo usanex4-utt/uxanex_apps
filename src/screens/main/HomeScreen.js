@@ -119,7 +119,13 @@ export default function HomeScreen({ navigation }) {
   const [cameraVisible, setCameraVisible] = useState(false);
   useEffect(() => {
     navigation.setParams({ cameraOpen: cameraVisible });
-    return () => navigation.setParams({ cameraOpen: false });
+    // Prevent the tab pager from switching to Reels while Camera is open.
+    // CameraScreen owns the horizontal swipe and returns to the underlying Home screen.
+    navigation.setOptions({ swipeEnabled: !cameraVisible });
+    return () => {
+      navigation.setParams({ cameraOpen: false });
+      navigation.setOptions({ swipeEnabled: true });
+    };
   }, [cameraVisible, navigation]);
   // One shared progress value keeps Home and Camera perfectly synchronized.
   const cameraSwipeProgress = useRef(new Animated.Value(0)).current;
