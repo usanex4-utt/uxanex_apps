@@ -918,13 +918,6 @@ export default function ChatScreen({ navigation, route }) {
 
         {typing && !error ? <ChatMessage.TypingIndicator /> : null}
 
-        {emojiOpen ? (
-          <ChatMessage.EmojiPicker
-            emojis={EMOJIS}
-            onPick={(emoji) => setText((prev) => prev + emoji)}
-          />
-        ) : null}
-
         <ChatComposer
           text={text}
           editingMessage={editingMessage}
@@ -968,6 +961,13 @@ export default function ChatScreen({ navigation, route }) {
           onStartRec={media.startRec}
           onStopRec={media.stopRec}
         />
+
+        {emojiOpen ? (
+          <ChatMessage.EmojiPicker
+            emojis={EMOJIS}
+            onPick={(emoji) => setText((prev) => prev + emoji)}
+          />
+        ) : null}
       </KeyboardAvoidingView>
 
       {attachOpen ? (
