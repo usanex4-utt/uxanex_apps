@@ -1,5 +1,5 @@
-import React, { memo, useEffect, useRef, useState } from "react";
-import { View, Text, Pressable, Image, Platform } from "react-native";
+import React, { memo, useEffect, useState } from "react";
+import { View, Text, Pressable, Image } from "react-native";
 import { Avatar } from "../ui";
 import { api } from "../../api/client";
 import { EP } from "../../api/endpoints";
@@ -14,22 +14,7 @@ const normalizeId = (id) => {
 const ConnectionRow = ({ item, user, navigation, onLongPress, isSelected = false, selectionMode = false, onPressSelect }) => {
   const [isFollowing, setIsFollowing] = useState(false);
   const [followLoading, setFollowLoading] = useState(false);
-  const webLongPressTriggered = useRef(false);
-  const browserHoldTimer = useRef(null);
-  const browserHoldFired = useRef(false);
-  const clearBrowserHold = () => { if (browserHoldTimer.current) { clearTimeout(browserHoldTimer.current); browserHoldTimer.current = null; } };
-  const startBrowserTouchHold = () => {
-    if (Platform.OS !== "web" || selectionMode || !onLongPress) return;
-    clearBrowserHold(); browserHoldFired.current = false;
-    browserHoldTimer.current = setTimeout(() => { browserHoldFired.current = true; webLongPressTriggered.current = true; onLongPress(); }, 550);
-  };
-  const startBrowserPointerHold = (event) => {
-    if (Platform.OS !== "web" || event?.pointerType !== "mouse" || selectionMode || !onLongPress) return;
-    clearBrowserHold(); browserHoldFired.current = false;
-    browserHoldTimer.current = setTimeout(() => { browserHoldFired.current = true; webLongPressTriggered.current = true; onLongPress(); }, 550);
-  };
-  const finishBrowserHold = () => clearBrowserHold();
-  useEffect(() => () => clearBrowserHold(), []);
+
 
 
   // Support both user_id and id
@@ -168,22 +153,10 @@ const ConnectionRow = ({ item, user, navigation, onLongPress, isSelected = false
   return (
     <Pressable
       onPress={() => {
-        if (webLongPressTriggered.current) {
-          webLongPressTriggered.current = false;
-          return;
-        }
         if (selectionMode) onPressSelect?.();
         else openChat();
       }}
-      onLongPress={Platform.OS === "web" ? undefined : (selectionMode ? undefined : onLongPress)}
-      onPressIn={startBrowserTouchHold}
-      onPressOut={finishBrowserHold}
-      onContextMenu={(event) => {
-        event?.preventDefault?.();
-        if (!selectionMode && onLongPress && !browserHoldFired.current) {
-          clearBrowserHold(); browserHoldFired.current = true; webLongPressTriggered.current = true; onLongPress();
-        }
-      }}
+      onLongPress={selectionMode ? undefined : onLongPress}
       delayLongPress={550}
       className="flex-row items-center mx-0 mb-0.5 p-3.5 rounded-3xl"
       style={({ pressed }) => ({
@@ -197,12 +170,11 @@ const ConnectionRow = ({ item, user, navigation, onLongPress, isSelected = false
       {/* Profile Avatar */}
       <Pressable
         onPress={() => {
-          if (webLongPressTriggered.current) { webLongPressTriggered.current = false; return; }
           if (selectionMode) onPressSelect?.();
           else openProfile();
         }}
-        onPressIn={startBrowserTouchHold}
-        onPressOut={finishBrowserHold}
+        onLongPress={selectionMode ? undefined : onLongPress}
+        delayLongPress={550}
         className="active:opacity-80"
         hitSlop={5}
       >
@@ -226,7 +198,6 @@ const ConnectionRow = ({ item, user, navigation, onLongPress, isSelected = false
     {!!item.ai_spirit_available && (
      <Pressable
   onPress={() => {
-    if (webLongPressTriggered.current) { webLongPressTriggered.current = false; return; }
     if (selectionMode) onPressSelect?.();
     else navigation.navigate("AiSpirit", {
       ownerId: item.id,
@@ -234,8 +205,8 @@ const ConnectionRow = ({ item, user, navigation, onLongPress, isSelected = false
       isOwner: false,
     });
   }}
-  onPressIn={startBrowserTouchHold}
-  onPressOut={finishBrowserHold}
+  onLongPress={selectionMode ? undefined : onLongPress}
+  delayLongPress={550}
   hitSlop={10}
   className="ml-2 w-9 h-9 rounded-full items-center justify-center"
   style={{
@@ -364,12 +335,11 @@ const ConnectionRow = ({ item, user, navigation, onLongPress, isSelected = false
         {!isOwnProfile && targetUserId && (
           <Pressable
             onPress={() => {
-              if (webLongPressTriggered.current) { webLongPressTriggered.current = false; return; }
               if (selectionMode) onPressSelect?.();
               else handleFollowToggle();
             }}
-            onPressIn={startBrowserTouchHold}
-            onPressOut={finishBrowserHold}
+            onLongPress={selectionMode ? undefined : onLongPress}
+            delayLongPress={550}
             disabled={selectionMode || followLoading}
             className="min-w-0 h-9 px-3 rounded-[12px] items-center justify-center self-end active:opacity-80"
             style={
