@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   View, Text, Pressable, Image, StyleSheet, Alert, Platform, Animated, PanResponder, Dimensions,
 } from "react-native";
@@ -34,6 +34,10 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
     },
   })).current;
   const cameraRef = useRef(null);
+  const webVideoRef = useRef(null);
+  const webStreamRef = useRef(null);
+  const webRecorderRef = useRef(null);
+  const webChunksRef = useRef([]);
   const [cameraPermission, requestCameraPermission] = useCameraPermissions();
   const [micPermission, requestMicPermission] = useMicrophonePermissions();
   const [facing, setFacing] = useState("back");
@@ -41,6 +45,54 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
   const [recording, setRecording] = useState(false);
   const [captured, setCaptured] = useState(null);
   const [capturedType, setCapturedType] = useState("image");
+
+  // Browser camera: explicitly select the physical rear/front device.
+  // This avoids Android Chrome treating facingMode:"environment" as a soft preference.
+  useEffect(() => {
+    if (Platform.OS !== "web" || !cameraPermission?.granted || captured) return;
+    let cancelled = false;
+    const startBrowserCamera = async () => {
+      try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const cameras = devices.filter((device) => device.kind === "videoinput");
+        const wanted = facing === "back"
+          ? /(back|rear|environment|world)/i
+          : /(front|user|selfie|facetime)/i;
+        const device = cameras.find((item) => wanted.test(item.label));
+        const video = device
+          ? { deviceId: { exact: device.deviceId } }
+          : { facingMode: { exact: facing === "back" ? "environment" : "user" } };
+        let stream;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({ video, audio: false });
+        } catch (_) {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: facing === "back" ? "environment" : "user" },
+            audio: false,
+          });
+        }
+        if (cancelled) {
+          stream.getTracks().forEach((track) => track.stop());
+          return;
+        }
+        webStreamRef.current?.getTracks().forEach((track) => track.stop());
+        webStreamRef.current = stream;
+        if (webVideoRef.current) {
+          webVideoRef.current.srcObject = stream;
+          await webVideoRef.current.play().catch(() => {});
+        }
+      } catch (error) {
+        if (!cancelled) Alert.alert("Camera unavailable", error?.message || "Please allow camera access and try again.");
+      }
+    };
+    startBrowserCamera();
+    return () => {
+      cancelled = true;
+      webStreamRef.current?.getTracks().forEach((track) => track.stop());
+      webStreamRef.current = null;
+    };
+  }, [facing, cameraPermission?.granted, captured]);
+
 
   const openGallery = async () => {
     try {
@@ -60,6 +112,18 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
 
   const takePhoto = async () => {
     try {
+      if (Platform.OS === "web") {
+        const video = webVideoRef.current;
+        if (!video || !video.videoWidth) throw new Error("Camera is not ready yet.");
+        const canvas = document.createElement("canvas");
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+        const photoUri = canvas.toDataURL("image/jpeg", 0.9);
+        setCaptured({ uri: photoUri });
+        setCapturedType("image");
+        return;
+      }
       const photo = await cameraRef.current?.takePictureAsync({ quality: 0.9 });
       if (photo?.uri) {
         setCaptured(photo);
@@ -72,6 +136,33 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
 
   const startVideo = async () => {
     try {
+      if (Platform.OS === "web") {
+        const stream = webStreamRef.current;
+        if (!stream) throw new Error("Camera is not ready yet.");
+        const audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const recordingStream = new MediaStream([
+          ...stream.getVideoTracks(),
+          ...audioStream.getAudioTracks(),
+        ]);
+        const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp8,opus")
+          ? "video/webm;codecs=vp8,opus" : "video/webm";
+        const recorder = new MediaRecorder(recordingStream, { mimeType });
+        webChunksRef.current = [];
+        recorder.ondataavailable = (event) => {
+          if (event.data?.size) webChunksRef.current.push(event.data);
+        };
+        recorder.onstop = () => {
+          const blob = new Blob(webChunksRef.current, { type: mimeType });
+          setCaptured({ uri: URL.createObjectURL(blob) });
+          setCapturedType("video");
+          audioStream.getTracks().forEach((track) => track.stop());
+          recordingStream.getVideoTracks().forEach((track) => {});
+        };
+        webRecorderRef.current = recorder;
+        recorder.start();
+        setRecording(true);
+        return;
+      }
       if (!micPermission?.granted) {
         const permission = await requestMicPermission();
         if (!permission.granted) {
@@ -93,6 +184,11 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
   };
 
   const stopVideo = () => {
+    if (Platform.OS === "web") {
+      if (webRecorderRef.current?.state === "recording") webRecorderRef.current.stop();
+      setRecording(false);
+      return;
+    }
     cameraRef.current?.stopRecording();
   };
 
@@ -146,14 +242,22 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
           )}
         </View>
       ) : (
-        <CameraView
+        {Platform.OS === "web" ? (
+          React.createElement("video", {
+            ref: webVideoRef,
+            autoPlay: true,
+            muted: true,
+            playsInline: true,
+            style: { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" },
+          })
+        ) : <CameraView
           key={facing}
           ref={cameraRef}
           style={StyleSheet.absoluteFill}
           facing={facing}
           mode={mode === "video" ? "video" : "picture"}
           onMountError={(event) => Alert.alert("Camera unavailable", event?.message || "Please try again.")}
-        />
+        /> }
       )}
 
       <SafeAreaView style={styles.overlay} edges={["top", "bottom"]}>
