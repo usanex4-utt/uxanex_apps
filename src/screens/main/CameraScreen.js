@@ -6,6 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { CameraView, useCameraPermissions, useMicrophonePermissions } from "expo-camera";
 import * as ImagePicker from "expo-image-picker";
+import * as MediaLibrary from "expo-media-library";
 import { Video, ResizeMode } from "expo-av";
 
 export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onBackSwipeEnd }) {
@@ -45,6 +46,28 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
   const [recording, setRecording] = useState(false);
   const [captured, setCaptured] = useState(null);
   const [capturedType, setCapturedType] = useState("image");
+  const [recentGalleryPhoto, setRecentGalleryPhoto] = useState(null);
+
+  // Show the newest gallery photo as the camera's gallery shortcut (native app).
+  useEffect(() => {
+    if (Platform.OS === "web") return;
+    let active = true;
+    const loadRecentGalleryPhoto = async () => {
+      try {
+        let permission = await MediaLibrary.getPermissionsAsync();
+        if (!permission.granted) permission = await MediaLibrary.requestPermissionsAsync();
+        if (!permission.granted || !active) return;
+        const result = await MediaLibrary.getAssetsAsync({
+          first: 1,
+          mediaType: ["photo"],
+          sortBy: [[MediaLibrary.SortBy.creationTime, false]],
+        });
+        if (active && result.assets?.[0]?.uri) setRecentGalleryPhoto(result.assets[0].uri);
+      } catch (_) {}
+    };
+    loadRecentGalleryPhoto();
+    return () => { active = false; };
+  }, []);
 
   // Browser camera: explicitly select the physical rear/front device.
   // This avoids Android Chrome treating facingMode:"environment" as a soft preference.
@@ -307,7 +330,11 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
                   <View style={[styles.shutterInner, (mode === "video" || recording) && styles.videoShutter]} />
                 </Pressable>
                 <Pressable onPress={openGallery} style={styles.galleryButton}>
-                  <Ionicons name="images-outline" size={25} color="#fff" />
+                  {recentGalleryPhoto ? (
+                    <Image source={{ uri: recentGalleryPhoto }} style={styles.galleryThumbnail} />
+                  ) : (
+                    <Ionicons name="images-outline" size={25} color="#fff" />
+                  )}
                 </Pressable>
               </View>
               {recording ? <Text style={styles.hint}>Tap the red button to stop recording</Text> : null}
@@ -335,7 +362,8 @@ const styles = StyleSheet.create({
   recordingOuter: { borderColor: "#ff4057" },
   shutterInner: { width: 58, height: 58, borderRadius: 29, backgroundColor: "#fff" },
   videoShutter: { backgroundColor: "#ff4057", borderRadius: 12, width: 34, height: 34 },
-  galleryButton: { width: 48, height: 48, alignItems: "center", justifyContent: "center", borderRadius: 14, borderWidth: 1.5, borderColor: "#fff", backgroundColor: "transparent" },
+  galleryButton: { width: 48, height: 48, alignItems: "center", justifyContent: "center", borderRadius: 12, borderWidth: 1.5, borderColor: "#fff", backgroundColor: "transparent", overflow: "hidden" },
+  galleryThumbnail: { width: "100%", height: "100%", resizeMode: "cover" },
   hint: { color: "#c7c7c7", fontSize: 11, textAlign: "center", marginTop: 14 },
   previewLabel: { color: "#fff", fontSize: 13, fontWeight: "700", textAlign: "center", marginBottom: 14 },
   actionRow: { flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 10, flexWrap: "wrap", paddingHorizontal: 12 },
