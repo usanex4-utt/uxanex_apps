@@ -15,7 +15,7 @@ const MIME = { mp4: "video/mp4", mov: "video/quicktime", webm: "video/webm", mkv
 export default function ReelUploadScreen({ navigation, route }) {
   const sourceMomentVideoUrl = route?.params?.sourceMomentVideoUrl;
   const sourceMomentCaption = route?.params?.sourceMomentCaption || "";
-  const [video, setVideo] = useState(null);
+  const [video, setVideo] = useState(() => route?.params?.selectedAsset || null);
   const [caption, setCaption] = useState(sourceMomentCaption);
   const [hashtags, setHashtags] = useState("");
   const [language, setLanguage] = useState("");
