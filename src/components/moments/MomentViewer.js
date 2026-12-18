@@ -1399,9 +1399,9 @@ export default function MomentViewer({
                 alignItems: "center",
                 justifyContent: "center",
                 marginRight: 8,
-                backgroundColor: "#000000",
-                borderWidth: 1.3,
-                borderColor: "rgba(255,255,255,0.72)",
+                backgroundColor: ownerFollowing ? "#000000" : "#247DFE",
+                borderWidth: ownerFollowing ? 1.3 : 1,
+                borderColor: ownerFollowing ? "rgba(255,255,255,0.72)" : "#247DFE",
                 opacity: ownerFollowLoading ? 0.65 : 1,
               }}
             >
