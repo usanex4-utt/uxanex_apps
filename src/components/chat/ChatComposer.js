@@ -103,17 +103,21 @@ export default function ChatComposer({
             <TextInput ref={inputRef} value={text} onChangeText={onChange} multiline maxLength={10000}
               placeholder="Message…" placeholderTextColor="#9299a5"
               className="flex-1 max-h-[120px] py-3 text-white text-[15px]" />
-            <Pressable onPress={onToggleEmoji} hitSlop={6} className="w-10 h-10 items-center justify-center active:opacity-70">
-              <Ionicons name={emojiOpen ? "keypad-outline" : "happy-outline"} size={23} color="#f2f2f2" />
+            <Pressable
+              onPress={canSend ? onSend : onStartRec}
+              disabled={canSend ? false : !onStartRec}
+              hitSlop={6}
+              className="w-10 h-10 items-center justify-center active:opacity-70"
+            >
+              <Ionicons name={canSend ? "send" : "mic-outline"} size={22} color="#f2f2f2" />
             </Pressable>
           </View>
           <Pressable
-            onPress={canSend ? onSend : onStartRec}
-            disabled={canSend ? false : !onStartRec}
+            onPress={onToggleEmoji}
             hitSlop={6}
-            className="w-11 h-11 rounded-full items-center justify-center bg-[#151515] active:opacity-70"
+            className="w-11 h-11 rounded-full items-center justify-center active:opacity-70"
           >
-            <Ionicons name={canSend ? "send" : "mic-outline"} size={22} color="#f2f2f2" />
+            <Ionicons name={emojiOpen ? "keypad-outline" : "happy-outline"} size={23} color="#f2f2f2" />
           </Pressable>
         </View>
       )}
