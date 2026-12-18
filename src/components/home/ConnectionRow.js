@@ -1,4 +1,4 @@
-import React, { memo, useEffect, useState } from "react";
+import React, { memo, useEffect, useRef, useState } from "react";
 import { View, Text, Pressable, Image } from "react-native";
 import { Avatar } from "../ui";
 import { api } from "../../api/client";
@@ -14,6 +14,7 @@ const normalizeId = (id) => {
 const ConnectionRow = ({ item, user, navigation, onLongPress, isSelected = false, selectionMode = false, onPressSelect }) => {
   const [isFollowing, setIsFollowing] = useState(false);
   const [followLoading, setFollowLoading] = useState(false);
+  const webLongPressTriggered = useRef(false);
 
   // Support both user_id and id
   const currentUserId = normalizeId(
@@ -150,9 +151,23 @@ const ConnectionRow = ({ item, user, navigation, onLongPress, isSelected = false
 
   return (
     <Pressable
-      onPress={selectionMode ? onPressSelect : openChat}
+      onPress={() => {
+        if (webLongPressTriggered.current) {
+          webLongPressTriggered.current = false;
+          return;
+        }
+        if (selectionMode) onPressSelect?.();
+        else openChat();
+      }}
       onLongPress={selectionMode ? undefined : onLongPress}
-      delayLongPress={350}
+      onContextMenu={(event) => {
+        event?.preventDefault?.();
+        if (!selectionMode && onLongPress) {
+          webLongPressTriggered.current = true;
+          onLongPress();
+        }
+      }}
+      delayLongPress={450}
       className="flex-row items-center mx-0 mb-0.5 p-3.5 rounded-3xl"
       style={({ pressed }) => ({
         backgroundColor: isSelected ? "rgba(255,255,255,0.07)" : pressed ? "rgba(255,255,255,0.035)" : "transparent",
