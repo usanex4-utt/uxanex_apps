@@ -111,6 +111,13 @@ export default function HomeScreen({ navigation }) {
   })).current;
   const [refreshing, setRefreshing] = useState(false);
   const [picked, setPicked] = useState(null);
+  const [selectedConnectionIds, setSelectedConnectionIds] = useState([]);
+  const selectionMode = selectedConnectionIds.length > 0;
+  const toggleConnectionSelection = useCallback((item) => {
+    const id = String(item?.user_id ?? item?.id ?? "");
+    if (!id) return;
+    setSelectedConnectionIds((current) => current.includes(id) ? current.filter((value) => value !== id) : [...current, id]);
+  }, []);
 
   const openMomentVideoPicker = async () => {
     try {
@@ -497,6 +504,10 @@ export default function HomeScreen({ navigation }) {
               item={item}
               user={user}
               navigation={navigation}
+              isSelected={selectedConnectionIds.includes(String(item.user_id ?? item.id ?? ""))}
+              selectionMode={selectionMode}
+              onLongPress={() => toggleConnectionSelection(item)}
+              onPressSelect={() => toggleConnectionSelection(item)}
             />
           )}
           ListEmptyComponent={EmptyComponent}
