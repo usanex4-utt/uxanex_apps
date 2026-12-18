@@ -357,7 +357,7 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
                 {!flashOn ? <View style={{ position: "absolute", width: 29, height: 2, borderRadius: 2, backgroundColor: facing === "back" ? "#fff" : "#777", transform: [{ rotate: "-48deg" }] }} /> : null}
               </View>
             </AnimatedPressable>
-            <AnimatedPressable onPress={() => {}} style={styles.topButton}>
+            <AnimatedPressable onPress={() => navigation.navigate("CameraSettings")} style={styles.topButton}>
               <Ionicons name="settings-outline" size={25} color="#fff" />
             </AnimatedPressable>
           </View>
