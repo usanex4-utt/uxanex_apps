@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
-  View, Text, Pressable, Image, StyleSheet, Alert, Platform, Animated, PanResponder, Dimensions, AppState,
+  View, Text, TextInput, Pressable, Image, StyleSheet, Alert, Platform, Animated, PanResponder, Dimensions, AppState,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -69,6 +69,8 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
   const [capturedType, setCapturedType] = useState("image");
   const [recentGalleryPhoto, setRecentGalleryPhoto] = useState(null);
   const [postGalleryOpen, setPostGalleryOpen] = useState(false);
+  const [postEditorOpen, setPostEditorOpen] = useState(false);
+  const [postCaption, setPostCaption] = useState("");
   const [galleryAssets, setGalleryAssets] = useState([]);
   const [selectedPostAsset, setSelectedPostAsset] = useState(null);
   const [multiSelect, setMultiSelect] = useState(false);
@@ -399,7 +401,7 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
               onPress={() => {
                 if (!selectedPostAsset) return;
                 setPostGalleryOpen(false);
-                // The selected media remains ready in this picker; the next publishing step is separate.
+                setPostEditorOpen(true);
               }}
               disabled={!selectedPostAsset}
               style={styles.postGalleryNext}
@@ -470,6 +472,40 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
             {selectedPostAsset?.uri ? <Image source={{ uri: selectedPostAsset.uri }} style={styles.postGalleryZoomImage} resizeMode="contain" /> : null}
           </Pressable>
         ) : null}
+      </View>
+    );
+  }
+
+  if (postEditorOpen) {
+    const chosenAssets = selectedPostAssets.length ? selectedPostAssets : (selectedPostAsset ? [selectedPostAsset] : []);
+    return (
+      <View style={styles.postGalleryRoot}>
+        <SafeAreaView style={styles.postGallerySafe} edges={["top", "bottom"]}>
+          <View style={styles.postGalleryHeader}>
+            <Pressable onPress={() => { setPostEditorOpen(false); setPostGalleryOpen(true); }} style={styles.postGalleryHeaderButton}>
+              <Ionicons name="arrow-back" size={25} color="#fff" />
+            </Pressable>
+            <Text style={styles.postGalleryTitle}>New post</Text>
+            <View style={{ width: 54 }} />
+          </View>
+          <View style={styles.postEditorMedia}>
+            {chosenAssets.length > 0 ? <Image source={{ uri: chosenAssets[0].uri }} style={styles.postEditorImage} resizeMode="contain" /> : null}
+            {chosenAssets.length > 1 ? <View style={styles.postEditorCount}><Text style={styles.postEditorCountText}>1 / {chosenAssets.length}</Text></View> : null}
+          </View>
+          {chosenAssets.length > 1 ? (
+            <View style={styles.postEditorThumbRow}>
+              {chosenAssets.map((asset, index) => <Image key={asset.id || asset.uri || index} source={{ uri: asset.uri }} style={styles.postEditorThumb} />)}
+            </View>
+          ) : null}
+          <View style={styles.postEditorCaptionWrap}>
+            <TextInput value={postCaption} onChangeText={setPostCaption} placeholder="Write a caption..." placeholderTextColor="#858585" multiline maxLength={2200} style={styles.postEditorCaption} />
+            <Text style={styles.postEditorCountLabel}>{postCaption.length}/2200</Text>
+          </View>
+          <View style={styles.postEditorNotice}>
+            <Ionicons name="information-circle-outline" size={18} color="#9aa0a6" />
+            <Text style={styles.postEditorNoticeText}>Photo selection and caption are ready. Post publishing is not connected in the current app yet.</Text>
+          </View>
+        </SafeAreaView>
       </View>
     );
   }
@@ -615,6 +651,17 @@ const styles = StyleSheet.create({
   postGalleryRecentText: { color: "#fff", fontSize: 14, fontWeight: "700" },
   postGallerySelectText: { color: "#fff", fontSize: 14, fontWeight: "600" },
   postGalleryGrid: { flex: 1, flexDirection: "row", flexWrap: "wrap", alignContent: "flex-start" },
+  postEditorMedia: { flex: 1, minHeight: 220, backgroundColor: "#080808", alignItems: "center", justifyContent: "center" },
+  postEditorImage: { width: "100%", height: "100%" },
+  postEditorCount: { position: "absolute", right: 14, bottom: 14, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 14, backgroundColor: "rgba(0,0,0,0.65)" },
+  postEditorCountText: { color: "#fff", fontSize: 12, fontWeight: "700" },
+  postEditorThumbRow: { flexDirection: "row", padding: 10, gap: 8, maxHeight: 82 },
+  postEditorThumb: { width: 62, height: 62, borderRadius: 6 },
+  postEditorCaptionWrap: { paddingHorizontal: 16, paddingVertical: 14, minHeight: 120, backgroundColor: "#111" },
+  postEditorCaption: { color: "#fff", fontSize: 15, minHeight: 82, textAlignVertical: "top" },
+  postEditorCountLabel: { color: "#777", fontSize: 11, textAlign: "right" },
+  postEditorNotice: { flexDirection: "row", alignItems: "flex-start", gap: 8, paddingHorizontal: 16, paddingVertical: 14, backgroundColor: "#090909" },
+  postEditorNoticeText: { color: "#9aa0a6", fontSize: 12, flex: 1, lineHeight: 18 },
   postGalleryCameraTile: { width: "33.3333%", aspectRatio: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#202020", borderWidth: 0.5, borderColor: "#111" },
   postGalleryCameraText: { color: "#fff", fontSize: 12, marginTop: 5 },
   postGalleryTile: { width: "33.3333%", aspectRatio: 1, padding: 0.5 },
