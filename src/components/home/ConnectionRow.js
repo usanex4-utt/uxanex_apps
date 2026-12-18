@@ -155,11 +155,11 @@ const ConnectionRow = ({ item, user, navigation, onLongPress, isSelected = false
       delayLongPress={350}
       className="flex-row items-center mx-0 mb-0.5 p-3.5 rounded-3xl"
       style={({ pressed }) => ({
-        backgroundColor: isSelected ? "rgba(36,125,254,0.22)" : pressed ? "rgba(47,124,255,0.18)" : "transparent",
-        borderWidth: isSelected ? 1 : 1,
-        borderColor: isSelected ? "rgba(72,150,255,0.85)" : "transparent",
-        transform: [{ scale: pressed ? 0.985 : isSelected ? 0.995 : 1 }],
-        opacity: pressed ? 0.92 : 1,
+        backgroundColor: isSelected ? "rgba(255,255,255,0.07)" : pressed ? "rgba(255,255,255,0.035)" : "transparent",
+        borderWidth: 0,
+        borderColor: "transparent",
+        transform: [{ scale: 1 }],
+        opacity: 1,
       })}
     >
       {/* Profile Avatar */}
