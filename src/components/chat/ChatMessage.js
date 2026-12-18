@@ -856,12 +856,18 @@ const Message = memo(
                       ? "checkmark-done"
                       : "checkmark"
                   }
-                  size={14}
+                  size={19}
                   color={
                     m.is_read
-                      ? COLORS.read
-                      : "#BBBBBB"
+                      ? "#8FE1FF"
+                      : "#FFFFFF"
                   }
+                  style={{
+                    marginLeft: 1,
+                    textShadowColor: m.is_read ? "#53BDEB" : "#FFFFFF",
+                    textShadowOffset: { width: 0, height: 0 },
+                    textShadowRadius: 2,
+                  }}
                 />
               ) : null}
             </View>
