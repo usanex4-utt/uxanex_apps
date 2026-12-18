@@ -1,4 +1,4 @@
-import React, { memo, useEffect, useState } from "react";
+import React, { memo, useEffect, useRef, useState } from "react";
 import { View, Text, Pressable, Image } from "react-native";
 import { Avatar } from "../ui";
 import { api } from "../../api/client";
@@ -14,7 +14,30 @@ const normalizeId = (id) => {
 const ConnectionRow = ({ item, user, navigation, onLongPress, isSelected = false, selectionMode = false, onPressSelect }) => {
   const [isFollowing, setIsFollowing] = useState(false);
   const [followLoading, setFollowLoading] = useState(false);
+  const longPressTimerRef = useRef(null);
+  const longPressTriggeredRef = useRef(false);
 
+  const startCardLongPress = () => {
+    if (selectionMode || !onLongPress) return;
+    if (longPressTimerRef.current) clearTimeout(longPressTimerRef.current);
+    longPressTriggeredRef.current = false;
+    longPressTimerRef.current = setTimeout(() => {
+      longPressTriggeredRef.current = true;
+      onLongPress();
+      longPressTimerRef.current = null;
+    }, 2000);
+  };
+
+  const endCardLongPress = () => {
+    if (longPressTimerRef.current) {
+      clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  };
+
+  useEffect(() => () => {
+    if (longPressTimerRef.current) clearTimeout(longPressTimerRef.current);
+  }, []);
 
 
   // Support both user_id and id
@@ -153,11 +176,15 @@ const ConnectionRow = ({ item, user, navigation, onLongPress, isSelected = false
   return (
     <Pressable
       onPress={() => {
+        if (longPressTriggeredRef.current) {
+          longPressTriggeredRef.current = false;
+          return;
+        }
         if (selectionMode) onPressSelect?.();
         else openChat();
       }}
-      onLongPress={selectionMode ? undefined : onLongPress}
-      delayLongPress={550}
+      onPressIn={startCardLongPress}
+      onPressOut={endCardLongPress}
       className="flex-row items-center mx-0 mb-0.5 p-3.5 rounded-3xl"
       style={({ pressed }) => ({
         backgroundColor: isSelected ? "rgba(255,255,255,0.07)" : pressed ? "rgba(255,255,255,0.035)" : "transparent",
@@ -170,11 +197,15 @@ const ConnectionRow = ({ item, user, navigation, onLongPress, isSelected = false
       {/* Profile Avatar */}
       <Pressable
         onPress={() => {
+          if (longPressTriggeredRef.current) {
+            longPressTriggeredRef.current = false;
+            return;
+          }
           if (selectionMode) onPressSelect?.();
           else openProfile();
         }}
-        onLongPress={selectionMode ? undefined : onLongPress}
-        delayLongPress={550}
+        onPressIn={startCardLongPress}
+        onPressOut={endCardLongPress}
         className="active:opacity-80"
         hitSlop={5}
       >
@@ -198,6 +229,10 @@ const ConnectionRow = ({ item, user, navigation, onLongPress, isSelected = false
     {!!item.ai_spirit_available && (
      <Pressable
   onPress={() => {
+    if (longPressTriggeredRef.current) {
+      longPressTriggeredRef.current = false;
+      return;
+    }
     if (selectionMode) onPressSelect?.();
     else navigation.navigate("AiSpirit", {
       ownerId: item.id,
@@ -205,8 +240,8 @@ const ConnectionRow = ({ item, user, navigation, onLongPress, isSelected = false
       isOwner: false,
     });
   }}
-  onLongPress={selectionMode ? undefined : onLongPress}
-  delayLongPress={550}
+  onPressIn={startCardLongPress}
+  onPressOut={endCardLongPress}
   hitSlop={10}
   className="ml-2 w-9 h-9 rounded-full items-center justify-center"
   style={{
@@ -335,11 +370,15 @@ const ConnectionRow = ({ item, user, navigation, onLongPress, isSelected = false
         {!isOwnProfile && targetUserId && (
           <Pressable
             onPress={() => {
+              if (longPressTriggeredRef.current) {
+                longPressTriggeredRef.current = false;
+                return;
+              }
               if (selectionMode) onPressSelect?.();
               else handleFollowToggle();
             }}
-            onLongPress={selectionMode ? undefined : onLongPress}
-            delayLongPress={550}
+            onPressIn={startCardLongPress}
+            onPressOut={endCardLongPress}
             disabled={selectionMode || followLoading}
             className="min-w-0 h-9 px-3 rounded-[12px] items-center justify-center self-end active:opacity-80"
             style={
