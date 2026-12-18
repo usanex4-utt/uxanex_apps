@@ -390,7 +390,7 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
                 <View style={{ width: 54 }} />
                 <AnimatedPressable
                   onPress={mode === "photo" ? takePhoto : recording ? stopVideo : startVideo}
-                  style={[styles.shutterOuter, recording && styles.recordingOuter]}
+                  style={[styles.shutterOuter, recording && styles.recordingOuter, { transform: [{ translateY: -8 }] }]}
                 >
                   <View style={[styles.shutterInner, (mode === "video" || recording) && styles.videoShutter]} />
                 </AnimatedPressable>
