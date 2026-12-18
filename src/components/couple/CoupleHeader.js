@@ -12,7 +12,7 @@ export default function CoupleHeader({ partner, onBack, conn, typing, online, la
     : online ? "online"
     : (() => {
         const d = parseTime(lastSeen);
-        return d ? `last seen ${d.toLocaleDateString([], { day: "numeric", month: "short" })} ${d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : "Couple chat";
+        return d ? `last seen ${d.toLocaleDateString([], { day: "numeric", month: "short" })} ${d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", hour12: true })}` : "Couple chat";
       })();
 
   return (
