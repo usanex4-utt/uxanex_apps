@@ -209,7 +209,7 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
                   <Ionicons name="images-outline" size={25} color="#fff" />
                 </Pressable>
               </View>
-              <Text style={styles.hint}>{recording ? "Tap the red button to stop recording" : "Swipe from Home to open Camera"}</Text>
+              {recording ? <Text style={styles.hint}>Tap the red button to stop recording</Text> : null}
             </>
           )}
         </View>
