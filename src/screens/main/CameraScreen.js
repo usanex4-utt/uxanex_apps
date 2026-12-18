@@ -411,7 +411,7 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
                     </Text>
                   </AnimatedPressable>
                 ))}
-                <AnimatedPressable onPress={openGallery} style={[styles.modeSideButton, styles.cameraFlipButton]}>
+                <AnimatedPressable onPress={openGallery} style={[styles.modeSideButton, styles.cameraFlipButton, styles.gallerySideButton]}>
                   {recentGalleryPhoto ? <Image source={{ uri: recentGalleryPhoto }} style={styles.modeGalleryThumbnail} /> : <Ionicons name="images-outline" size={24} color="#fff" />}
                 </AnimatedPressable>
               </View>
@@ -447,7 +447,8 @@ const styles = StyleSheet.create({
   modeRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 20, paddingHorizontal: 8 },
   modeSideButton: { width: 42, height: 42, alignItems: "center", justifyContent: "center" },
   cameraFlipButton: { borderWidth: 1.5, borderColor: "#fff", borderRadius: 6 },
-  modeGalleryThumbnail: { width: 32, height: 32, borderRadius: 7, borderWidth: 1, borderColor: "#fff" },
+  gallerySideButton: { overflow: "hidden" },
+  modeGalleryThumbnail: { width: "100%", height: "100%", borderRadius: 5, resizeMode: "cover" },
   modeOption: { flex: 1, alignItems: "center", justifyContent: "center" },
   modeText: { color: "#b9b9b9", fontSize: 12, fontWeight: "800", letterSpacing: 1.5, padding: 8 },
   modeActive: { color: "#fff", fontSize: 14 },
