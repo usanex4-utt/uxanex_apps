@@ -30,6 +30,7 @@ import PartnerPicker from "../../components/couple/PartnerPicker";
 import CoupleHeader from "../../components/couple/CoupleHeader";
 import CoupleMessage from "../../components/couple/CoupleMessage";
 import CoupleComposer from "../../components/couple/CoupleComposer";
+import CoupleSmokeBackground from "../../components/couple/CoupleSmokeBackground";
 
 import {
   SuggestionsStrip,
@@ -501,6 +502,7 @@ export default function CoupleChatScreen({ navigation, route }) {
 
   return (
     <SafeAreaView style={{ backgroundColor: bg }} className="flex-1">
+      <CoupleSmokeBackground />
       <CoupleHeader
         partner={partner}
         onBack={() => navigation.goBack()}
