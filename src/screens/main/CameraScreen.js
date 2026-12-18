@@ -257,7 +257,7 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
           facing={facing}
           mode={mode === "video" ? "video" : "picture"}
           onMountError={(event) => Alert.alert("Camera unavailable", event?.message || "Please try again.")}
-        /> }
+        />
       )}
 
       <SafeAreaView style={styles.overlay} edges={["top", "bottom"]}>
