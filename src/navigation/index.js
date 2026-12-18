@@ -59,6 +59,7 @@ import SearchScreen from "../screens/main/SearchScreen";
 import NotificationsScreen from "../screens/main/NotificationsScreen";
 import ProfileScreen from "../screens/main/ProfileScreen";
 import SettingsScreen from "../screens/main/SettingsScreen";
+import ChatSettingsScreen from "../screens/main/ChatSettingsScreen";
 import FollowersScreen from "../screens/main/FollowersScreen";
 
 import ProfileReelsViewerScreen from "../screens/main/ProfileReelsViewerScreen";
@@ -320,6 +321,7 @@ function MainNavigation() {
       <MainStack.Screen name="MyReelEditor" component={MyReelEditorScreen} />
       <MainStack.Screen name="ReelAnalysis" component={ReelAnalysisScreen} />
       <MainStack.Screen name="Settings" component={SettingsScreen} />
+      <MainStack.Screen name="ChatSettings" component={ChatSettingsScreen} />
       <MainStack.Screen name="Followers" component={FollowersScreen} />
 
       <MainStack.Screen
