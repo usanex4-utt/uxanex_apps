@@ -147,6 +147,7 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
         </View>
       ) : (
         <CameraView
+          key={facing}
           ref={cameraRef}
           style={StyleSheet.absoluteFill}
           facing={facing}
