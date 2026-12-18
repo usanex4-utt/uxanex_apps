@@ -64,7 +64,6 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
   const [flashOn, setFlashOn] = useState(false);
   const [mode, setMode] = useState("photo");
   const [selectedMode, setSelectedMode] = useState("moment");
-  const [settingsIcon, setSettingsIcon] = useState("settings-outline");
   const [recording, setRecording] = useState(false);
   const [captured, setCaptured] = useState(null);
   const [capturedType, setCapturedType] = useState("image");
@@ -359,22 +358,11 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
               </View>
             </AnimatedPressable>
             <AnimatedPressable onPress={() => {}} style={styles.topButton}>
-              <Ionicons name={settingsIcon} size={25} color="#fff" />
+              <Ionicons name="settings-outline" size={25} color="#fff" />
             </AnimatedPressable>
           </View>
         </View>
-        <View style={styles.settingsIconChoices}>
-          {["settings-outline", "options-outline", "construct-outline", "build-outline", "aperture-outline", "camera-outline", "camera-reverse-outline", "flash-outline", "contrast-outline", "color-filter-outline"].map((iconName, index) => (
-            <AnimatedPressable
-              key={iconName}
-              style={[styles.settingsIconChoice, settingsIcon === iconName && styles.settingsIconChoiceActive]}
-              onPress={() => setSettingsIcon(iconName)}
-            >
-              <Ionicons name={iconName} size={21} color="#fff" />
-              <Text style={styles.settingsIconNumber}>{index + 1}</Text>
-            </AnimatedPressable>
-          ))}
-        </View>
+
 
         <View style={styles.bottomArea}>
           {captured ? (
@@ -448,10 +436,6 @@ const styles = StyleSheet.create({
   overlay: { flex: 1, justifyContent: "space-between" },
   topBar: { height: 58, paddingHorizontal: 18, flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: "transparent" },
   topButton: { width: 42, height: 42, alignItems: "center", justifyContent: "center" },
-  settingsIconChoices: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", alignSelf: "center", maxWidth: 300, gap: 8, paddingHorizontal: 8, paddingVertical: 6, backgroundColor: "rgba(0,0,0,0.28)", borderRadius: 14 },
-  settingsIconChoice: { width: 48, height: 42, alignItems: "center", justifyContent: "center", borderRadius: 9, borderWidth: 1, borderColor: "transparent" },
-  settingsIconChoiceActive: { borderColor: "#fff", backgroundColor: "rgba(255,255,255,0.14)" },
-  settingsIconNumber: { color: "#fff", fontSize: 9, marginTop: 1 },
   brand: { color: "#168CFF", fontSize: 18, fontWeight: "900", letterSpacing: 2 },
   brandWhite: { color: "#fff" },
   bottomArea: { paddingBottom: 20, paddingTop: 22, backgroundColor: "transparent" },
