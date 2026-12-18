@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
-  View, Text, Pressable, Image, StyleSheet, Alert, Platform, Animated, PanResponder, Dimensions,
+  View, Text, Pressable, Image, StyleSheet, Alert, Platform, Animated, PanResponder, Dimensions, AppState,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -48,7 +48,7 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
   const [capturedType, setCapturedType] = useState("image");
   const [recentGalleryPhoto, setRecentGalleryPhoto] = useState(null);
 
-  // Keep a previously selected gallery photo visible in the browser.
+  // Always refresh the newest gallery photo when Camera opens and when the app returns active.
   useEffect(() => {
     if (Platform.OS === "web") {
       try {
@@ -60,19 +60,24 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
     let active = true;
     const loadRecentGalleryPhoto = async () => {
       try {
-        let permission = await MediaLibrary.getPermissionsAsync();
-        if (!permission.granted) permission = await MediaLibrary.requestPermissionsAsync();
+        const permission = await MediaLibrary.getPermissionsAsync();
         if (!permission.granted || !active) return;
         const result = await MediaLibrary.getAssetsAsync({
           first: 1,
-          mediaType: ["photo"],
+          mediaType: MediaLibrary.MediaType.photo,
           sortBy: [[MediaLibrary.SortBy.creationTime, false]],
         });
-        if (active && result.assets?.[0]?.uri) setRecentGalleryPhoto(result.assets[0].uri);
+        if (active) setRecentGalleryPhoto(result.assets?.[0]?.uri || null);
       } catch (_) {}
     };
     loadRecentGalleryPhoto();
-    return () => { active = false; };
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") loadRecentGalleryPhoto();
+    });
+    return () => {
+      active = false;
+      subscription.remove();
+    };
   }, []);
 
   // Browser camera: explicitly select the physical rear/front device.
