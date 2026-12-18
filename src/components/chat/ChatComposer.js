@@ -14,7 +14,7 @@ const MenuRow = ({ icon, title, sub, onPress }) => (
 );
 
 export default function ChatComposer({
-  text, onChange, onSend, canSend, recording, recMs, emojiOpen, attachOpen,
+  text, onChange, onSend, canSend, sending, recording, recMs, emojiOpen, attachOpen,
   onToggleEmoji, onToggleAttach, onCamera, onStartRec, onStopRec,
   onPickMedia, onPickDocument, onPickAudio, replyingTo, replyingToName, onCancelReply, inputRef, editingMessage, onCancelEdit,
 }) {
@@ -104,12 +104,18 @@ export default function ChatComposer({
               placeholder="Message…" placeholderTextColor="#9299a5"
               className="flex-1 max-h-[110px] py-2 text-white text-[15px]" />
             <Pressable
-              onPress={canSend ? onSend : onStartRec}
-              disabled={canSend ? false : !onStartRec}
-              hitSlop={6}
+              onPress={text.trim().length > 0 ? onSend : onStartRec}
+              disabled={text.trim().length > 0 ? !!sending : !onStartRec}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={text.trim().length > 0 ? "Send message" : "Record voice message"}
               className="w-9 h-9 items-center justify-center active:opacity-70"
             >
-              <Ionicons name={canSend ? "send" : "mic-outline"} size={22} color="#f2f2f2" />
+              <Ionicons
+                name={text.trim().length > 0 ? "send" : "mic-outline"}
+                size={22}
+                color={text.trim().length > 0 ? "#60A5FA" : "#f2f2f2"}
+              />
             </Pressable>
           </View>
           <Pressable
