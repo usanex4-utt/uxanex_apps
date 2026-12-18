@@ -68,6 +68,13 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
   const [captured, setCaptured] = useState(null);
   const [capturedType, setCapturedType] = useState("image");
   const [recentGalleryPhoto, setRecentGalleryPhoto] = useState(null);
+  const [postGalleryOpen, setPostGalleryOpen] = useState(false);
+  const [galleryAssets, setGalleryAssets] = useState([]);
+  const [selectedPostAsset, setSelectedPostAsset] = useState(null);
+  const [multiSelect, setMultiSelect] = useState(false);
+  const [selectedPostAssets, setSelectedPostAssets] = useState([]);
+  const [zoomPreview, setZoomPreview] = useState(false);
+  const [galleryLoading, setGalleryLoading] = useState(false);
 
   // Always refresh the newest gallery photo when Camera opens and when the app returns active.
   useEffect(() => {
@@ -156,6 +163,74 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
     };
   }, [facing, cameraPermission?.granted, captured]);
 
+
+  const openPostGallery = async () => {
+    setSelectedPostAsset(null);
+    setSelectedPostAssets([]);
+    setMultiSelect(false);
+    setPostGalleryOpen(true);
+    if (Platform.OS === "web") {
+      setGalleryLoading(true);
+      try {
+        const result = await ImagePicker.launchImageLibraryAsync({
+          mediaTypes: ImagePicker.MediaTypeOptions.Images,
+          allowsMultipleSelection: true,
+          quality: 0.9,
+        });
+        if (!result.canceled && result.assets?.length) {
+          setGalleryAssets(result.assets);
+          setSelectedPostAsset(result.assets[0]);
+          setSelectedPostAssets([result.assets[0]]);
+        } else {
+          setPostGalleryOpen(false);
+        }
+      } catch (error) {
+        Alert.alert("Gallery unavailable", error?.message || "Please try again.");
+        setPostGalleryOpen(false);
+      } finally {
+        setGalleryLoading(false);
+      }
+      return;
+    }
+    setGalleryLoading(true);
+    try {
+      const permission = await MediaLibrary.requestPermissionsAsync();
+      if (!permission.granted) {
+        Alert.alert("Gallery permission", "Allow photo access to choose a post.");
+        setPostGalleryOpen(false);
+        return;
+      }
+      const result = await MediaLibrary.getAssetsAsync({
+        first: 120,
+        mediaType: MediaLibrary.MediaType.photo,
+        sortBy: [[MediaLibrary.SortBy.creationTime, false]],
+      });
+      setGalleryAssets(result.assets || []);
+      if (result.assets?.[0]) {
+        setSelectedPostAsset(result.assets[0]);
+        setSelectedPostAssets([result.assets[0]]);
+      }
+    } catch (error) {
+      Alert.alert("Gallery unavailable", error?.message || "Please try again.");
+      setPostGalleryOpen(false);
+    } finally {
+      setGalleryLoading(false);
+    }
+  };
+
+  const togglePostAsset = (asset) => {
+    setSelectedPostAsset(asset);
+    if (multiSelect) {
+      setSelectedPostAssets((current) => {
+        const exists = current.some((item) => item.id === asset.id || item.uri === asset.uri);
+        return exists
+          ? current.filter((item) => item.id !== asset.id && item.uri !== asset.uri)
+          : [...current, asset];
+      });
+    } else {
+      setSelectedPostAssets([asset]);
+    }
+  };
 
   const openGallery = async () => {
     try {
@@ -311,6 +386,94 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
     );
   }
 
+  if (postGalleryOpen) {
+    return (
+      <View style={styles.postGalleryRoot}>
+        <SafeAreaView style={styles.postGallerySafe} edges={["top", "bottom"]}>
+          <View style={styles.postGalleryHeader}>
+            <Pressable onPress={() => setPostGalleryOpen(false)} style={styles.postGalleryHeaderButton}>
+              <Ionicons name="close" size={28} color="#fff" />
+            </Pressable>
+            <Text style={styles.postGalleryTitle}>New post</Text>
+            <Pressable
+              onPress={() => {
+                if (!selectedPostAsset) return;
+                setPostGalleryOpen(false);
+                // The selected media remains ready in this picker; the next publishing step is separate.
+              }}
+              disabled={!selectedPostAsset}
+              style={styles.postGalleryNext}
+            >
+              <Text style={[styles.postGalleryNextText, !selectedPostAsset && { opacity: 0.4 }]}>Next</Text>
+            </Pressable>
+          </View>
+
+          <View style={styles.postGalleryPreviewWrap}>
+            {selectedPostAsset?.uri ? (
+              <Image source={{ uri: selectedPostAsset.uri }} style={styles.postGalleryPreview} resizeMode="contain" />
+            ) : (
+              <View style={styles.postGalleryEmptyPreview}>
+                <Ionicons name="image-outline" size={44} color="#777" />
+                <Text style={styles.postGalleryEmptyText}>{galleryLoading ? "Loading photos…" : "No photos found"}</Text>
+              </View>
+            )}
+            <Pressable onPress={() => setZoomPreview(true)} style={styles.postGalleryZoom}>
+              <Ionicons name="expand-outline" size={20} color="#fff" />
+            </Pressable>
+          </View>
+
+          <View style={styles.postGallerySubHeader}>
+            <Pressable style={styles.postGalleryRecent} onPress={() => {}}>
+              <Text style={styles.postGalleryRecentText}>Recent</Text>
+              <Ionicons name="chevron-down" size={16} color="#fff" />
+            </Pressable>
+            <Pressable onPress={() => {
+              setMultiSelect((value) => !value);
+              setSelectedPostAssets(selectedPostAsset ? [selectedPostAsset] : []);
+            }}>
+              <Text style={styles.postGallerySelectText}>{multiSelect ? "Done" : "Select"}</Text>
+            </Pressable>
+          </View>
+
+          <View style={styles.postGalleryGrid}>
+            <Pressable
+              style={styles.postGalleryCameraTile}
+              onPress={() => {
+                setPostGalleryOpen(false);
+                setSelectedMode("post");
+                setMode("photo");
+              }}
+            >
+              <Ionicons name="camera-outline" size={30} color="#fff" />
+              <Text style={styles.postGalleryCameraText}>Camera</Text>
+            </Pressable>
+            {galleryAssets.map((asset, index) => {
+              const selected = selectedPostAssets.some((item) => item.id === asset.id || item.uri === asset.uri);
+              return (
+                <Pressable key={asset.id || asset.uri || index} style={styles.postGalleryTile} onPress={() => togglePostAsset(asset)}>
+                  <Image source={{ uri: asset.uri }} style={styles.postGalleryTileImage} />
+                  {selected ? (
+                    <View style={styles.postGallerySelectedBadge}>
+                      <Ionicons name="checkmark" size={15} color="#fff" />
+                    </View>
+                  ) : null}
+                </Pressable>
+              );
+            })}
+          </View>
+        </SafeAreaView>
+        {zoomPreview ? (
+          <Pressable style={styles.postGalleryZoomOverlay} onPress={() => setZoomPreview(false)}>
+            <Pressable style={styles.postGalleryZoomClose} onPress={() => setZoomPreview(false)}>
+              <Ionicons name="close" size={28} color="#fff" />
+            </Pressable>
+            {selectedPostAsset?.uri ? <Image source={{ uri: selectedPostAsset.uri }} style={styles.postGalleryZoomImage} resizeMode="contain" /> : null}
+          </Pressable>
+        ) : null}
+      </View>
+    );
+  }
+
   return (
     <Animated.View {...backSwipe.panHandlers} style={[styles.root, onBackSwipeMove ? null : { transform: [{ translateX: backSwipeX }] }]}>
       {captured ? (
@@ -403,7 +566,7 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
                       setSelectedMode(item);
                       if (item === "moment") setMode("photo");
                       if (item === "reel") setMode("video");
-                      if (item === "post") openGallery();
+                      if (item === "post") openPostGallery();
                     }}
                   >
                     <Text style={[styles.modeText, selectedMode === item && styles.modeActive]}>
