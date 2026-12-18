@@ -595,11 +595,17 @@ const Message = memo(
               },
               hasMedia && !m.content
                 ? { padding: 4 }
-                : {
-                    paddingHorizontal: 14,
-                    paddingTop: 10,
-                    paddingBottom: 8,
-                  },
+                : isMine
+                  ? {
+                      paddingHorizontal: 11,
+                      paddingTop: 7,
+                      paddingBottom: 5,
+                    }
+                  : {
+                      paddingHorizontal: 14,
+                      paddingTop: 10,
+                      paddingBottom: 8,
+                    },
             ]}
           >
             {/* REPLY MESSAGE */}
@@ -803,8 +809,8 @@ const Message = memo(
               <Text
                 style={{
                   color: COLORS.text,
-                  fontSize: 15,
-                  lineHeight: 21,
+                  fontSize: isMine ? 14 : 15,
+                  lineHeight: isMine ? 19 : 21,
                 }}
               >
                 {m.content}
