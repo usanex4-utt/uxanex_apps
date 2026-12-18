@@ -19,7 +19,7 @@ export default function ChatComposer({
   onPickMedia, onPickDocument, onPickAudio, replyingTo, replyingToName, onCancelReply, inputRef, editingMessage, onCancelEdit,
 }) {
   return (
-    <View className="px-3 pt-1 pb-0" style={{ backgroundColor: "transparent" }}>
+    <View className="px-3 pt-1 pb-1" style={{ backgroundColor: "transparent" }}>
        {editingMessage ? (
         <View className="mb-2 rounded-2xl bg-[#17232d] border border-[#60A5FA]/30 overflow-hidden">
           <View className="flex-row items-center px-3 py-2">
@@ -96,7 +96,7 @@ export default function ChatComposer({
         </View>
       ) : (
         <View className="flex-row items-center gap-2">
-          <Pressable onPress={onToggleAttach} hitSlop={6} className="w-10 h-10 rounded-full items-center justify-center active:opacity-70">
+          <Pressable onPress={onToggleAttach} hitSlop={6} className="w-10 h-10 rounded-full border border-white/40 items-center justify-center active:opacity-70">
             <Ionicons name="add" size={29} color="#f2f2f2" />
           </Pressable>
           <View className="flex-1 flex-row items-center rounded-full bg-[#101B2C] border border-white/8 pl-4 pr-1 min-h-[42px]">
@@ -115,7 +115,7 @@ export default function ChatComposer({
           <Pressable
             onPress={onToggleEmoji}
             hitSlop={6}
-            className="w-10 h-10 rounded-full items-center justify-center active:opacity-70"
+            className="w-10 h-10 rounded-full border border-white/40 items-center justify-center active:opacity-70"
           >
             <Ionicons name={emojiOpen ? "keypad-outline" : "happy-outline"} size={23} color="#f2f2f2" />
           </Pressable>
