@@ -8,19 +8,31 @@ import { CameraView, useCameraPermissions, useMicrophonePermissions } from "expo
 import * as ImagePicker from "expo-image-picker";
 import { Video, ResizeMode } from "expo-av";
 
-export default function CameraScreen({ navigation, onClose }) {
+export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onBackSwipeEnd }) {
   const screenWidth = Dimensions.get("window").width;
   const backSwipeX = useRef(new Animated.Value(0)).current;
   const closeScreen = () => onClose ? onClose() : navigation.goBack();
   const backSwipe = useRef(PanResponder.create({
     onMoveShouldSetPanResponderCapture: (_, gesture) => gesture.dx < -12 && Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.25,
-    onPanResponderMove: (_, gesture) => backSwipeX.setValue(Math.min(0, gesture.dx)),
+    onPanResponderMove: (_, gesture) => {
+      const dx = Math.min(0, gesture.dx);
+      backSwipeX.setValue(dx);
+      onBackSwipeMove?.(dx);
+    },
     onPanResponderRelease: (_, gesture) => {
       const close = gesture.dx < -screenWidth * 0.22 || gesture.vx < -0.65;
       Animated.spring(backSwipeX, { toValue: close ? -screenWidth : 0, useNativeDriver: true, damping: 24, stiffness: 190, mass: 0.8 })
-        .start(({ finished }) => { if (finished && close) closeScreen(); });
+        .start(({ finished }) => {
+          if (finished) {
+            if (onBackSwipeEnd) onBackSwipeEnd(close);
+            else if (close) closeScreen();
+          }
+        });
     },
-    onPanResponderTerminate: () => Animated.spring(backSwipeX, { toValue: 0, useNativeDriver: true }).start(),
+    onPanResponderTerminate: () => {
+      Animated.spring(backSwipeX, { toValue: 0, useNativeDriver: true }).start();
+      onBackSwipeEnd?.(false);
+    },
   })).current;
   const cameraRef = useRef(null);
   const [cameraPermission, requestCameraPermission] = useCameraPermissions();
@@ -146,7 +158,7 @@ export default function CameraScreen({ navigation, onClose }) {
 
       <SafeAreaView style={styles.overlay} edges={["top", "bottom"]}>
         <View style={styles.topBar}>
-          <Pressable onPress={() => navigation.goBack()} style={styles.topButton}>
+          <Pressable onPress={closeScreen} style={styles.topButton}>
             <Ionicons name="close" size={28} color="#fff" />
           </Pressable>
           <Text style={styles.brand}>UTA<Text style={styles.brandWhite}>NEXA</Text></Text>
