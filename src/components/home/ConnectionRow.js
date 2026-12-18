@@ -1,5 +1,5 @@
 import React, { memo, useEffect, useRef, useState } from "react";
-import { View, Text, Pressable, Image } from "react-native";
+import { View, Text, Pressable, Image, Platform } from "react-native";
 import { Avatar } from "../ui";
 import { api } from "../../api/client";
 import { EP } from "../../api/endpoints";
@@ -15,6 +15,22 @@ const ConnectionRow = ({ item, user, navigation, onLongPress, isSelected = false
   const [isFollowing, setIsFollowing] = useState(false);
   const [followLoading, setFollowLoading] = useState(false);
   const webLongPressTriggered = useRef(false);
+  const browserHoldTimer = useRef(null);
+  const browserHoldFired = useRef(false);
+  const clearBrowserHold = () => { if (browserHoldTimer.current) { clearTimeout(browserHoldTimer.current); browserHoldTimer.current = null; } };
+  const startBrowserTouchHold = () => {
+    if (Platform.OS !== "web" || selectionMode || !onLongPress) return;
+    clearBrowserHold(); browserHoldFired.current = false;
+    browserHoldTimer.current = setTimeout(() => { browserHoldFired.current = true; webLongPressTriggered.current = true; onLongPress(); }, 550);
+  };
+  const startBrowserPointerHold = (event) => {
+    if (Platform.OS !== "web" || event?.pointerType !== "mouse" || selectionMode || !onLongPress) return;
+    clearBrowserHold(); browserHoldFired.current = false;
+    browserHoldTimer.current = setTimeout(() => { browserHoldFired.current = true; webLongPressTriggered.current = true; onLongPress(); }, 550);
+  };
+  const finishBrowserHold = () => clearBrowserHold();
+  useEffect(() => () => clearBrowserHold(), []);
+
 
   // Support both user_id and id
   const currentUserId = normalizeId(
@@ -159,15 +175,21 @@ const ConnectionRow = ({ item, user, navigation, onLongPress, isSelected = false
         if (selectionMode) onPressSelect?.();
         else openChat();
       }}
-      onLongPress={selectionMode ? undefined : onLongPress}
+      onLongPress={Platform.OS === "web" ? undefined : (selectionMode ? undefined : onLongPress)}
+      onTouchStart={startBrowserTouchHold}
+      onTouchEnd={finishBrowserHold}
+      onTouchMove={finishBrowserHold}
+      onTouchCancel={finishBrowserHold}
+      onPointerDown={startBrowserPointerHold}
+      onPointerUp={finishBrowserHold}
+      onPointerLeave={finishBrowserHold}
       onContextMenu={(event) => {
         event?.preventDefault?.();
-        if (!selectionMode && onLongPress) {
-          webLongPressTriggered.current = true;
-          onLongPress();
+        if (!selectionMode && onLongPress && !browserHoldFired.current) {
+          clearBrowserHold(); browserHoldFired.current = true; webLongPressTriggered.current = true; onLongPress();
         }
       }}
-      delayLongPress={450}
+      delayLongPress={550}
       className="flex-row items-center mx-0 mb-0.5 p-3.5 rounded-3xl"
       style={({ pressed }) => ({
         backgroundColor: isSelected ? "rgba(255,255,255,0.07)" : pressed ? "rgba(255,255,255,0.035)" : "transparent",
