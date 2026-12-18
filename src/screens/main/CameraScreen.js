@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
-  View, Text, TextInput, Pressable, Image, StyleSheet, Alert, Platform, Animated, PanResponder, Dimensions, AppState,
+  View, Text, TextInput, Pressable, Image, FlatList, StyleSheet, Alert, Platform, Animated, PanResponder, Dimensions, AppState,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -77,6 +77,9 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
   const [selectedPostAssets, setSelectedPostAssets] = useState([]);
   const [zoomPreview, setZoomPreview] = useState(false);
   const [galleryLoading, setGalleryLoading] = useState(false);
+  const [galleryHasNextPage, setGalleryHasNextPage] = useState(false);
+  const [galleryEndCursor, setGalleryEndCursor] = useState(null);
+  const [galleryLoadingMore, setGalleryLoadingMore] = useState(false);
 
   // Always refresh the newest gallery photo when Camera opens and when the app returns active.
   useEffect(() => {
@@ -203,11 +206,13 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
         return;
       }
       const result = await MediaLibrary.getAssetsAsync({
-        first: 120,
+        first: 100,
         mediaType: MediaLibrary.MediaType.photo,
         sortBy: [[MediaLibrary.SortBy.creationTime, false]],
       });
       setGalleryAssets(result.assets || []);
+      setGalleryHasNextPage(!!result.hasNextPage);
+      setGalleryEndCursor(result.endCursor || null);
       if (result.assets?.[0]) {
         setSelectedPostAsset(result.assets[0]);
         setSelectedPostAssets([result.assets[0]]);
@@ -217,6 +222,24 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
       setPostGalleryOpen(false);
     } finally {
       setGalleryLoading(false);
+    }
+  };
+
+  const loadMorePostGalleryAssets = async () => {
+    if (Platform.OS === "web" || !galleryHasNextPage || !galleryEndCursor || galleryLoadingMore) return;
+    setGalleryLoadingMore(true);
+    try {
+      const result = await MediaLibrary.getAssetsAsync({ first: 100, after: galleryEndCursor, mediaType: MediaLibrary.MediaType.photo, sortBy: [[MediaLibrary.SortBy.creationTime, false]] });
+      setGalleryAssets((current) => {
+        const known = new Set(current.map((item) => item.id || item.uri));
+        return [...current, ...(result.assets || []).filter((item) => !known.has(item.id || item.uri))];
+      });
+      setGalleryHasNextPage(!!result.hasNextPage);
+      setGalleryEndCursor(result.endCursor || null);
+    } catch (error) {
+      Alert.alert("Gallery", error?.message || "Could not load more photos.");
+    } finally {
+      setGalleryLoadingMore(false);
     }
   };
 
@@ -437,32 +460,32 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
             </Pressable>
           </View>
 
-          <View style={styles.postGalleryGrid}>
-            <Pressable
-              style={styles.postGalleryCameraTile}
-              onPress={() => {
-                setPostGalleryOpen(false);
-                setSelectedMode("post");
-                setMode("photo");
-              }}
-            >
-              <Ionicons name="camera-outline" size={30} color="#fff" />
-              <Text style={styles.postGalleryCameraText}>Camera</Text>
-            </Pressable>
-            {galleryAssets.map((asset, index) => {
-              const selected = selectedPostAssets.some((item) => item.id === asset.id || item.uri === asset.uri);
+          <FlatList
+            style={styles.postGalleryGrid}
+            data={[{ id: "__camera_tile__" }, ...galleryAssets]}
+            numColumns={3}
+            keyExtractor={(item, index) => item.id || item.uri || String(index)}
+            onEndReached={loadMorePostGalleryAssets}
+            onEndReachedThreshold={0.6}
+            ListFooterComponent={galleryLoadingMore ? <Text style={styles.postGalleryLoadingMore}>Loading more photos…</Text> : null}
+            renderItem={({ item }) => {
+              if (item.id === "__camera_tile__") {
+                return (
+                  <Pressable style={styles.postGalleryCameraTile} onPress={() => { setPostGalleryOpen(false); setSelectedMode("post"); setMode("photo"); }}>
+                    <Ionicons name="camera-outline" size={30} color="#fff" />
+                    <Text style={styles.postGalleryCameraText}>Camera</Text>
+                  </Pressable>
+                );
+              }
+              const selected = selectedPostAssets.some((asset) => asset.id === item.id || asset.uri === item.uri);
               return (
-                <Pressable key={asset.id || asset.uri || index} style={styles.postGalleryTile} onPress={() => togglePostAsset(asset)}>
-                  <Image source={{ uri: asset.uri }} style={styles.postGalleryTileImage} />
-                  {selected ? (
-                    <View style={styles.postGallerySelectedBadge}>
-                      <Ionicons name="checkmark" size={15} color="#fff" />
-                    </View>
-                  ) : null}
+                <Pressable style={styles.postGalleryTile} onPress={() => togglePostAsset(item)}>
+                  <Image source={{ uri: item.uri }} style={styles.postGalleryTileImage} />
+                  {selected ? <View style={styles.postGallerySelectedBadge}><Ionicons name="checkmark" size={15} color="#fff" /></View> : null}
                 </Pressable>
               );
-            })}
-          </View>
+            }}
+          />
         </SafeAreaView>
         {zoomPreview ? (
           <Pressable style={styles.postGalleryZoomOverlay} onPress={() => setZoomPreview(false)}>
@@ -650,7 +673,8 @@ const styles = StyleSheet.create({
   postGalleryRecent: { flexDirection: "row", alignItems: "center", gap: 5 },
   postGalleryRecentText: { color: "#fff", fontSize: 14, fontWeight: "700" },
   postGallerySelectText: { color: "#fff", fontSize: 14, fontWeight: "600" },
-  postGalleryGrid: { flex: 1, flexDirection: "row", flexWrap: "wrap", alignContent: "flex-start" },
+  postGalleryGrid: { flex: 1 },
+  postGalleryLoadingMore: { color: "#999", textAlign: "center", padding: 14, fontSize: 12 },
   postEditorMedia: { flex: 1, minHeight: 220, backgroundColor: "#080808", alignItems: "center", justifyContent: "center" },
   postEditorImage: { width: "100%", height: "100%" },
   postEditorCount: { position: "absolute", right: 14, bottom: 14, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 14, backgroundColor: "rgba(0,0,0,0.65)" },
