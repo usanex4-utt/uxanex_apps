@@ -19,7 +19,7 @@ export default function ChatComposer({
   onPickMedia, onPickDocument, onPickAudio, replyingTo, replyingToName, onCancelReply, inputRef, editingMessage, onCancelEdit,
 }) {
   return (
-    <View className="px-3 pt-2 pb-1 bg-[#080c16]">
+    <View className="px-3 pt-2 pb-1" style={{ backgroundColor: "transparent" }}>
        {editingMessage ? (
         <View className="mb-2 rounded-2xl bg-[#17232d] border border-[#60A5FA]/30 overflow-hidden">
           <View className="flex-row items-center px-3 py-2">
