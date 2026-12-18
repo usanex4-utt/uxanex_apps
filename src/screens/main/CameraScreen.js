@@ -295,12 +295,8 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
           ) : (
             <>
               <View style={styles.modeRow}>
-                <Pressable onPress={openGallery} style={styles.galleryButton}>
-                  <Ionicons name="images-outline" size={25} color="#fff" />
-                </Pressable>
                 <Pressable onPress={() => setMode("photo")}><Text style={[styles.modeText, mode === "photo" && styles.modeActive]}>PHOTO</Text></Pressable>
                 <Pressable onPress={() => setMode("video")}><Text style={[styles.modeText, mode === "video" && styles.modeActive]}>VIDEO</Text></Pressable>
-                <View style={{ width: 42 }} />
               </View>
               <View style={styles.captureRow}>
                 <View style={{ width: 54 }} />
@@ -339,7 +335,7 @@ const styles = StyleSheet.create({
   recordingOuter: { borderColor: "#ff4057" },
   shutterInner: { width: 58, height: 58, borderRadius: 29, backgroundColor: "#fff" },
   videoShutter: { backgroundColor: "#ff4057", borderRadius: 12, width: 34, height: 34 },
-  galleryButton: { width: 48, height: 48, alignItems: "center", justifyContent: "center", borderRadius: 14, backgroundColor: "rgba(255,255,255,0.12)" },
+  galleryButton: { width: 48, height: 48, alignItems: "center", justifyContent: "center", borderRadius: 14, borderWidth: 1.5, borderColor: "#fff", backgroundColor: "transparent" },
   hint: { color: "#c7c7c7", fontSize: 11, textAlign: "center", marginTop: 14 },
   previewLabel: { color: "#fff", fontSize: 13, fontWeight: "700", textAlign: "center", marginBottom: 14 },
   actionRow: { flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 10, flexWrap: "wrap", paddingHorizontal: 12 },
