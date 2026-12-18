@@ -153,7 +153,7 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
         };
         recorder.onstop = () => {
           const blob = new Blob(webChunksRef.current, { type: mimeType });
-          setCaptured({ uri: URL.createObjectURL(blob) });
+          setCaptured({ uri: URL.createObjectURL(blob), mimeType, fileName: "utanexa-camera-video.webm" });
           setCapturedType("video");
           audioStream.getTracks().forEach((track) => track.stop());
           recordingStream.getVideoTracks().forEach((track) => {});
@@ -198,8 +198,8 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
       ...captured,
       uri: captured.uri,
       type: capturedType,
-      mimeType: capturedType === "video" ? "video/mp4" : "image/jpeg",
-      fileName: capturedType === "video" ? "utanexa-camera-video.mp4" : "utanexa-camera-photo.jpg",
+      mimeType: captured?.mimeType || (capturedType === "video" ? "video/mp4" : "image/jpeg"),
+      fileName: captured?.fileName || (capturedType === "video" ? "utanexa-camera-video.mp4" : "utanexa-camera-photo.jpg"),
     };
     setCaptured(null);
     if (destination === "reel") {
