@@ -71,20 +71,21 @@ export const signOutThunk = createAsyncThunk(
   async (_, { getState }) => {
     const userId = getState().auth?.user?.user_id;
 
-    try {
-      await api(EP.logout, {
-        method: "POST",
-        silent401: true,
-      });
-    } catch (e) {
-      // Continue local logout
-    }
+    // Begin the authenticated server request, then clear local credentials immediately.
+    // A slow/unavailable API must never keep the old account signed in on this device.
+    const serverLogout = api(EP.logout, {
+      method: "POST",
+      silent401: true,
+    }).catch(() => null);
 
     await clearSession();
 
     if (userId) {
       await clearHomeCache(userId);
     }
+
+    // Do not hold the local logout flow open for a server response.
+    serverLogout.catch(() => null);
   }
 );
 
