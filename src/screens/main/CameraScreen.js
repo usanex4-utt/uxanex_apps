@@ -127,6 +127,7 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
         const asset = result.assets[0];
         setCaptured(asset);
         setCapturedType(asset.type === "video" ? "video" : "image");
+        if (asset.type !== "video" && asset.uri) setRecentGalleryPhoto(asset.uri);
       }
     } catch (error) {
       Alert.alert("Gallery unavailable", error?.message || "Please try again.");
