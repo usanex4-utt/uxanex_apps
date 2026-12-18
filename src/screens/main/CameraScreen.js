@@ -446,7 +446,7 @@ const styles = StyleSheet.create({
   bottomArea: { paddingBottom: 20, paddingTop: 22, backgroundColor: "transparent" },
   modeRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 20, paddingHorizontal: 8 },
   modeSideButton: { width: 42, height: 42, alignItems: "center", justifyContent: "center" },
-  cameraFlipButton: { borderWidth: 1.5, borderColor: "#fff", borderRadius: 21 },
+  cameraFlipButton: { borderWidth: 1.5, borderColor: "#fff", borderRadius: 6 },
   modeGalleryThumbnail: { width: 32, height: 32, borderRadius: 7, borderWidth: 1, borderColor: "#fff" },
   modeOption: { flex: 1, alignItems: "center", justifyContent: "center" },
   modeText: { color: "#b9b9b9", fontSize: 12, fontWeight: "800", letterSpacing: 1.5, padding: 8 },
