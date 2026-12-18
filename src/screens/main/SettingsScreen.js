@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   View,
   Text,
@@ -9,6 +9,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "../../context/AuthContext";
+import ChatSettingsScreen from "./ChatSettingsScreen";
 
 const SECTIONS = [
   {
@@ -69,6 +70,11 @@ function SettingRow({ icon, label, danger = false, onPress }) {
 
 export default function SettingsScreen({ navigation }) {
   const { signOut } = useAuth();
+  const [showChatSettings, setShowChatSettings] = useState(false);
+
+  if (showChatSettings) {
+    return <ChatSettingsScreen onBack={() => setShowChatSettings(false)} />;
+  }
 
   return (
     <SafeAreaView className="flex-1 bg-[#1A1E21]" edges={["top"]}>
@@ -99,7 +105,7 @@ export default function SettingsScreen({ navigation }) {
                   key={item.label}
                   icon={item.icon}
                   label={item.label}
-                  onPress={item.route ? () => navigation.navigate(item.route) : undefined}
+                  onPress={item.route === "ChatSettings" ? () => setShowChatSettings(true) : undefined}
                 />
               ))}
             </View>
