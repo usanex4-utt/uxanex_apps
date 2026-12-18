@@ -135,7 +135,7 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
   }
 
   return (
-    <Animated.View {...backSwipe.panHandlers} style={[styles.root, { transform: [{ translateX: backSwipeX }] }]}>
+    <Animated.View {...backSwipe.panHandlers} style={[styles.root, onBackSwipeMove ? null : { transform: [{ translateX: backSwipeX }] }]}>
       {captured ? (
         <View style={StyleSheet.absoluteFill}>
           {capturedType === "video" ? (
