@@ -221,11 +221,11 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#000" },
   overlay: { flex: 1, justifyContent: "space-between" },
-  topBar: { height: 58, paddingHorizontal: 18, flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: "rgba(0,0,0,0.22)" },
+  topBar: { height: 58, paddingHorizontal: 18, flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: "transparent" },
   topButton: { width: 42, height: 42, alignItems: "center", justifyContent: "center" },
   brand: { color: "#168CFF", fontSize: 18, fontWeight: "900", letterSpacing: 2 },
   brandWhite: { color: "#fff" },
-  bottomArea: { paddingBottom: 20, paddingTop: 22, backgroundColor: "rgba(0,0,0,0.64)" },
+  bottomArea: { paddingBottom: 20, paddingTop: 22, backgroundColor: "transparent" },
   modeRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-around", marginBottom: 20 },
   modeText: { color: "#b9b9b9", fontSize: 12, fontWeight: "800", letterSpacing: 1.5, padding: 8 },
   modeActive: { color: "#fff", fontSize: 14 },
