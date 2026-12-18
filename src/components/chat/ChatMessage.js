@@ -13,6 +13,7 @@ import {
   Platform,
   StatusBar,
   TextInput,
+  ScrollView,
 } from "react-native";
 
 import { Ionicons } from "@expo/vector-icons";
@@ -226,7 +227,13 @@ const EmojiPicker = ({ emojis = [], onPick, onClose, onSwapPosition }) => {
       </View>
 
       {activeTab === "emoji" ? (
-        <View style={{ paddingHorizontal: 7, paddingVertical: 5, flexDirection: "row", flexWrap: "wrap" }}>
+        <ScrollView
+          style={{ maxHeight: 166 }}
+          contentContainerStyle={{ paddingHorizontal: 7, paddingVertical: 5, flexDirection: "row", flexWrap: "wrap" }}
+          showsVerticalScrollIndicator={true}
+          nestedScrollEnabled
+          keyboardShouldPersistTaps="always"
+        >
           {filteredEmojis.map((emoji, index) => (
             <Pressable
               key={`${emoji}-${index}`}
@@ -236,7 +243,7 @@ const EmojiPicker = ({ emojis = [], onPick, onClose, onSwapPosition }) => {
               <Text style={{ fontSize: 32 }}>{emoji}</Text>
             </Pressable>
           ))}
-        </View>
+        </ScrollView>
       ) : (
         <View style={{ height: 112, alignItems: "center", justifyContent: "center" }}>
           <Text style={{ color: "#888888", fontSize: 12 }}>
