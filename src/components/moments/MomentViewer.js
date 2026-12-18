@@ -1392,23 +1392,22 @@ export default function MomentViewer({
               accessibilityRole="button"
               accessibilityLabel={ownerFollowing ? "Following" : "Follow"}
               style={{
-                width: 40,
-                height: 40,
-                borderRadius: 20,
+                minWidth: ownerFollowing ? 80 : 66,
+                height: 30,
+                paddingHorizontal: 10,
+                borderRadius: 10,
                 alignItems: "center",
                 justifyContent: "center",
                 marginRight: 8,
                 backgroundColor: "#000000",
-                borderWidth: 1,
-                borderColor: "rgba(255,255,255,0.28)",
+                borderWidth: 1.3,
+                borderColor: "rgba(255,255,255,0.72)",
                 opacity: ownerFollowLoading ? 0.65 : 1,
               }}
             >
-              <Ionicons
-                name={ownerFollowLoading ? "ellipsis-horizontal" : ownerFollowing ? "person" : "person-add-outline"}
-                size={20}
-                color="#FFFFFF"
-              />
+              <Text style={{ color: "#fff", fontSize: 11, fontWeight: "700" }}>
+                {ownerFollowLoading ? "..." : ownerFollowing ? "Following" : "Follow"}
+              </Text>
             </Pressable>
           )}
 
