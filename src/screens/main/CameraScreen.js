@@ -14,6 +14,7 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
   const closeScreen = () => onClose ? onClose() : navigation.goBack();
   const backSwipe = useRef(PanResponder.create({
     onMoveShouldSetPanResponderCapture: (_, gesture) => gesture.dx < -12 && Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.25,
+    onPanResponderTerminationRequest: () => false,
     onPanResponderMove: (_, gesture) => {
       const dx = Math.min(0, gesture.dx);
       backSwipeX.setValue(dx);
