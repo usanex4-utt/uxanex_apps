@@ -21,12 +21,10 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
     },
     onPanResponderRelease: (_, gesture) => {
       const close = gesture.dx < -screenWidth * 0.22 || gesture.vx < -0.65;
+      if (onBackSwipeEnd) onBackSwipeEnd(close);
       Animated.spring(backSwipeX, { toValue: close ? -screenWidth : 0, useNativeDriver: true, damping: 24, stiffness: 190, mass: 0.8 })
         .start(({ finished }) => {
-          if (finished) {
-            if (onBackSwipeEnd) onBackSwipeEnd(close);
-            else if (close) closeScreen();
-          }
+          if (finished && !onBackSwipeEnd && close) closeScreen();
         });
     },
     onPanResponderTerminate: () => {
