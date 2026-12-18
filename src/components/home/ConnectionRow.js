@@ -379,7 +379,7 @@ const ConnectionRow = ({ item, user, navigation, onLongPress, isSelected = false
             }}
             onPressIn={startCardLongPress}
             onPressOut={endCardLongPress}
-            disabled={selectionMode || followLoading}
+            disabled={followLoading}
             className="min-w-0 h-9 px-3 rounded-[12px] items-center justify-center self-end active:opacity-80"
             style={
               isFollowing
