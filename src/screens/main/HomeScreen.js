@@ -34,6 +34,7 @@ import HomeDrawer from "../../components/home/HomeDrawer";
 import ConnectionRow from "../../components/home/ConnectionRow";
 import ConnectionSkeleton from "../../components/home/ConnectionSkeleton";
 import MomentStrip from "../../components/moments/MomentStrip";
+import CameraScreen from "./CameraScreen";
 
 import {
   fetchConnections,
@@ -113,16 +114,35 @@ export default function HomeScreen({ navigation }) {
   const [picked, setPicked] = useState(null);
   const [selectedConnectionIds, setSelectedConnectionIds] = useState([]);
   const selectionMode = selectedConnectionIds.length > 0;
+  const cameraWidth = Dimensions.get("window").width;
+  const [cameraVisible, setCameraVisible] = useState(false);
+  const cameraSwipeX = useRef(new Animated.Value(-cameraWidth)).current;
+  const closeCamera = useCallback(() => {
+    Animated.timing(cameraSwipeX, { toValue: -cameraWidth, duration: 190, useNativeDriver: true })
+      .start(() => setCameraVisible(false));
+  }, [cameraSwipeX, cameraWidth]);
   const cameraSwipe = useRef(PanResponder.create({
     onMoveShouldSetPanResponderCapture: (_, gesture) =>
-      gesture.x0 <= 30 &&
-      gesture.dx > 38 &&
-      Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.25,
-    onPanResponderRelease: (_, gesture) => {
-      if (gesture.dx > 65 && Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.25) {
-        navigation.navigate("Camera");
-      }
+      gesture.x0 <= 30 && gesture.dx > 8 &&
+      Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.2,
+    onPanResponderGrant: () => {
+      cameraSwipeX.setValue(-cameraWidth);
+      setCameraVisible(true);
     },
+    onPanResponderMove: (_, gesture) =>
+      cameraSwipeX.setValue(Math.min(0, -cameraWidth + Math.max(0, gesture.dx))),
+    onPanResponderRelease: (_, gesture) => {
+      const open = gesture.dx > cameraWidth * 0.24 || gesture.vx > 0.65;
+      Animated.spring(cameraSwipeX, {
+        toValue: open ? 0 : -cameraWidth, useNativeDriver: true,
+        damping: 24, stiffness: 190, mass: 0.8,
+      }).start(({ finished }) => {
+        if (finished && !open) setCameraVisible(false);
+      });
+    },
+    onPanResponderTerminate: () =>
+      Animated.timing(cameraSwipeX, { toValue: -cameraWidth, duration: 160, useNativeDriver: true })
+        .start(() => setCameraVisible(false)),
   })).current;
   const toggleConnectionSelection = useCallback((item) => {
     const id = String(item?.user_id ?? item?.id ?? "");
@@ -780,6 +800,11 @@ export default function HomeScreen({ navigation }) {
         onSignOut={signOut}
         onRequestLogoutConfirm={() => setLogoutConfirmOpen(true)}
       />
+      {cameraVisible ? (
+        <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 1000, elevation: 1000, transform: [{ translateX: cameraSwipeX }] }}>
+          <CameraScreen navigation={navigation} onClose={closeCamera} />
+        </Animated.View>
+      ) : null}
     </SafeAreaView>
   );
 }
