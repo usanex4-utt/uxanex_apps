@@ -152,6 +152,7 @@ const ConnectionRow = ({ item, user, navigation, onLongPress }) => {
     <Pressable
       onPress={openChat}
       onLongPress={onLongPress}
+      delayLongPress={400}
       className="flex-row items-center mx-0 mb-0.5 p-3.5 rounded-3xl"
       style={({ pressed }) => ({
         backgroundColor: pressed
@@ -164,6 +165,8 @@ const ConnectionRow = ({ item, user, navigation, onLongPress }) => {
       {/* Profile Avatar */}
       <Pressable
         onPress={openProfile}
+        onLongPress={onLongPress}
+        delayLongPress={400}
         className="active:opacity-80"
         hitSlop={5}
       >
@@ -194,6 +197,8 @@ const ConnectionRow = ({ item, user, navigation, onLongPress }) => {
     })
   }
   hitSlop={10}
+  onLongPress={onLongPress}
+  delayLongPress={400}
   className="ml-2 w-9 h-9 rounded-full items-center justify-center"
   style={{
     backgroundColor: "rgba(139,92,246,0.16)",
@@ -321,6 +326,8 @@ const ConnectionRow = ({ item, user, navigation, onLongPress }) => {
         {!isOwnProfile && targetUserId && (
           <Pressable
             onPress={handleFollowToggle}
+            onLongPress={onLongPress}
+            delayLongPress={400}
             disabled={followLoading}
             className="min-w-0 h-9 px-3 rounded-[12px] items-center justify-center self-end active:opacity-80"
             style={
