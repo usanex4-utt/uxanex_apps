@@ -1792,8 +1792,8 @@ export default function MomentViewer({
                     }
                     uploadMomentAsReel();
                   }}
-                  className="h-11 rounded-full items-center justify-center active:opacity-80"
-                  style={{ flex: 1.05, minWidth: 0, paddingHorizontal: 8, backgroundColor: "rgba(10,12,18,0.48)", borderWidth: 1, borderColor: "rgba(255,255,255,0.42)" }}
+                  className="rounded-full items-center justify-center active:opacity-80"
+                  style={{ flex: 1.05, minWidth: 0, height: 44, minHeight: 44, maxHeight: 44, paddingHorizontal: 8, backgroundColor: "rgba(10,12,18,0.48)", borderWidth: 1, borderColor: "rgba(255,255,255,0.42)" }}
                   accessibilityRole="button"
                   accessibilityLabel={reelUploadState === "uploading" && reelUploadingMomentId === String(current.id) ? "Cancel Reel upload" : "Add Reel"}
                 >
