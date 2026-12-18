@@ -732,11 +732,8 @@ export default function HomeScreen({ navigation }) {
       <Modal visible={logoutConfirmOpen} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setLogoutConfirmOpen(false)}>
         <Pressable className="flex-1 items-center justify-center px-7" style={{ backgroundColor: "rgba(0,0,0,0.78)" }} onPress={() => setLogoutConfirmOpen(false)}>
           <Pressable onPress={() => {}} className="w-full rounded-[26px] p-5" style={{ backgroundColor: "#1A1E21", borderWidth: 1, borderColor: "#596168" }}>
-            <View className="w-12 h-12 rounded-full items-center justify-center mb-3" style={{ backgroundColor: "#30383D" }}>
-              <Ionicons name="log-out-outline" size={25} color="#FFFFFF" />
-            </View>
-            <Text className="text-white text-[19px] font-bold">Logout Account?</Text>
-            <Text className="text-[#C5CDD2] text-[14px] mt-2 leading-5">Are you sure you want to logout from UtaNexa?</Text>
+            <Text className="text-white text-[20px] font-bold">Logout Account?</Text>
+            <Text className="text-[#C5CDD2] text-[14px] mt-3 leading-5">Are you sure you want to logout from UtaNexa?</Text>
             <View className="flex-row mt-6" style={{ gap: 10 }}>
               <Pressable onPress={() => setLogoutConfirmOpen(false)} className="flex-1 items-center justify-center rounded-xl py-3.5" style={{ backgroundColor: "#343D42" }}>
                 <Text className="text-white font-semibold">Cancel</Text>
