@@ -224,13 +224,11 @@ const ConnectionRow = ({ item, user, navigation, onLongPress, isSelected = false
 
     {!!item.ai_spirit_available && (
      <Pressable
-  onPress={() =>
-    navigation.navigate("AiSpirit", {
+  onPress={() => selectionMode ? onPressSelect?.() : navigation.navigate("AiSpirit", {
       ownerId: item.id,
       ownerName: item.name || item.username,
       isOwner: false,
-    })
-  }
+    })}
   hitSlop={10}
   className="ml-2 w-9 h-9 rounded-full items-center justify-center"
   style={{
@@ -358,8 +356,8 @@ const ConnectionRow = ({ item, user, navigation, onLongPress, isSelected = false
         {/* Never show Follow button on own profile */}
         {!isOwnProfile && targetUserId && (
           <Pressable
-            onPress={handleFollowToggle}
-            disabled={followLoading}
+            onPress={selectionMode ? onPressSelect : handleFollowToggle}
+            disabled={selectionMode || followLoading}
             className="min-w-0 h-9 px-3 rounded-[12px] items-center justify-center self-end active:opacity-80"
             style={
               isFollowing
