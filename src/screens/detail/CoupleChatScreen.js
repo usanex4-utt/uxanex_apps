@@ -528,7 +528,7 @@ export default function CoupleChatScreen({ navigation, route }) {
             alignItems: "center",
           }}
         >
-          <Text style={{ color: "#fff", fontWeight: "700", fontSize: 13.5 }}>
+          <Text style={{ color: "#493747", fontWeight: "700", fontSize: 13.5 }}>
             💎 Send Two Hearts One Love ❤️
           </Text>
         </Pressable>
