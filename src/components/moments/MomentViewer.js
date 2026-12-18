@@ -1720,7 +1720,7 @@ export default function MomentViewer({
                     });
                   }
                 }}
-                style={{ flex: 1, minWidth: 0, height: isMine ? 40 : 44, borderRadius: 999, backgroundColor: "rgba(10,12,18,0.48)", borderWidth: 1, borderColor: "rgba(255,255,255,0.42)", flexDirection: "row", alignItems: "center", paddingHorizontal: 12 }}
+                style={{ flex: 1, minWidth: 0, height: 44, borderRadius: 999, backgroundColor: "rgba(10,12,18,0.48)", borderWidth: 1, borderColor: "rgba(255,255,255,0.42)", flexDirection: "row", alignItems: "center", paddingHorizontal: 12 }}
                 className="active:opacity-80"
               >
                 <Ionicons name="pulse-outline" size={18} color="#fff" />
@@ -1792,7 +1792,7 @@ export default function MomentViewer({
                     }
                     uploadMomentAsReel();
                   }}
-                  className="h-10 rounded-full items-center justify-center active:opacity-80"
+                  className="h-11 rounded-full items-center justify-center active:opacity-80"
                   style={{ flex: 1.05, minWidth: 0, paddingHorizontal: 8, backgroundColor: "rgba(10,12,18,0.48)", borderWidth: 1, borderColor: "rgba(255,255,255,0.42)" }}
                   accessibilityRole="button"
                   accessibilityLabel={reelUploadState === "uploading" && reelUploadingMomentId === String(current.id) ? "Cancel Reel upload" : "Add Reel"}
