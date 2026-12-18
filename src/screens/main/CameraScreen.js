@@ -392,6 +392,7 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
                 ).map((item) => (
                   <AnimatedPressable
                     key={item}
+                    style={styles.modeOption}
                     onPress={() => {
                       setSelectedMode(item);
                       if (item === "moment") setMode("photo");
@@ -434,7 +435,8 @@ const styles = StyleSheet.create({
   brand: { color: "#168CFF", fontSize: 18, fontWeight: "900", letterSpacing: 2 },
   brandWhite: { color: "#fff" },
   bottomArea: { paddingBottom: 20, paddingTop: 22, backgroundColor: "transparent" },
-  modeRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-around", marginBottom: 20 },
+  modeRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", marginBottom: 20, paddingHorizontal: 12 },
+  modeOption: { flex: 1, alignItems: "center", justifyContent: "center" },
   modeText: { color: "#b9b9b9", fontSize: 12, fontWeight: "800", letterSpacing: 1.5, padding: 8 },
   modeActive: { color: "#fff", fontSize: 14 },
   captureRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-around" },
