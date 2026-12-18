@@ -1,0 +1,29 @@
+import React from "react";
+import { View, Text, Pressable } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
+
+export default function ChatSettingsScreen({ navigation }) {
+  return (
+    <SafeAreaView className="flex-1 bg-[#1A1E21]" edges={["top"]}>
+      <View className="h-16 flex-row items-center px-4 border-b border-white/10">
+        <Pressable
+          onPress={() => navigation.goBack()}
+          hitSlop={10}
+          className="w-10 h-10 items-center justify-center rounded-full active:bg-white/10"
+        >
+          <Ionicons name="arrow-back" size={23} color="#FFFFFF" />
+        </Pressable>
+        <Text className="ml-3 text-white text-[20px] font-bold">
+          Chat settings
+        </Text>
+      </View>
+
+      <View className="flex-1 px-[18px] pt-[22px]">
+        <Text className="text-[13px] font-medium text-[#A7A7A7]">
+          Manage your chat experience.
+        </Text>
+      </View>
+    </SafeAreaView>
+  );
+}
