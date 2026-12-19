@@ -69,26 +69,48 @@ class ChatController {
   /**
    * Start socket connections. Call once after login.
    */
-  start({ dispatch, userId, navigationRef } = {}) {
-    if (this.bound) return;
+start({ dispatch, userId, navigationRef } = {}) {
+  const liveSocket = getChatSocket();
 
-    this.dispatch = dispatch;
-    this.currentUserId = Number(userId);
-    this.navRef = navigationRef || null;
+  console.log("[chatController] start() called", {
+    userId,
+    userIdType: typeof userId,
+    alreadyBound: this.bound,
+    socketConnected: liveSocket?.connected,
+    hasDispatch: !!dispatch,
+  });
 
-    if (!this.dispatch || !this.currentUserId) {
-      console.warn("[chatController] start() missing dispatch or userId");
-      return;
+  if (this.bound) {
+    if (liveSocket && !liveSocket.connected) {
+      console.warn("[chatController] bound but socket dead → reconnecting");
+      this.dispatch = dispatch || this.dispatch;
+      liveSocket.connect();
+      getNotifySocket().connect();
     }
-
-    this.bound = true;
-
-    this._bindChatSocket();
-    this._bindNotifySocket();
-
-    getChatSocket().connect();
-    getNotifySocket().connect();
+    return;
   }
+
+  this.dispatch = dispatch;
+  this.currentUserId = Number(userId);
+  this.navRef = navigationRef || null;
+
+  if (!this.dispatch || !Number.isFinite(this.currentUserId)) {
+    console.warn("[chatController] BAIL: missing dispatch or invalid numeric userId", {
+      hasDispatch: !!this.dispatch,
+      currentUserId: this.currentUserId,
+      rawUserId: userId,
+    });
+    return;
+  }
+
+  this.bound = true;
+  this._bindChatSocket();
+  this._bindNotifySocket();
+
+  console.log("[chatController] calling socket.connect()");
+  getChatSocket().connect();
+  getNotifySocket().connect();
+}
 
   stop() {
     this.bound = false;
@@ -169,7 +191,7 @@ class ChatController {
     });
   }
 
-    editMessage({ peerId, messageId, content }) {
+  editMessage({ peerId, messageId, content }) {
     if (!peerId || !messageId || !String(content || "").trim()) {
       return Promise.resolve({
         success: false,
@@ -218,7 +240,7 @@ class ChatController {
         }
       );
     });
-    }
+  }
 
   setTyping(peerId, isTyping) {
     if (!peerId) return;
@@ -299,7 +321,8 @@ class ChatController {
         }
       }
     });
-        s.on("chat:message:edited", ({ message }) => {
+
+    s.on("chat:message:edited", ({ message }) => {
       if (message) {
         d(chatMessageEdited(message));
       }
@@ -322,47 +345,47 @@ class ChatController {
     });
 
     s.on("chat:history", ({ messages, peerId: responsePeerId, requestId }) => {
-  if (this.focusedPeerId == null) return;
+      if (this.focusedPeerId == null) return;
 
-  const peerId = Number(this.focusedPeerId);
-  const expectedRequestId = this.latestHistoryRequestByPeer.get(peerId);
+      const peerId = Number(this.focusedPeerId);
+      const expectedRequestId = this.latestHistoryRequestByPeer.get(peerId);
 
-  // New Node servers echo peerId/requestId. Older deployed servers do not;
-  // accept their response only for the currently focused chat.
-  if (responsePeerId != null && Number(responsePeerId) !== peerId) return;
-  if (requestId && requestId !== expectedRequestId) return;
-  if (!requestId && !expectedRequestId) return;
+      // New Node servers echo peerId/requestId. Older deployed servers do not;
+      // accept their response only for the currently focused chat.
+      if (responsePeerId != null && Number(responsePeerId) !== peerId) return;
+      if (requestId && requestId !== expectedRequestId) return;
+      if (!requestId && !expectedRequestId) return;
 
-  const history = Array.isArray(messages) ? messages : [];
+      const history = Array.isArray(messages) ? messages : [];
 
-  d(
-    chatHistoryLoaded({
-      peerId,
-      messages: history,
-    })
-  );
+      d(
+        chatHistoryLoaded({
+          peerId,
+          messages: history,
+        })
+      );
 
-  // Mark previously received messages as Seen
-  const incomingMessages = history.filter(
-    (message) =>
-      Number(message.receiver_id) === Number(this.currentUserId) &&
-      message.id != null
-  );
+      // Mark previously received messages as Seen
+      const incomingMessages = history.filter(
+        (message) =>
+          Number(message.receiver_id) === Number(this.currentUserId) &&
+          message.id != null
+      );
 
-  if (incomingMessages.length > 0) {
-    const latestIncoming = incomingMessages.reduce((latest, message) =>
-      new Date(message.created_at || 0).getTime() >
-      new Date(latest.created_at || 0).getTime()
-        ? message
-        : latest
-    );
+      if (incomingMessages.length > 0) {
+        const latestIncoming = incomingMessages.reduce((latest, message) =>
+          new Date(message.created_at || 0).getTime() >
+          new Date(latest.created_at || 0).getTime()
+            ? message
+            : latest
+        );
 
-    s.emit("chat:read", {
-      peerId,
-      messageId: latestIncoming.id,
+        s.emit("chat:read", {
+          peerId,
+          messageId: latestIncoming.id,
+        });
+      }
     });
-  }
-});
 
     s.on("chat:error", (err) => {
       if (err?.client_message_id) {

@@ -10,8 +10,25 @@ export default function CoupleComposer({
   onPickMedia, onPickDocument, onPickAudio, conn,
 }) {
   return (
-    <View className="px-3 pt-2.5 pb-3 overflow-hidden" style={{ backgroundColor: "rgba(255,255,255,0.16)", borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.34)" }}>\n      <BlurView intensity={48} tint="light" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
-      {recording ? (
+    <View
+      className="px-3 pt-2.5 pb-3 overflow-hidden"
+      style={{
+        backgroundColor: "rgba(255,255,255,0.16)",
+        borderTopWidth: 1,
+        borderTopColor: "rgba(255,255,255,0.34)",
+      }}
+    >
+      <BlurView
+        intensity={48}
+        tint="light"
+        style={{
+          position: "absolute",
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+        }}
+      />      {recording ? (
         <View className="flex-row items-center gap-2">
           <Pressable onPress={() => onStopRec(false)} className="w-11 h-11 rounded-full bg-black/70 items-center justify-center active:opacity-70">
             <Ionicons name="trash-outline" size={20} color="#ffffff" />

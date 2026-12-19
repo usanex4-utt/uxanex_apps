@@ -100,7 +100,7 @@ export function getChatSocket(): ChatSocket {
   chatSocket = io(`${getSocketIOUrl()}/chat`, {
     ...socketOptions,
   }) as ChatSocket;
-
+  console.log("[socketClient] chat socket created →", `${getSocketIOUrl()}/chat`);
   chatSocket.on("connect", () => {
     console.log("[Chat Socket] Connected:", chatSocket?.id);
   });
@@ -109,9 +109,9 @@ export function getChatSocket(): ChatSocket {
     console.log("[Chat Socket] Disconnected:", reason);
   });
 
-  chatSocket.on("connect_error", (error) => {
-    console.warn("[Chat Socket] Connection error:", error.message);
-  });
+ chatSocket.on("connect_error", (error) => {
+  console.warn("[Chat Socket] Connection error:", error.message, "| URL:", getSocketIOUrl());
+});
 
   return chatSocket;
 }

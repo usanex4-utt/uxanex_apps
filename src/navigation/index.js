@@ -1,7 +1,6 @@
 // src/navigation/index.js
 import React, { useEffect, useRef, useState } from "react";
 import { getChatSocket } from "../lib/socket/socketClient";
-import { Alert } from "react-native";    // merge into existing RN import
 import {
   View,
   Text,
@@ -10,6 +9,8 @@ import {
   Pressable,
   Platform,
   Keyboard,
+  AppState,
+  Alert,
 } from "react-native";
 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -31,10 +32,7 @@ import { useAuth } from "../context/AuthContext";
 import { useNotification } from "../context/NotificationContext";
 
 import { fetchNotifications } from "../store/slices/notificationsSlice";
-import {
-  clearJustLoggedIn,
-  bootstrapAuth,
-} from "../store/slices/authSlice";
+import { clearJustLoggedIn, bootstrapAuth } from "../store/slices/authSlice";
 import { selectUnreadCount } from "../store/selectors";
 import { setMyUserId } from "../store/slices/chatSlice";
 
@@ -183,7 +181,8 @@ function Tabs() {
         if (keyboardVisible) return null;
 
         const activeRoute = state.routes[state.index];
-        if (activeRoute?.name === "Home" && activeRoute?.params?.cameraOpen) return null;
+        if (activeRoute?.name === "Home" && activeRoute?.params?.cameraOpen)
+          return null;
         const isReelsScreen = activeRoute?.name === "Reels";
 
         return (
@@ -202,7 +201,9 @@ function Tabs() {
               borderRadius: isReelsScreen ? 0 : 48,
               paddingTop: isReelsScreen ? 6 : 4,
               paddingBottom: isReelsScreen ? Math.max(insets.bottom, 6) : 4,
-              boxShadow: isReelsScreen ? undefined : "0px 5px 10px rgba(0,0,0,0.3)",
+              boxShadow: isReelsScreen
+                ? undefined
+                : "0px 5px 10px rgba(0,0,0,0.3)",
               zIndex: 20,
               elevation: 12,
             }}
@@ -231,23 +232,27 @@ function Tabs() {
                   onPress={onPress}
                   accessibilityRole="tab"
                   accessibilityState={{ selected: focused }}
-                  accessibilityLabel={descriptors[route.key]?.options?.tabBarAccessibilityLabel}
+                  accessibilityLabel={
+                    descriptors[route.key]?.options?.tabBarAccessibilityLabel
+                  }
                   style={
                     route.name !== "Reels"
                       ? {
-                        flex: 1,
-                        marginHorizontal: 4,
-                        marginVertical: 5,
-                        borderRadius: 40,
-                        justifyContent: "center",
-                        alignItems: "center",
-                        backgroundColor: focused ? "#252a32" : "transparent",
-                      }
+                          flex: 1,
+                          marginHorizontal: 4,
+                          marginVertical: 5,
+                          borderRadius: 40,
+                          justifyContent: "center",
+                          alignItems: "center",
+                          backgroundColor: focused
+                            ? "#252a32"
+                            : "transparent",
+                        }
                       : {
-                        flex: 1,
-                        justifyContent: "center",
-                        alignItems: "center",
-                      }
+                          flex: 1,
+                          justifyContent: "center",
+                          alignItems: "center",
+                        }
                   }
                 >
                   <View>
@@ -296,7 +301,11 @@ function Tabs() {
       <Tab.Screen name="Reels" component={ReelsScreen} />
       <Tab.Screen name="Search" component={SearchScreen} />
       <Tab.Screen name="Alerts" component={NotificationsScreen} />
-      <Tab.Screen name="Profile" component={ProfileScreen} initialParams={{ me: true }} />
+      <Tab.Screen
+        name="Profile"
+        component={ProfileScreen}
+        initialParams={{ me: true }}
+      />
     </Tab.Navigator>
   );
 }
@@ -304,10 +313,6 @@ function Tabs() {
 // =====================================================
 // MAIN NAVIGATION
 // =====================================================
-// ⚠️ NOTE: chatController.start() aur bindNotificationEmitter()
-// yahan se hata diya hai — ab ye Navigation component mein
-// chalte hain (splash ke saath parallel) taaki notification
-// 10 second wait na kare.
 
 function MainNavigation() {
   return (
@@ -320,12 +325,23 @@ function MainNavigation() {
     >
       <MainStack.Screen name="Tabs" component={Tabs} />
       <MainStack.Screen name="UserProfile" component={ProfileScreen} />
-      <MainStack.Screen name="ProfileReelsViewer" component={ProfileReelsViewerScreen} />
+      <MainStack.Screen
+        name="ProfileReelsViewer"
+        component={ProfileReelsViewerScreen}
+      />
       <MainStack.Screen name="MyReelEditor" component={MyReelEditorScreen} />
       <MainStack.Screen name="ReelAnalysis" component={ReelAnalysisScreen} />
       <MainStack.Screen name="Settings" component={SettingsScreen} />
-      <MainStack.Screen name="Camera" component={CameraScreen} options={{ animation: "slide_from_left", gestureEnabled: false }} />
-      <MainStack.Screen name="CameraSettings" component={CameraSettingsScreen} options={{ animation: "slide_from_right" }} />
+      <MainStack.Screen
+        name="Camera"
+        component={CameraScreen}
+        options={{ animation: "slide_from_left", gestureEnabled: false }}
+      />
+      <MainStack.Screen
+        name="CameraSettings"
+        component={CameraSettingsScreen}
+        options={{ animation: "slide_from_right" }}
+      />
       <MainStack.Screen name="ChatSettings" component={ChatSettingsScreen} />
       <MainStack.Screen name="Followers" component={FollowersScreen} />
 
@@ -341,7 +357,11 @@ function MainNavigation() {
       <MainStack.Screen name="Chat" component={ChatScreen} />
       <MainStack.Screen name="CoupleChat" component={CoupleChatScreen} />
       <MainStack.Screen name="HeartFusion" component={HeartFusionScreen} />
-      <MainStack.Screen name="Nexa" component={NexaScreen} options={{ title: "AI Spirit" }} />
+      <MainStack.Screen
+        name="Nexa"
+        component={NexaScreen}
+        options={{ title: "AI Spirit" }}
+      />
 
       <MainStack.Screen
         name="AiSpirit"
@@ -389,7 +409,10 @@ function AuthNavigation() {
     >
       <AuthStackNavigator.Screen name="Login" component={LoginScreen} />
       <AuthStackNavigator.Screen name="Register" component={RegisterScreen} />
-      <AuthStackNavigator.Screen name="ProfileSetup" component={ProfileSetupScreen} />
+      <AuthStackNavigator.Screen
+        name="ProfileSetup"
+        component={ProfileSetupScreen}
+      />
       <AuthStackNavigator.Screen
         name="ForgotPassword"
         component={ForgotPasswordScreen}
@@ -617,8 +640,8 @@ function BootErrorScreen({ onRetry }) {
           lineHeight: 22,
         }}
       >
-        Please check your internet connection.
-        Your session has not been intentionally cleared.
+        Please check your internet connection. Your session has not been
+        intentionally cleared.
       </Text>
 
       <Pressable
@@ -702,26 +725,40 @@ export default function Navigation() {
 
   // =====================================================
   // ✅ NOTIFICATION SETUP — splash ke SAATH parallel
-  // (pehle MainNavigation ke andar tha, isliye 10s delay hota tha)
   // =====================================================
-  useEffect(() => {
-    if (!USE_NODE_CHAT) return;
-    if (!user?.id) return;
+useEffect(() => {
+  if (!user?.id) {
+    console.log("[nav] chat effect skipped → no user.id yet");
+    return;
+  }
 
-    dispatch(setMyUserId(user.id));
+  console.log("[nav] user.id:", user.id, "typeof:", typeof user.id, "user_id:", user.user_id);
 
-    chatController.start({
-      dispatch,
-      userId: user.id,
-      navigationRef: navRef,
-    });
+  const rawId = user.id ?? user.db_id;
+  const numericId = Number(rawId);
+  const chatUserId = Number.isFinite(numericId) ? numericId : rawId;
 
-    bindNotificationEmitter(showToast);
+  dispatch(setMyUserId(chatUserId));
+  chatController.start({
+    dispatch,
+    userId: chatUserId,
+    navigationRef: navRef,
+  });
+  bindNotificationEmitter(showToast);
 
-    return () => chatController.stop();
-  }, [user?.id, dispatch, showToast, navRef]);
+  const socket = getChatSocket();
+  const onAppStateChange = (nextState) => {
+    if (nextState === "active" && socket && !socket.connected) {
+      socket.connect();
+    }
+  };
+  const sub = AppState.addEventListener("change", onAppStateChange);
 
-
+  return () => {
+    sub.remove();
+    chatController.stop();
+  };
+}, [user?.id, dispatch, showToast, navRef]);
   // =====================================================
   // Welcome speech (unchanged)
   // =====================================================
@@ -762,12 +799,11 @@ export default function Navigation() {
 
     return () => {
       cancelled = true;
-      Speech.stop().catch(() => { });
+      Speech.stop().catch(() => {});
     };
   }, [justLoggedIn, user, dispatch]);
 
   // Show first-launch onboarding as soon as its local flag is read.
-  // Do not make a new user wait for the authentication bootstrap.
   if (onboardingChecked && !onboardingDone) {
     return <OnboardingScreen onComplete={completeOnboarding} />;
   }

@@ -17,6 +17,7 @@ import {
   Keyboard,
 } from "react-native";
 
+import { useCall } from "../../context/CallContext";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
@@ -42,7 +43,7 @@ import PrivateChatCamera from "../../components/chat/PrivateChatCamera";
 import { usePrivateChatMedia } from "./usePrivateChatMedia";
 import ChatSkeleton from "../../components/chat/ChatSkeleton";
 
-import {  PrivacySheet, MediaSheet, MenuList } from "../../components/chat/ChatSheets";
+import { PrivacySheet, MediaSheet, MenuList } from "../../components/chat/ChatSheets";
 
 import { chatController } from "../../store/controllers/chatController";
 import {
@@ -51,6 +52,7 @@ import {
   chatPresenceUpdate,
 } from "../../store/slices/chatSlice";
 import {
+  selectAllConnections,
   selectChatByPeer,
   selectChatTyping,
   selectChatPresence,
@@ -62,6 +64,7 @@ import {
 // =====================================================
 const EMPTY_ARRAY = [];
 const EMPTY_PRESENCE = { online: false, lastSeen: null };
+
 const getUserIds = (user) => {
   if (!user) return [];
   const values = [user.id, user.db_id, user.user_id, user.uid];
@@ -79,10 +82,30 @@ const getPrimaryUserId = (user) => {
   return user.user_id ?? user.id ?? user.db_id ?? user.uid ?? null;
 };
 
-// DB integer id (for socket messages)
+/**
+ * DB integer id (for socket messages, calls, Redux keys).
+ * PREFER numeric fields first — `id` may be a string like "USR123".
+ * Returns a finite Number or null.
+ */
 const getDbUserId = (user) => {
   if (!user) return null;
-  return user.id ?? user.db_id ?? null;
+
+  const candidates = [
+    user.db_id,
+    user.numeric_id,
+    user.user_id,
+    user.id,
+    user.uid,
+  ];
+
+  for (const candidate of candidates) {
+    if (candidate === null || candidate === undefined || candidate === "") continue;
+    const n = Number(candidate);
+    if (Number.isFinite(n)) return n;
+  }
+
+  console.warn("🎯 peerForCall: could not resolve numeric id from peer:", user);
+  return null;
 };
 
 const getMessageSenderIds = (message) => {
@@ -123,28 +146,128 @@ const isMyMessage = (message, currentUserIds) => {
 // =====================================================
 
 export default function ChatScreen({ navigation, route }) {
+  const { initiateCall } = useCall();
   const isFocused = useIsFocused();
   const { user } = useAuth();
   const dispatch = useDispatch();
 
   const currentUserIds = useMemo(() => getUserIds(user), [user]);
   const currentUserId = getPrimaryUserId(user);
-  const currentDbId = getDbUserId(user); // DB integer id — used for socket
+  const currentDbId = getDbUserId(user);
 
-  // Peer setup
-  const [peer, setPeer] = useState(() => {
-    if (route.params?.user) return route.params.user;
-    if (route.params?.user_id) return { user_id: String(route.params.user_id) };
+  // =====================================================
+  // PEER RESOLUTION (FIXED)
+  // =====================================================
+
+  // Connections list from Redux
+  const connectionsList = useSelector(selectAllConnections) || EMPTY_ARRAY;
+
+  // Route user ID (string or number, from any of the possible params)
+  const routeUserId = useMemo(
+    () =>
+      route?.params?.userId ??
+      route?.params?.user_id ??
+      route?.params?.id ??
+      null,
+    [route?.params?.userId, route?.params?.user_id, route?.params?.id]
+  );
+
+  // Route param may be a real object OR a stringified object (web reload)
+  const peerFromParam = useMemo(() => {
+    const routeUser = route?.params?.user;
+
+    if (routeUser && typeof routeUser === "object" && !Array.isArray(routeUser)) {
+      return routeUser;
+    }
+
+    if (typeof routeUser === "string") {
+      try {
+        const parsed = JSON.parse(routeUser);
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          return parsed;
+        }
+      } catch {
+        // not JSON — ignore
+      }
+    }
+
+    return null;
+  }, [route?.params?.user]);
+
+  // Resolve peer from connections when no param object was passed
+  const peerFromConnections = useMemo(() => {
+    if (peerFromParam) return null;
+    if (routeUserId == null) return null;
+    if (!connectionsList.length) return null;
+
+    return (
+      connectionsList.find(
+        (c) =>
+          sameId(c?.id, routeUserId) ||
+          sameId(c?.db_id, routeUserId) ||
+          sameId(c?.user_id, routeUserId)
+      ) || null
+    );
+  }, [peerFromParam, routeUserId, connectionsList]);
+
+  // Single source of truth for peer
+  const peer = useMemo(() => {
+    if (peerFromParam) return peerFromParam;
+    if (peerFromConnections) return peerFromConnections;
+    if (routeUserId != null) return { user_id: String(routeUserId) };
     return {};
-  });
+  }, [peerFromParam, peerFromConnections, routeUserId]);
 
   const peerId = getPrimaryUserId(peer);
-  const peerDbId = peer.id ?? peer.db_id ?? peer.user_id; // socket uses int
-  const peerNumericId = Number(peerDbId);
+
+  // =====================================================
+  // PEER FOR CALL — FIXED
+  // =====================================================
+  const peerForCall = useMemo(() => {
+    const rawPeer = peer && typeof peer === "object" ? peer : {};
+
+    const candidates = [
+      rawPeer.id,
+      rawPeer.db_id,
+      rawPeer.numeric_id,
+      rawPeer.user_id,
+    ];
+
+    let numericPeerId = null;
+    for (const candidate of candidates) {
+      if (candidate === null || candidate === undefined || candidate === "") continue;
+      const n = Number(candidate);
+      if (Number.isFinite(n) && n > 0) {
+        numericPeerId = n;
+        break;
+      }
+    }
+
+    if (numericPeerId === null) return null;
+
+    return {
+      id: numericPeerId,
+      name: rawPeer.name || rawPeer.username || "User",
+      photo: rawPeer.profile_photo || null,
+    };
+  }, [peer]);
+
+  useEffect(() => {
+    if (!peerForCall) {
+      console.warn("🎯 peerForCall: invalid numeric id — call will fail", {
+        peer,
+        routeUserId,
+      });
+    } else {
+      console.log("🎯 peerForCall:", peerForCall, "raw peer:", peer);
+    }
+  }, [peerForCall, peer, routeUserId]);
 
   // =====================================================
   // REDUX — Node chat state
   // =====================================================
+
+  const peerNumericId = peerForCall?.id ?? null;
 
   const messages = useSelector((s) =>
     peerNumericId ? selectChatByPeer(s, peerNumericId) : EMPTY_ARRAY
@@ -153,9 +276,7 @@ export default function ChatScreen({ navigation, route }) {
     peerNumericId ? selectChatTyping(s, peerNumericId) : false
   );
   const presence = useSelector((s) =>
-    peerNumericId
-      ? selectChatPresence(s, peerNumericId)
-      : EMPTY_PRESENCE
+    peerNumericId ? selectChatPresence(s, peerNumericId) : EMPTY_PRESENCE
   );
   const wsConnected = useSelector(selectChatConnected);
 
@@ -205,32 +326,21 @@ export default function ChatScreen({ navigation, route }) {
   const [showLatestArrow, setShowLatestArrow] = useState(false);
 
   // =====================================================
-  // PEER SWITCH HANDLING
-  // =====================================================
-
-  useEffect(() => {
-    if (route.params?.user) {
-      setPeer(route.params.user);
-    } else if (route.params?.user_id) {
-      setPeer({ user_id: String(route.params.user_id) });
-    }
-  }, [route.params?.user, route.params?.user_id]);
-
-  // =====================================================
   // FOCUS → LOAD HISTORY + CLEAR UNREAD
   // =====================================================
 
   useFocusEffect(
     useCallback(() => {
-      if (!peerNumericId) return;
+      if (!peerNumericId) {
+        setLoading(false);
+        return;
+      }
 
       setLoading(true);
 
       chatController.setFocusedPeer(peerNumericId);
       chatController.loadHistory(peerNumericId, 500);
 
-      // Fetch every page of history. The API allows at most 500 messages
-      // per request, so 500 is the page size, not a total history limit.
       let cancelled = false;
       const loadAllHistory = async () => {
         try {
@@ -238,17 +348,21 @@ export default function ChatScreen({ navigation, route }) {
           const pageSize = 500;
           let offset = 0;
           while (!cancelled) {
-            const data = await api(`${EP.chatHistory(encodeURIComponent(String(peerId)))}?limit=${pageSize}&offset=${offset}`);
+            const data = await api(
+              `${EP.chatHistory(encodeURIComponent(String(peerId)))}?limit=${pageSize}&offset=${offset}`
+            );
             const page = Array.isArray(data?.messages) ? data.messages : [];
             allMessages.push(...page);
             if (page.length < pageSize) break;
             offset += page.length;
           }
           if (!cancelled) {
-            dispatch(chatHistoryLoaded({
-              peerId: peerNumericId,
-              messages: allMessages,
-            }));
+            dispatch(
+              chatHistoryLoaded({
+                peerId: peerNumericId,
+                messages: allMessages,
+              })
+            );
           }
         } catch (historyError) {
           console.warn("[chat] Full REST history load failed:", historyError?.message);
@@ -258,19 +372,17 @@ export default function ChatScreen({ navigation, route }) {
       };
       loadAllHistory();
 
-      dispatch(
-        clearUnreadCount({ userId: String(peerNumericId) })
-      );
+      dispatch(clearUnreadCount({ userId: String(peerNumericId) }));
 
       return () => {
         cancelled = true;
         chatController.setFocusedPeer(null);
       };
-    }, [peerNumericId, dispatch])
+    }, [peerNumericId, peerId, dispatch])
   );
 
   // =====================================================
-  // PRESENCE + TYPING WEBSOCKET (FastAPI chat presence route)
+  // PRESENCE + TYPING WEBSOCKET
   // =====================================================
 
   useFocusEffect(
@@ -302,16 +414,20 @@ export default function ChatScreen({ navigation, route }) {
               if (Number(payload.user_id) !== Number(peerNumericId)) return;
 
               if (payload.type === "presence") {
-                dispatch(chatPresenceUpdate({
-                  userId: payload.user_id,
-                  online: payload.online === true,
-                  lastSeen: payload.last_seen || null,
-                }));
+                dispatch(
+                  chatPresenceUpdate({
+                    userId: payload.user_id,
+                    online: payload.online === true,
+                    lastSeen: payload.last_seen || null,
+                  })
+                );
               } else if (payload.type === "typing") {
-                dispatch(chatTypingUpdate({
-                  userId: payload.user_id,
-                  isTyping: payload.typing === true,
-                }));
+                dispatch(
+                  chatTypingUpdate({
+                    userId: payload.user_id,
+                    isTyping: payload.typing === true,
+                  })
+                );
               }
             } catch (eventError) {
               console.warn("[chat presence] Invalid event:", eventError?.message);
@@ -442,10 +558,6 @@ export default function ChatScreen({ navigation, route }) {
     },
     [peerNumericId, sendTyping]
   );
-
-  // =====================================================
-  // SEND MESSAGE
-  // =====================================================
 
   // =====================================================
   // SEND MESSAGE
@@ -586,8 +698,7 @@ export default function ChatScreen({ navigation, route }) {
   );
 
 
-
-  const media = usePrivateChatMedia({
+    const media = usePrivateChatMedia({
     uploadAndSend: (file) => send(file),
     closeAttach: () => setAttachOpen(false),
   });
@@ -622,7 +733,6 @@ export default function ChatScreen({ navigation, route }) {
           onPress: async () => {
             try {
               await api(EP.chatDelete(message.id), { method: "POST" });
-              // Note: Redux will refresh on next history load
               chatController.loadHistory(peerNumericId, 100);
             } catch (e) {
               Alert.alert("Could not delete", e.message);
@@ -644,7 +754,6 @@ export default function ChatScreen({ navigation, route }) {
     setMoreOpen(false);
   }, []);
 
-
   // =====================================================
   // SEARCH / FILTER
   // =====================================================
@@ -660,9 +769,7 @@ export default function ChatScreen({ navigation, route }) {
 
     filtered.forEach((m) => {
       const d = m.created_at ? new Date(m.created_at) : null;
-      const key = d
-        ? `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
-        : "unknown";
+      const key = d ? `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}` : "unknown";
       if (key !== prevDay) {
         out.push({
           _dateSeparator: true,
@@ -683,9 +790,7 @@ export default function ChatScreen({ navigation, route }) {
       if (!targetId) return;
 
       const index = displayMessages.findIndex(
-        (item) =>
-          !item._dateSeparator &&
-          String(item.id) === targetId
+        (item) => !item._dateSeparator && String(item.id) === targetId
       );
 
       if (index < 0) return;
@@ -704,7 +809,6 @@ export default function ChatScreen({ navigation, route }) {
     },
     [displayMessages]
   );
-
 
   // =====================================================
   // UI HELPERS
@@ -744,15 +848,12 @@ export default function ChatScreen({ navigation, route }) {
           setMoreOpen(false);
           setMenuOpen((v) => !v);
         }}
-    
         onCouple={() => navigation.navigate("CoupleChat", { user: peer })}
         onBack={() => {
           if (navigation.canGoBack()) navigation.goBack();
           else navigation.navigate("Tabs");
         }}
-        onProfile={() =>
-          navigation.navigate("UserProfile", { userId: peerId })
-        }
+        onProfile={() => navigation.navigate("UserProfile", { userId: peerId })}
       />
 
       {error ? (
@@ -796,7 +897,8 @@ export default function ChatScreen({ navigation, route }) {
             keyboardShouldPersistTaps="handled"
             onScroll={(event) => {
               const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
-              const distanceFromBottom = contentSize.height - (contentOffset.y + layoutMeasurement.height);
+              const distanceFromBottom =
+                contentSize.height - (contentOffset.y + layoutMeasurement.height);
               const nearBottom = distanceFromBottom < 100;
               isNearBottomRef.current = nearBottom;
               setShowLatestArrow(!nearBottom && messages.length > 0);
@@ -847,15 +949,11 @@ export default function ChatScreen({ navigation, route }) {
                     isMine={isMine}
                     replyMessage={
                       message.reply_to_message_id != null
-                        ? messages.find((x) =>
-                          sameId(x.id, message.reply_to_message_id)
-                        )
+                        ? messages.find((x) => sameId(x.id, message.reply_to_message_id))
                         : undefined
                     }
                     onJumpToMessage={jumpToMessage}
-                    highlighted={
-                      String(message.id) === highlightedMessageId
-                    }
+                    highlighted={String(message.id) === highlightedMessageId}
                     onDelete={del}
                     onReply={(replyMessage) => {
                       setReplyingTo(replyMessage);
@@ -881,7 +979,6 @@ export default function ChatScreen({ navigation, route }) {
           />
         )}
 
-        {/* Fade only messages passing beneath the header; the header itself has no backdrop. */}
         {!searchOpen ? (
           <View
             pointerEvents="none"
@@ -1024,7 +1121,6 @@ export default function ChatScreen({ navigation, route }) {
         </>
       ) : null}
 
-      
       <PrivacySheet
         visible={privacyOpen}
         onClose={() => setPrivacyOpen(false)}

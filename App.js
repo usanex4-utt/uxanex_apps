@@ -21,6 +21,7 @@ import { AuthProvider } from "./src/context/AuthContext";
 import { NotificationProvider } from "./src/context/NotificationContext";
 
 import Navigation from "./src/navigation/index";
+import { CallProvider } from "./src/context/CallContext";
 
 // Notification taps must never redirect users to the Vercel website.
 
@@ -47,10 +48,12 @@ export default function App() {
     <Provider store={store}>
       <SafeAreaProvider>
         <AuthProvider>
+          <CallProvider>
           <NotificationProvider>
             <StatusBar style="light" backgroundColor="#05070b" translucent={false} animated />
             <Navigation />
           </NotificationProvider>
+          </CallProvider>
         </AuthProvider>
       </SafeAreaProvider>
     </Provider>
