@@ -12,6 +12,14 @@ export default function PrivateChatCamera({ visible, onClose, onCapture }) {
   const [busy, setBusy] = useState(false);
   const [recording, setRecording] = useState(false);
   const [videoMode, setVideoMode] = useState(false);
+  const [facing, setFacing] = useState("back");
+  const [recordingSeconds, setRecordingSeconds] = useState(0);
+
+  useEffect(() => {
+    if (!recording) { setRecordingSeconds(0); return; }
+    const timer = setInterval(() => setRecordingSeconds((seconds) => seconds + 1), 1000);
+    return () => clearInterval(timer);
+  }, [recording]);
 
   useEffect(() => {
     if (visible && !cameraPermission?.granted && cameraPermission?.canAskAgain !== false) {
@@ -94,7 +102,7 @@ export default function PrivateChatCamera({ visible, onClose, onCapture }) {
           <CameraView
             ref={cameraRef}
             style={{ flex: 1 }}
-            facing="back"
+            facing={facing}
             mode={videoMode ? "video" : "picture"}
             onCameraReady={() => setReady(true)}
           />
@@ -107,27 +115,29 @@ export default function PrivateChatCamera({ visible, onClose, onCapture }) {
             </Pressable>
           </View>
         )}
-        <View style={{ position: "absolute", top: 48, left: 18, right: 18, flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-          <Pressable onPress={close} hitSlop={12} style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center" }}>
-            <Ionicons name="close" size={25} color="#fff" />
+        <View style={{ position: "absolute", top: 12, left: 14, right: 14, flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+          <Pressable onPress={close} hitSlop={14} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(0,0,0,0.58)", alignItems: "center", justifyContent: "center" }}>
+            <Ionicons name="close" size={28} color="#fff" />
           </Pressable>
-          <Text style={{ color: "#fff", fontWeight: "700", backgroundColor: "rgba(0,0,0,0.45)", paddingHorizontal: 14, paddingVertical: 8, borderRadius: 18 }}>PRIVATE CHAT CAMERA</Text>
-          <View style={{ width: 42 }} />
+          {recording ? <Text style={{ color: "#fff", fontWeight: "800", fontSize: 16, backgroundColor: "rgba(190,25,35,0.9)", paddingHorizontal: 13, paddingVertical: 7, borderRadius: 18 }}>{`${String(Math.floor(recordingSeconds / 60)).padStart(2, "0")}:${String(recordingSeconds % 60).padStart(2, "0")}`}</Text> : <View style={{ width: 44 }} />}
+          <Pressable onPress={() => !recording && setFacing((value) => value === "back" ? "front" : "back")} disabled={recording} hitSlop={12} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(0,0,0,0.58)", alignItems: "center", justifyContent: "center" }}>
+            <Ionicons name="camera-reverse-outline" size={25} color="#fff" />
+          </Pressable>
         </View>
         {cameraPermission?.granted ? (
           <View style={{ position: "absolute", bottom: 38, left: 0, right: 0, alignItems: "center" }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 24, marginBottom: 22 }}>
-              <Pressable onPress={() => !recording && setVideoMode(false)} style={{ paddingHorizontal: 16, paddingVertical: 8, borderRadius: 18, backgroundColor: !videoMode ? "#2563eb" : "rgba(0,0,0,0.5)" }}>
-                <Text style={{ color: "#fff", fontWeight: "700" }}>PHOTO</Text>
+              <Pressable onPress={() => !recording && setVideoMode(false)} style={{ paddingHorizontal: 16, paddingVertical: 8, borderRadius: 18, backgroundColor: !videoMode ? "#ffffff" : "rgba(0,0,0,0.55)" }}>
+                <Text style={{ color: !videoMode ? "#111827" : "#fff", fontWeight: "800" }}>PHOTO</Text>
               </Pressable>
-              <Pressable onPress={() => !recording && setVideoMode(true)} style={{ paddingHorizontal: 16, paddingVertical: 8, borderRadius: 18, backgroundColor: videoMode ? "#dc2626" : "rgba(0,0,0,0.5)" }}>
-                <Text style={{ color: "#fff", fontWeight: "700" }}>VIDEO</Text>
+              <Pressable onPress={() => !recording && setVideoMode(true)} style={{ paddingHorizontal: 16, paddingVertical: 8, borderRadius: 18, backgroundColor: videoMode ? "#ffffff" : "rgba(0,0,0,0.55)" }}>
+                <Text style={{ color: videoMode ? "#111827" : "#fff", fontWeight: "800" }}>VIDEO</Text>
               </Pressable>
             </View>
             <Pressable
               disabled={busy || !ready}
               onPress={videoMode ? (recording ? stopVideo : startVideo) : takePhoto}
-              style={{ width: 76, height: 76, borderRadius: 38, borderWidth: 5, borderColor: "#fff", backgroundColor: recording ? "#dc2626" : "#ffffff55", alignItems: "center", justifyContent: "center" }}
+              style={{ width: 76, height: 76, borderRadius: 38, borderWidth: 5, borderColor: "#fff", backgroundColor: recording ? "#dc2626" : "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center" }}
             >
               {busy ? <ActivityIndicator color="#fff" /> : <View style={{ width: recording ? 28 : 54, height: recording ? 28 : 54, borderRadius: recording ? 7 : 27, backgroundColor: recording ? "#ef4444" : "#fff" }} />}
             </Pressable>
