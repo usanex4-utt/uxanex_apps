@@ -481,7 +481,7 @@ function ReelItem(props) {
       <View
         className="absolute left-3 right-[72px]"
         style={{
-          bottom: insets.bottom + (isSmall ? 32 : 38),
+          bottom: insets.bottom + (isSmall ? 100 : 106),
         }}
       >
         {/* REPOSTED BY */}
