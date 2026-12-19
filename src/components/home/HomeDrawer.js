@@ -171,8 +171,6 @@ export default function HomeDrawer({ visible, onClose, navigation, onRequestLogo
             </View>
             <Text className="text-[#778188] text-[10px] text-center mt-3">UtaNexa Settings</Text>
           </ScrollView>
-
-}
         </Pressable>
       </Pressable>
     </Modal>
