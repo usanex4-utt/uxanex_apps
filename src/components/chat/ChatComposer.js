@@ -15,7 +15,7 @@ const MenuRow = ({ icon, title, sub, onPress }) => (
 
 export default function ChatComposer({
   text, onChange, onSend, canSend, sending, recording, recMs, emojiOpen, attachOpen,
-  onToggleEmoji, onToggleAttach, onCamera, onStartRec, onStopRec,
+  onToggleEmoji, onToggleAttach, onCloseAttach, onCamera, onStartRec, onStopRec,
   onPickMedia, onPickDocument, onPickAudio, replyingTo, replyingToName, onCancelReply, inputRef, editingMessage, onCancelEdit,
 }) {
   return (
@@ -100,7 +100,7 @@ export default function ChatComposer({
         transparent
         animationType="fade"
         statusBarTranslucent
-        onRequestClose={onToggleAttach}
+        onRequestClose={onCloseAttach}
       >
         <View style={{ flex: 1, justifyContent: "flex-end" }}>
           <Pressable
