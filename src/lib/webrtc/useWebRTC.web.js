@@ -73,18 +73,54 @@ export function useWebRTC(socket, currentUser) {
       throw new Error("Browser does not support getUserMedia");
     }
 
-    const constraints = {
-      audio: {
-        echoCancellation: true,
-        noiseSuppression: true,
-        autoGainControl: true,
-      },
-      video: isVideo
-        ? { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } }
-        : false,
+    const audioConstraints = {
+      echoCancellation: true,
+      noiseSuppression: true,
+      autoGainControl: true,
     };
 
-    const stream = await navigator.mediaDevices.getUserMedia(constraints);
+    let stream;
+    if (isVideo) {
+      // Keep camera preferences ideal rather than mandatory. Some browsers/devices
+      // cannot satisfy a front-camera or HD request and reject the whole capture.
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: audioConstraints,
+          video: {
+            facingMode: { ideal: "user" },
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+          },
+        });
+      } catch (firstError) {
+        console.warn("[useWebRTC-web] preferred camera constraints failed; retrying with default camera", firstError);
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            audio: audioConstraints,
+            video: true,
+          });
+        } catch (fallbackError) {
+          const name = fallbackError?.name || firstError?.name;
+          const detail = fallbackError?.message || firstError?.message;
+          if (name === "NotAllowedError" || name === "PermissionDeniedError") {
+            throw new Error("Camera or microphone permission was denied. Allow access in your browser's site settings and try again.");
+          }
+          if (name === "NotFoundError" || name === "DevicesNotFoundError") {
+            throw new Error("No camera or microphone was found on this device.");
+          }
+          if (name === "NotReadableError" || name === "TrackStartError") {
+            throw new Error("Camera is unavailable or already being used by another app or browser tab. Close other camera apps/tabs and try again.");
+          }
+          throw new Error(detail || "Could not access the camera and microphone.");
+        }
+      }
+    } else {
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: audioConstraints,
+        video: false,
+      });
+    }
+
     localStreamRef.current = stream;
     setLocalStream(stream);
     return stream;
@@ -245,8 +281,10 @@ export function useWebRTC(socket, currentUser) {
         }, CALL_RING_TIMEOUT_MS);
       } catch (e) {
         console.error("❌ initiateCall error:", e);
-        setError(e?.message || "Could not start call");
+        const message = e?.message || "Could not start call";
         endCall();
+        // endCall resets call state; set the actionable error after cleanup.
+        setError(message);
       }
     },
     [
