@@ -1,5 +1,5 @@
 import React from "react";
-import { View, Text, TextInput, Pressable } from "react-native";
+import { View, Text, TextInput, Pressable, Modal } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { mmss } from "./chatUtils";
 
@@ -95,22 +95,42 @@ export default function ChatComposer({
           </Pressable>
         </View>
       )}
-      {attachOpen ? (
-        <View className="absolute left-3 rounded-xl bg-[#151515] overflow-hidden"
-          style={{ bottom: 78, width: 142, elevation: 18, zIndex: 40 }}>
-          {[
-            ["Camera", onCamera],
-            ["Document", onPickDocument],
-            ["Gallery", onPickMedia],
-            ["Audio", onPickAudio],
-          ].map(([label, action]) => (
-            <Pressable key={label} onPress={action} className="px-3 py-2.5 active:bg-white/10"
-              android_ripple={{ color: "rgba(255,255,255,0.08)" }}>
-              <Text className="text-[#EEEEEE] text-[14px] font-medium">{label}</Text>
-            </Pressable>
-          ))}
+      <Modal
+        visible={!!attachOpen}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={onToggleAttach}
+      >
+        <View style={{ flex: 1, justifyContent: "flex-end" }}>
+          <Pressable
+            onPress={onToggleAttach}
+            style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.18)" }}
+          />
+          <View
+            className="rounded-xl bg-[#151515] overflow-hidden"
+            style={{ position: "absolute", left: 12, bottom: 82, width: 160, elevation: 30, zIndex: 30 }}
+          >
+            {[
+              ["Camera", onCamera],
+              ["Document", onPickDocument],
+              ["Gallery", onPickMedia],
+              ["Audio", onPickAudio],
+            ].map(([label, action]) => (
+              <Pressable
+                key={label}
+                onPress={() => action?.()}
+                className="px-4 py-3.5 active:bg-white/10"
+                android_ripple={{ color: "rgba(255,255,255,0.12)" }}
+                accessibilityRole="button"
+                accessibilityLabel={label}
+              >
+                <Text className="text-[#EEEEEE] text-[14px] font-medium">{label}</Text>
+              </Pressable>
+            ))}
+          </View>
         </View>
-      ) : null}
+      </Modal>
     </View>
   );
 }
