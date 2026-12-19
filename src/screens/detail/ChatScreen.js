@@ -762,6 +762,15 @@ export default function ChatScreen({ navigation, route }) {
         </View>
       ) : null}
 
+      {attachOpen ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Close attachment menu"
+          onPress={() => setAttachOpen(false)}
+          style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 20 }}
+        />
+      ) : null}
+
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         className="flex-1"
@@ -981,15 +990,6 @@ export default function ChatScreen({ navigation, route }) {
           />
         ) : null}
       </KeyboardAvoidingView>
-
-      {attachOpen ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Close attachment menu"
-          onPress={() => setAttachOpen(false)}
-          style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 20 }}
-        />
-      ) : null}
 
       {menuOpen || moreOpen ? (
         <>
