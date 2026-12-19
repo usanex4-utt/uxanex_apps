@@ -301,6 +301,7 @@ export default function ReelsScreen({ navigation }) {
               openUser={interactions.openUser}
               toggleFollow={interactions.toggleFollow}
               setSheet={setSheet}
+              notInterested={menu.notInterested}
               downloadingId={interactions.downloadingId}
             />
           )}
