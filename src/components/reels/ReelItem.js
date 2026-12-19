@@ -15,6 +15,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { absUrl } from "../../api/client";
 import { Avatar } from "../ui";
 import { fmt } from "../../lib/fmt";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 // ========================================
 // HELPERS
@@ -180,6 +181,7 @@ const CaptionBlock = memo(function CaptionBlock({
 // ========================================
 
 function ReelItem(props) {
+  const insets = useSafeAreaInsets();
   const {
     item,
     index,
@@ -479,7 +481,7 @@ function ReelItem(props) {
       <View
         className="absolute left-3 right-[72px]"
         style={{
-          bottom: isSmall ? 18 : 24,
+          bottom: insets.bottom + (isSmall ? 82 : 88),
         }}
       >
         {/* REPOSTED BY */}
@@ -600,7 +602,7 @@ function ReelItem(props) {
       <View
         className="absolute right-2.5 items-center"
         style={{
-          bottom: isSmall ? 20 : 28,
+          bottom: insets.bottom + (isSmall ? 84 : 90),
           gap: isSmall ? 14 : 18,
         }}
       >
