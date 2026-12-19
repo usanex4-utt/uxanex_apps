@@ -616,7 +616,7 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
 
           {/* Elegant frame */}
           <View className="flex-1 items-center justify-center py-1.5">
-            <View className="aspect-[3/4] max-h-full w-full overflow-hidden rounded-[28px] border border-white/20 bg-neutral-950 shadow-2xl shadow-white/10">
+            <View className="aspect-[3/4] w-[88%] max-h-[85%] overflow-hidden rounded-[28px] border border-white/20 bg-neutral-950 shadow-2xl shadow-white/10">
               {captured ? (
                 capturedType === "video" ? (
                   <Video
