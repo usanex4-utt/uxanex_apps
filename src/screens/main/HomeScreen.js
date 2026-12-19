@@ -1,4 +1,3 @@
-
 import React, {
   useCallback,
   useMemo,
@@ -7,7 +6,8 @@ import React, {
   useEffect,
 } from "react";
 
-import {View,
+import {
+  View,
   Text,
   Image,
   Pressable,
@@ -71,6 +71,15 @@ const CATEGORY_OPTIONS = [
 
 const PAGE_FETCH_THRESHOLD = 0.5;
 
+// Fast, no-bounce spring used everywhere for camera open/close
+const FAST_SPRING = {
+  useNativeDriver: true,
+  damping: 26,
+  stiffness: 320,
+  mass: 0.7,
+  overshootClamping: true,
+};
+
 // =====================================================
 // HOME SCREEN
 // =====================================================
@@ -95,28 +104,43 @@ export default function HomeScreen({ navigation }) {
   const [create, setCreate] = useState(false);
   const [momentCreateOpen, setMomentCreateOpen] = useState(false);
   const momentSheetY = useRef(new Animated.Value(0)).current;
-  const momentSheetPan = useRef(PanResponder.create({
-    onMoveShouldSetPanResponder: (_, gesture) => gesture.dy > 5 && Math.abs(gesture.dy) > Math.abs(gesture.dx),
-    onPanResponderMove: (_, gesture) => {
-      if (gesture.dy > 0) momentSheetY.setValue(gesture.dy);
-    },
-    onPanResponderRelease: (_, gesture) => {
-      if (gesture.dy > 110 || gesture.vy > 1.1) {
-        Animated.timing(momentSheetY, { toValue: 700, duration: 180, useNativeDriver: true }).start(() => {
-          momentSheetY.setValue(0);
-          setMomentCreateOpen(false);
-        });
-      } else {
-        Animated.spring(momentSheetY, { toValue: 0, useNativeDriver: true, bounciness: 3 }).start();
-      }
-    },
-  })).current;
+  const momentSheetPan = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_, gesture) =>
+        gesture.dy > 5 && Math.abs(gesture.dy) > Math.abs(gesture.dx),
+      onPanResponderMove: (_, gesture) => {
+        if (gesture.dy > 0) momentSheetY.setValue(gesture.dy);
+      },
+      onPanResponderRelease: (_, gesture) => {
+        if (gesture.dy > 110 || gesture.vy > 1.1) {
+          Animated.timing(momentSheetY, {
+            toValue: 700,
+            duration: 180,
+            useNativeDriver: true,
+          }).start(() => {
+            momentSheetY.setValue(0);
+            setMomentCreateOpen(false);
+          });
+        } else {
+          Animated.spring(momentSheetY, {
+            toValue: 0,
+            useNativeDriver: true,
+            bounciness: 3,
+          }).start();
+        }
+      },
+    })
+  ).current;
   const [refreshing, setRefreshing] = useState(false);
   const [picked, setPicked] = useState(null);
   const [selectedConnectionIds, setSelectedConnectionIds] = useState([]);
   const selectionMode = selectedConnectionIds.length > 0;
   const cameraWidth = Dimensions.get("window").width;
   const [cameraVisible, setCameraVisible] = useState(false);
+
+  // Camera open state in a ref too, so gestures never wait on a state update
+  const cameraOpenRef = useRef(false);
+
   useEffect(() => {
     navigation.setParams({ cameraOpen: cameraVisible });
     // Prevent the tab pager from switching to Reels while Camera is open.
@@ -127,6 +151,7 @@ export default function HomeScreen({ navigation }) {
       navigation.setOptions({ swipeEnabled: true });
     };
   }, [cameraVisible, navigation]);
+
   // One shared progress value keeps Home and Camera perfectly synchronized.
   const cameraSwipeProgress = useRef(new Animated.Value(0)).current;
   const homeSwipeX = cameraSwipeProgress;
@@ -135,59 +160,117 @@ export default function HomeScreen({ navigation }) {
     outputRange: [-cameraWidth, 0],
     extrapolate: "clamp",
   });
+
   const closeCamera = useCallback(() => {
     Animated.spring(cameraSwipeProgress, {
-      toValue: 0, useNativeDriver: true, damping: 24, stiffness: 190,
-    }).start(() => setCameraVisible(false));
-  }, [cameraSwipeProgress, cameraWidth]);
-  const handleCameraBackMove = useCallback((dx) => {
-    cameraSwipeProgress.setValue(Math.max(0, Math.min(cameraWidth, cameraWidth + dx)));
-  }, [cameraSwipeProgress, cameraWidth]);
-  const handleCameraBackEnd = useCallback((shouldClose) => {
-    Animated.spring(cameraSwipeProgress, {
-      toValue: shouldClose ? 0 : cameraWidth,
-      useNativeDriver: true, damping: 24, stiffness: 190,
-    }).start(({ finished }) => {
-      if (finished && shouldClose) setCameraVisible(false);
+      toValue: 0,
+      ...FAST_SPRING,
+    }).start(() => {
+      cameraOpenRef.current = false;
+      setCameraVisible(false);
     });
-  }, [cameraSwipeProgress, cameraWidth]);
-  const cameraSwipe = useRef(PanResponder.create({
-    onMoveShouldSetPanResponderCapture: (_, gesture) =>
-      gesture.x0 <= 30 && gesture.dx > 8 &&
-      Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.2,
-    onPanResponderGrant: () => {
-      cameraSwipeProgress.setValue(0);
-      setCameraVisible(true);
+  }, [cameraSwipeProgress]);
+
+  const handleCameraBackMove = useCallback(
+    (dx) => {
+      cameraSwipeProgress.setValue(
+        Math.max(0, Math.min(cameraWidth, cameraWidth + dx))
+      );
     },
-    onPanResponderMove: (_, gesture) => {
-      const dx = Math.max(0, Math.min(cameraWidth, gesture.dx));
-      cameraSwipeProgress.setValue(dx);
-    },
-    onPanResponderRelease: (_, gesture) => {
-      const open = gesture.dx > cameraWidth * 0.24 || gesture.vx > 0.65;
+    [cameraSwipeProgress, cameraWidth]
+  );
+
+  const handleCameraBackEnd = useCallback(
+    (shouldClose) => {
       Animated.spring(cameraSwipeProgress, {
-        toValue: open ? cameraWidth : 0, useNativeDriver: true,
-        damping: 24, stiffness: 190, mass: 0.8,
+        toValue: shouldClose ? 0 : cameraWidth,
+        ...FAST_SPRING,
       }).start(({ finished }) => {
-        if (finished && !open) setCameraVisible(false);
+        if (finished && shouldClose) {
+          cameraOpenRef.current = false;
+          setCameraVisible(false);
+        }
       });
     },
-    onPanResponderTerminate: () =>
-      Animated.timing(cameraSwipeProgress, {
-        toValue: 0, duration: 160, useNativeDriver: true,
-      }).start(() => setCameraVisible(false)),
-  })).current;
+    [cameraSwipeProgress, cameraWidth]
+  );
+
+  const cameraSwipe = useRef(
+    PanResponder.create({
+      // Left edge se 2px bhi right drag ho to turant capture
+      onMoveShouldSetPanResponderCapture: (_, gesture) =>
+        gesture.x0 <= 30 &&
+        gesture.dx > 2 &&
+        Math.abs(gesture.dx) > Math.abs(gesture.dy),
+
+      // Tab pager ya koi aur gesture chheen na sake
+      onPanResponderTerminationRequest: () => false,
+
+      onPanResponderGrant: (_, gesture) => {
+        cameraSwipeProgress.stopAnimation();
+        // Jo thoda move ho chuka hai wahi se start, koi jump nahi
+        cameraSwipeProgress.setValue(Math.max(0, gesture.dx));
+        if (!cameraOpenRef.current) {
+          cameraOpenRef.current = true;
+          setCameraVisible(true);
+        }
+      },
+
+      // Finger ke saath 1:1 follow
+      onPanResponderMove: (_, gesture) => {
+        cameraSwipeProgress.setValue(
+          Math.max(0, Math.min(cameraWidth, gesture.dx))
+        );
+      },
+
+      onPanResponderRelease: (_, gesture) => {
+        // Kam distance ya halka flick bhi enough hai
+        const open = gesture.dx > cameraWidth * 0.15 || gesture.vx > 0.35;
+
+        Animated.spring(cameraSwipeProgress, {
+          toValue: open ? cameraWidth : 0,
+          ...FAST_SPRING,
+          velocity: gesture.vx,
+        }).start(({ finished }) => {
+          if (finished && !open) {
+            cameraOpenRef.current = false;
+            setCameraVisible(false);
+          }
+        });
+      },
+
+      onPanResponderTerminate: () => {
+        Animated.timing(cameraSwipeProgress, {
+          toValue: 0,
+          duration: 120,
+          useNativeDriver: true,
+        }).start(() => {
+          cameraOpenRef.current = false;
+          setCameraVisible(false);
+        });
+      },
+    })
+  ).current;
+
   const toggleConnectionSelection = useCallback((item) => {
     const id = String(item?.user_id ?? item?.id ?? "");
     if (!id) return;
-    setSelectedConnectionIds((current) => current.includes(id) ? current.filter((value) => value !== id) : [...current, id]);
+    setSelectedConnectionIds((current) =>
+      current.includes(id)
+        ? current.filter((value) => value !== id)
+        : [...current, id]
+    );
   }, []);
 
   const openMomentVideoPicker = async () => {
     try {
-      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      const permission =
+        await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!permission.granted) {
-        Alert.alert("Permission needed", "Allow gallery access to select a video.");
+        Alert.alert(
+          "Permission needed",
+          "Allow gallery access to select a video."
+        );
         return;
       }
       const result = await ImagePicker.launchImageLibraryAsync({
@@ -197,9 +280,15 @@ export default function HomeScreen({ navigation }) {
       if (result.canceled || !result.assets?.[0]) return;
       setMomentCreateOpen(false);
       momentSheetY.setValue(0);
-      navigation.navigate("MomentCreate", { initialType: "video", selectedAsset: result.assets[0] });
+      navigation.navigate("MomentCreate", {
+        initialType: "video",
+        selectedAsset: result.assets[0],
+      });
     } catch (error) {
-      Alert.alert("Video selection failed", error.message || "Please try again.");
+      Alert.alert(
+        "Video selection failed",
+        error.message || "Please try again."
+      );
     }
   };
 
@@ -208,30 +297,25 @@ export default function HomeScreen({ navigation }) {
   // ===================================================
 
   const load = useCallback(async () => {
-  try {
-    if (user?.user_id) {
-      const cached = await readHomeCache(
-        user.user_id,
-        "connections"
-      );
+    try {
+      if (user?.user_id) {
+        const cached = await readHomeCache(user.user_id, "connections");
 
-      if (cached && Array.isArray(cached.list)) {
-        dispatch(
-          hydrateConnections({
-            list: cached.list,
-            fetchedAt: cached.fetchedAt,
-          })
-        );
+        if (cached && Array.isArray(cached.list)) {
+          dispatch(
+            hydrateConnections({
+              list: cached.list,
+              fetchedAt: cached.fetchedAt,
+            })
+          );
+        }
       }
-    }
 
-    await dispatch(
-      fetchConnections({ reset: false })
-    ).unwrap();
-  } catch (e) {
-    console.log("Home connections error:", e?.message || e);
-  }
-}, [dispatch, user?.user_id]);
+      await dispatch(fetchConnections({ reset: false })).unwrap();
+    } catch (e) {
+      console.log("Home connections error:", e?.message || e);
+    }
+  }, [dispatch, user?.user_id]);
 
   useFocusEffect(
     useCallback(() => {
@@ -260,14 +344,11 @@ export default function HomeScreen({ navigation }) {
 
     if (filter === "all") return connections;
 
-    return connections.filter(
-      (person) => person.category === filter
-    );
+    return connections.filter((person) => person.category === filter);
   }, [all, filter]);
 
   const title =
-    FILTERS.find((item) => item.key === filter)?.label ||
-    "All Connected";
+    FILTERS.find((item) => item.key === filter)?.label || "All Connected";
 
   const countOf = useCallback(
     (key) => {
@@ -308,9 +389,7 @@ export default function HomeScreen({ navigation }) {
       setPicked(null);
 
       try {
-        await dispatch(
-          setConnectionCategory({ person, category })
-        ).unwrap();
+        await dispatch(setConnectionCategory({ person, category })).unwrap();
       } catch (e) {
         console.log("Category update failed:", e?.message || e);
       }
@@ -324,9 +403,7 @@ export default function HomeScreen({ navigation }) {
     try {
       dispatch(invalidateConnections());
 
-      await dispatch(
-        fetchConnections({ reset: true })
-      ).unwrap();
+      await dispatch(fetchConnections({ reset: true })).unwrap();
     } catch (e) {
       console.log("Refresh error:", e?.message || e);
     } finally {
@@ -343,20 +420,14 @@ export default function HomeScreen({ navigation }) {
       <View className="items-center pt-16 px-10">
         <View className="w-20 h-20 rounded-full bg-white/5 border border-white/10 items-center justify-center mb-5">
           <Ionicons
-            name={
-              filter === "all"
-                ? "people-outline"
-                : "heart-outline"
-            }
+            name={filter === "all" ? "people-outline" : "heart-outline"}
             size={34}
             color="#8f9bb0"
           />
         </View>
 
         <Text className="text-ink text-[17px] font-bold mb-1.5">
-          {filter === "all"
-            ? "No connections yet"
-            : "Nobody here yet"}
+          {filter === "all" ? "No connections yet" : "Nobody here yet"}
         </Text>
 
         <Text className="text-muted text-[13px] text-center leading-5">
@@ -393,10 +464,11 @@ export default function HomeScreen({ navigation }) {
               <Pressable
                 key={item.key}
                 onPress={() => setFilter(item.key)}
-                className={`flex-row items-center h-10 pl-3.5 pr-3 rounded-full border active:opacity-80 ${active
+                className={`flex-row items-center h-10 pl-3.5 pr-3 rounded-full border active:opacity-80 ${
+                  active
                     ? "bg-brand border-brand"
                     : "bg-white/5 border-white/10"
-                  }`}
+                }`}
               >
                 <Ionicons
                   name={item.icon}
@@ -405,23 +477,24 @@ export default function HomeScreen({ navigation }) {
                 />
 
                 <Text
-                  className={`ml-2 text-[13px] ${active
+                  className={`ml-2 text-[13px] ${
+                    active
                       ? "text-white font-bold"
                       : "text-[#9aa7bb] font-medium"
-                    }`}
+                  }`}
                 >
                   {item.chip}
                 </Text>
 
                 <View
-                  className={`ml-2 min-w-[20px] h-5 px-1.5 rounded-full items-center justify-center ${active ? "bg-white/25" : "bg-white/10"
-                    }`}
+                  className={`ml-2 min-w-[20px] h-5 px-1.5 rounded-full items-center justify-center ${
+                    active ? "bg-white/25" : "bg-white/10"
+                  }`}
                 >
                   <Text
-                    className={`text-[11px] font-bold ${active
-                        ? "text-white"
-                        : "text-[#9aa7bb]"
-                      }`}
+                    className={`text-[11px] font-bold ${
+                      active ? "text-white" : "text-[#9aa7bb]"
+                    }`}
                   >
                     {countOf(item.key)}
                   </Text>
@@ -433,11 +506,7 @@ export default function HomeScreen({ navigation }) {
 
         {error ? (
           <View className="flex-row items-center mx-4 mt-3 px-3.5 py-2.5 rounded-2xl bg-danger/10 border border-danger/20">
-            <Ionicons
-              name="alert-circle-outline"
-              size={16}
-              color="#ff6b6b"
-            />
+            <Ionicons name="alert-circle-outline" size={16} color="#ff6b6b" />
 
             <Text className="text-danger text-xs ml-2 flex-1">
               {typeof error === "string"
@@ -502,346 +571,457 @@ export default function HomeScreen({ navigation }) {
 
   return (
     <View style={{ flex: 1, overflow: "hidden", backgroundColor: "#05070b" }}>
-    <Animated.View style={{ flex: 1, transform: [{ translateX: homeSwipeX }] }} {...cameraSwipe.panHandlers}>
-    <SafeAreaView className="flex-1 bg-bg" edges={["top"]}>
-      {/* TOP NAVIGATION */}
+      <Animated.View
+        style={{ flex: 1, transform: [{ translateX: homeSwipeX }] }}
+        {...cameraSwipe.panHandlers}
+      >
+        <SafeAreaView className="flex-1 bg-bg" edges={["top"]}>
+          {/* TOP NAVIGATION */}
 
-      <View className="h-16 flex-row items-center justify-between px-4">
-        <Pressable
-          onPress={() => setMenu(true)}
-          className="w-10 h-10 items-center justify-center active:opacity-70"
-        >
-          <View style={{ width: 22, height: 18, justifyContent: "space-between", alignItems: "flex-start" }}>
-            <View style={{ width: 22, height: 2, borderRadius: 2, backgroundColor: "#fff" }} />
-            <View style={{ width: 16, height: 2, borderRadius: 2, backgroundColor: "#fff" }} />
-            <View style={{ width: 11, height: 2, borderRadius: 2, backgroundColor: "#fff" }} />
+          <View className="h-16 flex-row items-center justify-between px-4">
+            <Pressable
+              onPress={() => setMenu(true)}
+              className="w-10 h-10 items-center justify-center active:opacity-70"
+            >
+              <View
+                style={{
+                  width: 22,
+                  height: 18,
+                  justifyContent: "space-between",
+                  alignItems: "flex-start",
+                }}
+              >
+                <View
+                  style={{
+                    width: 22,
+                    height: 2,
+                    borderRadius: 2,
+                    backgroundColor: "#fff",
+                  }}
+                />
+                <View
+                  style={{
+                    width: 16,
+                    height: 2,
+                    borderRadius: 2,
+                    backgroundColor: "#fff",
+                  }}
+                />
+                <View
+                  style={{
+                    width: 11,
+                    height: 2,
+                    borderRadius: 2,
+                    backgroundColor: "#fff",
+                  }}
+                />
+              </View>
+            </Pressable>
+
+            <Text className="text-[22px] font-extrabold tracking-tight">
+              <Text className="text-brand">UTA</Text>
+              <Text className="text-white">NEXA</Text>
+            </Text>
+
+            <Pressable
+              onPress={() => setCreate(true)}
+              className="w-10 h-10 rounded-full bg-brand items-center justify-center active:opacity-80"
+            >
+              <Ionicons name="add" size={24} color="#fff" />
+            </Pressable>
           </View>
-        </Pressable>
 
-        <Text className="text-[22px] font-extrabold tracking-tight">
-          <Text className="text-brand">UTA</Text>
-          <Text className="text-white">NEXA</Text>
-        </Text>
+          {/* CONNECTION LIST */}
 
-        <Pressable
-          onPress={() => setCreate(true)}
-          className="w-10 h-10 rounded-full bg-brand items-center justify-center active:opacity-80"
-        >
-          <Ionicons name="add" size={24} color="#fff" />
-        </Pressable>
-      </View>
-
-      {/* CONNECTION LIST */}
-
-      {loading && all.length === 0 ? (
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          contentContainerClassName="pb-28"
-        >
-          {HeaderComponent}
-          {InitialSkeleton}
-        </ScrollView>
-      ) : (
-        <FlatList
-          data={shown}
-          keyExtractor={(item, index) =>
-            String(item.user_id ?? item.id ?? index)
-          }
-          showsVerticalScrollIndicator={false}
-          contentContainerClassName="pb-28"
-          initialNumToRender={12}
-          maxToRenderPerBatch={10}
-          updateCellsBatchingPeriod={50}
-          windowSize={9}
-          removeClippedSubviews={true}
-          onEndReached={loadMore}
-          onEndReachedThreshold={PAGE_FETCH_THRESHOLD}
-          ListFooterComponent={FooterSkeleton}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              tintColor="#247cff"
-              onRefresh={onRefresh}
-            />
-          }
-          ListHeaderComponent={HeaderComponent}
-          renderItem={({ item }) => (
-            <ConnectionRow
-              item={item}
-              user={user}
-              navigation={navigation}
-              isSelected={selectedConnectionIds.includes(String(item.user_id ?? item.id ?? ""))}
-              selectionMode={selectionMode}
-              onLongPress={() => toggleConnectionSelection(item)}
-              onPressSelect={() => toggleConnectionSelection(item)}
+          {loading && all.length === 0 ? (
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              contentContainerClassName="pb-28"
+            >
+              {HeaderComponent}
+              {InitialSkeleton}
+            </ScrollView>
+          ) : (
+            <FlatList
+              data={shown}
+              keyExtractor={(item, index) =>
+                String(item.user_id ?? item.id ?? index)
+              }
+              showsVerticalScrollIndicator={false}
+              contentContainerClassName="pb-28"
+              initialNumToRender={12}
+              maxToRenderPerBatch={10}
+              updateCellsBatchingPeriod={50}
+              windowSize={9}
+              removeClippedSubviews={true}
+              onEndReached={loadMore}
+              onEndReachedThreshold={PAGE_FETCH_THRESHOLD}
+              ListFooterComponent={FooterSkeleton}
+              refreshControl={
+                <RefreshControl
+                  refreshing={refreshing}
+                  tintColor="#247cff"
+                  onRefresh={onRefresh}
+                />
+              }
+              ListHeaderComponent={HeaderComponent}
+              renderItem={({ item }) => (
+                <ConnectionRow
+                  item={item}
+                  user={user}
+                  navigation={navigation}
+                  isSelected={selectedConnectionIds.includes(
+                    String(item.user_id ?? item.id ?? "")
+                  )}
+                  selectionMode={selectionMode}
+                  onLongPress={() => toggleConnectionSelection(item)}
+                  onPressSelect={() => toggleConnectionSelection(item)}
+                />
+              )}
+              ListEmptyComponent={EmptyComponent}
             />
           )}
-          ListEmptyComponent={EmptyComponent}
-        />
-      )}
 
+          {/* NEXA AI BUTTON — shifted up */}
 
-
-      {/* NEXA AI BUTTON â€” shifted up */}
-
-    
-<View
-  className="absolute right-4"
-  style={{
-    bottom: 100,
-    zIndex: 50,
-  }}
->
-  {/* Subtle outer glow */}
-  <View
-    className="absolute rounded-full"
-    style={{
-      top: -3,
-      bottom: -3,
-      left: -3,
-      right: -3,
-      backgroundColor: "rgba(139,92,246,0.16)",
-    }}
-  />
-
-  <Pressable
-    onPress={() => navigation.navigate("Nexa")}
-    className="flex-row items-center justify-center rounded-full"
-    style={{
-      height: 44,
-      paddingLeft: 8,
-      paddingRight: 14,
-      backgroundColor: "#09090B",
-      borderWidth: 1,
-      borderColor: "rgba(167,139,250,0.65)",
-      elevation: 8,
-      shadowColor: "#8B5CF6",
-      shadowOpacity: 0.35,
-      shadowRadius: 9,
-      shadowOffset: { width: 0, height: 3 },
-    }}
-    activeOpacity={0.85}
-  >
-    <Image
-      source={require("../../../assets/loading.gif")}
-      style={{
-        width: 29,
-        height: 29,
-        marginRight: 6,
-      }}
-      resizeMode="contain"
-    />
-
-    <Text
-      style={{
-        color: "#EDE9FE",
-        fontSize: 12,
-        fontWeight: "800",
-        letterSpacing: 0.3,
-      }}
-    >
-      AI Assist
-    </Text>
-    
-    <View
-      style={{
-        width: 5,
-        height: 5,
-        borderRadius: 3,
-        backgroundColor: "#A78BFA",
-        marginLeft: 7,
-      }}
-    />
-  </Pressable>
-</View>
-
-      {/* MOMENT CREATE OPTIONS */}
-      <Modal
-        visible={momentCreateOpen}
-        transparent
-        animationType="slide"
-        onShow={() => momentSheetY.setValue(0)}
-        onRequestClose={() => setMomentCreateOpen(false)}
-      >
-        <View className="flex-1 justify-end" style={{ backgroundColor: "rgba(0,0,0,0.62)" }}>
-          <Pressable
-            onPress={() => setMomentCreateOpen(false)}
-            style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
-          />
-          <Animated.View
+          <View
+            className="absolute right-4"
             style={{
-              height: Dimensions.get("window").height * 0.52,
-              backgroundColor: "#191E21",
-              borderTopLeftRadius: 26,
-              borderTopRightRadius: 26,
-              paddingTop: 12,
-              paddingHorizontal: 22,
-              paddingBottom: 28,
-              transform: [{ translateY: momentSheetY }],
+              bottom: 100,
+              zIndex: 50,
             }}
           >
-            <View {...momentSheetPan.panHandlers} className="items-center pb-3">
-              <View className="w-11 h-1.5 rounded-full mb-3" style={{ backgroundColor: "#697176" }} />
-              <Text className="text-white text-[25px] font-bold self-start">Create Moment</Text>
-            </View>
-            {[
-              ["text", "text-outline", "Text"],
-              ["image", "image-outline", "Photo"],
-              ["video", "videocam-outline", "Video"],
-              ["gif", "film-outline", "GIF"],
-              ["countdown", "timer-outline", "Countdown"],
-              ["emoji_slider", "happy-outline", "Emoji"],
-            ].map(([type, icon, label], index) => (
-              <React.Fragment key={type}>
-                <Pressable
-                  onPress={() => {
-                    if (type === "video") {
-                      openMomentVideoPicker();
-                      return;
-                    }
-                    setMomentCreateOpen(false);
-                    momentSheetY.setValue(0);
-                    navigation.navigate("MomentCreate", { initialType: type });
-                  }}
-                  className="flex-row items-center py-2 active:opacity-60"
-                >
-                  <Ionicons name={icon} size={27} color="#FFFFFF" style={{ width: 48 }} />
-                  <Text className="text-white text-[17px] font-medium ml-2">{label}</Text>
-                </Pressable>
-                {index !== 5 ? <View className="h-px ml-12" style={{ backgroundColor: "#3B4144" }} /> : null}
-              </React.Fragment>
-            ))}
-          </Animated.View>
-        </View>
-      </Modal>
+            {/* Subtle outer glow */}
+            <View
+              className="absolute rounded-full"
+              style={{
+                top: -3,
+                bottom: -3,
+                left: -3,
+                right: -3,
+                backgroundColor: "rgba(139,92,246,0.16)",
+              }}
+            />
 
-      {/* CREATE SHEET */}
-
-      <CreateSheet
-        visible={create}
-        onClose={() => setCreate(false)}
-        onPick={pick}
-      />
-
-      {/* CATEGORY MODAL */}
-
-      <Modal
-        visible={!!picked}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setPicked(null)}
-      >
-        <Pressable
-          className="flex-1 bg-black/65 justify-center px-7"
-          onPress={() => setPicked(null)}
-        >
-          <Pressable
-            className="bg-[#0b1424] border border-white/10 rounded-[28px] p-5"
-            onPress={() => { }}
-          >
-            <View className="items-center mb-4">
-              <Avatar
-                uri={picked?.profile_photo}
-                name={picked?.name || picked?.username}
-                size={56}
+            <Pressable
+              onPress={() => navigation.navigate("Nexa")}
+              className="flex-row items-center justify-center rounded-full"
+              style={{
+                height: 44,
+                paddingLeft: 8,
+                paddingRight: 14,
+                backgroundColor: "#09090B",
+                borderWidth: 1,
+                borderColor: "rgba(167,139,250,0.65)",
+                elevation: 8,
+                shadowColor: "#8B5CF6",
+                shadowOpacity: 0.35,
+                shadowRadius: 9,
+                shadowOffset: { width: 0, height: 3 },
+              }}
+            >
+              <Image
+                source={require("../../../assets/loading.gif")}
+                style={{
+                  width: 29,
+                  height: 29,
+                  marginRight: 6,
+                }}
+                resizeMode="contain"
               />
 
               <Text
-                className="text-white text-[17px] font-bold"
-                numberOfLines={1}
+                style={{
+                  color: "#EDE9FE",
+                  fontSize: 12,
+                  fontWeight: "800",
+                  letterSpacing: 0.3,
+                }}
               >
-                {picked?.name || picked?.username}
+                AI Assist
               </Text>
 
-              <Text className="text-muted text-[12px] mt-0.5">
-                Organize this connection
-              </Text>
-            </View>
+              <View
+                style={{
+                  width: 5,
+                  height: 5,
+                  borderRadius: 3,
+                  backgroundColor: "#A78BFA",
+                  marginLeft: 7,
+                }}
+              />
+            </Pressable>
+          </View>
 
-            {CATEGORY_OPTIONS.map(([key, label, icon]) => {
-              const active = picked?.category === key;
-              const remove = key === null;
-
-              return (
-                <Pressable
-                  key={String(key)}
-                  onPress={() => setCategory(picked, key)}
-                  className={`py-3 flex-row items-center px-3 rounded-2xl mb-1.5 active:opacity-70 ${active
-                      ? "bg-[#102f4b] border border-brand/40"
-                      : "bg-white/4"
-                    }`}
+          {/* MOMENT CREATE OPTIONS */}
+          <Modal
+            visible={momentCreateOpen}
+            transparent
+            animationType="slide"
+            onShow={() => momentSheetY.setValue(0)}
+            onRequestClose={() => setMomentCreateOpen(false)}
+          >
+            <View
+              className="flex-1 justify-end"
+              style={{ backgroundColor: "rgba(0,0,0,0.62)" }}
+            >
+              <Pressable
+                onPress={() => setMomentCreateOpen(false)}
+                style={{
+                  position: "absolute",
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                }}
+              />
+              <Animated.View
+                style={{
+                  height: Dimensions.get("window").height * 0.52,
+                  backgroundColor: "#191E21",
+                  borderTopLeftRadius: 26,
+                  borderTopRightRadius: 26,
+                  paddingTop: 12,
+                  paddingHorizontal: 22,
+                  paddingBottom: 28,
+                  transform: [{ translateY: momentSheetY }],
+                }}
+              >
+                <View
+                  {...momentSheetPan.panHandlers}
+                  className="items-center pb-3"
                 >
-                  <Ionicons
-                    name={icon}
-                    size={19}
-                    color={
-                      remove
-                        ? "#ff6b6b"
-                        : active
-                          ? "#6aa8ff"
-                          : "#bec8d5"
-                    }
+                  <View
+                    className="w-11 h-1.5 rounded-full mb-3"
+                    style={{ backgroundColor: "#697176" }}
+                  />
+                  <Text className="text-white text-[25px] font-bold self-start">
+                    Create Moment
+                  </Text>
+                </View>
+                {[
+                  ["text", "text-outline", "Text"],
+                  ["image", "image-outline", "Photo"],
+                  ["video", "videocam-outline", "Video"],
+                  ["gif", "film-outline", "GIF"],
+                  ["countdown", "timer-outline", "Countdown"],
+                  ["emoji_slider", "happy-outline", "Emoji"],
+                ].map(([type, icon, label], index) => (
+                  <React.Fragment key={type}>
+                    <Pressable
+                      onPress={() => {
+                        if (type === "video") {
+                          openMomentVideoPicker();
+                          return;
+                        }
+                        setMomentCreateOpen(false);
+                        momentSheetY.setValue(0);
+                        navigation.navigate("MomentCreate", {
+                          initialType: type,
+                        });
+                      }}
+                      className="flex-row items-center py-2 active:opacity-60"
+                    >
+                      <Ionicons
+                        name={icon}
+                        size={27}
+                        color="#FFFFFF"
+                        style={{ width: 48 }}
+                      />
+                      <Text className="text-white text-[17px] font-medium ml-2">
+                        {label}
+                      </Text>
+                    </Pressable>
+                    {index !== 5 ? (
+                      <View
+                        className="h-px ml-12"
+                        style={{ backgroundColor: "#3B4144" }}
+                      />
+                    ) : null}
+                  </React.Fragment>
+                ))}
+              </Animated.View>
+            </View>
+          </Modal>
+
+          {/* CREATE SHEET */}
+
+          <CreateSheet
+            visible={create}
+            onClose={() => setCreate(false)}
+            onPick={pick}
+          />
+
+          {/* CATEGORY MODAL */}
+
+          <Modal
+            visible={!!picked}
+            transparent
+            animationType="fade"
+            onRequestClose={() => setPicked(null)}
+          >
+            <Pressable
+              className="flex-1 bg-black/65 justify-center px-7"
+              onPress={() => setPicked(null)}
+            >
+              <Pressable
+                className="bg-[#0b1424] border border-white/10 rounded-[28px] p-5"
+                onPress={() => {}}
+              >
+                <View className="items-center mb-4">
+                  <Avatar
+                    uri={picked?.profile_photo}
+                    name={picked?.name || picked?.username}
+                    size={56}
                   />
 
                   <Text
-                    className={`flex-1 ml-3 text-[14px] font-medium ${remove ? "text-danger" : "text-ink"
-                      }`}
+                    className="text-white text-[17px] font-bold"
+                    numberOfLines={1}
                   >
-                    {label}
+                    {picked?.name || picked?.username}
                   </Text>
 
-                  {active ? (
-                    <Ionicons
-                      name="checkmark-circle"
-                      size={18}
-                      color="#4d94ff"
-                    />
-                  ) : null}
-                </Pressable>
-              );
-            })}
-          </Pressable>
-        </Pressable>
-      </Modal>
+                  <Text className="text-muted text-[12px] mt-0.5">
+                    Organize this connection
+                  </Text>
+                </View>
 
+                {CATEGORY_OPTIONS.map(([key, label, icon]) => {
+                  const active = picked?.category === key;
+                  const remove = key === null;
 
-      <Modal visible={logoutConfirmOpen} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setLogoutConfirmOpen(false)}>
-        <Pressable className="flex-1 items-center justify-center px-7" style={{ backgroundColor: "rgba(0,0,0,0.78)" }} onPress={() => setLogoutConfirmOpen(false)}>
-          <Pressable onPress={() => {}} className="w-full rounded-[26px] p-5" style={{ backgroundColor: "#1A1E21", borderWidth: 1, borderColor: "#596168" }}>
-            <Text className="text-white text-[20px] font-bold">Logout Account?</Text>
-            <Text className="text-[#C5CDD2] text-[14px] mt-3 leading-5">Are you sure you want to logout from UtaNexa?</Text>
-            <View className="flex-row mt-6" style={{ gap: 10 }}>
-              <Pressable onPress={() => setLogoutConfirmOpen(false)} className="flex-1 items-center justify-center rounded-xl py-3.5" style={{ backgroundColor: "#343D42" }}>
-                <Text className="text-white font-semibold">Cancel</Text>
+                  return (
+                    <Pressable
+                      key={String(key)}
+                      onPress={() => setCategory(picked, key)}
+                      className={`py-3 flex-row items-center px-3 rounded-2xl mb-1.5 active:opacity-70 ${
+                        active
+                          ? "bg-[#102f4b] border border-brand/40"
+                          : "bg-white/4"
+                      }`}
+                    >
+                      <Ionicons
+                        name={icon}
+                        size={19}
+                        color={
+                          remove ? "#ff6b6b" : active ? "#6aa8ff" : "#bec8d5"
+                        }
+                      />
+
+                      <Text
+                        className={`flex-1 ml-3 text-[14px] font-medium ${
+                          remove ? "text-danger" : "text-ink"
+                        }`}
+                      >
+                        {label}
+                      </Text>
+
+                      {active ? (
+                        <Ionicons
+                          name="checkmark-circle"
+                          size={18}
+                          color="#4d94ff"
+                        />
+                      ) : null}
+                    </Pressable>
+                  );
+                })}
               </Pressable>
-              <Pressable onPress={() => { setLogoutConfirmOpen(false); signOut(); }} className="flex-1 items-center justify-center rounded-xl py-3.5" style={{ backgroundColor: "#FFFFFF" }}>
-                <Text className="text-[#111619] font-bold">Logout</Text>
+            </Pressable>
+          </Modal>
+
+          {/* LOGOUT CONFIRM */}
+
+          <Modal
+            visible={logoutConfirmOpen}
+            transparent
+            animationType="fade"
+            statusBarTranslucent
+            onRequestClose={() => setLogoutConfirmOpen(false)}
+          >
+            <Pressable
+              className="flex-1 items-center justify-center px-7"
+              style={{ backgroundColor: "rgba(0,0,0,0.78)" }}
+              onPress={() => setLogoutConfirmOpen(false)}
+            >
+              <Pressable
+                onPress={() => {}}
+                className="w-full rounded-[26px] p-5"
+                style={{
+                  backgroundColor: "#1A1E21",
+                  borderWidth: 1,
+                  borderColor: "#596168",
+                }}
+              >
+                <Text className="text-white text-[20px] font-bold">
+                  Logout Account?
+                </Text>
+                <Text className="text-[#C5CDD2] text-[14px] mt-3 leading-5">
+                  Are you sure you want to logout from UtaNexa?
+                </Text>
+                <View className="flex-row mt-6" style={{ gap: 10 }}>
+                  <Pressable
+                    onPress={() => setLogoutConfirmOpen(false)}
+                    className="flex-1 items-center justify-center rounded-xl py-3.5"
+                    style={{ backgroundColor: "#343D42" }}
+                  >
+                    <Text className="text-white font-semibold">Cancel</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => {
+                      setLogoutConfirmOpen(false);
+                      signOut();
+                    }}
+                    className="flex-1 items-center justify-center rounded-xl py-3.5"
+                    style={{ backgroundColor: "#FFFFFF" }}
+                  >
+                    <Text className="text-[#111619] font-bold">Logout</Text>
+                  </Pressable>
+                </View>
               </Pressable>
-            </View>
-          </Pressable>
-        </Pressable>
-      </Modal>
+            </Pressable>
+          </Modal>
 
-      {/* HOME DRAWER */}
+          {/* HOME DRAWER */}
 
-      <HomeDrawer
-        visible={menu}
-        onClose={() => setMenu(false)}
-        user={user}
-        filter={filter}
-        setFilter={setFilter}
-        FILTERS={FILTERS}
-        navigation={navigation}
-        onSignOut={signOut}
-        onRequestLogoutConfirm={() => setLogoutConfirmOpen(true)}
-      />
-    </SafeAreaView>
-    </Animated.View>
-    {cameraVisible ? (
-      <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 1000, elevation: 1000, transform: [{ translateX: cameraSwipeX }] }}>
-        <CameraScreen navigation={navigation} onClose={closeCamera} onBackSwipeMove={handleCameraBackMove} onBackSwipeEnd={handleCameraBackEnd} />
+          <HomeDrawer
+            visible={menu}
+            onClose={() => setMenu(false)}
+            user={user}
+            filter={filter}
+            setFilter={setFilter}
+            FILTERS={FILTERS}
+            navigation={navigation}
+            onSignOut={signOut}
+            onRequestLogoutConfirm={() => setLogoutConfirmOpen(true)}
+          />
+        </SafeAreaView>
       </Animated.View>
-    ) : null}
+
+      {/* CAMERA — hamesha mounted, sirf translateX se chhupa/dikhta hai.
+          Isse swipe pe camera init ka lag nahi aata. */}
+      <Animated.View
+        pointerEvents={cameraVisible ? "auto" : "none"}
+        style={{
+          position: "absolute",
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          zIndex: 1000,
+          elevation: 1000,
+          transform: [{ translateX: cameraSwipeX }],
+        }}
+      >
+        <CameraScreen
+          navigation={navigation}
+          isActive={cameraVisible}
+          onClose={closeCamera}
+          onBackSwipeMove={handleCameraBackMove}
+          onBackSwipeEnd={handleCameraBackEnd}
+        />
+      </Animated.View>
     </View>
   );
 }
