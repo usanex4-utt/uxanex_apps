@@ -88,16 +88,6 @@ export default function HomeDrawer({ visible, onClose, navigation, onRequestLogo
     requestAnimationFrame(() => onRequestLogoutConfirm?.());
   };
 
-  const confirmAndLogout = () => {
-    setConfirmLogout(false);
-    onClose?.();
-    if (typeof onSignOut === "function") {
-      onSignOut();
-    } else {
-      console.error("[Logout] onSignOut callback is missing.");
-    }
-  };
-
   const handleDeleteAccount = () => {
     onClose?.();
     Alert.alert(
