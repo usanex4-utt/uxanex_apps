@@ -464,11 +464,10 @@ export default function HomeScreen({ navigation }) {
               <Pressable
                 key={item.key}
                 onPress={() => setFilter(item.key)}
-                className={`flex-row items-center h-10 pl-3.5 pr-3 rounded-full border active:opacity-80 ${
-                  active
+                className={`flex-row items-center h-10 pl-3.5 pr-3 rounded-full border active:opacity-80 ${active
                     ? "bg-brand border-brand"
                     : "bg-white/5 border-white/10"
-                }`}
+                  }`}
               >
                 <Ionicons
                   name={item.icon}
@@ -477,24 +476,21 @@ export default function HomeScreen({ navigation }) {
                 />
 
                 <Text
-                  className={`ml-2 text-[13px] ${
-                    active
+                  className={`ml-2 text-[13px] ${active
                       ? "text-white font-bold"
                       : "text-[#9aa7bb] font-medium"
-                  }`}
+                    }`}
                 >
                   {item.chip}
                 </Text>
 
                 <View
-                  className={`ml-2 min-w-[20px] h-5 px-1.5 rounded-full items-center justify-center ${
-                    active ? "bg-white/25" : "bg-white/10"
-                  }`}
+                  className={`ml-2 min-w-[20px] h-5 px-1.5 rounded-full items-center justify-center ${active ? "bg-white/25" : "bg-white/10"
+                    }`}
                 >
                   <Text
-                    className={`text-[11px] font-bold ${
-                      active ? "text-white" : "text-[#9aa7bb]"
-                    }`}
+                    className={`text-[11px] font-bold ${active ? "text-white" : "text-[#9aa7bb]"
+                      }`}
                   >
                     {countOf(item.key)}
                   </Text>
@@ -754,16 +750,21 @@ export default function HomeScreen({ navigation }) {
           </View>
 
           {/* MOMENT CREATE OPTIONS */}
+
           <Modal
             visible={momentCreateOpen}
             transparent
-            animationType="slide"
+            animationType="fade"
+            statusBarTranslucent
             onShow={() => momentSheetY.setValue(0)}
-            onRequestClose={() => setMomentCreateOpen(false)}
+            onRequestClose={() => {
+              setMomentCreateOpen(false);
+              momentSheetY.setValue(0);
+            }}
           >
             <View
               className="flex-1 justify-end"
-              style={{ backgroundColor: "rgba(0,0,0,0.62)" }}
+              style={{ backgroundColor: "rgba(0,0,0,0.72)" }}
             >
               <Pressable
                 onPress={() => setMomentCreateOpen(false)}
@@ -775,74 +776,208 @@ export default function HomeScreen({ navigation }) {
                   bottom: 0,
                 }}
               />
+
               <Animated.View
                 style={{
-                  height: Dimensions.get("window").height * 0.52,
-                  backgroundColor: "#191E21",
-                  borderTopLeftRadius: 26,
-                  borderTopRightRadius: 26,
+                  minHeight: Dimensions.get("window").height * 0.48,
+                  maxHeight: Dimensions.get("window").height * 0.78,
+                  backgroundColor: "#17191F",
+                  borderTopLeftRadius: 30,
+                  borderTopRightRadius: 30,
                   paddingTop: 12,
                   paddingHorizontal: 22,
-                  paddingBottom: 28,
+                  paddingBottom: 30,
+                  borderWidth: 1,
+                  borderColor: "rgba(255,255,255,0.08)",
                   transform: [{ translateY: momentSheetY }],
                 }}
               >
+                {/* Drag Handle */}
                 <View
                   {...momentSheetPan.panHandlers}
-                  className="items-center pb-3"
+                  className="items-center pb-5"
                 >
                   <View
-                    className="w-11 h-1.5 rounded-full mb-3"
-                    style={{ backgroundColor: "#697176" }}
+                    className="w-11 h-1.5 rounded-full mb-5"
+                    style={{ backgroundColor: "#555B68" }}
                   />
-                  <Text className="text-white text-[25px] font-bold self-start">
-                    Create Moment
-                  </Text>
-                </View>
-                {[
-                  ["text", "text-outline", "Text"],
-                  ["image", "image-outline", "Photo"],
-                  ["video", "videocam-outline", "Video"],
-                  ["gif", "film-outline", "GIF"],
-                  ["countdown", "timer-outline", "Countdown"],
-                  ["emoji_slider", "happy-outline", "Emoji"],
-                ].map(([type, icon, label], index) => (
-                  <React.Fragment key={type}>
+
+                  <View className="flex-row items-center justify-between w-full">
+                    <View>
+                      <Text
+                        className="text-white text-[25px] font-bold"
+                        style={{ letterSpacing: -0.7 }}
+                      >
+                        Create Moment
+                      </Text>
+                      <Text
+                        className="text-[13px] mt-1"
+                        style={{ color: "#9298A5" }}
+                      >
+                        Share a little piece of your world.
+                      </Text>
+                    </View>
+
                     <Pressable
                       onPress={() => {
-                        if (type === "video") {
+                        setMomentCreateOpen(false);
+                        momentSheetY.setValue(0);
+                      }}
+                      className="w-10 h-10 rounded-full items-center justify-center"
+                      style={{ backgroundColor: "#252832" }}
+                    >
+                      <Ionicons name="close" size={21} color="#FFFFFF" />
+                    </Pressable>
+                  </View>
+                </View>
+
+                {/* Section Label */}
+                <Text
+                  className="text-[11px] font-bold mb-3"
+                  style={{
+                    color: "#777F90",
+                    letterSpacing: 1.5,
+                  }}
+                >
+                  CHOOSE YOUR MOMENT
+                </Text>
+
+                {/* Creative Options */}
+                <View className="flex-row flex-wrap justify-between">
+                  {[
+                    {
+                      type: "text",
+                      icon: "text-outline",
+                      label: "Text",
+                      subtitle: "Your thoughts",
+                      color: "#A78BFA",
+                      bg: "#30264A",
+                    },
+                    {
+                      type: "image",
+                      icon: "image-outline",
+                      label: "Photo",
+                      subtitle: "Capture life",
+                      color: "#F472B6",
+                      bg: "#48283F",
+                    },
+                    {
+                      type: "video",
+                      icon: "videocam-outline",
+                      label: "Video",
+                      subtitle: "Moving stories",
+                      color: "#60A5FA",
+                      bg: "#243A55",
+                    },
+                    {
+                      type: "gif",
+                      icon: "film-outline",
+                      label: "GIF",
+                      subtitle: "Express yourself",
+                      color: "#34D399",
+                      bg: "#20483F",
+                    },
+                    {
+                      type: "countdown",
+                      icon: "timer-outline",
+                      label: "Countdown",
+                      subtitle: "Something exciting",
+                      color: "#FBBF24",
+                      bg: "#493D24",
+                    },
+                    {
+                      type: "emoji_slider",
+                      icon: "happy-outline",
+                      label: "Emoji",
+                      subtitle: "Show your mood",
+                      color: "#FB923C",
+                      bg: "#493126",
+                    },
+                  ].map((item) => (
+                    <Pressable
+                      key={item.type}
+                      onPress={() => {
+                        if (item.type === "video") {
                           openMomentVideoPicker();
                           return;
                         }
+
                         setMomentCreateOpen(false);
                         momentSheetY.setValue(0);
+
                         navigation.navigate("MomentCreate", {
-                          initialType: type,
+                          initialType: item.type,
                         });
                       }}
-                      className="flex-row items-center py-2 active:opacity-60"
+                      className="rounded-2xl mb-3"
+                      style={{
+                        width: "48.3%",
+                        minHeight: 91,
+                        padding: 12,
+                        backgroundColor: "#20232C",
+                        borderWidth: 1,
+                        borderColor: "#303440",
+                      }}
                     >
-                      <Ionicons
-                        name={icon}
-                        size={27}
-                        color="#FFFFFF"
-                        style={{ width: 48 }}
-                      />
-                      <Text className="text-white text-[17px] font-medium ml-2">
-                        {label}
+                      <View className="flex-row items-center">
+                        <View
+                          className="w-10 h-10 rounded-xl items-center justify-center"
+                          style={{ backgroundColor: item.bg }}
+                        >
+                          <Ionicons
+                            name={item.icon}
+                            size={22}
+                            color={item.color}
+                          />
+                        </View>
+
+                        <View className="flex-1 items-end">
+                          <Ionicons
+                            name="arrow-up-right"
+                            size={17}
+                            color="#697181"
+                          />
+                        </View>
+                      </View>
+
+                      <Text className="text-white text-[14px] font-bold mt-2">
+                        {item.label}
+                      </Text>
+
+                      <Text
+                        className="text-[10px] mt-0.5"
+                        style={{ color: "#9298A5" }}
+                      >
+                        {item.subtitle}
                       </Text>
                     </Pressable>
-                    {index !== 5 ? (
-                      <View
-                        className="h-px ml-12"
-                        style={{ backgroundColor: "#3B4144" }}
-                      />
-                    ) : null}
-                  </React.Fragment>
-                ))}
+                  ))}
+                </View>
+
+                {/* Footer */}
+                <View
+                  className="flex-row items-center justify-center mt-1 pt-3"
+                  style={{
+                    borderTopWidth: 1,
+                    borderTopColor: "#292D37",
+                  }}
+                >
+                  <Ionicons
+                    name="sparkles"
+                    size={14}
+                    color="#A78BFA"
+                  />
+                  <Text
+                    className="text-[11px] ml-2"
+                    style={{ color: "#9298A5" }}
+                  >
+                    Every moment deserves to be shared.
+                  </Text>
+                </View>
               </Animated.View>
             </View>
           </Modal>
+
 
           {/* CREATE SHEET */}
 
@@ -866,7 +1001,7 @@ export default function HomeScreen({ navigation }) {
             >
               <Pressable
                 className="bg-[#0b1424] border border-white/10 rounded-[28px] p-5"
-                onPress={() => {}}
+                onPress={() => { }}
               >
                 <View className="items-center mb-4">
                   <Avatar
@@ -895,11 +1030,10 @@ export default function HomeScreen({ navigation }) {
                     <Pressable
                       key={String(key)}
                       onPress={() => setCategory(picked, key)}
-                      className={`py-3 flex-row items-center px-3 rounded-2xl mb-1.5 active:opacity-70 ${
-                        active
+                      className={`py-3 flex-row items-center px-3 rounded-2xl mb-1.5 active:opacity-70 ${active
                           ? "bg-[#102f4b] border border-brand/40"
                           : "bg-white/4"
-                      }`}
+                        }`}
                     >
                       <Ionicons
                         name={icon}
@@ -910,9 +1044,8 @@ export default function HomeScreen({ navigation }) {
                       />
 
                       <Text
-                        className={`flex-1 ml-3 text-[14px] font-medium ${
-                          remove ? "text-danger" : "text-ink"
-                        }`}
+                        className={`flex-1 ml-3 text-[14px] font-medium ${remove ? "text-danger" : "text-ink"
+                          }`}
                       >
                         {label}
                       </Text>
@@ -946,7 +1079,7 @@ export default function HomeScreen({ navigation }) {
               onPress={() => setLogoutConfirmOpen(false)}
             >
               <Pressable
-                onPress={() => {}}
+                onPress={() => { }}
                 className="w-full rounded-[26px] p-5"
                 style={{
                   backgroundColor: "#1A1E21",
