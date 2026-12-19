@@ -90,6 +90,7 @@ const CaptionBlock = memo(function CaptionBlock({
 
   const chips = parseTags(hashtags);
   const isLong = (caption || "").length > 80;
+  const showMore = isLong || chips.length > 0 || !!category;
 
   return (
     <View>
@@ -99,20 +100,23 @@ const CaptionBlock = memo(function CaptionBlock({
           className="text-white/95 text-[13px] leading-5"
         >
           {caption}
+          {showMore ? (
+            <Text
+              onPress={onToggleMore}
+              suppressHighlighting
+              className="text-white font-bold"
+            >
+              {expanded ? "  see less" : "  more"}
+            </Text>
+          ) : null}
         </Text>
-      ) : null}
-
-      {(isLong || chips.length > 0 || category) && (
-        <Pressable
-          onPress={onToggleMore}
-          hitSlop={10}
-          className="mt-1 self-start"
-        >
-          <Text className="text-white/55 text-[12px] font-semibold">
+      ) : showMore ? (
+        <Pressable onPress={onToggleMore} hitSlop={8}>
+          <Text className="text-white/80 text-[12px] font-semibold">
             {expanded ? "see less" : "more"}
           </Text>
         </Pressable>
-      )}
+      ) : null}
 
       {expanded ? (
         <View className="mt-1">
@@ -138,40 +142,30 @@ const CaptionBlock = memo(function CaptionBlock({
               ))}
             </View>
           ) : null}
-
-          <View className="flex-row gap-2 mt-0.5">
-            <Pressable
-              onPress={onInterested}
-              className="flex-row items-center h-8 px-3 rounded-full bg-white/12 border border-white/18"
-            >
-              <Ionicons
-                name="thumbs-up-outline"
-                size={14}
-                color="#fff"
-              />
-
-              <Text className="text-white text-[12px] font-semibold ml-1.5">
-                Interested
-              </Text>
-            </Pressable>
-
-            <Pressable
-              onPress={onNotInterested}
-              className="flex-row items-center h-8 px-3 rounded-full bg-white/10 border border-white/15"
-            >
-              <Ionicons
-                name="thumbs-down-outline"
-                size={14}
-                color="#fff"
-              />
-
-              <Text className="text-white text-[12px] font-semibold ml-1.5">
-                Not interested
-              </Text>
-            </Pressable>
-          </View>
         </View>
       ) : null}
+
+      <View className="flex-row gap-2 mt-2">
+        <Pressable
+          onPress={onNotInterested}
+          className="flex-1 flex-row items-center justify-center h-9 px-2 rounded-full bg-black/35 border border-white/25 active:opacity-70"
+        >
+          <Ionicons name="close" size={15} color="#fff" />
+          <Text className="text-white text-[12px] font-semibold ml-1.5">
+            Not interested
+          </Text>
+        </Pressable>
+
+        <Pressable
+          onPress={onInterested}
+          className="flex-1 flex-row items-center justify-center h-9 px-2 rounded-full bg-black/35 border border-white/25 active:opacity-70"
+        >
+          <Ionicons name="checkmark" size={15} color="#fff" />
+          <Text className="text-white text-[12px] font-semibold ml-1.5">
+            Interested
+          </Text>
+        </Pressable>
+      </View>
     </View>
   );
 });
