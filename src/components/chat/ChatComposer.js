@@ -104,7 +104,7 @@ export default function ChatComposer({
       >
         <View style={{ flex: 1, justifyContent: "flex-end" }}>
           <Pressable
-            onPress={onToggleAttach}
+            onPress={onCloseAttach}
             style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.18)" }}
           />
           <View
