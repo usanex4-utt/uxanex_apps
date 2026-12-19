@@ -38,6 +38,7 @@ import { EMOJIS, seen } from "../../components/chat/chatUtils";
 import ChatHeader from "../../components/chat/ChatHeader";
 import ChatMessage from "../../components/chat/ChatMessage";
 import ChatComposer from "../../components/chat/ChatComposer";
+import PrivateChatCamera from "../../components/chat/PrivateChatCamera";
 import { usePrivateChatMedia } from "./usePrivateChatMedia";
 import ChatSkeleton from "../../components/chat/ChatSkeleton";
 
@@ -176,6 +177,7 @@ export default function ChatScreen({ navigation, route }) {
   const [sending, setSending] = useState(false);
 
   const [attachOpen, setAttachOpen] = useState(false);
+  const [privateCameraOpen, setPrivateCameraOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
@@ -963,7 +965,10 @@ export default function ChatScreen({ navigation, route }) {
             setAttachOpen(true);
           }}
           onCloseAttach={() => setAttachOpen(false)}
-          onCamera={media.openCamera}
+          onCamera={() => {
+            setAttachOpen(false);
+            setPrivateCameraOpen(true);
+          }}
           onPickMedia={media.pickMedia}
           onPickDocument={media.pickDocument}
           onPickAudio={media.pickAudio}
@@ -982,6 +987,12 @@ export default function ChatScreen({ navigation, route }) {
           />
         ) : null}
       </KeyboardAvoidingView>
+
+      <PrivateChatCamera
+        visible={privateCameraOpen}
+        onClose={() => setPrivateCameraOpen(false)}
+        onCapture={(file) => send(file)}
+      />
 
       {menuOpen || moreOpen ? (
         <>
