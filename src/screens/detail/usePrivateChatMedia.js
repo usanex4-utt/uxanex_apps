@@ -19,13 +19,27 @@ const mimeFromName = (name = "") => {
 };
 
 const makeFile = (asset, fallbackName = "attachment") => {
-  const name = asset?.fileName || asset?.name || fallbackName;
+  const mime = asset?.mimeType ||
+    (String(asset?.type || "").includes("/") ? asset.type : "");
+  const fallbackByMime = {
+    "image/jpeg": "photo.jpg",
+    "image/png": "photo.png",
+    "image/webp": "photo.webp",
+    "image/gif": "photo.gif",
+    "video/mp4": "video.mp4",
+    "video/quicktime": "video.mov",
+    "video/webm": "video.webm",
+    "audio/mpeg": "audio.mp3",
+    "audio/mp4": "audio.m4a",
+    "audio/wav": "audio.wav",
+    "audio/ogg": "audio.ogg",
+  };
+  const name = asset?.fileName || asset?.name ||
+    fallbackByMime[mime] || fallbackName;
   return {
     uri: asset?.uri,
     name,
-    type: asset?.mimeType || asset?.type?.startsWith?.("image/") || asset?.type?.startsWith?.("video/")
-      ? (asset?.mimeType || asset?.type)
-      : mimeFromName(name),
+    type: mime || mimeFromName(name),
   };
 };
 
