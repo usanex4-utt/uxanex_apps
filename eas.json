@@ -1,4 +1,3 @@
-
 {
   "cli": {
     "version": ">= 16.0.0",
@@ -8,15 +7,24 @@
     "preview": {
       "distribution": "internal",
       "channel": "preview",
+      "env": {
+        "NODE_ENV": "production"
+      },
       "android": {
         "buildType": "apk"
       }
     },
     "production": {
       "channel": "production",
+      "env": {
+        "NODE_ENV": "production"
+      },
       "android": {
         "buildType": "app-bundle"
       }
     }
+  },
+  "submit": {
+    "production": {}
   }
 }

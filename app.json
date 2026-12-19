@@ -1,13 +1,13 @@
 {
   "expo": {
     "name": "UtaNexa",
-    "slug": "utanexa",
+    "slug": "utanex",
     "version": "1.0.0",
     "runtimeVersion": {
       "policy": "appVersion"
     },
     "updates": {
-      "url": "https://u.expo.dev/034c7db9-4079-4f6d-8eaa-345ca8560874",
+      "url": "",
       "enabled": true,
       "checkAutomatically": "ON_LOAD",
       "fallbackToCacheTimeout": 0
@@ -104,7 +104,7 @@
     },
     "extra": {
       "eas": {
-        "projectId": "034c7db9-4079-4f6d-8eaa-345ca8560874"
+        "projectId": "dbc08c3b-64cf-4620-8b93-7f41e8cc3e88"
       }
     }
   }
