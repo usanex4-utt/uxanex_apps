@@ -19,9 +19,13 @@ import {
   PanResponder,
   Dimensions,
   Alert,
+  useWindowDimensions,
 } from "react-native";
 
-import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { useFocusEffect } from "@react-navigation/native";
@@ -69,6 +73,58 @@ const CATEGORY_OPTIONS = [
   [null, "Remove category", "close-circle-outline"],
 ];
 
+// Moment types shown in the "Create Moment" sheet
+const MOMENT_OPTIONS = [
+  {
+    type: "text",
+    icon: "text-outline",
+    label: "Text",
+    subtitle: "Your thoughts",
+    color: "#A78BFA",
+    bg: "#30264A",
+  },
+  {
+    type: "image",
+    icon: "image-outline",
+    label: "Photo",
+    subtitle: "Capture life",
+    color: "#F472B6",
+    bg: "#48283F",
+  },
+  {
+    type: "video",
+    icon: "videocam-outline",
+    label: "Video",
+    subtitle: "Moving stories",
+    color: "#60A5FA",
+    bg: "#243A55",
+  },
+  {
+    type: "gif",
+    icon: "film-outline",
+    label: "GIF",
+    subtitle: "Express yourself",
+    color: "#34D399",
+    bg: "#20483F",
+  },
+  {
+    type: "countdown",
+    icon: "timer-outline",
+    label: "Countdown",
+    subtitle: "Something exciting",
+    color: "#FBBF24",
+    bg: "#493D24",
+  },
+  {
+    type: "emoji_slider",
+    icon: "happy-outline",
+    label: "Emoji",
+    subtitle: "Show your mood",
+    color: "#FB923C",
+    bg: "#493126",
+  },
+];
+
 const PAGE_FETCH_THRESHOLD = 0.5;
 
 // Fast, no-bounce spring used everywhere for camera open/close
@@ -98,6 +154,21 @@ export default function HomeScreen({ navigation }) {
 
   const { signOut, user } = useAuth();
 
+  // Reactive screen size (updates on rotation / split-screen / foldables)
+  const { width: winW, height: winH } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+
+  // ---------- Responsive values for the Create Moment sheet ----------
+  const isNarrow = winW < 360;
+  const isShort = winH < 700;
+  const sheetPadH = isNarrow ? 16 : 22;
+  const gridGap = 10;
+  const cardWidth = Math.floor((winW - sheetPadH * 2 - gridGap) / 2);
+  const cardMinHeight = isShort || isNarrow ? 80 : 91;
+  const sheetTitleSize = isNarrow ? 21 : 25;
+  const sheetBottomPad = Math.max(insets.bottom, 16) + 14;
+  const sheetMaxHeight = winH * 0.9;
+
   const [filter, setFilter] = useState("all");
   const [menu, setMenu] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
@@ -114,7 +185,7 @@ export default function HomeScreen({ navigation }) {
       onPanResponderRelease: (_, gesture) => {
         if (gesture.dy > 110 || gesture.vy > 1.1) {
           Animated.timing(momentSheetY, {
-            toValue: 700,
+            toValue: 900,
             duration: 180,
             useNativeDriver: true,
           }).start(() => {
@@ -262,6 +333,11 @@ export default function HomeScreen({ navigation }) {
     );
   }, []);
 
+  const closeMomentSheet = useCallback(() => {
+    setMomentCreateOpen(false);
+    momentSheetY.setValue(0);
+  }, [momentSheetY]);
+
   const openMomentVideoPicker = async () => {
     try {
       const permission =
@@ -278,8 +354,7 @@ export default function HomeScreen({ navigation }) {
         quality: 0.85,
       });
       if (result.canceled || !result.assets?.[0]) return;
-      setMomentCreateOpen(false);
-      momentSheetY.setValue(0);
+      closeMomentSheet();
       navigation.navigate("MomentCreate", {
         initialType: "video",
         selectedAsset: result.assets[0],
@@ -749,7 +824,7 @@ export default function HomeScreen({ navigation }) {
             </Pressable>
           </View>
 
-          {/* MOMENT CREATE OPTIONS */}
+          {/* MOMENT CREATE OPTIONS (responsive bottom sheet) */}
 
           <Modal
             visible={momentCreateOpen}
@@ -757,17 +832,14 @@ export default function HomeScreen({ navigation }) {
             animationType="fade"
             statusBarTranslucent
             onShow={() => momentSheetY.setValue(0)}
-            onRequestClose={() => {
-              setMomentCreateOpen(false);
-              momentSheetY.setValue(0);
-            }}
+            onRequestClose={closeMomentSheet}
           >
             <View
               className="flex-1 justify-end"
               style={{ backgroundColor: "rgba(0,0,0,0.72)" }}
             >
               <Pressable
-                onPress={() => setMomentCreateOpen(false)}
+                onPress={closeMomentSheet}
                 style={{
                   position: "absolute",
                   top: 0,
@@ -779,39 +851,45 @@ export default function HomeScreen({ navigation }) {
 
               <Animated.View
                 style={{
-                  minHeight: Dimensions.get("window").height * 0.48,
-                  maxHeight: Dimensions.get("window").height * 0.78,
+                  maxHeight: sheetMaxHeight,
+                  width: "100%",
                   backgroundColor: "#17191F",
                   borderTopLeftRadius: 30,
                   borderTopRightRadius: 30,
                   paddingTop: 12,
-                  paddingHorizontal: 22,
-                  paddingBottom: 30,
+                  paddingHorizontal: sheetPadH,
+                  paddingBottom: sheetBottomPad,
                   borderWidth: 1,
                   borderColor: "rgba(255,255,255,0.08)",
                   transform: [{ translateY: momentSheetY }],
                 }}
               >
-                {/* Drag Handle */}
+                {/* Drag Handle + Header */}
                 <View
                   {...momentSheetPan.panHandlers}
-                  className="items-center pb-5"
+                  className="items-center pb-4"
                 >
                   <View
-                    className="w-11 h-1.5 rounded-full mb-5"
+                    className="w-11 h-1.5 rounded-full mb-4"
                     style={{ backgroundColor: "#555B68" }}
                   />
 
                   <View className="flex-row items-center justify-between w-full">
-                    <View>
+                    <View style={{ flex: 1, paddingRight: 12 }}>
                       <Text
-                        className="text-white text-[25px] font-bold"
-                        style={{ letterSpacing: -0.7 }}
+                        className="text-white font-bold"
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        style={{
+                          fontSize: sheetTitleSize,
+                          letterSpacing: -0.7,
+                        }}
                       >
                         Create Moment
                       </Text>
                       <Text
                         className="text-[13px] mt-1"
+                        numberOfLines={1}
                         style={{ color: "#9298A5" }}
                       >
                         Share a little piece of your world.
@@ -819,10 +897,7 @@ export default function HomeScreen({ navigation }) {
                     </View>
 
                     <Pressable
-                      onPress={() => {
-                        setMomentCreateOpen(false);
-                        momentSheetY.setValue(0);
-                      }}
+                      onPress={closeMomentSheet}
                       className="w-10 h-10 rounded-full items-center justify-center"
                       style={{ backgroundColor: "#252832" }}
                     >
@@ -831,153 +906,114 @@ export default function HomeScreen({ navigation }) {
                   </View>
                 </View>
 
-                {/* Section Label */}
-                <Text
-                  className="text-[11px] font-bold mb-3"
-                  style={{
-                    color: "#777F90",
-                    letterSpacing: 1.5,
-                  }}
+                {/* Scrollable content so small screens never clip */}
+                <ScrollView
+                  showsVerticalScrollIndicator={false}
+                  bounces={false}
+                  overScrollMode="never"
                 >
-                  CHOOSE YOUR MOMENT
-                </Text>
+                  {/* Section Label */}
+                  <Text
+                    className="text-[11px] font-bold mb-3"
+                    style={{
+                      color: "#777F90",
+                      letterSpacing: 1.5,
+                    }}
+                  >
+                    CHOOSE YOUR MOMENT
+                  </Text>
 
-                {/* Creative Options */}
-                <View className="flex-row flex-wrap justify-between">
-                  {[
-                    {
-                      type: "text",
-                      icon: "text-outline",
-                      label: "Text",
-                      subtitle: "Your thoughts",
-                      color: "#A78BFA",
-                      bg: "#30264A",
-                    },
-                    {
-                      type: "image",
-                      icon: "image-outline",
-                      label: "Photo",
-                      subtitle: "Capture life",
-                      color: "#F472B6",
-                      bg: "#48283F",
-                    },
-                    {
-                      type: "video",
-                      icon: "videocam-outline",
-                      label: "Video",
-                      subtitle: "Moving stories",
-                      color: "#60A5FA",
-                      bg: "#243A55",
-                    },
-                    {
-                      type: "gif",
-                      icon: "film-outline",
-                      label: "GIF",
-                      subtitle: "Express yourself",
-                      color: "#34D399",
-                      bg: "#20483F",
-                    },
-                    {
-                      type: "countdown",
-                      icon: "timer-outline",
-                      label: "Countdown",
-                      subtitle: "Something exciting",
-                      color: "#FBBF24",
-                      bg: "#493D24",
-                    },
-                    {
-                      type: "emoji_slider",
-                      icon: "happy-outline",
-                      label: "Emoji",
-                      subtitle: "Show your mood",
-                      color: "#FB923C",
-                      bg: "#493126",
-                    },
-                  ].map((item) => (
-                    <Pressable
-                      key={item.type}
-                      onPress={() => {
-                        if (item.type === "video") {
-                          openMomentVideoPicker();
-                          return;
-                        }
+                  {/* Creative Options */}
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      flexWrap: "wrap",
+                      justifyContent: "space-between",
+                    }}
+                  >
+                    {MOMENT_OPTIONS.map((item) => (
+                      <Pressable
+                        key={item.type}
+                        onPress={() => {
+                          if (item.type === "video") {
+                            openMomentVideoPicker();
+                            return;
+                          }
 
-                        setMomentCreateOpen(false);
-                        momentSheetY.setValue(0);
+                          closeMomentSheet();
 
-                        navigation.navigate("MomentCreate", {
-                          initialType: item.type,
-                        });
-                      }}
-                      className="rounded-2xl mb-3"
-                      style={{
-                        width: "48.3%",
-                        minHeight: 91,
-                        padding: 12,
-                        backgroundColor: "#20232C",
-                        borderWidth: 1,
-                        borderColor: "#303440",
-                      }}
-                    >
-                      <View className="flex-row items-center">
+                          navigation.navigate("MomentCreate", {
+                            initialType: item.type,
+                          });
+                        }}
+                        className="rounded-2xl active:opacity-80"
+                        style={{
+                          width: cardWidth,
+                          minHeight: cardMinHeight,
+                          padding: isNarrow ? 10 : 12,
+                          marginBottom: gridGap,
+                          backgroundColor: "#20232C",
+                          borderWidth: 1,
+                          borderColor: "#303440",
+                        }}
+                      >
                         <View
-                          className="w-10 h-10 rounded-xl items-center justify-center"
-                          style={{ backgroundColor: item.bg }}
+                          className="rounded-xl items-center justify-center"
+                          style={{
+                            width: isNarrow ? 36 : 40,
+                            height: isNarrow ? 36 : 40,
+                            backgroundColor: item.bg,
+                          }}
                         >
                           <Ionicons
                             name={item.icon}
-                            size={22}
+                            size={isNarrow ? 20 : 22}
                             color={item.color}
                           />
                         </View>
 
-                        <View className="flex-1 items-end">
-                          <Ionicons
-                            name="arrow-up-right"
-                            size={17}
-                            color="#697181"
-                          />
-                        </View>
-                      </View>
+                        <Text
+                          className="text-white font-bold mt-2"
+                          numberOfLines={1}
+                          style={{ fontSize: isNarrow ? 13 : 14 }}
+                        >
+                          {item.label}
+                        </Text>
 
-                      <Text className="text-white text-[14px] font-bold mt-2">
-                        {item.label}
-                      </Text>
+                        <Text
+                          className="mt-0.5"
+                          numberOfLines={1}
+                          style={{
+                            color: "#9298A5",
+                            fontSize: isNarrow ? 9.5 : 10,
+                          }}
+                        >
+                          {item.subtitle}
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </View>
 
-                      <Text
-                        className="text-[10px] mt-0.5"
-                        style={{ color: "#9298A5" }}
-                      >
-                        {item.subtitle}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </View>
-
-                {/* Footer */}
-                <View
-                  className="flex-row items-center justify-center mt-1 pt-3"
-                  style={{
-                    borderTopWidth: 1,
-                    borderTopColor: "#292D37",
-                  }}
-                >
-                  <Ionicons
-                    name="sparkles"
-                    size={14}
-                    color="#A78BFA"
-                  />
-                  <Text
-                    className="text-[11px] ml-2"
-                    style={{ color: "#9298A5" }}
+                  {/* Footer */}
+                  <View
+                    className="flex-row items-center justify-center mt-1 pt-3"
+                    style={{
+                      borderTopWidth: 1,
+                      borderTopColor: "#292D37",
+                    }}
                   >
-                    Every moment deserves to be shared.
-                  </Text>
-                </View>
+                    <Ionicons name="sparkles" size={14} color="#A78BFA" />
+                    <Text
+                      className="text-[11px] ml-2"
+                      style={{ color: "#9298A5" }}
+                    >
+                      Every moment deserves to be shared.
+                    </Text>
+                  </View>
+                </ScrollView>
               </Animated.View>
             </View>
           </Modal>
-
 
           {/* CREATE SHEET */}
 
