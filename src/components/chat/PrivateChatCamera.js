@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Modal, View, Text, Pressable, ActivityIndicator, Alert } from "react-native";
 import { CameraView, useCameraPermissions, useMicrophonePermissions } from "expo-camera";
 import { Ionicons } from "@expo/vector-icons";
@@ -12,6 +12,12 @@ export default function PrivateChatCamera({ visible, onClose, onCapture }) {
   const [busy, setBusy] = useState(false);
   const [recording, setRecording] = useState(false);
   const [videoMode, setVideoMode] = useState(false);
+
+  useEffect(() => {
+    if (visible && !cameraPermission?.granted && cameraPermission?.canAskAgain !== false) {
+      requestCameraPermission();
+    }
+  }, [visible, cameraPermission?.granted, cameraPermission?.canAskAgain, requestCameraPermission]);
 
   const close = () => {
     if (recording) cameraRef.current?.stopRecording();
@@ -89,7 +95,7 @@ export default function PrivateChatCamera({ visible, onClose, onCapture }) {
             ref={cameraRef}
             style={{ flex: 1 }}
             facing="back"
-            mode="video"
+            mode={videoMode ? "video" : "picture"}
             onCameraReady={() => setReady(true)}
           />
         ) : (
