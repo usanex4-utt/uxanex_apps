@@ -596,7 +596,7 @@ function ReelItem(props) {
       <View
         className="absolute right-2.5 items-center"
         style={{
-          bottom: insets.bottom + (isSmall ? 48 : 54),
+          bottom: insets.bottom + (isSmall ? 58 : 64),
           gap: isSmall ? 14 : 18,
         }}
       >
