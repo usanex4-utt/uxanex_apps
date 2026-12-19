@@ -30,7 +30,16 @@ export default function CoupleMessage({ item, user, accent, isMine }) {
       } ${
         isMine ? "rounded-br-md" : "rounded-bl-md"
       } ${isPending ? "opacity-70" : ""}`}
-      style={{\n        backgroundColor: isMine ? "rgba(31,105,205,0.96)" : "rgba(250,252,255,0.94)",\n        borderWidth: 1,\n        borderColor: isMine ? "rgba(135,190,255,0.55)" : "rgba(255,255,255,0.95)",\n        shadowColor: isMine ? "#1d5da8" : "#66758a",\n        shadowOpacity: 0.16,\n        shadowRadius: 9,\n        shadowOffset: { width: 0, height: 3 },\n        elevation: 2,\n      }}
+      style={{
+        backgroundColor: isMine ? "rgba(31,105,205,0.96)" : "rgba(250,252,255,0.94)",
+        borderWidth: 1,
+        borderColor: isMine ? "rgba(135,190,255,0.55)" : "rgba(255,255,255,0.95)",
+        shadowColor: isMine ? "#1d5da8" : "#66758a",
+        shadowOpacity: 0.16,
+        shadowRadius: 9,
+        shadowOffset: { width: 0, height: 3 },
+        elevation: 2,
+      }}
     >
       {isImg && url ? (
         <Pressable onPress={() => Linking.openURL(url)}>
