@@ -145,7 +145,7 @@ const CaptionBlock = memo(function CaptionBlock({
         </View>
       ) : null}
 
-      <View className="flex-row gap-2 mt-2">
+      <View className="flex-row gap-2 mt-2" style={{ transform: [{ translateY: 10 }] }}>
         <Pressable
           onPress={onNotInterested}
           className="flex-1 flex-row items-center justify-center h-9 px-2 rounded-full bg-black/35 border border-white/25 active:opacity-70"
