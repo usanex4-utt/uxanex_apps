@@ -38,7 +38,7 @@ import { EMOJIS, seen } from "../../components/chat/chatUtils";
 import ChatHeader from "../../components/chat/ChatHeader";
 import ChatMessage from "../../components/chat/ChatMessage";
 import ChatComposer from "../../components/chat/ChatComposer";
-import { useCoupleMedia } from "./couple/useCoupleMedia";
+import { usePrivateChatMedia } from "./usePrivateChatMedia";
 import ChatSkeleton from "../../components/chat/ChatSkeleton";
 
 import {  PrivacySheet, MediaSheet, MenuList } from "../../components/chat/ChatSheets";
@@ -528,13 +528,13 @@ export default function ChatScreen({ navigation, route }) {
             form: formData,
           });
 
-          if (!upload?.media_url) {
+          if (!upload?.success || !upload?.media_url || !upload?.media_type) {
             throw new Error("Upload failed");
           }
 
           const sent = await chatController.sendMessage({
             peerId: peerNumericId,
-            content: body || "",
+            content: body || file.name || "",
             mediaUrl: upload.media_url,
             mediaType: upload.media_type,
             replyToMessageId: replyId,
@@ -585,7 +585,7 @@ export default function ChatScreen({ navigation, route }) {
 
 
 
-  const media = useCoupleMedia({
+  const media = usePrivateChatMedia({
     uploadAndSend: (file) => send(file),
     closeAttach: () => setAttachOpen(false),
   });
