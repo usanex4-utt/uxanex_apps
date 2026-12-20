@@ -465,11 +465,34 @@ export default function HomeScreen({ navigation }) {
 
   const shown = useMemo(() => {
     const connections = Array.isArray(all) ? all : [];
+    const filtered = filter === "all"
+      ? connections
+      : connections.filter((person) => person.category === filter);
 
-    if (filter === "all") return connections;
+    // A reaction moves that existing connection row to the top.
+    // Keep the normal ConnectionRow design; only its activity time changes.
+    const latestByPeer = new Map();
+    reactionNotifications.forEach((notification) => {
+      const peerKey = String(notification?.actor?.user_id || "");
+      if (!peerKey) return;
+      const current = latestByPeer.get(peerKey);
+      const stamp = new Date(notification.updated_at || notification.created_at || 0).getTime();
+      const currentStamp = current
+        ? new Date(current.updated_at || current.created_at || 0).getTime()
+        : -1;
+      if (!current || stamp > currentStamp) latestByPeer.set(peerKey, notification);
+    });
 
-    return connections.filter((person) => person.category === filter);
-  }, [all, filter]);
+    return filtered
+      .map((person, index) => {
+        const key = String(person?.user_id || "");
+        const reaction = latestByPeer.get(key);
+        return reaction
+          ? { ...person, last_message_at: reaction.updated_at || reaction.created_at, _reactionAt: new Date(reaction.updated_at || reaction.created_at || 0).getTime(), _originalIndex: index }
+          : { ...person, _reactionAt: -1, _originalIndex: index };
+      })
+      .sort((a, b) => b._reactionAt - a._reactionAt || a._originalIndex - b._originalIndex);
+  }, [all, filter, reactionNotifications]);
 
   const title =
     FILTERS.find((item) => item.key === filter)?.label || "All Connected";
@@ -571,38 +594,6 @@ export default function HomeScreen({ navigation }) {
   const HeaderComponent = useMemo(
     () => (
       <View className="pt-1">
-        {reactionNotifications.length > 0 ? (
-          <View style={{ paddingHorizontal: 14, paddingTop: 8, paddingBottom: 4 }}>
-            {reactionNotifications.slice(0, 3).map((item) => (
-              <Pressable
-                key={String(item.id)}
-                onPress={() => openReactionNotification(item)}
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  paddingHorizontal: 12,
-                  paddingVertical: 10,
-                  marginBottom: 7,
-                  borderRadius: 15,
-                  backgroundColor: "rgba(26,26,26,0.94)",
-                }}
-              >
-                <Avatar uri={item.actor?.profile_photo} name={item.actor?.name || "User"} size={38} />
-                <View style={{ flex: 1, marginLeft: 10 }}>
-                  <Text style={{ color: "#FFFFFF", fontSize: 13, fontWeight: "700" }} numberOfLines={1}>
-                    {item.is_outgoing
-                      ? `You reacted to ${item.actor?.name || "someone"}'s message`
-                      : `${item.actor?.name || "Someone"} reacted to your message`}
-                  </Text>
-                  <Text style={{ color: "#A5A5A5", fontSize: 12, marginTop: 2 }} numberOfLines={1}>
-                    Open conversation
-                  </Text>
-                </View>
-                <Text style={{ fontSize: 23, marginLeft: 8 }}>{item.emoji}</Text>
-              </Pressable>
-            ))}
-          </View>
-        ) : null}
         <MomentStrip
           refreshKey={refreshing}
           onCreate={() => setMomentCreateOpen(true)}
