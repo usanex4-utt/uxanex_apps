@@ -517,11 +517,12 @@ export default function HomeScreen({ navigation }) {
 
       if (type === "reel") {
         navigation.navigate("ReelUpload");
-      } else {
-        navigation.navigate("Profile", {
-          me: true,
-          edit: Date.now(),
-        });
+      } else if (type === "post") {
+        navigation.navigate("PostCreate");
+      } else if (type === "moment") {
+        navigation.navigate("MomentCreate", { initialType: "image" });
+      } else if (type === "edit-profile") {
+        navigation.navigate("Profile", { me: true, edit: Date.now() });
       }
     },
     [navigation]
