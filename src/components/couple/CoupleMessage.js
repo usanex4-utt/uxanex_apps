@@ -1,4 +1,3 @@
-
 import React from "react";
 import { View, Text, Pressable, Image, Linking } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -7,9 +6,17 @@ import { absUrl } from "../../api/client";
 import { parseTime } from "../chat/chatUtils";
 
 const tick = (item) => {
-  if (item.status === "seen") return ["checkmark-done", "#e8f9ff"];
-  if (item.status === "delivered") return ["checkmark-done", "rgba(255,255,255,0.75)"];
-  if (item.status === "sent") return ["checkmark", "rgba(255,255,255,0.75)"];
+  const status = String(item?.status || "").toLowerCase();
+
+  if (status === "seen" || status === "read") {
+    return ["checkmark-done", "#ff69b4"];
+  }
+  if (status === "delivered") {
+    return ["checkmark-done", "rgba(255,255,255,0.9)"];
+  }
+  if (status === "sent") {
+    return ["checkmark", "rgba(255,255,255,0.9)"];
+  }
   return ["time-outline", "rgba(255,255,255,0.75)"];
 };
 
@@ -124,7 +131,7 @@ export default function CoupleMessage({ item, user, accent, isMine }) {
         </Text>
 
         {isMine && ti ? (
-          <Ionicons name={ti} size={14} color={tc} />
+          <Ionicons name={ti} size={15} color={tc} />
         ) : null}
       </View>
     </View>
