@@ -38,6 +38,7 @@ export default function ProfileScreen({ navigation, route }) {
   const [reels, setReels] = useState([]);
   const [saved, setSaved] = useState([]);
   const [reposts, setReposts] = useState([]);
+  const [postItems, setPostItems] = useState([]);
   const thumbnailBackfillRequested = useRef(false);
 
   const [err, setErr] = useState("");
@@ -155,16 +156,14 @@ export default function ProfileScreen({ navigation, route }) {
 const loadTab = useCallback(async () => {
   if (!uid) return;
 
-  if (tab === "posts") {
-    setTabLoading(false);
-    return;
-  }
-
   setTabLoading(true);
   const uploadedReel = tab === "reels" && isMe ? route.params?.uploadedReel : null;
 
   try {
-    if (tab === "reels") {
+    if (tab === "posts") {
+      const d = await api(isMe ? EP.postsMine : EP.postsUser(uid));
+      setPostItems(d.posts || []);
+    } else if (tab === "reels") {
       if (uploadedReel?.id) {
         setReels((current) => [
           uploadedReel,
@@ -189,6 +188,7 @@ const loadTab = useCallback(async () => {
     if (tab === "reels") setReels(uploadedReel?.id ? [uploadedReel] : []);
     else if (tab === "saved") setSaved([]);
     else if (tab === "reposts") setReposts([]);
+    else if (tab === "posts") setPostItems([]);
   } finally {
     setTabLoading(false);
   }
@@ -204,6 +204,13 @@ const loadTab = useCallback(async () => {
 useEffect(() => {
   loadTab();
 }, [loadTab]);
+
+useEffect(() => {
+  if (route.params?.openPostsTab) {
+    setTab("posts");
+    navigation.setParams({ openPostsTab: undefined });
+  }
+}, [route.params?.openPostsTab, navigation]);
 
 useEffect(() => {
   if (!isMe || thumbnailBackfillRequested.current) return;
@@ -241,7 +248,7 @@ useEffect(() => {
     connected: p?.stats?.connected ?? 0,
     posts: p?.stats?.posts ?? 0,
   };
-  const posts = (p?.content || []).filter((x) => x.media_url);
+  const posts = postItems.length ? postItems : (p?.content || []).filter((x) => x.media_url);
 
   /* ── Save profile ── */
   const saveProfile = async () => {
