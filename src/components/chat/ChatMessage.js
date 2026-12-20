@@ -373,6 +373,7 @@ const Message = memo(
     me,
     isMine,
     onDelete,
+    onPin,
     onEdit,
     onReply,
     onJumpToMessage,
@@ -396,7 +397,6 @@ const Message = memo(
     const [imageViewerOpen, setImageViewerOpen] = useState(false);
     const [imageViewerHeaderVisible, setImageViewerHeaderVisible] = useState(true);
     const [reactionPopupOpen, setReactionPopupOpen] = useState(false);
-    const [messagePinned, setMessagePinned] = useState(false);
     const [fullEmojiPickerOpen, setFullEmojiPickerOpen] = useState(false);
     const { width: windowWidth, height: windowHeight } = useWindowDimensions();
     const messageRowRef = useRef(null);
@@ -1111,7 +1111,7 @@ const Message = memo(
                         if (m.content) await Clipboard.setStringAsync(String(m.content));
                         else if (m.media_url) await Clipboard.setStringAsync(String(absUrl(m.media_url)));
                       }},
-                      { label: messagePinned ? "Unpin" : "Pin", icon: messagePinned ? "pin" : "pin-outline", action: () => setMessagePinned((v) => !v) },
+                      { label: m.is_pinned ? "Unpin" : "Pin", icon: m.is_pinned ? "pin" : "pin-outline", action: () => onPin?.(m) },
                       { label: "Delete", icon: "trash-outline", danger: true, action: () => onDelete?.(m) },
                     ].map((item) => (
                       <Pressable key={item.label} onPress={async () => {
@@ -1143,6 +1143,7 @@ const Message = memo(
     prev.isMine === next.isMine &&
     prev.me?.id === next.me?.id &&
     prev.onDelete === next.onDelete &&
+    prev.onPin === next.onPin &&
     prev.replyMessage === next.replyMessage &&
     prev.onReply === next.onReply &&
     prev.onEdit === next.onEdit &&
