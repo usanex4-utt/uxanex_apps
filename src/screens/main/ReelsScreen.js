@@ -47,6 +47,7 @@ export default function ReelsScreen({ navigation }) {
   const [focused, setFocused] = useState(true);
   const [sheet, setSheet] = useState(null);
   const [expandedCaptions, setExpandedCaptions] = useState({});
+  const [createSheetVisible, setCreateSheetVisible] = useState(false);
 
   const tabBarBase = isSmall
     ? TAB_BAR_SMALL
@@ -278,6 +279,14 @@ export default function ReelsScreen({ navigation }) {
   const showSkeleton =
     (feed.reels.length === 0 && !feed.hasAttempted) || h <= 0;
 
+  const handleCreatePick = (type) => {
+    setCreateSheetVisible(false);
+    if (type === "reel") navigation.navigate("ReelUpload");
+    else if (type === "post") navigation.navigate("PostCreate");
+    else if (type === "moment") navigation.navigate("MomentCreate", { initialType: "image" });
+    else if (type === "edit-profile") navigation.navigate("Profile", { me: true, edit: Date.now() });
+  };
+
   // MAIN RENDER
   return (
     <View className="flex-1 bg-black md:bg-neutral-950 items-center">
@@ -289,7 +298,7 @@ export default function ReelsScreen({ navigation }) {
         <ReelsTopBar
           top={topOffset}
           muted={playback.muted}
-          onAdd={() => navigation.navigate("ReelUpload")}
+          onAdd={() => setCreateSheetVisible(true)}
           onToggleMute={playback.toggleMute}
         />
 
@@ -450,6 +459,12 @@ export default function ReelsScreen({ navigation }) {
           )}
         </View>
       </View>
+
+      <CreateSheet
+        visible={createSheetVisible}
+        onClose={() => setCreateSheetVisible(false)}
+        onPick={handleCreatePick}
+      />
 
       {/* COMMENTS SHEET */}
       <ReelCommentsSheet
