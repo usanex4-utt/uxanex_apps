@@ -174,6 +174,17 @@ const slice = createSlice({
       message.reactions = reactions;
     },
 
+    chatReactionDeleted(state, action) {
+      const { message_id, reaction_id, actor_id } = action.payload || {};
+      if (message_id == null) return;
+      const message = state.entities[String(message_id)];
+      if (!message) return;
+      message.reactions = (Array.isArray(message.reactions) ? message.reactions : []).filter((item) => {
+        if (reaction_id != null && String(item.id) === String(reaction_id)) return false;
+        return !(actor_id != null && String(item.actor_id ?? item.actor?.id) === String(actor_id));
+      });
+    },
+
     chatMessageEdited(state, action) {
       const updated = action.payload;
 
@@ -245,6 +256,7 @@ export const {
   chatMessageReceived,
   chatMessageEdited,
   chatReactionUpdated,
+  chatReactionDeleted,
   chatHistoryLoaded,
   chatAckReceived,
   chatReceiptReceived,
