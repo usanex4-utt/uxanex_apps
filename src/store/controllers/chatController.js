@@ -5,6 +5,7 @@ import { getChatSocket, getNotifySocket, disconnectAll } from "../../lib/socket/
 import {
   chatMessageReceived,
   chatMessageEdited,
+  chatReactionUpdated,
   chatAckReceived,
   chatReceiptReceived,
   chatTypingUpdate,
@@ -191,6 +192,46 @@ start({ dispatch, userId, navigationRef } = {}) {
     });
   }
 
+  sendReaction({ peerId, messageId, emoji }) {
+    if (!peerId || !messageId || !emoji) {
+      return Promise.resolve({ success: false, error: "invalid_payload" });
+    }
+    const socket = getChatSocket();
+    if (!socket.connected) {
+      return Promise.resolve({ success: false, error: "offline" });
+    }
+    return new Promise((resolve) => {
+      socket.timeout(10000).emit(
+        "chat:reaction",
+        { peerId: Number(peerId), messageId: Number(messageId), emoji: String(emoji) },
+        (timeoutError, result) => {
+          if (timeoutError || result?.status !== "saved") {
+            resolve({ success: false, error: result?.error || "reaction_failed" });
+            return;
+          }
+          resolve({ success: true, data: result });
+        }
+      );
+    });
+  }
+
+  loadReactionNotifications() {
+    const socket = getChatSocket();
+    if (!socket.connected) return Promise.resolve([]);
+    return new Promise((resolve) => {
+      socket.timeout(8000).emit("chat:reaction:notifications", (error, result) => {
+        resolve(!error && result?.status === "ok" && Array.isArray(result.items) ? result.items : []);
+      });
+    });
+  }
+
+  markReactionNotificationRead(notificationId) {
+    const socket = getChatSocket();
+    if (socket.connected && notificationId) {
+      socket.emit("chat:reaction:read", { notificationId: Number(notificationId) });
+    }
+  }
+
   editMessage({ peerId, messageId, content }) {
     if (!peerId || !messageId || !String(content || "").trim()) {
       return Promise.resolve({
@@ -319,6 +360,26 @@ start({ dispatch, userId, navigationRef } = {}) {
         } else {
           d(incrementUnreadCount({ userId: peerId }));
         }
+      }
+    });
+
+    s.on("chat:reaction:update", (payload) => {
+      if (payload?.reaction && payload?.message_id != null) {
+        d(chatReactionUpdated(payload));
+      }
+    });
+
+    s.on("chat:reaction:notification", (notification) => {
+      if (!notification) return;
+      const isSameChat = this.focusedPeerId != null &&
+        Number(notification.actor?.id) === Number(this.focusedPeerId);
+      if (isSameChat) {
+        _emitGlobalNotification({
+          type: "message_reaction",
+          senderName: notification.actor?.name || "Someone",
+          message: `reacted to your message ${notification.emoji || ""}`,
+          _onPress: null,
+        });
       }
     });
 
