@@ -677,6 +677,8 @@ const Message = memo(
             onPress={() => {
               if (isSelectionMode) {
                 onSelect?.(m);
+              } else if (reactionPopupOpen) {
+                setReactionPopupOpen(false);
               }
             }}
             onLongPress={() => {
