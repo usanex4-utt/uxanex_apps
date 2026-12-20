@@ -1053,6 +1053,22 @@ export default function ChatScreen({ navigation, route }) {
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         className="flex-1"
       >
+        {latestPinnedMessage ? (
+          <Pressable
+            onPress={() => jumpToMessage(latestPinnedMessage)}
+            android_ripple={{ color: "rgba(255,255,255,0.10)" }}
+            style={{ marginHorizontal: 12, marginTop: 8, marginBottom: 6, paddingHorizontal: 13, paddingVertical: 10, minHeight: 54, borderRadius: 12, backgroundColor: "#202124", borderLeftWidth: 3, borderLeftColor: "#B8B8B8", flexDirection: "row", alignItems: "center" }}
+          >
+            <Ionicons name="pin" size={18} color="#E0E0E0" />
+            <View style={{ flex: 1, marginLeft: 10 }}>
+              <Text style={{ color: "#BDBDBD", fontSize: 10, fontWeight: "700", letterSpacing: 0.4 }}>PINNED MESSAGE</Text>
+              <Text numberOfLines={1} style={{ color: "#FFFFFF", fontSize: 13, marginTop: 3 }}>
+                {latestPinnedMessage.content || (latestPinnedMessage.media_type ? latestPinnedMessage.media_type + " message" : "Message")}
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color="#A0A0A0" />
+          </Pressable>
+        ) : null}
         {loading && messages.length === 0 ? (
           <ChatSkeleton isCouple={false} />
         ) : (
@@ -1106,21 +1122,6 @@ export default function ChatScreen({ navigation, route }) {
             ListHeaderComponent={
               <View>
                 <ChatMessage.Header peer={peer} name={name} />
-                {latestPinnedMessage ? (
-                  <Pressable
-                    onPress={() => jumpToMessage(latestPinnedMessage)}
-                    style={{ marginHorizontal: 4, marginBottom: 10, paddingHorizontal: 13, paddingVertical: 10, borderRadius: 12, backgroundColor: "rgba(34,34,34,0.96)", borderLeftWidth: 3, borderLeftColor: "#A8A8A8", flexDirection: "row", alignItems: "center" }}
-                  >
-                    <Ionicons name="pin" size={17} color="#D8D8D8" />
-                    <View style={{ flex: 1, marginLeft: 9 }}>
-                      <Text style={{ color: "#BDBDBD", fontSize: 10, fontWeight: "600" }}>PINNED MESSAGE</Text>
-                      <Text numberOfLines={1} style={{ color: "#FFFFFF", fontSize: 13, marginTop: 2 }}>
-                        {latestPinnedMessage.content || (latestPinnedMessage.media_type ? latestPinnedMessage.media_type + " message" : "Message")}
-                      </Text>
-                    </View>
-                    <Ionicons name="chevron-forward" size={17} color="#A0A0A0" />
-                  </Pressable>
-                ) : null}
               </View>
             }
             ListEmptyComponent={
