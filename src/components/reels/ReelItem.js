@@ -514,296 +514,325 @@ function ReelItem(props) {
   };
 
   return (
-    <View
-      style={{ height: containerHeight }}
-      className="w-full bg-black overflow-hidden relative"
+   
+<View
+  style={{ height: containerHeight }}
+  className="w-full bg-black overflow-hidden relative"
+>
+  {/* VIDEO WRAPPER */}
+  <View
+    style={{ height: "100%", zIndex: 0 }}
+    className="w-full bg-black"
+  >
+    {videoUrl && shouldLoadVideo ? (
+      <Video
+        ref={(ref) => {
+          if (ref) videoRefs.current[item.id] = ref;
+          else delete videoRefs.current[item.id];
+        }}
+        source={{ uri: videoUrl }}
+        posterSource={thumbnailUrl ? { uri: thumbnailUrl } : undefined}
+        usePoster={!!thumbnailUrl}
+        style={mediaStyle}
+        videoStyle={videoInnerStyle}
+        resizeMode={ResizeMode.COVER}
+        isLooping={false}
+        isMuted={!isActive || muted}
+        shouldPlay={isVisible && !paused}
+        progressUpdateIntervalMillis={500}
+        onPlaybackStatusUpdate={(status) => {
+          if (!status.isLoaded) return;
+
+          if (!progress.current) progress.current = {};
+
+          const duration =
+            status.durationMillis || progress.current[item.id]?.dur || 0;
+          const position = status.positionMillis || 0;
+
+          progress.current[item.id] = {
+            pos: position,
+            dur: duration,
+          };
+
+          if (
+            position < 500 &&
+            lastAutoAdvanceId.current === item.id
+          ) {
+            lastAutoAdvanceId.current = null;
+          }
+
+          if (
+            activeRef.current?.id === item.id &&
+            duration &&
+            !scrubbingRef.current
+          ) {
+            progressAnim.setValue(
+              Math.min(1, position / duration)
+            );
+          }
+
+          if (
+            status.didJustFinish &&
+            activeRef.current?.id === item.id &&
+            lastAutoAdvanceId.current !== item.id
+          ) {
+            lastAutoAdvanceId.current = item.id;
+            if (typeof goToNext === "function") {
+              goToNext(index);
+            }
+          }
+        }}
+      />
+    ) : videoUrl && thumbnailUrl ? (
+      <Image
+        source={{ uri: thumbnailUrl }}
+        style={mediaStyle}
+        resizeMode="cover"
+      />
+    ) : videoUrl ? (
+      <View className="flex-1 bg-black" />
+    ) : (
+      <View className="flex-1 bg-neutral-900 items-center justify-center">
+        <Ionicons
+          name="videocam-off-outline"
+          size={45}
+          color="#888"
+        />
+        <Text className="text-white/60 mt-2 text-sm sm:text-base">
+          Video unavailable
+        </Text>
+      </View>
+    )}
+
+    <Pressable
+      style={StyleSheet.absoluteFill}
+      onPress={handlePress}
+      onLongPress={handleLongPress}
+      delayLongPress={450}
+    />
+  </View>
+
+  {/* PAUSE / PLAY ANIMATION */}
+  {isActive && pauseIcon ? (
+    <Animated.View
+      pointerEvents="none"
+      style={[
+        StyleSheet.absoluteFill,
+        {
+          opacity: pauseAnim,
+          alignItems: "center",
+          justifyContent: "center",
+          zIndex: 50,
+        },
+      ]}
     >
-      {/* VIDEO WRAPPER */}
-      <View style={{ height: "100%", zIndex: 0 }} className="w-full bg-black">
-        {videoUrl && shouldLoadVideo ? (
-          <Video
-            ref={(ref) => {
-              if (ref) videoRefs.current[item.id] = ref;
-              else delete videoRefs.current[item.id];
-            }}
-            source={{ uri: videoUrl }}
-            posterSource={thumbnailUrl ? { uri: thumbnailUrl } : undefined}
-            usePoster={!!thumbnailUrl}
-            style={mediaStyle}
-            videoStyle={videoInnerStyle}
-            resizeMode={ResizeMode.COVER}
-            isLooping={false}
-            isMuted={!isActive || muted}
-            shouldPlay={isVisible && !paused}
-            progressUpdateIntervalMillis={500}
-            onPlaybackStatusUpdate={(status) => {
-              if (!status.isLoaded) return;
-
-              if (!progress.current) progress.current = {};
-
-              const duration =
-                status.durationMillis || progress.current[item.id]?.dur || 0;
-              const position = status.positionMillis || 0;
-
-              progress.current[item.id] = { pos: position, dur: duration };
-
-              if (position < 500 && lastAutoAdvanceId.current === item.id) {
-                lastAutoAdvanceId.current = null;
-              }
-
-              if (
-                activeRef.current?.id === item.id &&
-                duration &&
-                !scrubbingRef.current
-              ) {
-                progressAnim.setValue(Math.min(1, position / duration));
-              }
-
-              if (
-                status.didJustFinish &&
-                activeRef.current?.id === item.id &&
-                lastAutoAdvanceId.current !== item.id
-              ) {
-                lastAutoAdvanceId.current = item.id;
-                if (typeof goToNext === "function") goToNext(index);
-              }
-            }}
-          />
-        ) : videoUrl && thumbnailUrl ? (
-          <Image
-            source={{ uri: thumbnailUrl }}
-            style={mediaStyle}
-            resizeMode="cover"
-          />
-        ) : videoUrl ? (
-          <View className="flex-1 bg-black" />
-        ) : (
-          <View className="flex-1 bg-neutral-900 items-center justify-center">
-            <Ionicons name="videocam-off-outline" size={45} color="#888" />
-            <Text className="text-white/60 mt-2 text-sm sm:text-base">
-              Video unavailable
-            </Text>
-          </View>
-        )}
-
-        <Pressable
-          style={StyleSheet.absoluteFill}
-          onPress={handlePress}
-          onLongPress={handleLongPress}
-          delayLongPress={450}
+      <View className="w-16 h-16 sm:w-20 sm:h-20 lg:w-24 lg:h-24 rounded-full bg-black/55 border border-white/20 items-center justify-center">
+        <Ionicons
+          name={pauseIcon === "play" ? "play" : "pause"}
+          size={pauseIconSize}
+          color="#fff"
         />
       </View>
+    </Animated.View>
+  ) : null}
 
-      {/* PAUSE / PLAY ANIMATION */}
-      {isActive && pauseIcon ? (
-        <Animated.View
-          pointerEvents="none"
-          style={[
-            StyleSheet.absoluteFill,
-            {
-              opacity: pauseAnim,
-              alignItems: "center",
-              justifyContent: "center",
-              zIndex: 50,
-            },
-          ]}
-        >
-          <View className="w-16 h-16 sm:w-20 sm:h-20 lg:w-24 lg:h-24 rounded-full bg-black/55 border border-white/20 items-center justify-center">
-            <Ionicons
-              name={pauseIcon === "play" ? "play" : "pause"}
-              size={pauseIconSize}
-              color="#fff"
-            />
-          </View>
-        </Animated.View>
-      ) : null}
+  {/* DOUBLE TAP HEART ANIMATION */}
+  {isActive ? (
+    <Animated.View
+      pointerEvents="none"
+      style={[
+        StyleSheet.absoluteFill,
+        {
+          alignItems: "center",
+          justifyContent: "center",
+          opacity: heartOpacity,
+          transform: [{ scale: heartScale }],
+          zIndex: 60,
+        },
+      ]}
+    >
+      <Ionicons name="heart" size={heartSize} color="#ff2d55" />
+    </Animated.View>
+  ) : null}
 
-      {/* DOUBLE TAP HEART ANIMATION */}
-      {isActive ? (
-        <Animated.View
-          pointerEvents="none"
-          style={[
-            StyleSheet.absoluteFill,
-            {
-              alignItems: "center",
-              justifyContent: "center",
-              opacity: heartOpacity,
-              transform: [{ scale: heartScale }],
-              zIndex: 60,
-            },
-          ]}
-        >
-          <Ionicons name="heart" size={heartSize} color="#ff2d55" />
-        </Animated.View>
-      ) : null}
-
-      {/* BOTTOM CAPTION AND CREATOR */}
-      <View
-        className="absolute left-3 sm:left-4 lg:left-5 right-[60px] sm:right-[72px] lg:right-[88px]"
-        style={{ bottom: captionBottom, zIndex: 70 }}
+  {/* BOTTOM CAPTION AND CREATOR */}
+  <View
+    className="absolute left-3 sm:left-4 lg:left-5 right-[60px] sm:right-[72px] lg:right-[88px]"
+    style={{ bottom: captionBottom, zIndex: 70 }}
+  >
+    {item?.is_repost && item?.reposted_by ? (
+      <Pressable
+        onPress={() => openUser(item.reposted_by.user_id)}
+        className="flex-row items-center mb-3 self-start max-w-full"
       >
-        {item?.is_repost && item?.reposted_by ? (
-          <Pressable
-            onPress={() => openUser(item.reposted_by.user_id)}
-            className="flex-row items-center mb-3 self-start max-w-full"
-          >
-            <ReposterAvatar
-              uri={item.reposted_by.profile_photo}
-              name={item.reposted_by.username || item.reposted_by.name}
-              size={reposterAvatar}
-            />
-            <Text
-              numberOfLines={1}
-              className="text-white text-[11px] sm:text-[12px] lg:text-[13px] ml-2 font-semibold flex-shrink"
-            >
-              Reposted by @{item.reposted_by.username || "User"}
-            </Text>
-          </Pressable>
-        ) : null}
+        <ReposterAvatar
+          uri={item.reposted_by.profile_photo}
+          name={item.reposted_by.username || item.reposted_by.name}
+          size={reposterAvatar}
+        />
+        <Text
+          numberOfLines={1}
+          className="text-white text-[11px] sm:text-[12px] lg:text-[13px] ml-2 font-semibold flex-shrink"
+        >
+          Reposted by @{item.reposted_by.username || "User"}
+        </Text>
+      </Pressable>
+    ) : null}
 
-        <View className="flex-row items-center mb-2">
-          <Pressable
-            onPress={() => openUser(c.user_id)}
-            className="flex-row items-center flex-1 min-w-0 active:opacity-80"
-          >
-            <View className="p-0.5 rounded-full bg-white/20 border border-white/40">
-              <Avatar
-                uri={c.profile_photo}
-                name={c.username || c.name}
-                size={creatorAvatar}
-              />
-            </View>
-            <View className="ml-2 flex-1 min-w-0">
-              <Text
-                className="text-white font-bold text-[13px] sm:text-[14px] lg:text-[15px]"
-                numberOfLines={1}
-                style={textShadowStyle}
-              >
-                @{username}
-              </Text>
-              {c.user_id ? (
-                <Text
-                  className="text-white/55 text-[10px] sm:text-[11px] lg:text-[12px]"
-                  numberOfLines={1}
-                >
-                  ID {c.user_id}
-                </Text>
-              ) : c.name && c.name !== c.username ? (
-                <Text
-                  className="text-white/60 text-[10px] sm:text-[11px] lg:text-[12px]"
-                  numberOfLines={1}
-                >
-                  {c.name}
-                </Text>
-              ) : null}
-            </View>
-          </Pressable>
-
-          {!isSelf && c.user_id ? (
-            <Pressable
-              onPress={() => toggleFollow(c.user_id)}
-              className={`ml-2 h-8 sm:h-9 lg:h-10 px-3 sm:px-4 rounded-[12px] border-[1.5px] items-center justify-center shrink-0 active:opacity-80 ${
-                fState === "following"
-                  ? "bg-transparent border-gray-100"
-                  : "bg-[#247DFE] border-[#247DFE]"
-              }`}
-            >
-              <Text className="text-white text-[11px] sm:text-[12px] lg:text-[13px] font-semibold">
-                {followLabel}
-              </Text>
-            </Pressable>
-          ) : null}
+    <View className="flex-row items-center mb-2">
+      <Pressable
+        onPress={() => openUser(c.user_id)}
+        className="flex-row items-center flex-1 min-w-0 active:opacity-80"
+      >
+        <View className="p-0.5 rounded-full bg-white/20 border border-white/40">
+          <Avatar
+            uri={c.profile_photo}
+            name={c.username || c.name}
+            size={creatorAvatar}
+          />
         </View>
 
-        <CaptionBlock
-          caption={item.caption}
-          hashtags={item.hashtags}
-          category={item.category}
-          expanded={expanded}
-          onToggleMore={toggleMore}
-          onInterested={() =>
-            setExpandedCaptions((prev) => ({ ...prev, [item.id]: false }))
-          }
-          onNotInterested={() => {
-            if (typeof notInterested === "function") {
-              notInterested(item);
-            } else if (typeof setSheet === "function") {
-              setSheet({ type: "menu", reel: item });
-            }
-          }}
-        />
-      </View>
+        <View className="ml-2 flex-1 min-w-0">
+          <Text
+            className="text-white font-bold text-[13px] sm:text-[14px] lg:text-[15px]"
+            numberOfLines={1}
+            style={textShadowStyle}
+          >
+            @{username}
+          </Text>
 
-      {/* RIGHT ACTION RAIL */}
-      <View
-        className="absolute right-1.5 sm:right-3 lg:right-4 items-center gap-2.5 sm:gap-3.5 lg:gap-5"
-        style={{ bottom: railBottom, zIndex: 70 }}
-      >
-        <RailBtn
-          icon={isLiked ? "heart" : "heart-outline"}
-          color={isLiked ? "#ff2d55" : "#fff"}
-          label={!hideCounts ? likeCount(item) : undefined}
-          onPress={() => toggleLike(item)}
-          scale={railButtonScale}
-          iconSize={railIcon}
-        />
-        <RailBtn
-          icon="chatbubble-outline"
-          label={!hideCounts ? item.comment_count || 0 : undefined}
-          onPress={() => openComments(item)}
-          scale={railButtonScale}
-          iconSize={railIcon}
-        />
-        <RailBtn
-          icon="repeat-outline"
-          label={!hideCounts ? item.repost_count || 0 : undefined}
-          onPress={() => {
-            if (typeof handleRepeat === "function") handleRepeat(item);
-          }}
-          scale={railButtonScale}
-          iconSize={railIcon}
-        />
-        <RailBtn
-          icon="paper-plane-outline"
-          label={!hideCounts ? item.share_count ?? 0 : undefined}
-          onPress={() => {
-            if (typeof handleShare === "function") handleShare(item);
-          }}
-          scale={railButtonScale}
-          iconSize={railIcon}
-        />
-        <RailBtn
-          icon={isSaved ? "bookmark" : "bookmark-outline"}
-          color={isSaved ? "#72b0ff" : "#fff"}
-          label={!hideCounts ? item.save_count || 0 : undefined}
-          onPress={() => toggleSave(item)}
-          scale={railButtonScale}
-          iconSize={railIcon}
-        />
-        <RailBtn
-          icon="ellipsis-horizontal"
-          onPress={() => {
-            if (typeof setSheet === "function") {
-              setSheet({ type: "menu", reel: item });
-            }
-          }}
-          scale={railButtonScale}
-          iconSize={railIcon}
-        />
-      </View>
+          {c.user_id ? (
+            <Text
+              className="text-white/55 text-[10px] sm:text-[11px] lg:text-[12px]"
+              numberOfLines={1}
+            >
+              ID {c.user_id}
+            </Text>
+          ) : c.name && c.name !== c.username ? (
+            <Text
+              className="text-white/60 text-[10px] sm:text-[11px] lg:text-[12px]"
+              numberOfLines={1}
+            >
+              {c.name}
+            </Text>
+          ) : null}
+        </View>
+      </Pressable>
 
-      {/* SEEKABLE VIDEO PROGRESS BAR */}
-      <ProgressBar
-        isActive={isActive}
-        itemId={item.id}
-        progressAnim={progressAnim}
-        progress={progress}
-        videoRefs={videoRefs}
-        scrubbingRef={scrubbingRef}
-        bottom={progressBottom}
-        containerHeight={containerHeight}
-      />
+      {!isSelf && c.user_id ? (
+        <Pressable
+          onPress={() => toggleFollow(c.user_id)}
+          className={`ml-2 h-8 sm:h-9 lg:h-10 px-3 sm:px-4 rounded-[12px] border-[1.5px] items-center justify-center shrink-0 active:opacity-80 ${
+            fState === "following"
+              ? "bg-transparent border-gray-100"
+              : "bg-[#247DFE] border-[#247DFE]"
+          }`}
+        >
+          <Text className="text-white text-[11px] sm:text-[12px] lg:text-[13px] font-semibold">
+            {followLabel}
+          </Text>
+        </Pressable>
+      ) : null}
     </View>
+
+    <CaptionBlock
+      caption={item.caption}
+      hashtags={item.hashtags}
+      category={item.category}
+      expanded={expanded}
+      onToggleMore={toggleMore}
+      onInterested={() =>
+        setExpandedCaptions((prev) => ({
+          ...prev,
+          [item.id]: false,
+        }))
+      }
+      onNotInterested={() => {
+        if (typeof notInterested === "function") {
+          notInterested(item);
+        } else if (typeof setSheet === "function") {
+          setSheet({ type: "menu", reel: item });
+        }
+      }}
+    />
+  </View>
+
+  {/* RIGHT ACTION RAIL */}
+  <View
+    className="absolute right-1.5 sm:right-3 lg:right-4 items-center gap-2.5 sm:gap-3.5 lg:gap-5"
+    style={{ bottom: railBottom, zIndex: 70 }}
+  >
+    <RailBtn
+      icon={isLiked ? "heart" : "heart-outline"}
+      color={isLiked ? "#ff2d55" : "#fff"}
+      label={!hideCounts ? likeCount(item) : undefined}
+      onPress={() => toggleLike(item)}
+      scale={railButtonScale}
+      iconSize={railIcon}
+    />
+
+    <RailBtn
+      icon="chatbubble-outline"
+      label={!hideCounts ? item.comment_count || 0 : undefined}
+      onPress={() => openComments(item)}
+      scale={railButtonScale}
+      iconSize={railIcon}
+    />
+
+    <RailBtn
+      icon="repeat-outline"
+      label={!hideCounts ? item.repost_count || 0 : undefined}
+      onPress={() => {
+        if (typeof handleRepeat === "function") handleRepeat(item);
+      }}
+      scale={railButtonScale}
+      iconSize={railIcon}
+    />
+
+    <RailBtn
+      icon="paper-plane-outline"
+      label={!hideCounts ? item.share_count ?? 0 : undefined}
+      onPress={() => {
+        if (typeof handleShare === "function") handleShare(item);
+      }}
+      scale={railButtonScale}
+      iconSize={railIcon}
+    />
+
+    <RailBtn
+      icon={isSaved ? "bookmark" : "bookmark-outline"}
+      color={isSaved ? "#72b0ff" : "#fff"}
+      label={!hideCounts ? item.save_count || 0 : undefined}
+      onPress={() => toggleSave(item)}
+      scale={railButtonScale}
+      iconSize={railIcon}
+    />
+
+    <RailBtn
+      icon="ellipsis-horizontal"
+      onPress={() => {
+        if (typeof setSheet === "function") {
+          setSheet({ type: "menu", reel: item });
+        }
+      }}
+      scale={railButtonScale}
+      iconSize={railIcon}
+    />
+  </View>
+
+  {/* SEEKABLE VIDEO PROGRESS BAR */}
+  <ProgressBar
+    isActive={isActive}
+    itemId={item.id}
+    progressAnim={progressAnim}
+    progress={progress}
+    videoRefs={videoRefs}
+    scrubbingRef={scrubbingRef}
+    bottom={progressBottom}
+    containerHeight={containerHeight}
+  />
+</View>
+
   );
 }
 

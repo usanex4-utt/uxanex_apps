@@ -105,8 +105,18 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
   const closeRef = useRef(closeScreen);
   closeRef.current = closeScreen;
 
+  // Latest props for the (create-once) PanResponder
+  // FIX: PanResponder is created only once, so props must be read from a ref
+  const propsRef = useRef({});
+  propsRef.current = { onBackSwipeMove, onBackSwipeEnd };
+
   // Camera ON / OFF state
-  const [cameraOn, setCameraOn] = useState(true);
+  const [cameraOn, setCameraOn] = useState(false);
+
+  // FIX: PanResponder is created only once, so it kept seeing the very first
+  // value of cameraOn (false) forever. Read the latest value from a ref instead.
+  const cameraOnRef = useRef(cameraOn);
+  cameraOnRef.current = cameraOn;
 
   // ─── Swipe gestures ────────────────────────────────────────────────
   // Left → Right  = Camera ON
@@ -127,16 +137,23 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
       onPanResponderTerminationRequest: () => false,
 
       onPanResponderMove: (_, g) => {
+        const cameraOn = cameraOnRef.current;
+        if (!cameraOn && g.dx < 0) return;
+        if (cameraOn && g.dx > 0) return;
         const dx = Math.min(0, g.dx);
         backSwipeX.setValue(dx);
-        onBackSwipeMove?.(dx);
+        propsRef.current.onBackSwipeMove?.(dx);
       },
 
       onPanResponderRelease: (_, g) => {
+        const cameraOn = cameraOnRef.current;
+        const { onBackSwipeEnd } = propsRef.current;
         const w = layoutRef.current.width;
 
-        if (g.dx < -w * 0.22 || g.vx < -0.65) {
+        // Right → Left = Camera OFF + close (only if camera is ON)
+        if (cameraOn && (g.dx < -w * 0.22 || g.vx < -0.65)) {
           setCameraOn(false);
+
           if (onBackSwipeEnd) onBackSwipeEnd(true);
           Animated.spring(backSwipeX, {
             toValue: -w,
@@ -150,7 +167,8 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
           return;
         }
 
-        if (g.dx > w * 0.18 || g.vx > 0.55) {
+        // Left → Right = Camera ON (only if camera is OFF)
+        if (!cameraOn && (g.dx > w * 0.18 || g.vx > 0.55)) {
           setCameraOn(true);
           Animated.spring(backSwipeX, { toValue: 0, useNativeDriver: true }).start();
           onBackSwipeEnd?.(false);
@@ -163,7 +181,7 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
 
       onPanResponderTerminate: () => {
         Animated.spring(backSwipeX, { toValue: 0, useNativeDriver: true }).start();
-        onBackSwipeEnd?.(false);
+        propsRef.current.onBackSwipeEnd?.(false);
       },
     })
   ).current;
@@ -247,7 +265,7 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
       try {
         const savedPhoto = window.localStorage.getItem("utanexa_camera_recent_photo");
         if (savedPhoto) setRecentGalleryPhoto(savedPhoto);
-      } catch (_) {}
+      } catch (_) { }
       return;
     }
     let active = true;
@@ -261,7 +279,7 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
           sortBy: [[MediaLibrary.SortBy.creationTime, false]],
         });
         if (active) setRecentGalleryPhoto(result.assets?.[0]?.uri || null);
-      } catch (_) {}
+      } catch (_) { }
     };
     loadRecentGalleryPhoto();
     const subscription = AppState.addEventListener("change", (state) => {
@@ -278,7 +296,7 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
     if (Platform.OS !== "web") return;
     const track = webStreamRef.current?.getVideoTracks?.()[0];
     if (!track?.applyConstraints) return;
-    track.applyConstraints({ advanced: [{ torch: flashOn && facing === "back" }] }).catch(() => {});
+    track.applyConstraints({ advanced: [{ torch: flashOn && facing === "back" }] }).catch(() => { });
   }, [flashOn, facing]);
 
   // Browser camera stream – only when cameraOn is true
@@ -324,7 +342,7 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
         webStreamRef.current = stream;
         if (webVideoRef.current) {
           webVideoRef.current.srcObject = stream;
-          await webVideoRef.current.play().catch(() => {});
+          await webVideoRef.current.play().catch(() => { });
         }
       } catch (error) {
         if (!cancelled) Alert.alert("Camera unavailable", error?.message || "Please allow camera access and try again.");
@@ -512,7 +530,9 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
     } catch (error) {
       Alert.alert("Video error", error?.message || "Could not record video.");
     } finally {
-      setRecording(false);
+      // On web the recorder keeps running after startVideo returns,
+      // so only reset here for native (web is reset in stopVideo)
+      if (Platform.OS !== "web") setRecording(false);
     }
   };
 
@@ -743,8 +763,8 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
     const chosenAssets = selectedPostAssets.length
       ? selectedPostAssets
       : selectedPostAsset
-      ? [selectedPostAsset]
-      : [];
+        ? [selectedPostAsset]
+        : [];
 
     return (
       <View className="flex-1 items-center bg-black">
@@ -842,8 +862,8 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
     selectedMode === "moment"
       ? ["post", "moment", "reel"]
       : selectedMode === "post"
-      ? ["moment", "post", "reel"]
-      : ["post", "reel", "moment"];
+        ? ["moment", "post", "reel"]
+        : ["post", "reel", "moment"];
 
   const isVideoShutter = mode === "video" || recording;
 
@@ -917,9 +937,8 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
                   disabled={!cameraOn}
                 >
                   <View
-                    className={`items-center justify-center rounded-full border-2 border-white/30 ${
-                      isCenter ? "opacity-0" : "opacity-100"
-                    }`}
+                    className={`items-center justify-center rounded-full border-2 border-white/30 ${isCenter ? "opacity-0" : "opacity-100"
+                      }`}
                     style={{ width: ringSize, height: ringSize }}
                   >
                     <View
@@ -935,9 +954,8 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
           {/* Fixed shutter */}
           <View
             pointerEvents="none"
-            className={`absolute items-center justify-center rounded-full ${
-              recording ? "border-[#ff4057]" : "border-white"
-            }`}
+            className={`absolute items-center justify-center rounded-full ${recording ? "border-[#ff4057]" : "border-white"
+              }`}
             style={{ width: ITEM, height: ITEM, borderWidth: shutterBorder }}
           >
             <View
@@ -991,9 +1009,8 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
               >
                 <Text
                   numberOfLines={1}
-                  className={`p-2 font-extrabold tracking-[1.5px] ${
-                    selectedMode === item ? "text-white" : "text-[#b9b9b9]"
-                  }`}
+                  className={`p-2 font-extrabold tracking-[1.5px] ${selectedMode === item ? "text-white" : "text-[#b9b9b9]"
+                    }`}
                   style={{ fontSize: selectedMode === item ? fs(14) : fs(12) }}
                 >
                   {item.toUpperCase()}
@@ -1158,9 +1175,8 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
                         <Ionicons name="flash" size={19} color={facing === "back" ? "#fff" : "#777"} />
                         {!flashOn && (
                           <View
-                            className={`absolute h-0.5 w-[27px] -rotate-45 rounded-sm ${
-                              facing === "back" ? "bg-white" : "bg-[#777]"
-                            }`}
+                            className={`absolute h-0.5 w-[27px] -rotate-45 rounded-sm ${facing === "back" ? "bg-white" : "bg-[#777]"
+                              }`}
                           />
                         )}
                       </View>
