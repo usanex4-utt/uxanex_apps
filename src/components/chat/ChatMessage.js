@@ -21,7 +21,7 @@ import { Audio, Video, ResizeMode } from "expo-av";
 
 import { absUrl } from "../../api/client";
 import { Avatar } from "../ui";
-import { hhmm } from "./chatUtils";
+import { hhmm, EMOJIS } from "./chatUtils";
 
 // =====================================================
 // BLACK + GRAY CHAT THEME
@@ -388,6 +388,9 @@ const Message = memo(
     const [imageViewerOpen, setImageViewerOpen] = useState(false);
     const [imageStarred, setImageStarred] = useState(false);
     const [imageViewerHeaderVisible, setImageViewerHeaderVisible] = useState(true);
+    const [reactionPopupOpen, setReactionPopupOpen] = useState(false);
+    const [fullEmojiPickerOpen, setFullEmojiPickerOpen] = useState(false);
+    const [selectedReaction, setSelectedReaction] = useState(null);
 
     // -------------------------------------------------
     // HIGHLIGHT ANIMATION
@@ -597,7 +600,7 @@ const Message = memo(
       : "transparent",
     borderRadius: 12,
     paddingVertical: 4,
-    overflow: "hidden",
+    overflow: "visible",
   }}
 >
   <Animated.View
@@ -675,8 +678,14 @@ const Message = memo(
                 onSelect?.(m);
               }
             }}
-            onLongPress={() => onSelect?.(m)}
-            delayLongPress={400}
+            onLongPress={() => {
+              if (isSelectionMode) {
+                onSelect?.(m);
+              } else {
+                setReactionPopupOpen(true);
+              }
+            }}
+            delayLongPress={350}
             style={[
               bubbleStyle,
               {
@@ -972,6 +981,92 @@ const Message = memo(
             </View>
           </Pressable>
         </Animated.View>
+
+        {selectedReaction ? (
+          <View
+            style={{
+              alignSelf: isMine ? "flex-end" : "flex-start",
+              marginTop: -2,
+              marginHorizontal: 8,
+              paddingHorizontal: 7,
+              paddingVertical: 2,
+              borderRadius: 12,
+              backgroundColor: "rgba(35,36,42,0.82)",
+            }}
+          >
+            <Text style={{ fontSize: 16 }}>{selectedReaction}</Text>
+          </View>
+        ) : null}
+
+        {reactionPopupOpen ? (
+          <View
+            style={{
+              position: "absolute",
+              top: -48,
+              left: isMine ? undefined : 0,
+              right: isMine ? 0 : undefined,
+              zIndex: 1000,
+              elevation: 12,
+              width: 318,
+              maxWidth: "96%",
+              paddingHorizontal: 8,
+              paddingVertical: 7,
+              borderRadius: 26,
+              backgroundColor: "rgba(41,42,48,0.84)",
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "space-between",
+            }}
+          >
+            {["❤️", "😂", "😍", "😮", "😢", "👍"].map((emoji) => (
+              <Pressable
+                key={emoji}
+                onPress={() => {
+                  setSelectedReaction(emoji);
+                  setReactionPopupOpen(false);
+                }}
+                hitSlop={5}
+                style={{ flex: 1, alignItems: "center", justifyContent: "center" }}
+              >
+                <Text style={{ fontSize: 23 }}>{emoji}</Text>
+              </Pressable>
+            ))}
+            <Pressable
+              onPress={() => {
+                setReactionPopupOpen(false);
+                setFullEmojiPickerOpen(true);
+              }}
+              hitSlop={7}
+              style={{ width: 34, alignItems: "center", justifyContent: "center" }}
+            >
+              <Ionicons name="add-outline" size={32} color="#FFFFFF" />
+            </Pressable>
+          </View>
+        ) : null}
+
+        <Modal
+          visible={fullEmojiPickerOpen}
+          transparent
+          animationType="fade"
+          statusBarTranslucent
+          onRequestClose={() => setFullEmojiPickerOpen(false)}
+        >
+          <View style={{ flex: 1, justifyContent: "center", paddingHorizontal: 8, backgroundColor: "rgba(0,0,0,0.28)" }}>
+            <Pressable
+              onPress={() => setFullEmojiPickerOpen(false)}
+              style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0 }}
+            />
+            <EmojiPicker
+              emojis={EMOJIS}
+              onPick={(emoji) => {
+                setSelectedReaction(emoji);
+                setFullEmojiPickerOpen(false);
+              }}
+              onClose={() => setFullEmojiPickerOpen(false)}
+              onSwapPosition={() => {}}
+            />
+          </View>
+        </Modal>
       </View>
     );
   },
