@@ -1049,26 +1049,28 @@ export default function ChatScreen({ navigation, route }) {
         </View>
       ) : null}
 
+      {latestPinnedMessage ? (
+        <Pressable
+          onPress={() => jumpToMessage(latestPinnedMessage)}
+          android_ripple={{ color: "rgba(255,255,255,0.10)" }}
+          style={{ flexShrink: 0, marginHorizontal: 12, marginTop: 8, marginBottom: 6, paddingHorizontal: 13, paddingVertical: 10, minHeight: 54, borderRadius: 12, backgroundColor: "#202124", borderLeftWidth: 3, borderLeftColor: "#B8B8B8", flexDirection: "row", alignItems: "center" }}
+        >
+          <Ionicons name="pin" size={18} color="#E0E0E0" />
+          <View style={{ flex: 1, marginLeft: 10 }}>
+            <Text style={{ color: "#BDBDBD", fontSize: 10, fontWeight: "700", letterSpacing: 0.4 }}>PINNED MESSAGE</Text>
+            <Text numberOfLines={1} style={{ color: "#FFFFFF", fontSize: 13, marginTop: 3 }}>
+              {latestPinnedMessage.content || (latestPinnedMessage.media_type ? latestPinnedMessage.media_type + " message" : "Message")}
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color="#A0A0A0" />
+        </Pressable>
+      ) : null}
+
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         className="flex-1"
       >
-        {latestPinnedMessage ? (
-          <Pressable
-            onPress={() => jumpToMessage(latestPinnedMessage)}
-            android_ripple={{ color: "rgba(255,255,255,0.10)" }}
-            style={{ marginHorizontal: 12, marginTop: 8, marginBottom: 6, paddingHorizontal: 13, paddingVertical: 10, minHeight: 54, borderRadius: 12, backgroundColor: "#202124", borderLeftWidth: 3, borderLeftColor: "#B8B8B8", flexDirection: "row", alignItems: "center", position: "relative", zIndex: 2, elevation: 2 }}
-          >
-            <Ionicons name="pin" size={18} color="#E0E0E0" />
-            <View style={{ flex: 1, marginLeft: 10 }}>
-              <Text style={{ color: "#BDBDBD", fontSize: 10, fontWeight: "700", letterSpacing: 0.4 }}>PINNED MESSAGE</Text>
-              <Text numberOfLines={1} style={{ color: "#FFFFFF", fontSize: 13, marginTop: 3 }}>
-                {latestPinnedMessage.content || (latestPinnedMessage.media_type ? latestPinnedMessage.media_type + " message" : "Message")}
-              </Text>
-            </View>
-            <Ionicons name="chevron-forward" size={18} color="#A0A0A0" />
-          </Pressable>
-        ) : null}
+
         {loading && messages.length === 0 ? (
           <ChatSkeleton isCouple={false} />
         ) : (
