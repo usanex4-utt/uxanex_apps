@@ -70,7 +70,6 @@ import CreatorComingSoonScreen from "../screens/main/CreatorComingSoonScreen";
 // DETAIL SCREENS
 import ChatScreen from "../screens/detail/ChatScreen";
 import CoupleChatScreen from "../screens/detail/CoupleChatScreen";
-import HeartFusionScreen from "../screens/detail/HeartFusionScreen";
 import ReelUploadScreen from "../screens/detail/ReelUploadScreen";
 import NexaScreen from "../screens/detail/NexaScreen";
 import AiSpiritScreen from "../screens/detail/AiSpiritScreen";
@@ -356,7 +355,6 @@ function MainNavigation() {
 
       <MainStack.Screen name="Chat" component={ChatScreen} />
       <MainStack.Screen name="CoupleChat" component={CoupleChatScreen} />
-      <MainStack.Screen name="HeartFusion" component={HeartFusionScreen} />
       <MainStack.Screen
         name="Nexa"
         component={NexaScreen}
