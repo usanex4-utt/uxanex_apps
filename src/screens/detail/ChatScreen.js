@@ -54,6 +54,7 @@ import { chatController } from "../../store/controllers/chatController";
 import {
   chatHistoryLoaded,
   chatMessageDeleted,
+  chatPinUpdated,
   chatReactionDeleted,
   chatTypingUpdate,
   chatPresenceUpdate,
@@ -279,6 +280,9 @@ export default function ChatScreen({ navigation, route }) {
   const messages = useSelector((s) =>
     peerNumericId ? selectChatByPeer(s, peerNumericId) : EMPTY_ARRAY
   );
+  const pinnedMessages = messages.filter((message) => message?.is_pinned && !message?.is_deleted);
+  const latestPinnedMessage = pinnedMessages[pinnedMessages.length - 1] || null;
+
   const typing = useSelector((s) =>
     peerNumericId ? selectChatTyping(s, peerNumericId) : false
   );
@@ -396,6 +400,23 @@ export default function ChatScreen({ navigation, route }) {
     }, [peerNumericId, peerId, dispatch])
   );
 
+  const togglePinMessage = useCallback(async (message) => {
+    if (!message?.id) return;
+    const wasPinned = !!message.is_pinned;
+    try {
+      const result = await api(
+        wasPinned ? EP.chatUnpin(message.id) : EP.chatPin(message.id),
+        { method: wasPinned ? "DELETE" : "POST" }
+      );
+      if (result?.success !== true) {
+        throw new Error(result?.detail || result?.message || "Pin update failed");
+      }
+      dispatch(chatPinUpdated({ message_id: message.id, is_pinned: !wasPinned }));
+    } catch (pinError) {
+      Alert.alert("Pin error", pinError?.message || "Could not update pinned message.");
+    }
+  }, [dispatch]);
+
   // =====================================================
   // PRESENCE + TYPING WEBSOCKET
   // =====================================================
@@ -430,6 +451,13 @@ export default function ChatScreen({ navigation, route }) {
                 dispatch(chatMessageDeleted({
                   peerId: peerNumericId,
                   message_id: payload.message_id,
+                }));
+                return;
+              }
+              if (payload.type === "message_pinned" || payload.type === "message_unpinned") {
+                dispatch(chatPinUpdated({
+                  message_id: payload.message_id,
+                  is_pinned: payload.type === "message_pinned",
                 }));
                 return;
               }
@@ -1075,7 +1103,26 @@ export default function ChatScreen({ navigation, route }) {
               Keyboard.dismiss();
             }}
             contentContainerClassName="px-3.5 pb-3 gap-1.5"
-            ListHeaderComponent={<ChatMessage.Header peer={peer} name={name} />}
+            ListHeaderComponent={
+              <View>
+                <ChatMessage.Header peer={peer} name={name} />
+                {latestPinnedMessage ? (
+                  <Pressable
+                    onPress={() => jumpToMessage(latestPinnedMessage.id)}
+                    style={{ marginHorizontal: 4, marginBottom: 10, paddingHorizontal: 13, paddingVertical: 10, borderRadius: 12, backgroundColor: "rgba(34,34,34,0.96)", borderLeftWidth: 3, borderLeftColor: "#A8A8A8", flexDirection: "row", alignItems: "center" }}
+                  >
+                    <Ionicons name="pin" size={17} color="#D8D8D8" />
+                    <View style={{ flex: 1, marginLeft: 9 }}>
+                      <Text style={{ color: "#BDBDBD", fontSize: 10, fontWeight: "600" }}>PINNED MESSAGE</Text>
+                      <Text numberOfLines={1} style={{ color: "#FFFFFF", fontSize: 13, marginTop: 2 }}>
+                        {latestPinnedMessage.content || (latestPinnedMessage.media_type ? latestPinnedMessage.media_type + " message" : "Message")}
+                      </Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={17} color="#A0A0A0" />
+                  </Pressable>
+                ) : null}
+              </View>
+            }
             ListEmptyComponent={
               query ? (
                 <Text className="text-[#8493ab] text-center mt-10 text-[13px]">
@@ -1114,6 +1161,7 @@ export default function ChatScreen({ navigation, route }) {
                     onJumpToMessage={jumpToMessage}
                     highlighted={String(message.id) === highlightedMessageId}
                     onDelete={del}
+                    onPin={togglePinMessage}
                     onReply={(replyMessage) => {
                       setReplyingTo(replyMessage);
                       setEmojiOpen(false);
