@@ -964,6 +964,17 @@ export default function ChatScreen({ navigation, route }) {
                       setEmojiOpen(false);
                       inputRef.current?.focus();
                     }}
+                    onReact={(targetMessage, emoji) => {
+                      chatController.sendReaction({
+                        peerId: peerNumericId,
+                        messageId: targetMessage?.id,
+                        emoji,
+                      }).then((result) => {
+                        if (!result?.success) {
+                          console.warn("[chat] reaction save failed:", result?.error);
+                        }
+                      });
+                    }}
                     onSelect={toggleMessageSelection}
                     isSelected={selectedMessages.some((item) =>
                       sameId(item.id, message.id)
