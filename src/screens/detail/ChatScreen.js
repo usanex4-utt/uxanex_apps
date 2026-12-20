@@ -750,7 +750,6 @@ export default function ChatScreen({ navigation, route }) {
   const closeAll = useCallback(() => {
     setAttachOpen(false);
     setMenuOpen(false);
-    setMoreOpen(false);
   }, []);
 
   // =====================================================
@@ -844,7 +843,6 @@ export default function ChatScreen({ navigation, route }) {
         setSearchOpen={setSearchOpen}
         onMenu={() => {
           setAttachOpen(false);
-          setMoreOpen(false);
           setMenuOpen((v) => !v);
         }}
         onCouple={() => navigation.navigate("CoupleChat", { user: peer })}
