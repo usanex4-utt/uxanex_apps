@@ -5,7 +5,7 @@ import { Ionicons } from "@expo/vector-icons";
 
 export default function ChatSettingsScreen({ navigation, onBack }) {
   return (
-    <SafeAreaView className="flex-1 bg-[#1A1E21]" edges={["top"]}>
+    <SafeAreaView className="flex-1" style={{ backgroundColor: "rgba(26, 26, 26, 0.90)" }} edges={["top"]}>
       <View className="h-16 flex-row items-center px-4 border-b border-white/10">
         <Pressable
           onPress={onBack || (() => navigation?.goBack())}
