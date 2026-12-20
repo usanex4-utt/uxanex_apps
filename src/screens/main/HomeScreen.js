@@ -50,6 +50,7 @@ import {
 
 import { readHomeCache } from "../../services/homeCache";
 import { chatController } from "../../store/controllers/chatController";
+import { getChatSocket } from "../../lib/socket/socketClient";
 
 import {
   selectAllConnections,
@@ -399,6 +400,19 @@ export default function HomeScreen({ navigation }) {
       load();
     }, [load])
   );
+
+  useEffect(() => {
+    const socket = getChatSocket();
+    const handleReactionNotification = (item) => {
+      if (!item?.id) return;
+      setReactionNotifications((current) => [
+        item,
+        ...current.filter((entry) => String(entry.id) !== String(item.id)),
+      ].slice(0, 30));
+    };
+    socket.on("chat:reaction:notification", handleReactionNotification);
+    return () => socket.off("chat:reaction:notification", handleReactionNotification);
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
