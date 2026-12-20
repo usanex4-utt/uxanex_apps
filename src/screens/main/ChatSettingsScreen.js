@@ -14,7 +14,10 @@ export default function ChatSettingsScreen({ navigation, onBack }) {
         >
           <Ionicons name="arrow-back" size={23} color="#FFFFFF" />
         </Pressable>
-        <Text className="ml-3 text-white text-[20px] font-bold">
+        <Text
+          className="ml-3 text-white text-[20px]"
+          style={{ fontWeight: "300", letterSpacing: 1.25 }}
+        >
           Chat settings
         </Text>
       </View>
