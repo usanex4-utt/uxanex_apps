@@ -203,32 +203,6 @@ export const EP = {
   coupleSend: "/api/couple/messages",
 
   // =====================================================
-  // HEART FUSION
-  // =====================================================
-  heartFusionCreate: "/api/couple/heart-fusion/sessions",
-
-  heartFusionActive: (id) =>
-    `/api/couple/heart-fusion/rooms/${id}/active-session`,
-
-  heartFusionSubmitHeart: (id) =>
-    `/api/couple/heart-fusion/sessions/${id}/heart`,
-
-  heartFusionSession: (id) =>
-    `/api/couple/heart-fusion/sessions/${id}`,
-
-  heartFusionStart: (id) =>
-    `/api/couple/heart-fusion/sessions/${id}/start`,
-
-  heartFusionFuse: (id) =>
-    `/api/couple/heart-fusion/sessions/${id}/fuse`,
-
-  heartFusionComplete: (id) =>
-    `/api/couple/heart-fusion/sessions/${id}/complete`,
-
-  heartFusionRating: (id) =>
-    `/api/couple/heart-fusion/sessions/${id}/rating`,
-
-  // =====================================================
   // AI SPIRIT
   // =====================================================
   aiSpiritConsent: "/api/ai-spirit/consent",
