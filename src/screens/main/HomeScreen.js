@@ -828,7 +828,7 @@ export default function HomeScreen({ navigation }) {
           <View
             className="absolute right-4"
             style={{
-              bottom: 80,
+              bottom: 60,
               zIndex: 50,
             }}
           >
