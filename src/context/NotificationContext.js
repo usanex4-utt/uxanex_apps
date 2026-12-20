@@ -45,7 +45,11 @@ export function NotificationProvider({ children }) {
       timerRef.current = null;
     }
 
-    setToast(null);
+    setToast((current) => current ? { ...current, visible: false } : null);
+    timerRef.current = setTimeout(() => {
+      setToast(null);
+      timerRef.current = null;
+    }, 260);
   }, []);
 
   // ==================================================
@@ -64,13 +68,17 @@ export function NotificationProvider({ children }) {
 
     setToast({
       ...payload,
+      visible: true,
       _toastId: `${Date.now()}_${seqRef.current}`,
     });
 
     timerRef.current = setTimeout(() => {
-      setToast(null);
-      timerRef.current = null;
-    }, 5000);
+      setToast((current) => current ? { ...current, visible: false } : null);
+      timerRef.current = setTimeout(() => {
+        setToast(null);
+        timerRef.current = null;
+      }, 260);
+    }, 4200);
   }, []);
 
   // ==================================================
@@ -138,10 +146,12 @@ export function NotificationProvider({ children }) {
           >
             <ToastNotification
               key={toast._toastId}
-              visible={true}
+              visible={toast.visible !== false}
               title={toast.title}
               message={toast.message}
               type={toast.type}
+              profilePhoto={toast.profilePhoto}
+              emoji={toast.emoji}
               onClose={hideToast}
               onPress={handlePress}
             />
