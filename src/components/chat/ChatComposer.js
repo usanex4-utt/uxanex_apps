@@ -73,29 +73,29 @@ export default function ChatComposer({
           <Pressable onPress={onToggleAttach} hitSlop={6} className="w-10 h-10 rounded-full border border-white/40 bg-[#151515] items-center justify-center active:opacity-70">
             <Ionicons name="add" size={29} color="#f2f2f2" />
           </Pressable>
-          <View className="flex-1 flex-row items-center rounded-full bg-[#151515] border border-white/10 pl-3 pr-1 min-h-[42px]">
-            <Pressable onPress={onToggleEmoji} hitSlop={6} className="w-8 h-9 items-center justify-center active:opacity-70">
-              <Ionicons name={emojiOpen ? "keypad-outline" : "happy-outline"} size={22} color="#f2f2f2" />
-            </Pressable>
+          <View className="flex-1 flex-row items-center rounded-full bg-[#151515] border border-white/10 pl-3 pr-3 min-h-[42px]">
+            {!text.trim() ? (
+              <Pressable onPress={onToggleEmoji} hitSlop={6} className="w-8 h-9 items-center justify-center active:opacity-70">
+                <Ionicons name={emojiOpen ? "keypad-outline" : "happy-outline"} size={22} color="#f2f2f2" />
+              </Pressable>
+            ) : null}
             <TextInput ref={inputRef} value={text} onChangeText={onChange} multiline maxLength={10000}
               placeholder="Message…" placeholderTextColor="#9299a5"
               className="flex-1 max-h-[110px] py-2 pl-1 text-white text-[15px]" />
-            <Pressable
-              onPress={onSend}
-              disabled={!canSend || !!sending}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel="Send message"
-              className="w-9 h-9 items-center justify-center active:opacity-70"
-            >
+          </View>
+          {text.trim() ? (
+            <Pressable onPress={onSend} disabled={!canSend || !!sending} hitSlop={8}
+              accessibilityRole="button" accessibilityLabel="Send message"
+              className="w-10 h-10 rounded-full bg-[#151515] border border-white/40 items-center justify-center active:opacity-70">
               <Ionicons name="send" size={22} color={canSend ? "#60A5FA" : "#777777"} />
             </Pressable>
-          </View>
-          <Pressable onPress={onStartRec} disabled={!onStartRec} hitSlop={6}
-            accessibilityRole="button" accessibilityLabel="Record voice message"
-            className="w-10 h-10 rounded-full border border-white/40 bg-[#151515] items-center justify-center active:opacity-70">
-            <Ionicons name="mic-outline" size={23} color="#f2f2f2" />
-          </Pressable>
+          ) : (
+            <Pressable onPress={onStartRec} disabled={!onStartRec} hitSlop={6}
+              accessibilityRole="button" accessibilityLabel="Record voice message"
+              className="w-10 h-10 rounded-full border border-white/40 bg-[#151515] items-center justify-center active:opacity-70">
+              <Ionicons name="mic-outline" size={23} color="#f2f2f2" />
+            </Pressable>
+          )}
         </View>
       )}
       <Modal
