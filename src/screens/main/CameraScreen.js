@@ -10,7 +10,7 @@ import {
   Platform,
   Animated,
   PanResponder,
-  Dimensions,
+  useWindowDimensions,
   AppState,
   KeyboardAvoidingView,
   ScrollView,
@@ -28,9 +28,7 @@ cssInterop(SafeAreaView, { className: "style" });
 cssInterop(CameraView, { className: "style" });
 cssInterop(Video, { className: "style" });
 
-const ACCENT = "#168CFF";
-const REC = "#ff4057";
-const ITEM = 78; // filter slot + shutter size
+const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
 
 const FILTERS = [
   { id: "normal", name: "Normal", overlay: "", css: "none", swatch: "bg-neutral-600", inner: "bg-white" },
@@ -46,7 +44,7 @@ const FILTERS = [
 ];
 
 /* Press scale animation */
-function AnimatedPressable({ children, className = "", wrapperClassName = "", onPress, onPressIn, onPressOut, disabled }) {
+function AnimatedPressable({ children, className = "", wrapperClassName = "", style, onPress, onPressIn, onPressOut, disabled }) {
   const scale = useRef(new Animated.Value(1)).current;
   const pressIn = () => {
     Animated.spring(scale, { toValue: 1.12, useNativeDriver: true, speed: 35, bounciness: 7 }).start();
@@ -58,7 +56,14 @@ function AnimatedPressable({ children, className = "", wrapperClassName = "", on
   };
   return (
     <Animated.View className={wrapperClassName} style={{ transform: [{ scale }] }}>
-      <Pressable className={className} onPress={onPress} onPressIn={pressIn} onPressOut={pressOut} disabled={disabled}>
+      <Pressable
+        className={className}
+        style={style}
+        onPress={onPress}
+        onPressIn={pressIn}
+        onPressOut={pressOut}
+        disabled={disabled}
+      >
         {children}
       </Pressable>
     </Animated.View>
@@ -66,9 +71,39 @@ function AnimatedPressable({ children, className = "", wrapperClassName = "", on
 }
 
 export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onBackSwipeEnd }) {
-  const screenWidth = Dimensions.get("window").width;
+  // ─── Responsive metrics ────────────────────────────────────────────
+  // useWindowDimensions updates on rotation, split-screen, foldables and web resize.
+  const { width, height } = useWindowDimensions();
+  const isLandscape = width > height;
+  const isTablet = Math.min(width, height) >= 600;
+  const maxContent = isLandscape ? 1100 : 560; // cap width on tablets / desktop web
+  const contentWidth = Math.min(width, maxContent);
+  const padX = isTablet ? 20 : 12;
+  const topBarH = isLandscape ? 48 : 56;
+  const panelW = isLandscape ? clamp(Math.round(contentWidth * 0.34), 260, 360) : 0;
+
+  // font scale: 0.9x on tiny phones up to 1.25x on tablets
+  const fs = (n) => Math.round(n * clamp(Math.min(contentWidth, 560) / 390, 0.9, 1.25));
+
+  // filter slot + shutter size scales with the screen
+  const ITEM = isLandscape
+    ? clamp(Math.round(height * 0.19), 56, 76)
+    : clamp(Math.round(contentWidth * 0.2), 60, isTablet ? 92 : 80);
+  const ringSize = Math.round(ITEM * 0.69);
+  const swatchSize = Math.round(ringSize * 0.78);
+  const shutterInner = Math.round(ITEM * 0.74);
+  const stopSize = Math.round(ITEM * 0.44);
+  const shutterBorder = clamp(Math.round(ITEM * 0.065), 3, 5);
+  const sideBtn = isTablet ? 48 : 42;
+
+  // Latest layout for the (create-once) PanResponder
+  const layoutRef = useRef({});
+  layoutRef.current = { width, height, isLandscape, panelW };
+
   const backSwipeX = useRef(new Animated.Value(0)).current;
   const closeScreen = () => (onClose ? onClose() : navigation.goBack());
+  const closeRef = useRef(closeScreen);
+  closeRef.current = closeScreen;
 
   // Camera ON / OFF state
   const [cameraOn, setCameraOn] = useState(true);
@@ -76,46 +111,52 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
   // ─── Swipe gestures ────────────────────────────────────────────────
   // Left → Right  = Camera ON
   // Right → Left  = Camera OFF + close
+  // Gestures that start over the controls area are ignored so the filter
+  // carousel can scroll horizontally without closing the screen.
   const backSwipe = useRef(
     PanResponder.create({
-      onMoveShouldSetPanResponderCapture: (_, g) =>
-        Math.abs(g.dx) > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.25,
+      onMoveShouldSetPanResponderCapture: (_, g) => {
+        const L = layoutRef.current;
+        const inControls = L.isLandscape
+          ? g.x0 > L.width - L.panelW
+          : g.y0 > L.height * 0.72;
+        if (inControls) return false;
+        return Math.abs(g.dx) > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.25;
+      },
 
       onPanResponderTerminationRequest: () => false,
 
       onPanResponderMove: (_, g) => {
-        // Only animate when swiping left (closing)
         const dx = Math.min(0, g.dx);
         backSwipeX.setValue(dx);
         onBackSwipeMove?.(dx);
       },
 
       onPanResponderRelease: (_, g) => {
-        // Right → Left (dx negative) → Camera OFF + close
-        if (g.dx < -screenWidth * 0.22 || g.vx < -0.65) {
+        const w = layoutRef.current.width;
+
+        if (g.dx < -w * 0.22 || g.vx < -0.65) {
           setCameraOn(false);
           if (onBackSwipeEnd) onBackSwipeEnd(true);
           Animated.spring(backSwipeX, {
-            toValue: -screenWidth,
+            toValue: -w,
             useNativeDriver: true,
             damping: 24,
             stiffness: 190,
             mass: 0.8,
           }).start(({ finished }) => {
-            if (finished && !onBackSwipeEnd) closeScreen();
+            if (finished && !onBackSwipeEnd) closeRef.current();
           });
           return;
         }
 
-        // Left → Right (dx positive) → Camera ON
-        if (g.dx > screenWidth * 0.18 || g.vx > 0.55) {
+        if (g.dx > w * 0.18 || g.vx > 0.55) {
           setCameraOn(true);
           Animated.spring(backSwipeX, { toValue: 0, useNativeDriver: true }).start();
           onBackSwipeEnd?.(false);
           return;
         }
 
-        // Cancel
         Animated.spring(backSwipeX, { toValue: 0, useNativeDriver: true }).start();
         onBackSwipeEnd?.(false);
       },
@@ -158,11 +199,24 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
   const [galleryEndCursor, setGalleryEndCursor] = useState(null);
   const [galleryLoadingMore, setGalleryLoadingMore] = useState(false);
   const [filterId, setFilterId] = useState("normal");
-  const [carouselWidth, setCarouselWidth] = useState(Math.min(screenWidth, 560) - 24);
+  const [carouselWidth, setCarouselWidth] = useState(
+    isLandscape ? panelW : contentWidth - padX * 2
+  );
+  // size of the area available for the camera frame
+  const [frameArea, setFrameArea] = useState({ w: 0, h: 0 });
 
   const activeIndex = Math.max(0, FILTERS.findIndex((item) => item.id === filterId));
   const activeFilter = FILTERS[activeIndex] || FILTERS[0];
   const sidePad = Math.max(0, (carouselWidth - ITEM) / 2);
+
+  // Camera frame: always 3:4 and always fits the available space
+  const FRAME_PAD = 8;
+  const availW = Math.max(0, frameArea.w - FRAME_PAD * 2);
+  const availH = Math.max(0, frameArea.h - FRAME_PAD * 2);
+  const frameW = Math.min(availW, (availH * 3) / 4);
+  const frameH = (frameW * 4) / 3;
+  const frameReady = frameArea.w > 0 && frameArea.h > 0;
+  const frameRadius = clamp(Math.round(frameW * 0.075), 18, 32);
 
   const scrollToFilter = (index, animated = true) => {
     filterScrollRef.current?.scrollTo({ x: index * ITEM, y: 0, animated });
@@ -181,10 +235,11 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
     if (Math.abs(x - index * ITEM) > 1) scrollToFilter(index);
   };
 
+  // Re-centre the carousel when size / orientation changes
   useEffect(() => {
     const id = setTimeout(() => scrollToFilter(activeIndex, false), 0);
     return () => clearTimeout(id);
-  }, [carouselWidth, captured]);
+  }, [carouselWidth, captured, ITEM, isLandscape]);
 
   // Recent gallery photo
   useEffect(() => {
@@ -229,7 +284,6 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
   // Browser camera stream – only when cameraOn is true
   useEffect(() => {
     if (Platform.OS !== "web" || !cameraPermission?.granted || captured || !cameraOn) {
-      // Stop stream when camera is turned OFF
       if (Platform.OS === "web" && webStreamRef.current) {
         webStreamRef.current.getTracks().forEach((t) => t.stop());
         webStreamRef.current = null;
@@ -477,7 +531,8 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
     else startVideo();
   };
 
-  const useCapture = (destination) => {
+  // (renamed from useCapture – it is not a hook)
+  const applyCapture = (destination) => {
     if (!captured?.uri) return;
     const asset = {
       ...captured,
@@ -503,7 +558,7 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
   if (!cameraPermission) {
     return (
       <View className="flex-1 items-center justify-center bg-black px-6">
-        <Text className="text-sm text-white/70">Camera is getting ready…</Text>
+        <Text className="text-white/70" style={{ fontSize: fs(14) }}>Camera is getting ready…</Text>
       </View>
     );
   }
@@ -511,20 +566,26 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
   if (!cameraPermission.granted) {
     return (
       <SafeAreaView className="flex-1 items-center justify-center bg-black px-8">
-        <View className="h-24 w-24 items-center justify-center rounded-full border border-white/10 bg-white/5">
-          <Ionicons name="camera-outline" size={42} color="#fff" />
+        <View
+          className="items-center justify-center rounded-full border border-white/10 bg-white/5"
+          style={{ width: isLandscape ? 72 : 96, height: isLandscape ? 72 : 96 }}
+        >
+          <Ionicons name="camera-outline" size={isLandscape ? 32 : 42} color="#fff" />
         </View>
-        <Text className="mt-6 max-w-[280px] text-center text-[15px] leading-6 text-white/90">
+        <Text
+          className="mt-5 text-center text-white/90"
+          style={{ fontSize: fs(15), lineHeight: fs(24), maxWidth: 320 }}
+        >
           Allow camera access to use UtaNexa Camera.
         </Text>
         <AnimatedPressable
-          className="mt-7 rounded-full bg-[#168CFF] px-8 py-3.5"
+          className="mt-6 rounded-full bg-[#168CFF] px-8 py-3.5"
           onPress={requestCameraPermission}
         >
-          <Text className="text-base font-bold text-white">Allow Camera</Text>
+          <Text className="font-bold text-white" style={{ fontSize: fs(16) }}>Allow Camera</Text>
         </AnimatedPressable>
-        <AnimatedPressable className="mt-4 p-3" onPress={closeScreen}>
-          <Text className="text-sm font-medium text-white/50">Go Back</Text>
+        <AnimatedPressable className="mt-3 p-3" onPress={closeScreen}>
+          <Text className="font-medium text-white/50" style={{ fontSize: fs(14) }}>Go Back</Text>
         </AnimatedPressable>
       </SafeAreaView>
     );
@@ -532,14 +593,22 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
 
   // ─── Post Gallery ──────────────────────────────────────────────────
   if (postGalleryOpen) {
+    const gridWidth = isLandscape ? contentWidth * 0.5 : contentWidth;
+    const cols = clamp(Math.floor(gridWidth / 120), 3, 6);
+    const tileSize = `${100 / cols}%`;
+
     return (
       <View className="flex-1 items-center bg-black">
-        <SafeAreaView className="w-full max-w-[560px] flex-1 bg-black" edges={["top", "bottom"]}>
-          <View className="h-14 flex-row items-center justify-between px-3">
+        <SafeAreaView
+          className="flex-1 bg-black"
+          style={{ width: "100%", maxWidth: maxContent }}
+          edges={["top", "bottom", "left", "right"]}
+        >
+          <View className="h-14 flex-row items-center justify-between px-3" style={{ height: topBarH }}>
             <Pressable onPress={() => setPostGalleryOpen(false)} className="h-11 w-11 items-start justify-center">
               <Ionicons name="close" size={26} color="#fff" />
             </Pressable>
-            <Text className="text-[17px] font-bold text-white">New post</Text>
+            <Text className="font-bold text-white" style={{ fontSize: fs(17) }}>New post</Text>
             <Pressable
               onPress={() => {
                 if (!selectedPostAsset) return;
@@ -549,91 +618,110 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
               disabled={!selectedPostAsset}
               className="min-w-[54px] items-end py-2.5"
             >
-              <Text className={`text-base font-bold text-[#168CFF] ${!selectedPostAsset ? "opacity-40" : ""}`}>
+              <Text
+                className={`font-bold text-[#168CFF] ${!selectedPostAsset ? "opacity-40" : ""}`}
+                style={{ fontSize: fs(16) }}
+              >
                 Next
               </Text>
             </Pressable>
           </View>
 
-          <View className="mx-3 h-[42%] items-center justify-center overflow-hidden rounded-3xl border border-white/10 bg-black">
-            {selectedPostAsset?.uri ? (
-              <Image source={{ uri: selectedPostAsset.uri }} className="h-full w-full" resizeMode="contain" />
-            ) : (
-              <View className="flex-1 items-center justify-center">
-                <Ionicons name="image-outline" size={40} color="#666" />
-                <Text className="mt-2 text-xs text-neutral-500">
-                  {galleryLoading ? "Loading photos…" : "No photos found"}
-                </Text>
-              </View>
-            )}
-            <Pressable
-              onPress={() => setZoomPreview(true)}
-              className="absolute bottom-3.5 right-3.5 h-10 w-10 items-center justify-center rounded-full bg-black/60"
-            >
-              <Ionicons name="expand-outline" size={18} color="#fff" />
-            </Pressable>
-          </View>
-
-          <View className="h-12 flex-row items-center justify-between px-4">
-            <Pressable className="flex-row items-center gap-1.5">
-              <Text className="text-sm font-bold text-white">Recent</Text>
-              <Ionicons name="chevron-down" size={15} color="#fff" />
-            </Pressable>
-            <Pressable
-              onPress={() => {
-                setMultiSelect((v) => !v);
-                setSelectedPostAssets(selectedPostAsset ? [selectedPostAsset] : []);
-              }}
-            >
-              <Text className="text-sm font-semibold text-white">{multiSelect ? "Done" : "Select"}</Text>
-            </Pressable>
-          </View>
-
-          <FlatList
-            className="flex-1 px-3"
-            data={[{ id: "__camera_tile__" }, ...galleryAssets]}
-            numColumns={3}
-            keyExtractor={(item, index) => item.id || item.uri || String(index)}
-            onEndReached={loadMorePostGalleryAssets}
-            onEndReachedThreshold={0.6}
-            ListFooterComponent={
-              galleryLoadingMore ? (
-                <Text className="p-3.5 text-center text-xs text-neutral-400">Loading more photos…</Text>
-              ) : null
-            }
-            renderItem={({ item }) => {
-              if (item.id === "__camera_tile__") {
-                return (
-                  <View className="aspect-square w-1/3 p-0.5">
-                    <Pressable
-                      className="h-full w-full items-center justify-center rounded-xl border border-white/10 bg-white/5"
-                      onPress={() => {
-                        setPostGalleryOpen(false);
-                        setSelectedMode("post");
-                        setMode("photo");
-                      }}
-                    >
-                      <Ionicons name="camera-outline" size={26} color="#fff" />
-                      <Text className="mt-1 text-xs text-white">Camera</Text>
-                    </Pressable>
-                  </View>
-                );
+          <View style={{ flex: 1, flexDirection: isLandscape ? "row" : "column" }}>
+            {/* Preview */}
+            <View
+              className="mx-3 items-center justify-center overflow-hidden rounded-3xl border border-white/10 bg-black"
+              style={
+                isLandscape
+                  ? { flex: 1, marginBottom: 8 }
+                  : { height: Math.min(height * 0.42, contentWidth - 24) }
               }
-              const selected = selectedPostAssets.some(
-                (a) => a.id === item.id || a.uri === item.uri
-              );
-              return (
-                <Pressable className="aspect-square w-1/3 p-0.5" onPress={() => togglePostAsset(item)}>
-                  <Image source={{ uri: item.uri }} className="h-full w-full rounded-xl bg-neutral-900" />
-                  {selected && (
-                    <View className="absolute right-2.5 top-2.5 h-6 w-6 items-center justify-center rounded-full border-[1.5px] border-white bg-[#168CFF]">
-                      <Ionicons name="checkmark" size={13} color="#fff" />
-                    </View>
-                  )}
+            >
+              {selectedPostAsset?.uri ? (
+                <Image source={{ uri: selectedPostAsset.uri }} className="h-full w-full" resizeMode="contain" />
+              ) : (
+                <View className="flex-1 items-center justify-center">
+                  <Ionicons name="image-outline" size={40} color="#666" />
+                  <Text className="mt-2 text-xs text-neutral-500">
+                    {galleryLoading ? "Loading photos…" : "No photos found"}
+                  </Text>
+                </View>
+              )}
+              <Pressable
+                onPress={() => setZoomPreview(true)}
+                className="absolute bottom-3.5 right-3.5 h-10 w-10 items-center justify-center rounded-full bg-black/60"
+              >
+                <Ionicons name="expand-outline" size={18} color="#fff" />
+              </Pressable>
+            </View>
+
+            {/* Grid */}
+            <View style={{ flex: 1 }}>
+              <View className="h-12 flex-row items-center justify-between px-4">
+                <Pressable className="flex-row items-center gap-1.5">
+                  <Text className="font-bold text-white" style={{ fontSize: fs(14) }}>Recent</Text>
+                  <Ionicons name="chevron-down" size={15} color="#fff" />
                 </Pressable>
-              );
-            }}
-          />
+                <Pressable
+                  onPress={() => {
+                    setMultiSelect((v) => !v);
+                    setSelectedPostAssets(selectedPostAsset ? [selectedPostAsset] : []);
+                  }}
+                >
+                  <Text className="font-semibold text-white" style={{ fontSize: fs(14) }}>
+                    {multiSelect ? "Done" : "Select"}
+                  </Text>
+                </Pressable>
+              </View>
+
+              <FlatList
+                key={`cols-${cols}`}
+                className="flex-1 px-3"
+                data={[{ id: "__camera_tile__" }, ...galleryAssets]}
+                numColumns={cols}
+                keyExtractor={(item, index) => item.id || item.uri || String(index)}
+                onEndReached={loadMorePostGalleryAssets}
+                onEndReachedThreshold={0.6}
+                ListFooterComponent={
+                  galleryLoadingMore ? (
+                    <Text className="p-3.5 text-center text-xs text-neutral-400">Loading more photos…</Text>
+                  ) : null
+                }
+                renderItem={({ item }) => {
+                  if (item.id === "__camera_tile__") {
+                    return (
+                      <View style={{ width: tileSize, aspectRatio: 1, padding: 2 }}>
+                        <Pressable
+                          className="h-full w-full items-center justify-center rounded-xl border border-white/10 bg-white/5"
+                          onPress={() => {
+                            setPostGalleryOpen(false);
+                            setSelectedMode("post");
+                            setMode("photo");
+                          }}
+                        >
+                          <Ionicons name="camera-outline" size={26} color="#fff" />
+                          <Text className="mt-1 text-xs text-white">Camera</Text>
+                        </Pressable>
+                      </View>
+                    );
+                  }
+                  const selected = selectedPostAssets.some(
+                    (a) => a.id === item.id || a.uri === item.uri
+                  );
+                  return (
+                    <Pressable style={{ width: tileSize, aspectRatio: 1, padding: 2 }} onPress={() => togglePostAsset(item)}>
+                      <Image source={{ uri: item.uri }} className="h-full w-full rounded-xl bg-neutral-900" />
+                      {selected && (
+                        <View className="absolute right-2.5 top-2.5 h-6 w-6 items-center justify-center rounded-full border-[1.5px] border-white bg-[#168CFF]">
+                          <Ionicons name="checkmark" size={13} color="#fff" />
+                        </View>
+                      )}
+                    </Pressable>
+                  );
+                }}
+              />
+            </View>
+          </View>
         </SafeAreaView>
 
         {zoomPreview && (
@@ -660,9 +748,13 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
 
     return (
       <View className="flex-1 items-center bg-black">
-        <SafeAreaView className="w-full max-w-[560px] flex-1 bg-black" edges={["top", "bottom"]}>
+        <SafeAreaView
+          className="flex-1 bg-black"
+          style={{ width: "100%", maxWidth: maxContent }}
+          edges={["top", "bottom", "left", "right"]}
+        >
           <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === "ios" ? "padding" : undefined}>
-            <View className="h-14 flex-row items-center justify-between px-3">
+            <View className="flex-row items-center justify-between px-3" style={{ height: topBarH }}>
               <Pressable
                 onPress={() => {
                   setPostEditorOpen(false);
@@ -672,53 +764,73 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
               >
                 <Ionicons name="arrow-back" size={23} color="#fff" />
               </Pressable>
-              <Text className="text-[17px] font-bold text-white">New post</Text>
+              <Text className="font-bold text-white" style={{ fontSize: fs(17) }}>New post</Text>
               <View className="w-[54px]" />
             </View>
 
-            <View className="mx-3 min-h-[220px] flex-1 items-center justify-center overflow-hidden rounded-3xl border border-white/10 bg-black">
-              {chosenAssets.length > 0 && (
-                <Image source={{ uri: chosenAssets[0].uri }} className="h-full w-full" resizeMode="contain" />
-              )}
-              {chosenAssets.length > 1 && (
-                <View className="absolute bottom-3.5 right-3.5 rounded-2xl bg-black/65 px-2.5 py-1.5">
-                  <Text className="text-xs font-bold text-white">1 / {chosenAssets.length}</Text>
+            <ScrollView
+              className="flex-1"
+              contentContainerStyle={{ flexGrow: 1 }}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+            >
+              <View style={{ flex: 1, flexDirection: isLandscape ? "row" : "column" }}>
+                {/* Preview + thumbnails */}
+                <View style={{ flex: 1, minHeight: isLandscape ? 200 : 220 }}>
+                  <View className="mx-3 flex-1 items-center justify-center overflow-hidden rounded-3xl border border-white/10 bg-black">
+                    {chosenAssets.length > 0 && (
+                      <Image source={{ uri: chosenAssets[0].uri }} className="h-full w-full" resizeMode="contain" />
+                    )}
+                    {chosenAssets.length > 1 && (
+                      <View className="absolute bottom-3.5 right-3.5 rounded-2xl bg-black/65 px-2.5 py-1.5">
+                        <Text className="text-xs font-bold text-white">1 / {chosenAssets.length}</Text>
+                      </View>
+                    )}
+                  </View>
+
+                  {chosenAssets.length > 1 && (
+                    <ScrollView
+                      horizontal
+                      showsHorizontalScrollIndicator={false}
+                      style={{ maxHeight: 82, flexGrow: 0 }}
+                      contentContainerStyle={{ gap: 8, padding: 10 }}
+                    >
+                      {chosenAssets.map((asset, index) => (
+                        <Image
+                          key={asset.id || asset.uri || index}
+                          source={{ uri: asset.uri }}
+                          className="h-[62px] w-[62px] rounded-lg"
+                        />
+                      ))}
+                    </ScrollView>
+                  )}
                 </View>
-              )}
-            </View>
 
-            {chosenAssets.length > 1 && (
-              <View className="max-h-[82px] flex-row gap-2 p-2.5">
-                {chosenAssets.map((asset, index) => (
-                  <Image
-                    key={asset.id || asset.uri || index}
-                    source={{ uri: asset.uri }}
-                    className="h-[62px] w-[62px] rounded-lg"
-                  />
-                ))}
+                {/* Caption */}
+                <View style={{ width: isLandscape ? "45%" : "100%" }}>
+                  <View className="mx-3 mt-3 min-h-[120px] rounded-2xl border border-white/10 bg-white/5 px-4 py-3.5">
+                    <TextInput
+                      value={postCaption}
+                      onChangeText={setPostCaption}
+                      placeholder="Write a caption..."
+                      placeholderTextColor="#858585"
+                      multiline
+                      maxLength={50}
+                      className="min-h-[82px] text-white"
+                      style={{ textAlignVertical: "top", fontSize: fs(15) }}
+                    />
+                    <Text className="text-right text-[11px] text-neutral-500">{postCaption.length}/50</Text>
+                  </View>
+
+                  <View className="flex-row items-start gap-2 px-4 py-3.5">
+                    <Ionicons name="information-circle-outline" size={16} color="#9aa0a6" />
+                    <Text className="flex-1 text-[#9aa0a6]" style={{ fontSize: fs(12), lineHeight: fs(18) }}>
+                      Photo selection and caption are ready. Post publishing is not connected yet.
+                    </Text>
+                  </View>
+                </View>
               </View>
-            )}
-
-            <View className="mx-3 mt-3 min-h-[120px] rounded-2xl border border-white/10 bg-white/5 px-4 py-3.5">
-              <TextInput
-                value={postCaption}
-                onChangeText={setPostCaption}
-                placeholder="Write a caption..."
-                placeholderTextColor="#858585"
-                multiline
-                maxLength={50}
-                className="min-h-[82px] text-[15px] text-white"
-                style={{ textAlignVertical: "top" }}
-              />
-              <Text className="text-right text-[11px] text-neutral-500">{postCaption.length}/50</Text>
-            </View>
-
-            <View className="flex-row items-start gap-2 px-4 py-3.5">
-              <Ionicons name="information-circle-outline" size={16} color="#9aa0a6" />
-              <Text className="flex-1 text-xs leading-[18px] text-[#9aa0a6]">
-                Photo selection and caption are ready. Post publishing is not connected yet.
-              </Text>
-            </View>
+            </ScrollView>
           </KeyboardAvoidingView>
         </SafeAreaView>
       </View>
@@ -735,16 +847,198 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
 
   const isVideoShutter = mode === "video" || recording;
 
+  // Controls (filter carousel, shutter, mode tabs). Rendered under the frame in
+  // portrait and in a side panel in landscape.
+  const renderControls = () =>
+    captured ? (
+      <>
+        <Text className="mb-3.5 text-center font-bold text-white" style={{ fontSize: fs(13) }}>
+          Your capture is ready
+        </Text>
+        <View className="flex-row flex-wrap items-center justify-center gap-2.5">
+          <AnimatedPressable
+            className="flex-row items-center gap-1.5 rounded-full bg-[#30343a] px-4 py-3"
+            onPress={() => setCaptured(null)}
+          >
+            <Ionicons name="refresh" size={16} color="#fff" />
+            <Text className="font-extrabold text-white" style={{ fontSize: fs(13) }}>Retake</Text>
+          </AnimatedPressable>
+
+          <AnimatedPressable
+            className="flex-row items-center gap-1.5 rounded-full bg-[#168CFF] px-4 py-3"
+            onPress={() => applyCapture("moment")}
+          >
+            <Ionicons name="add-circle-outline" size={16} color="#fff" />
+            <Text className="font-extrabold text-white" style={{ fontSize: fs(13) }}>Moment</Text>
+          </AnimatedPressable>
+
+          {capturedType === "video" && (
+            <AnimatedPressable
+              className="flex-row items-center gap-1.5 rounded-full bg-[#168CFF] px-4 py-3"
+              onPress={() => applyCapture("reel")}
+            >
+              <Ionicons name="play-circle-outline" size={16} color="#fff" />
+              <Text className="font-extrabold text-white" style={{ fontSize: fs(13) }}>Reel</Text>
+            </AnimatedPressable>
+          )}
+        </View>
+      </>
+    ) : (
+      <>
+        {/* Filter carousel + shutter */}
+        <View
+          className="w-full items-center justify-center"
+          style={{ height: ITEM + 6 }}
+          onLayout={(e) => setCarouselWidth(e.nativeEvent.layout.width)}
+        >
+          <ScrollView
+            ref={filterScrollRef}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            scrollEnabled={!recording && cameraOn}
+            snapToInterval={ITEM}
+            snapToAlignment="start"
+            decelerationRate="fast"
+            scrollEventThrottle={16}
+            onScroll={onFilterScroll}
+            onScrollEndDrag={snapFilterScroll}
+            onMomentumScrollEnd={snapFilterScroll}
+            contentContainerStyle={{ paddingHorizontal: sidePad, alignItems: "center" }}
+            style={{ width: "100%", height: ITEM + 6 }}
+          >
+            {FILTERS.map((item, index) => {
+              const isCenter = index === activeIndex;
+              return (
+                <Pressable
+                  key={item.id}
+                  style={{ width: ITEM, height: ITEM }}
+                  className="items-center justify-center"
+                  onPress={() => (isCenter ? handleShutter() : scrollToFilter(index))}
+                  disabled={!cameraOn}
+                >
+                  <View
+                    className={`items-center justify-center rounded-full border-2 border-white/30 ${
+                      isCenter ? "opacity-0" : "opacity-100"
+                    }`}
+                    style={{ width: ringSize, height: ringSize }}
+                  >
+                    <View
+                      className={`rounded-full ${item.swatch}`}
+                      style={{ width: swatchSize, height: swatchSize }}
+                    />
+                  </View>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+
+          {/* Fixed shutter */}
+          <View
+            pointerEvents="none"
+            className={`absolute items-center justify-center rounded-full ${
+              recording ? "border-[#ff4057]" : "border-white"
+            }`}
+            style={{ width: ITEM, height: ITEM, borderWidth: shutterBorder }}
+          >
+            <View
+              className={
+                isVideoShutter
+                  ? "rounded-xl bg-[#ff4057]"
+                  : `rounded-full ${activeFilter.inner}`
+              }
+              style={
+                isVideoShutter
+                  ? { width: stopSize, height: stopSize }
+                  : { width: shutterInner, height: shutterInner }
+              }
+            />
+          </View>
+        </View>
+
+        <Text
+          className="mb-2 mt-1 text-center font-bold tracking-wide text-white/70"
+          style={{ fontSize: fs(11) }}
+        >
+          {activeFilter.name}
+        </Text>
+
+        {/* Bottom row */}
+        <View className="mb-2 flex-row items-center justify-between">
+          <AnimatedPressable
+            onPress={() => {
+              setFlashOn(false);
+              setFacing((c) => (c === "back" ? "front" : "back"));
+            }}
+            className="items-center justify-center rounded-full border border-white/30 bg-white/10"
+            style={{ width: sideBtn, height: sideBtn }}
+            disabled={!cameraOn}
+          >
+            <Ionicons name="camera-reverse-outline" size={isTablet ? 22 : 20} color={cameraOn ? "#fff" : "#555"} />
+          </AnimatedPressable>
+
+          <View className="flex-1 flex-row items-center justify-center">
+            {modeOrder.map((item) => (
+              <AnimatedPressable
+                key={item}
+                wrapperClassName="flex-1"
+                className="items-center justify-center"
+                onPress={() => {
+                  setSelectedMode(item);
+                  if (item === "moment") setMode("photo");
+                  if (item === "reel") setMode("video");
+                  if (item === "post") openPostGallery();
+                }}
+              >
+                <Text
+                  numberOfLines={1}
+                  className={`p-2 font-extrabold tracking-[1.5px] ${
+                    selectedMode === item ? "text-white" : "text-[#b9b9b9]"
+                  }`}
+                  style={{ fontSize: selectedMode === item ? fs(14) : fs(12) }}
+                >
+                  {item.toUpperCase()}
+                </Text>
+              </AnimatedPressable>
+            ))}
+          </View>
+
+          <AnimatedPressable
+            onPress={openPostGallery}
+            className="items-center justify-center overflow-hidden rounded-xl border border-white/30 bg-white/10"
+            style={{ width: sideBtn, height: sideBtn }}
+          >
+            {recentGalleryPhoto ? (
+              <Image source={{ uri: recentGalleryPhoto }} className="h-full w-full" resizeMode="cover" />
+            ) : (
+              <Ionicons name="images-outline" size={isTablet ? 21 : 19} color="#fff" />
+            )}
+          </AnimatedPressable>
+        </View>
+
+        {recording && (
+          <Text className="mt-2 text-center text-[#c7c7c7]" style={{ fontSize: fs(11) }}>
+            Tap the red button to stop recording
+          </Text>
+        )}
+
+        {!cameraOn && (
+          <Text className="mt-2 text-center text-white/30" style={{ fontSize: fs(11) }}>
+            Swipe right to turn camera on • Swipe left to close
+          </Text>
+        )}
+      </>
+    );
+
   return (
     <Animated.View
       {...backSwipe.panHandlers}
       className="flex-1 bg-black"
       style={onBackSwipeMove ? undefined : { transform: [{ translateX: backSwipeX }] }}
     >
-      <SafeAreaView className="flex-1 items-center bg-black" edges={["top", "bottom"]}>
-        <View className="w-full max-w-[560px] flex-1 px-3 sm:px-4">
+      <SafeAreaView className="flex-1 items-center bg-black" edges={["top", "bottom", "left", "right"]}>
+        <View style={{ width: "100%", maxWidth: maxContent, flex: 1, paddingHorizontal: padX }}>
           {/* Top bar */}
-          <View className="h-14 flex-row items-center justify-between">
+          <View className="flex-row items-center justify-between" style={{ height: topBarH }}>
             <AnimatedPressable
               onPress={closeScreen}
               className="h-10 w-10 items-center justify-center rounded-full bg-white/10"
@@ -752,7 +1046,7 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
               <Ionicons name="close" size={22} color="#fff" />
             </AnimatedPressable>
 
-            <Text className="text-xl font-extrabold tracking-tight">
+            <Text className="font-extrabold tracking-tight" style={{ fontSize: fs(20) }}>
               <Text className="text-[#168CFF]">UTA</Text>
               <Text className="text-white">NEXA</Text>
             </Text>
@@ -765,274 +1059,135 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
             </AnimatedPressable>
           </View>
 
-          {/* Camera frame */}
-          <View className="flex-1 items-center justify-center py-2">
-            <View className="aspect-[3/4] w-full max-w-[90%] overflow-hidden rounded-[28px] border border-white/15 bg-neutral-950 shadow-2xl shadow-white/5">
-              {/* Camera OFF state */}
-              {!cameraOn ? (
-                <View className="absolute inset-0 items-center justify-center bg-neutral-950">
-                  <View className="h-20 w-20 items-center justify-center rounded-full border border-white/10 bg-white/5">
-                    <Ionicons name="camera-outline" size={36} color="#666" />
-                  </View>
-                  <Text className="mt-4 text-sm font-medium text-white/40">Camera is off</Text>
-                  <Text className="mt-1 text-xs text-white/25">Swipe right to turn on</Text>
-                </View>
-              ) : captured ? (
-                capturedType === "video" ? (
-                  <Video
-                    source={{ uri: captured.uri }}
-                    className="absolute inset-0 bg-black"
-                    resizeMode={ResizeMode.CONTAIN}
-                    useNativeControls
-                    shouldPlay
-                  />
-                ) : (
-                  <View className="absolute inset-0 items-center justify-center bg-black">
-                    <Image source={{ uri: captured.uri }} className="h-full w-full" resizeMode="contain" />
-                  </View>
-                )
-              ) : Platform.OS === "web" ? (
-                React.createElement("video", {
-                  ref: webVideoRef,
-                  autoPlay: true,
-                  muted: true,
-                  playsInline: true,
-                  style: {
-                    position: "absolute",
-                    inset: 0,
-                    width: "100%",
-                    height: "100%",
-                    objectFit: "cover",
-                    filter: activeFilter.css,
-                  },
-                })
-              ) : (
-                <CameraView
-                  key={facing}
-                  ref={cameraRef}
-                  className="absolute inset-0"
-                  facing={facing}
-                  mode={mode === "video" ? "video" : "picture"}
-                  enableTorch={flashOn && facing === "back"}
-                  onMountError={(e) =>
-                    Alert.alert("Camera unavailable", e?.message || "Please try again.")
-                  }
-                />
-              )}
-
-              {/* Filter overlay (native) */}
-              {cameraOn && Platform.OS !== "web" && activeFilter.overlay ? (
-                <View pointerEvents="none" className={`absolute inset-0 ${activeFilter.overlay}`} />
-              ) : null}
-
-              {/* Filter name */}
-              {cameraOn && activeFilter.id !== "normal" && (
-                <View
-                  pointerEvents="none"
-                  className="absolute bottom-3 self-center rounded-full bg-black/50 px-3 py-1"
-                >
-                  <Text className="text-xs font-semibold text-white">{activeFilter.name}</Text>
-                </View>
-              )}
-
-              {/* Flash */}
-              {cameraOn && !captured && (
-                <View className="absolute right-3 top-3">
-                  <AnimatedPressable
-                    onPress={() => setFlashOn((v) => !v)}
-                    className="h-10 w-10 items-center justify-center rounded-full bg-black/45"
-                    disabled={facing !== "back"}
-                  >
-                    <View className="h-7 w-7 items-center justify-center">
-                      <Ionicons name="flash" size={19} color={facing === "back" ? "#fff" : "#777"} />
-                      {!flashOn && (
-                        <View
-                          className={`absolute h-0.5 w-[27px] -rotate-45 rounded-sm ${
-                            facing === "back" ? "bg-white" : "bg-[#777]"
-                          }`}
-                        />
-                      )}
+          {/* Body: stacked in portrait, side-by-side in landscape */}
+          <View style={{ flex: 1, flexDirection: isLandscape ? "row" : "column" }}>
+            {/* Camera frame area */}
+            <View
+              style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: FRAME_PAD }}
+              onLayout={(e) => {
+                const { width: w, height: h } = e.nativeEvent.layout;
+                setFrameArea((cur) =>
+                  Math.abs(cur.w - w) < 1 && Math.abs(cur.h - h) < 1 ? cur : { w, h }
+                );
+              }}
+            >
+              <View
+                className="overflow-hidden border border-white/15 bg-neutral-950 shadow-2xl shadow-white/5"
+                style={
+                  frameReady
+                    ? { width: frameW, height: frameH, borderRadius: frameRadius }
+                    : { width: "90%", aspectRatio: 3 / 4, borderRadius: frameRadius }
+                }
+              >
+                {/* Camera OFF state */}
+                {!cameraOn ? (
+                  <View className="absolute inset-0 items-center justify-center bg-neutral-950">
+                    <View className="h-20 w-20 items-center justify-center rounded-full border border-white/10 bg-white/5">
+                      <Ionicons name="camera-outline" size={36} color="#666" />
                     </View>
-                  </AnimatedPressable>
-                </View>
-              )}
+                    <Text className="mt-4 font-medium text-white/40" style={{ fontSize: fs(14) }}>Camera is off</Text>
+                    <Text className="mt-1 text-white/25" style={{ fontSize: fs(12) }}>Swipe right to turn on</Text>
+                  </View>
+                ) : captured ? (
+                  capturedType === "video" ? (
+                    <Video
+                      source={{ uri: captured.uri }}
+                      className="absolute inset-0 bg-black"
+                      resizeMode={ResizeMode.CONTAIN}
+                      useNativeControls
+                      shouldPlay
+                    />
+                  ) : (
+                    <View className="absolute inset-0 items-center justify-center bg-black">
+                      <Image source={{ uri: captured.uri }} className="h-full w-full" resizeMode="contain" />
+                    </View>
+                  )
+                ) : Platform.OS === "web" ? (
+                  React.createElement("video", {
+                    ref: webVideoRef,
+                    autoPlay: true,
+                    muted: true,
+                    playsInline: true,
+                    style: {
+                      position: "absolute",
+                      inset: 0,
+                      width: "100%",
+                      height: "100%",
+                      objectFit: "cover",
+                      filter: activeFilter.css,
+                    },
+                  })
+                ) : (
+                  <CameraView
+                    key={facing}
+                    ref={cameraRef}
+                    className="absolute inset-0"
+                    facing={facing}
+                    mode={mode === "video" ? "video" : "picture"}
+                    enableTorch={flashOn && facing === "back"}
+                    onMountError={(e) =>
+                      Alert.alert("Camera unavailable", e?.message || "Please try again.")
+                    }
+                  />
+                )}
 
-              {/* REC indicator */}
-              {recording && (
-                <View className="absolute left-3 top-3 flex-row items-center gap-1.5 rounded-full bg-black/55 px-3 py-1.5">
-                  <View className="h-2 w-2 rounded-full bg-[#ff4057]" />
-                  <Text className="text-xs font-bold text-white">REC</Text>
-                </View>
-              )}
-            </View>
-          </View>
+                {/* Filter overlay (native) */}
+                {cameraOn && Platform.OS !== "web" && activeFilter.overlay ? (
+                  <View pointerEvents="none" className={`absolute inset-0 ${activeFilter.overlay}`} />
+                ) : null}
 
-          {/* Bottom controls */}
-          <View className="pb-4 pt-3">
-            {captured ? (
-              <>
-                <Text className="mb-3.5 text-center text-[13px] font-bold text-white">
-                  Your capture is ready
-                </Text>
-                <View className="flex-row flex-wrap items-center justify-center gap-2.5">
-                  <AnimatedPressable
-                    className="flex-row items-center gap-1.5 rounded-full bg-[#30343a] px-4 py-3"
-                    onPress={() => setCaptured(null)}
-                  >
-                    <Ionicons name="refresh" size={16} color="#fff" />
-                    <Text className="text-[13px] font-extrabold text-white">Retake</Text>
-                  </AnimatedPressable>
-
-                  <AnimatedPressable
-                    className="flex-row items-center gap-1.5 rounded-full bg-[#168CFF] px-4 py-3"
-                    onPress={() => useCapture("moment")}
-                  >
-                    <Ionicons name="add-circle-outline" size={16} color="#fff" />
-                    <Text className="text-[13px] font-extrabold text-white">Moment</Text>
-                  </AnimatedPressable>
-
-                  {capturedType === "video" && (
-                    <AnimatedPressable
-                      className="flex-row items-center gap-1.5 rounded-full bg-[#168CFF] px-4 py-3"
-                      onPress={() => useCapture("reel")}
-                    >
-                      <Ionicons name="play-circle-outline" size={16} color="#fff" />
-                      <Text className="text-[13px] font-extrabold text-white">Reel</Text>
-                    </AnimatedPressable>
-                  )}
-                </View>
-              </>
-            ) : (
-              <>
-                {/* Filter carousel + shutter */}
-                <View
-                  className="w-full items-center justify-center"
-                  style={{ height: ITEM + 6 }}
-                  onLayout={(e) => setCarouselWidth(e.nativeEvent.layout.width)}
-                >
-                  <ScrollView
-                    ref={filterScrollRef}
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    scrollEnabled={!recording && cameraOn}
-                    snapToInterval={ITEM}
-                    snapToAlignment="start"
-                    decelerationRate="fast"
-                    scrollEventThrottle={16}
-                    onScroll={onFilterScroll}
-                    onScrollEndDrag={snapFilterScroll}
-                    onMomentumScrollEnd={snapFilterScroll}
-                    contentContainerStyle={{ paddingHorizontal: sidePad, alignItems: "center" }}
-                    style={{ width: "100%", height: ITEM + 6 }}
-                  >
-                    {FILTERS.map((item, index) => {
-                      const isCenter = index === activeIndex;
-                      return (
-                        <Pressable
-                          key={item.id}
-                          style={{ width: ITEM, height: ITEM }}
-                          className="items-center justify-center"
-                          onPress={() => (isCenter ? handleShutter() : scrollToFilter(index))}
-                          disabled={!cameraOn}
-                        >
-                          <View
-                            className={`h-[54px] w-[54px] items-center justify-center rounded-full border-2 border-white/30 ${
-                              isCenter ? "opacity-0" : "opacity-100"
-                            }`}
-                          >
-                            <View className={`h-[42px] w-[42px] rounded-full ${item.swatch}`} />
-                          </View>
-                        </Pressable>
-                      );
-                    })}
-                  </ScrollView>
-
-                  {/* Fixed shutter */}
+                {/* Filter name */}
+                {cameraOn && activeFilter.id !== "normal" && (
                   <View
                     pointerEvents="none"
-                    className={`absolute items-center justify-center rounded-full border-[5px] ${
-                      recording ? "border-[#ff4057]" : "border-white"
-                    }`}
-                    style={{ width: ITEM, height: ITEM }}
+                    className="absolute bottom-3 self-center rounded-full bg-black/50 px-3 py-1"
                   >
-                    <View
-                      className={
-                        isVideoShutter
-                          ? "h-[34px] w-[34px] rounded-xl bg-[#ff4057]"
-                          : `h-[58px] w-[58px] rounded-full ${activeFilter.inner}`
-                      }
-                    />
+                    <Text className="font-semibold text-white" style={{ fontSize: fs(12) }}>{activeFilter.name}</Text>
                   </View>
-                </View>
+                )}
 
-                <Text className="mb-2 mt-1 text-center text-[11px] font-bold tracking-wide text-white/70">
-                  {activeFilter.name}
-                </Text>
-
-                {/* Bottom row */}
-                <View className="mb-2 flex-row items-center justify-between">
-                  <AnimatedPressable
-                    onPress={() => {
-                      setFlashOn(false);
-                      setFacing((c) => (c === "back" ? "front" : "back"));
-                    }}
-                    className="h-[42px] w-[42px] items-center justify-center rounded-full border border-white/30 bg-white/10"
-                    disabled={!cameraOn}
-                  >
-                    <Ionicons name="camera-reverse-outline" size={20} color={cameraOn ? "#fff" : "#555"} />
-                  </AnimatedPressable>
-
-                  <View className="flex-1 flex-row items-center justify-center">
-                    {modeOrder.map((item) => (
-                      <AnimatedPressable
-                        key={item}
-                        wrapperClassName="flex-1"
-                        className="items-center justify-center"
-                        onPress={() => {
-                          setSelectedMode(item);
-                          if (item === "moment") setMode("photo");
-                          if (item === "reel") setMode("video");
-                          if (item === "post") openPostGallery();
-                        }}
-                      >
-                        <Text
-                          className={`p-2 font-extrabold tracking-[1.5px] ${
-                            selectedMode === item
-                              ? "text-sm text-white"
-                              : "text-xs text-[#b9b9b9]"
-                          }`}
-                        >
-                          {item.toUpperCase()}
-                        </Text>
-                      </AnimatedPressable>
-                    ))}
+                {/* Flash */}
+                {cameraOn && !captured && (
+                  <View className="absolute right-3 top-3">
+                    <AnimatedPressable
+                      onPress={() => setFlashOn((v) => !v)}
+                      className="h-10 w-10 items-center justify-center rounded-full bg-black/45"
+                      disabled={facing !== "back"}
+                    >
+                      <View className="h-7 w-7 items-center justify-center">
+                        <Ionicons name="flash" size={19} color={facing === "back" ? "#fff" : "#777"} />
+                        {!flashOn && (
+                          <View
+                            className={`absolute h-0.5 w-[27px] -rotate-45 rounded-sm ${
+                              facing === "back" ? "bg-white" : "bg-[#777]"
+                            }`}
+                          />
+                        )}
+                      </View>
+                    </AnimatedPressable>
                   </View>
+                )}
 
-                  <AnimatedPressable
-                    onPress={openPostGallery}
-                    className="h-[42px] w-[42px] items-center justify-center overflow-hidden rounded-xl border border-white/30 bg-white/10"
-                  >
-                    {recentGalleryPhoto ? (
-                      <Image source={{ uri: recentGalleryPhoto }} className="h-full w-full" resizeMode="cover" />
-                    ) : (
-                      <Ionicons name="images-outline" size={19} color="#fff" />
-                    )}
-                  </AnimatedPressable>
-                </View>
-
+                {/* REC indicator */}
                 {recording && (
-                  <Text className="mt-2 text-center text-[11px] text-[#c7c7c7]">
-                    Tap the red button to stop recording
-                  </Text>
+                  <View className="absolute left-3 top-3 flex-row items-center gap-1.5 rounded-full bg-black/55 px-3 py-1.5">
+                    <View className="h-2 w-2 rounded-full bg-[#ff4057]" />
+                    <Text className="text-xs font-bold text-white">REC</Text>
+                  </View>
                 )}
+              </View>
+            </View>
 
-                {!cameraOn && (
-                  <Text className="mt-2 text-center text-[11px] text-white/30">
-                    Swipe right to turn camera on • Swipe left to close
-                  </Text>
-                )}
-              </>
-            )}
+            {/* Bottom controls (portrait) / side panel (landscape) */}
+            <View
+              style={
+                isLandscape
+                  ? { width: panelW, justifyContent: "center", paddingLeft: 8, paddingBottom: 8 }
+                  : { paddingTop: 12, paddingBottom: 16 }
+              }
+            >
+              {renderControls()}
+            </View>
           </View>
         </View>
       </SafeAreaView>
