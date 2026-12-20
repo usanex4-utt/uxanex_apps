@@ -492,7 +492,7 @@ const openReelInFeed = useCallback((reel) => {
   const handleCreatePick = (type) => {
     setCreateSheetVisible(false);
     if (type === "reel") navigation.navigate("ReelUpload");
-    else if (type === "post") navigation.navigate("PostCreate");
+    else if (type === "post") navigation.navigate("MomentCreate", { initialType: "image", publishAs: "post" });
     else if (type === "moment") navigation.navigate("MomentCreate", { initialType: "image" });
     else if (type === "edit-profile") openEdit();
   };
