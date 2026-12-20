@@ -96,7 +96,7 @@ export const MediaSheet = ({ visible, onClose, messages }) => {
 const MenuRow = ({ icon, title, onPress, danger = false }) => (
   <Pressable
     onPress={onPress}
-    className="flex-row items-center px-4 py-3.5 active:bg-white/5"
+    className="flex-row items-center px-4 py-2.5 active:bg-white/5"
   >
     <Ionicons name={icon} size={23} color={danger ? "#ff7777" : "#e5e5e5"} />
     <View className="ml-4 flex-1">
