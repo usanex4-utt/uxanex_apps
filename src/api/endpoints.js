@@ -147,6 +147,17 @@ export const EP = {
     `/api/reels/${id}`,
 
   // =====================================================
+  // POSTS
+  // =====================================================
+  postsUpload: "/api/posts/upload",
+  postsCreate: "/api/posts",
+  postsFeed: "/api/posts/feed",
+  postsUser: (id) => `/api/posts/user/${encodeURIComponent(String(id))}`,
+  postLike: (id) => `/api/posts/${id}/like`,
+  postComments: (id) => `/api/posts/${id}/comments`,
+  postDelete: (id) => `/api/posts/${id}`,
+
+  // =====================================================
   // PRIVATE CHAT
   // =====================================================
   chatHistory: (id) =>
