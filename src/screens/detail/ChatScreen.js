@@ -10,6 +10,8 @@ import {
   View,
   Text,
   Pressable,
+  Image,
+  Animated,
   FlatList,
   KeyboardAvoidingView,
   Platform,
@@ -25,9 +27,10 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useIsFocused } from "@react-navigation/native";
 import { useDispatch, useSelector } from "react-redux";
 
-import { api, getSessionToken } from "../../api/client";
+import { api, getSessionToken, absUrl } from "../../api/client";
 import { EP } from "../../api/endpoints";
 import { WS_BASE_URL } from "../../config";
+import { getChatSocket } from "../../lib/socket/socketClient";
 import { useAuth } from "../../context/AuthContext";
 
 import {
@@ -297,6 +300,11 @@ export default function ChatScreen({ navigation, route }) {
   const isSelectionMode = selectedMessages.length > 0;
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
+  const [reactionToast, setReactionToast] = useState(null);
+  const reactionToastOpacity = useRef(new Animated.Value(0)).current;
+  const reactionToastTimer = useRef(null);
+  const messagesRef = useRef(messages);
+  messagesRef.current = messages;
 
   const [attachOpen, setAttachOpen] = useState(false);
   const [privateCameraOpen, setPrivateCameraOpen] = useState(false);
@@ -491,6 +499,92 @@ export default function ChatScreen({ navigation, route }) {
       };
     }, [peerNumericId, dispatch])
   );
+
+  // =====================================================
+  // LIVE REACTION POPUP — shown to both users in this chat
+  // =====================================================
+
+  useEffect(() => {
+    const socket = getChatSocket();
+    if (!socket) return undefined;
+
+    const handleReactionUpdate = (payload) => {
+      const reaction = payload?.reaction;
+      const messageId = payload?.message_id ?? reaction?.message_id;
+      if (!reaction || messageId == null) return;
+
+      const targetMessage = messagesRef.current.find(
+        (item) => !item?._dateSeparator && sameId(item?.id, messageId)
+      );
+      if (!targetMessage) return;
+
+      const actor = reaction.actor || {};
+      const isMe = sameId(actor.id, currentDbId);
+      const popupActor = isMe
+        ? {
+            ...actor,
+            name: user?.name || user?.username || "You",
+            profile_photo: user?.profile_photo || actor.profile_photo || null,
+          }
+        : actor;
+
+      setReactionToast({
+        actor: popupActor,
+        message: targetMessage,
+        emoji: reaction.emoji || "❤️",
+      });
+    };
+
+    socket.on("chat:reaction:update", handleReactionUpdate);
+    return () => socket.off("chat:reaction:update", handleReactionUpdate);
+  }, [currentDbId, user]);
+
+  useEffect(() => {
+    if (!reactionToast) return undefined;
+
+    if (reactionToastTimer.current) clearTimeout(reactionToastTimer.current);
+    reactionToastOpacity.setValue(0);
+    Animated.timing(reactionToastOpacity, {
+      toValue: 1,
+      duration: 180,
+      useNativeDriver: Platform.OS !== "web",
+    }).start();
+
+    reactionToastTimer.current = setTimeout(() => {
+      Animated.timing(reactionToastOpacity, {
+        toValue: 0,
+        duration: 650,
+        useNativeDriver: Platform.OS !== "web",
+      }).start(({ finished }) => {
+        if (finished) setReactionToast(null);
+      });
+    }, 2600);
+
+    return () => {
+      if (reactionToastTimer.current) clearTimeout(reactionToastTimer.current);
+    };
+  }, [reactionToast, reactionToastOpacity]);
+
+  useEffect(() => () => {
+    if (reactionToastTimer.current) clearTimeout(reactionToastTimer.current);
+  }, []);
+
+  const showReactionPopup = useCallback((message, reaction) => {
+    if (!message || !reaction?.emoji) return;
+    const actor = reaction.actor || {};
+    const isMe = sameId(actor.id, currentDbId);
+    setReactionToast({
+      actor: isMe
+        ? {
+            ...actor,
+            name: user?.name || user?.username || "You",
+            profile_photo: user?.profile_photo || actor.profile_photo || null,
+          }
+        : actor,
+      message,
+      emoji: reaction.emoji,
+    });
+  }, [currentDbId, user]);
 
   // =====================================================
   // AUTO SCROLL
@@ -992,6 +1086,7 @@ export default function ChatScreen({ navigation, route }) {
                         }
                       });
                     }}
+                    onReactionPress={showReactionPopup}
                     onSelect={toggleMessageSelection}
                     isSelected={selectedMessages.some((item) =>
                       sameId(item.id, message.id)
@@ -1050,6 +1145,55 @@ export default function ChatScreen({ navigation, route }) {
             onClose={() => setEmojiOpen(false)}
             onSwapPosition={() => setEmojiPanelAbove(false)}
           />
+        ) : null}
+
+        {reactionToast ? (
+          <Animated.View
+            pointerEvents="none"
+            style={{
+              position: "absolute",
+              left: 16,
+              right: 16,
+              bottom: 78,
+              alignItems: "center",
+              opacity: reactionToastOpacity,
+              zIndex: 30,
+              elevation: 12,
+            }}
+          >
+            <View
+              style={{
+                maxWidth: "94%",
+                minWidth: 220,
+                paddingHorizontal: 11,
+                paddingVertical: 9,
+                borderRadius: 24,
+                backgroundColor: "rgba(41,43,50,0.82)",
+              }}
+            >
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                {reactionToast.actor?.profile_photo ? (
+                  <Image
+                    source={{ uri: absUrl(reactionToast.actor.profile_photo) }}
+                    style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: "#454B5B" }}
+                  />
+                ) : (
+                  <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: "#454B5B", alignItems: "center", justifyContent: "center" }}>
+                    <Text style={{ color: "#FFFFFF", fontSize: 13, fontWeight: "700" }}>
+                      {String(reactionToast.actor?.name || reactionToast.actor?.username || "?").slice(0, 1).toUpperCase()}
+                    </Text>
+                  </View>
+                )}
+                <Text numberOfLines={1} style={{ color: "#FFFFFF", fontSize: 13, fontWeight: "700", flexShrink: 1 }}>
+                  {reactionToast.actor?.name || reactionToast.actor?.username || "Someone"}
+                </Text>
+                <Text style={{ fontSize: 23 }}>{reactionToast.emoji}</Text>
+              </View>
+              <Text numberOfLines={2} style={{ color: "#E6E8ED", fontSize: 12, marginTop: 5, marginLeft: 40 }}>
+                {reactionToast.message?.content || (reactionToast.message?.media_type === "image" ? "Photo" : reactionToast.message?.media_type === "video" ? "Video" : "Message")}
+              </Text>
+            </View>
+          </Animated.View>
         ) : null}
 
         <ChatComposer
