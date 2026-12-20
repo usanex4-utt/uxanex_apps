@@ -1123,7 +1123,7 @@ const Message = memo(
                       }},
                       { label: messageStarred ? "Unstar" : "Star", icon: messageStarred ? "star" : "star-outline", action: () => setMessageStarred((v) => !v) },
                       { label: messagePinned ? "Unpin" : "Pin", icon: messagePinned ? "pin" : "pin-outline", action: () => setMessagePinned((v) => !v) },
-                      { label: "Delete", icon: "trash-outline", danger: true, action: () => onDelete?.(m) },
+                      ...(isMine ? [{ label: "Delete", icon: "trash-outline", danger: true, action: () => onDelete?.(m) }] : []),
                     ].map((item) => (
                       <Pressable key={item.label} onPress={async () => {
                         try { await item.action(); } catch (error) { console.warn("Message action failed:", error); }
