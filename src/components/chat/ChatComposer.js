@@ -74,14 +74,14 @@ export default function ChatComposer({
             <Ionicons name="add" size={29} color="#f2f2f2" />
           </Pressable>
           <View className="flex-1 flex-row items-center rounded-full bg-[#151515] border border-white/10 pl-3 pr-3 min-h-[42px]">
+            <TextInput ref={inputRef} value={text} onChangeText={onChange} multiline maxLength={10000}
+              placeholder="Message…" placeholderTextColor="#9299a5"
+              className="flex-1 max-h-[110px] py-2 pl-1 text-white text-[15px]" />
             {!text.trim() ? (
               <Pressable onPress={onToggleEmoji} hitSlop={6} className="w-8 h-9 items-center justify-center active:opacity-70">
                 <Ionicons name={emojiOpen ? "keypad-outline" : "happy-outline"} size={22} color="#f2f2f2" />
               </Pressable>
             ) : null}
-            <TextInput ref={inputRef} value={text} onChangeText={onChange} multiline maxLength={10000}
-              placeholder="Message…" placeholderTextColor="#9299a5"
-              className="flex-1 max-h-[110px] py-2 pl-1 text-white text-[15px]" />
           </View>
           {text.trim() ? (
             <Pressable onPress={onSend} disabled={!canSend || !!sending} hitSlop={8}
