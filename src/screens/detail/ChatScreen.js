@@ -1160,7 +1160,7 @@ export default function ChatScreen({ navigation, route }) {
 
         {reactionToast ? (
           <Animated.View
-            pointerEvents="none"
+            pointerEvents="box-none"
             style={{
               position: "absolute",
               left: 16,
@@ -1207,6 +1207,11 @@ export default function ChatScreen({ navigation, route }) {
                     if (!result?.success) {
                       console.warn("[chat] reaction delete failed:", result?.error);
                     } else {
+                      dispatch(chatReactionDeleted({
+                        message_id: reactionToast.message?.id,
+                        reaction_id: result?.data?.reaction_id ?? result?.data?.id,
+                        actor_id: reactionToast.actor?.id,
+                      }));
                       setReactionToast(null);
                     }
                   }}
