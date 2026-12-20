@@ -661,7 +661,7 @@ export default function HomeScreen({ navigation }) {
         </View>
       </View>
     ),
-    [refreshing, navigation, filter, error, title, shown.length, countOf]
+    [refreshing, navigation, filter, error, title, shown.length, countOf, reactionNotifications, openReactionNotification]
   );
 
   // ===================================================
