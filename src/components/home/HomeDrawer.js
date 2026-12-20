@@ -34,7 +34,7 @@ const SECTIONS = [
     title: "App Settings",
     items: [
       { icon: "notifications-outline", label: "Notification Settings", tint: "#FFB86B" },
-      { icon: "chatbubble-ellipses-outline", label: "Chat Settings", tint: "#FFB86B" },
+      { icon: "chatbubble-ellipses-outline", label: "Chat Settings", screen: "ChatSettings", tint: "#FFB86B" },
       { icon: "heart-outline", label: "Couple Settings", tint: "#FF7AA8" },
       { icon: "people-outline", label: "Connection Settings", tint: "#FFB86B" },
       { icon: "time-outline", label: "Moment Settings", screen: "MomentSettings", tint: "#FFB86B" },
