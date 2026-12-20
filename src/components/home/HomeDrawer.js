@@ -176,7 +176,12 @@ export default function HomeDrawer({ visible, onClose, navigation, onRequestLogo
       return;
     }
     if (item.screen) {
-      navigateTo(item.screen, item.screen === "Profile" ? { me: true } : undefined);
+      onClose?.();
+      const params = item.screen === "Profile" ? { me: true } : undefined;
+      const targetNavigation = navigation?.getParent?.() || navigation;
+      requestAnimationFrame(() => {
+        targetNavigation?.navigate(item.screen, params);
+      });
       return;
     }
     onClose?.();
