@@ -611,8 +611,8 @@ export default function HomeScreen({ navigation }) {
                 key={item.key}
                 onPress={() => setFilter(item.key)}
                 className={`flex-row items-center h-10 pl-3.5 pr-3 rounded-full border active:opacity-80 ${active
-                    ? "bg-brand border-brand"
-                    : "bg-white/5 border-white/10"
+                  ? "bg-brand border-brand"
+                  : "bg-white/5 border-white/10"
                   }`}
               >
                 <Ionicons
@@ -623,8 +623,8 @@ export default function HomeScreen({ navigation }) {
 
                 <Text
                   className={`ml-2 text-[13px] ${active
-                      ? "text-white font-bold"
-                      : "text-[#9aa7bb] font-medium"
+                    ? "text-white font-bold"
+                    : "text-[#9aa7bb] font-medium"
                     }`}
                 >
                   {item.chip}
@@ -825,11 +825,12 @@ export default function HomeScreen({ navigation }) {
           )}
 
           {/* NEXA AI BUTTON — shifted up */}
+          {/* NEXA AI BUTTON */}
 
           <View
             className="absolute right-4"
             style={{
-              bottom: 40,
+              bottom: 35,
               zIndex: 50,
             }}
           >
@@ -1138,8 +1139,8 @@ export default function HomeScreen({ navigation }) {
                       key={String(key)}
                       onPress={() => setCategory(picked, key)}
                       className={`py-3 flex-row items-center px-3 rounded-2xl mb-1.5 active:opacity-70 ${active
-                          ? "bg-[#102f4b] border border-brand/40"
-                          : "bg-white/4"
+                        ? "bg-[#102f4b] border border-brand/40"
+                        : "bg-white/4"
                         }`}
                     >
                       <Ionicons
