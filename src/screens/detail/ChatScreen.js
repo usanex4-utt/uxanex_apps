@@ -840,12 +840,11 @@ export default function ChatScreen({ navigation, route }) {
   // =====================================================
 
   const del = useCallback((message) => {
-    if (!message?.id || !isMyMessage(message, currentUserIds) || message.pending) {
-      Alert.alert("Cannot delete", "You can delete only messages sent successfully from your account.");
-      return;
-    }
+    if (!message?.id) return;
+    // Delete me is available for both sent and received messages.
+    // Delete everyone remains restricted to messages sent by this account.
     setDeleteConfirmMessage(message);
-  }, [currentUserIds]);
+  }, []);
 
   const confirmDeleteMe = useCallback(() => {
     const message = deleteConfirmMessage;
@@ -1453,9 +1452,11 @@ export default function ChatScreen({ navigation, route }) {
               <Pressable onPress={confirmDeleteMe} style={{ flex: 1, minHeight: 42, justifyContent: "center", alignItems: "center", borderRadius: 10, backgroundColor: "rgba(255,255,255,0.07)" }}>
                 <Text style={{ color: "#E5E5E5", fontSize: 14, fontWeight: "500" }}>Delete me</Text>
               </Pressable>
-              <Pressable onPress={confirmDeleteEveryone} style={{ flex: 1, minHeight: 42, justifyContent: "center", alignItems: "center", borderRadius: 10, backgroundColor: "rgba(255,255,255,0.07)" }}>
-                <Text style={{ color: "#E5E5E5", fontSize: 14, fontWeight: "500" }}>Delete everyone</Text>
-              </Pressable>
+              {isMyMessage(deleteConfirmMessage, currentUserIds) ? (
+                <Pressable onPress={confirmDeleteEveryone} style={{ flex: 1, minHeight: 42, justifyContent: "center", alignItems: "center", borderRadius: 10, backgroundColor: "rgba(255,255,255,0.07)" }}>
+                  <Text style={{ color: "#E5E5E5", fontSize: 14, fontWeight: "500" }}>Delete everyone</Text>
+                </Pressable>
+              ) : null}
             </View>
           </Pressable>
         </Pressable>
