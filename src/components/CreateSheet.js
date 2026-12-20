@@ -11,7 +11,7 @@ export default function CreateSheet({ visible, onClose, onPick }) {
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable className="flex-1 bg-black/65 justify-end" onPress={onClose}>
-        <Pressable className="bg-[#081323] rounded-t-3xl border-t border-[#24364c] px-3.5 pt-2.5 pb-8" onPress={() => {}}>
+        <Pressable className="bg-[#1A1A1A] rounded-t-3xl border-t border-white/10 px-3.5 pt-2.5 pb-8" onPress={() => {}}>
           <View className="w-12 h-1 rounded-full bg-[#718096] self-center mb-3.5" />
           <View className="h-[42px] items-center justify-center mb-3">
             <Text className="text-white text-[18px] font-bold">Create</Text>
