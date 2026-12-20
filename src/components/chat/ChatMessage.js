@@ -380,6 +380,7 @@ const Message = memo(
     peerName,
     onReact,
     onReactionPress,
+    reactionPickerDismissSignal = 0,
   }) {
     const swipeX = useRef(new Animated.Value(0)).current;
     const highlightX = useRef(new Animated.Value(0)).current;
@@ -392,6 +393,13 @@ const Message = memo(
     const [imageViewerHeaderVisible, setImageViewerHeaderVisible] = useState(true);
     const [reactionPopupOpen, setReactionPopupOpen] = useState(false);
     const [fullEmojiPickerOpen, setFullEmojiPickerOpen] = useState(false);
+
+    useEffect(() => {
+      if (reactionPickerDismissSignal) {
+        setReactionPopupOpen(false);
+        setFullEmojiPickerOpen(false);
+      }
+    }, [reactionPickerDismissSignal]);
 
     // -------------------------------------------------
     // HIGHLIGHT ANIMATION
@@ -686,6 +694,7 @@ const Message = memo(
                 onSelect?.(m);
               } else {
                 setReactionPopupOpen(true);
+                onReactionPickerOpen?.();
               }
             }}
             delayLongPress={350}
@@ -1101,6 +1110,7 @@ const Message = memo(
     prev.onEdit === next.onEdit &&
     prev.onReact === next.onReact &&
     prev.onReactionPress === next.onReactionPress &&
+    prev.reactionPickerDismissSignal === next.reactionPickerDismissSignal &&
     prev.highlighted === next.highlighted &&
     prev.onSelect === next.onSelect &&
     prev.isSelected === next.isSelected &&
