@@ -808,6 +808,18 @@ export default function ChatScreen({ navigation, route }) {
     [displayMessages]
   );
 
+  useEffect(() => {
+    const targetId = route?.params?.targetMessageId;
+    if (!targetId || !displayMessages.length) return;
+    const target = displayMessages.find(
+      (item) => !item._dateSeparator && String(item.id) === String(targetId)
+    );
+    if (!target) return;
+    jumpToMessage(target);
+    navigation.setParams({ targetMessageId: undefined });
+  }, [route?.params?.targetMessageId, displayMessages, jumpToMessage, navigation]);
+
+
   // =====================================================
   // UI HELPERS
   // =====================================================
