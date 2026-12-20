@@ -403,13 +403,13 @@ const Message = memo(
     const { width: windowWidth, height: windowHeight } = useWindowDimensions();
     const messageRowRef = useRef(null);
     const messageBubbleRef = useRef(null);
-    const [reactionPopupPosition, setReactionPopupPosition] = useState({ left: 10, top: 100, width: 220 });
+    const [reactionPopupPosition, setReactionPopupPosition] = useState({ left: 10, top: 100, width: 320 });
 
     const measureReactionPopup = () => {
       requestAnimationFrame(() => {
         messageBubbleRef.current?.measureInWindow((bubbleX, bubbleY, bubbleWidth, bubbleHeight) => {
-          const popupWidth = Math.max(200, Math.min(230, windowWidth - 20));
-          const popupHeight = 54 + 6 * 55 + 16;
+          const popupWidth = Math.max(200, Math.min(340, windowWidth - 20));
+          const popupHeight = 62 + 6 * 55 + 16;
           const left = Math.max(10, Math.min(bubbleX + bubbleWidth / 2 - popupWidth / 2, windowWidth - popupWidth - 10));
           const aboveTop = bubbleY - popupHeight - 10;
           const belowTop = bubbleY + bubbleHeight + 10;
@@ -1090,21 +1090,21 @@ const Message = memo(
                 />
               ) : (
                 <>
-                  <View style={{ paddingHorizontal: 8, paddingVertical: 7, borderRadius: 25, backgroundColor: "rgba(26,26,26,0.96)", flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 7 }}>
+                  <View style={{ width: "100%", minHeight: 62, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 30, backgroundColor: "rgba(26,26,26,0.97)", flexDirection: "row", flexWrap: "nowrap", alignItems: "center", justifyContent: "space-between", marginBottom: 7 }}>
                     {["❤️", "😂", "😍", "😮", "😢", "👍"].map((emoji) => (
                       <Pressable key={emoji} onPress={() => {
                         onReact?.(m, emoji);
                         setReactionPopupOpen(false);
                         onReactionPickerClose?.();
                       }} hitSlop={6} style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
-                        <Text style={{ fontSize: 23 }}>{emoji}</Text>
+                        <Text style={{ fontSize: 28 }}>{emoji}</Text>
                       </Pressable>
                     ))}
                     <Pressable onPress={() => setFullEmojiPickerOpen(true)} hitSlop={7} style={{ width: 30, alignItems: "center", justifyContent: "center" }}>
                       <Ionicons name="add-outline" size={27} color="#FFFFFF" />
                     </Pressable>
                   </View>
-                  <View style={{ width: "100%", backgroundColor: "rgba(26,26,26,0.97)", borderRadius: 17, paddingHorizontal: 5, paddingVertical: 4 }}>
+                  <View style={{ width: Math.min(220, windowWidth - 20), backgroundColor: "rgba(26,26,26,0.97)", borderRadius: 17, paddingHorizontal: 5, paddingVertical: 4 }}>
                     {[
                       { label: "Reply", icon: "arrow-undo-outline", action: () => onReply?.(m) },
                       { label: "Forward", icon: "arrow-redo-outline", action: () => Share.share({ message: String(m.content || m.media_url || "Message") }) },
