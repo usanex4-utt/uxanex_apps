@@ -325,12 +325,12 @@ const ConnectionRow = ({ item, user, navigation, onLongPress, isSelected = false
             <Text
               style={{
                 color:
-                  item._reactionAt >= 0 ? !item._reactionIsRead : Number(item.unread_count) > 0
+                  (item._reactionAt >= 0 ? !item._reactionIsRead : Number(item.unread_count) > 0)
                     ? "#168BFF"
                     : "#8B93A3",
                 fontSize: 10,
                 fontWeight:
-                  item._reactionAt >= 0 ? !item._reactionIsRead : Number(item.unread_count) > 0
+                  (item._reactionAt >= 0 ? !item._reactionIsRead : Number(item.unread_count) > 0)
                     ? "800"
                     : "400",
               }}
