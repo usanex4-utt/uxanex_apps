@@ -82,7 +82,7 @@ export default function ChatHeader({
 
   return (
     <>
-      <View className="relative z-20 w-full h-[76px] flex-row items-center px-3 bg-black border-b border-white/5">
+      <View className="relative z-20 w-full h-[76px] flex-row items-center px-3 bg-transparent">
         <View className="mr-2">
           <Btn icon="chevron-back" onPress={onBack} />
         </View>
