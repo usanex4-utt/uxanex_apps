@@ -1074,7 +1074,8 @@ export default function ChatScreen({ navigation, route }) {
         ) : (
           <FlatList
             ref={listRef}
-            style={{ zIndex: 1, elevation: 1 }}
+            style={{ flex: 1, zIndex: 0, elevation: 0 }}
+            removeClippedSubviews={false}
             data={displayMessages}
             keyExtractor={(m, i) => String(m.id ?? `row-${i}`)}
             initialNumToRender={15}
