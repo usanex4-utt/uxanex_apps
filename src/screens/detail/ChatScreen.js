@@ -1108,7 +1108,7 @@ export default function ChatScreen({ navigation, route }) {
                 <ChatMessage.Header peer={peer} name={name} />
                 {latestPinnedMessage ? (
                   <Pressable
-                    onPress={() => jumpToMessage(latestPinnedMessage.id)}
+                    onPress={() => jumpToMessage(latestPinnedMessage)}
                     style={{ marginHorizontal: 4, marginBottom: 10, paddingHorizontal: 13, paddingVertical: 10, borderRadius: 12, backgroundColor: "rgba(34,34,34,0.96)", borderLeftWidth: 3, borderLeftColor: "#A8A8A8", flexDirection: "row", alignItems: "center" }}
                   >
                     <Ionicons name="pin" size={17} color="#D8D8D8" />
