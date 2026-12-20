@@ -301,6 +301,7 @@ export default function ChatScreen({ navigation, route }) {
   const isSelectionMode = selectedMessages.length > 0;
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
+  const deletingMessageIdsRef = useRef(new Set());
   const [reactionToast, setReactionToast] = useState(null);
   const [reactionPickerActive, setReactionPickerActive] = useState(false);
   const [reactionPickerMessageId, setReactionPickerMessageId] = useState(null);
@@ -830,25 +831,68 @@ export default function ChatScreen({ navigation, route }) {
 
   const del = useCallback(
     (message) => {
-      if (!isMyMessage(message, currentUserIds) || message.pending) return;
+      if (!message?.id || !isMyMessage(message, currentUserIds) || message.pending) {
+        Alert.alert("Cannot delete", "You can delete only messages sent successfully from your account.");
+        return;
+      }
 
-      Alert.alert("Delete message", "Delete this message for everyone?", [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Delete",
-          style: "destructive",
-          onPress: async () => {
-            try {
-              await api(EP.chatDelete(message.id), { method: "POST" });
-              chatController.loadHistory(peerNumericId, 100);
-            } catch (e) {
-              Alert.alert("Could not delete", e.message);
-            }
+      const messageKey = String(message.id);
+      if (deletingMessageIdsRef.current.has(messageKey)) return;
+      deletingMessageIdsRef.current.add(messageKey);
+
+      const performDelete = async () => {
+        try {
+          await api(EP.chatDelete(message.id), { method: "POST" });
+
+          // Remove the message immediately from this chat after the server confirms deletion.
+          dispatch(chatHistoryLoaded({
+            peerId: peerNumericId,
+            messages: messages.filter((item) => !sameId(item.id, message.id)),
+          }));
+
+          // Reload authoritative history so the server's deleted state is reflected.
+          chatController.loadHistory(peerNumericId, 100, 0);
+        } catch (e) {
+          Alert.alert(
+            "Delete failed",
+            e?.message || "Message delete nahi ho paya. Internet connection check karke dobara try karein."
+          );
+        } finally {
+          deletingMessageIdsRef.current.delete(messageKey);
+        }
+      };
+
+      if (Platform.OS === "web") {
+        const confirmed = typeof globalThis.confirm === "function"
+          ? globalThis.confirm("Delete this message for everyone? This action cannot be undone.")
+          : false;
+        if (confirmed) {
+          performDelete();
+        } else {
+          deletingMessageIdsRef.current.delete(messageKey);
+        }
+        return;
+      }
+
+      Alert.alert(
+        "Delete message?",
+        "This message will be deleted for everyone in this chat. This action cannot be undone.",
+        [
+          {
+            text: "Cancel",
+            style: "cancel",
+            onPress: () => deletingMessageIdsRef.current.delete(messageKey),
           },
-        },
-      ]);
+          {
+            text: "Delete for everyone",
+            style: "destructive",
+            onPress: performDelete,
+          },
+        ],
+        { cancelable: true, onDismiss: () => deletingMessageIdsRef.current.delete(messageKey) }
+      );
     },
-    [currentUserIds, peerNumericId]
+    [currentUserIds, peerNumericId, messages, dispatch]
   );
 
   // =====================================================
