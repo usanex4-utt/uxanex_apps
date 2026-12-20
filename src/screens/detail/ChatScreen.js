@@ -990,23 +990,6 @@ export default function ChatScreen({ navigation, route }) {
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         className="flex-1"
       >
-        {reactionPickerActive ? (
-          <Pressable
-            onPress={() => {
-              setReactionPickerActive(false);
-              setReactionPickerDismissSignal((value) => value + 1);
-            }}
-            style={{
-              position: "absolute",
-              top: 0,
-              bottom: 0,
-              left: 0,
-              right: 0,
-              zIndex: 900,
-            }}
-          />
-        ) : null}
-
         {loading && messages.length === 0 ? (
           <ChatSkeleton isCouple={false} />
         ) : (
@@ -1117,6 +1100,8 @@ export default function ChatScreen({ navigation, route }) {
                       });
                     }}
                     onReactionPress={showReactionPopup}
+                    onReactionPickerOpen={() => setReactionPickerActive(true)}
+                    onReactionPickerClose={() => setReactionPickerActive(false)}
                     reactionPickerDismissSignal={reactionPickerDismissSignal}
                     onSelect={toggleMessageSelection}
                     isSelected={selectedMessages.some((item) =>
@@ -1129,6 +1114,24 @@ export default function ChatScreen({ navigation, route }) {
             }}
           />
         )}
+
+        {reactionPickerActive ? (
+          <Pressable
+            onPress={() => {
+              setReactionPickerActive(false);
+              setReactionPickerDismissSignal((value) => value + 1);
+            }}
+            style={{
+              position: "absolute",
+              top: 0,
+              bottom: 0,
+              left: 0,
+              right: 0,
+              zIndex: 900,
+              elevation: 10,
+            }}
+          />
+        ) : null}
 
         {!searchOpen ? (
           <View
