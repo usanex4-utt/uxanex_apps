@@ -410,8 +410,18 @@ export default function HomeScreen({ navigation }) {
         ...current.filter((entry) => String(entry.id) !== String(item.id)),
       ].slice(0, 30));
     };
+    const loadPending = () => {
+      chatController.loadReactionNotifications().then((items) => {
+        setReactionNotifications(items.filter((item) => !Number(item.is_read)));
+      });
+    };
     socket.on("chat:reaction:notification", handleReactionNotification);
-    return () => socket.off("chat:reaction:notification", handleReactionNotification);
+    socket.on("connect", loadPending);
+    if (socket.connected) loadPending();
+    return () => {
+      socket.off("chat:reaction:notification", handleReactionNotification);
+      socket.off("connect", loadPending);
+    };
   }, []);
 
   useFocusEffect(
