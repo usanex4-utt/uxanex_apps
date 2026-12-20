@@ -31,20 +31,36 @@ import { useReelsMenu } from "./reels/useReelsMenu";
 import ReelsTopBar from "./reels/ReelsTopBar";
 import useResponsive from "../../hooks/useResponsive";
 
+// Base height of your bottom tab bar (without the safe-area inset).
+// Adjust these to match your real tab bar.
+const TAB_BAR_SMALL = 52;
+const TAB_BAR_DEFAULT = 56;
+const TAB_BAR_LARGE = 64;
+
 export default function ReelsScreen({ navigation }) {
   const dispatch = useDispatch();
   const { user } = useAuth();
   const route = useRoute();
   const insets = useSafeAreaInsets();
-  const { isSmall } = useResponsive();
+  const { isSmall, isLarge } = useResponsive();
 
   const [h, setH] = useState(0);
   const [focused, setFocused] = useState(true);
   const [sheet, setSheet] = useState(null);
   const [expandedCaptions, setExpandedCaptions] = useState({});
 
+  // Bottom clearance = tab bar + device safe-area (notch / gesture bar)
+  const tabBarBase = isSmall
+    ? TAB_BAR_SMALL
+    : isLarge
+    ? TAB_BAR_LARGE
+    : TAB_BAR_DEFAULT;
+  const bottomInset = tabBarBase + insets.bottom;
+
+  // Top bar offset respects the notch / status bar on every device
+  const topOffset = insets.top + (isSmall ? 6 : isLarge ? 12 : 8);
+
   // ── Hooks ───────────────────────────────────────────
-  // FIXED:
   const feed = useReelsFeed(user);
   const playback = useReelsPlayback({ reels: feed.reels });
   const interactions = useReelsInteractions({
@@ -63,6 +79,30 @@ export default function ReelsScreen({ navigation }) {
   const pendingReelRef = useRef(null);
   const fetchedStatus = useRef({});
   const fetchedFollow = useRef({});
+
+  // ── Re-snap after height changes (rotation / resize / split-screen) ──
+  // When `h` changes (orientation flip, web window resize, Android
+  // split-screen), the FlatList's snapToInterval and getItemLayout
+  // become stale for one frame. We re-scroll to the currently active
+  // reel so paging stays exactly aligned.
+  const prevHRef = useRef(0);
+  useEffect(() => {
+    if (
+      prevHRef.current > 0 &&
+      h > 0 &&
+      prevHRef.current !== h &&
+      playback.listRef.current
+    ) {
+      const idx = playback.activeRef.current.index || 0;
+      requestAnimationFrame(() => {
+        playback.listRef.current?.scrollToOffset({
+          offset: h * idx,
+          animated: false,
+        });
+      });
+    }
+    prevHRef.current = h;
+  }, [h, playback]);
 
   // ── Deep link step 1: capture param ─────────────────
   useEffect(() => {
@@ -189,11 +229,17 @@ export default function ReelsScreen({ navigation }) {
     }
   }, [playback.active, feed.reels, dispatch, interactions]);
 
+  // Show skeleton until the first fetch finishes AND the column is measured
+  // (FlatList with snapToInterval/getItemLayout of 0 breaks paging)
+  const showSkeleton =
+    (feed.reels.length === 0 && !feed.hasAttempted) || h <= 0;
+
   // ── Render ──────────────────────────────────────────
   return (
-    <View className="flex-1 bg-black items-center">
+    <View className="flex-1 bg-black md:bg-neutral-950 items-center">
+      {/* Centered reel column: full width on phones, capped on tablets / web */}
       <View
-        className="flex-1 w-full max-w-[520px] bg-black"
+        className="flex-1 w-full max-w-full sm:max-w-[480px] md:max-w-[520px] lg:max-w-[560px] bg-black md:border-x md:border-white/10"
         onLayout={(event) => {
           const measuredHeight = Math.round(event.nativeEvent.layout.height);
           setH((previous) =>
@@ -202,24 +248,24 @@ export default function ReelsScreen({ navigation }) {
         }}
       >
         <ReelsTopBar
-          top={insets.top + 8}
+          top={topOffset}
           muted={playback.muted}
           onAdd={() => navigation.navigate("ReelUpload")}
           onToggleMute={playback.toggleMute}
         />
 
-        {/* ✅ FIXED: skeleton shows on FIRST mount, before any fetch resolves.
-            Once the first fetch resolves (success or fail), we either show
-            reels or the "No reels yet" empty state. No more 3-flicker sequence. */}
-        {feed.reels.length === 0 && !feed.hasAttempted ? (
+        {showSkeleton ? (
           <ReelSkeleton height={h} />
         ) : (
           <FlatList
             ref={playback.listRef}
             data={feed.reels}
+            extraData={h}                       // ← re-render items on resize
             pagingEnabled
             snapToInterval={h}
+            snapToAlignment="start"
             decelerationRate="fast"
+            disableIntervalMomentum
             showsVerticalScrollIndicator={false}
             keyExtractor={(r) => String(r.id)}
             onViewableItemsChanged={playback.onViewable}
@@ -246,27 +292,41 @@ export default function ReelsScreen({ navigation }) {
               }, 100);
             }}
             ListEmptyComponent={
-              <View style={{ height: h }} className="justify-center items-center px-6 sm:px-10">
-                <View className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white/8 border border-white/10 items-center justify-center mb-5">
-                  <Ionicons name="film-outline" size={isSmall ? 28 : 34} color="#9aa7bb" />
+              <View
+                style={{ height: h }}
+                className="justify-center items-center px-6 sm:px-10 lg:px-14"
+              >
+                <View className="w-16 h-16 sm:w-20 sm:h-20 lg:w-24 lg:h-24 rounded-full bg-white/10 border border-white/10 items-center justify-center mb-5 sm:mb-6">
+                  <Ionicons
+                    name="film-outline"
+                    size={isSmall ? 28 : isLarge ? 40 : 34}
+                    color="#9aa7bb"
+                  />
                 </View>
-                <Text className="text-white text-base sm:text-lg font-bold mb-1">No reels yet</Text>
-                <Text className="text-[#9aa7bb] text-[13px] text-center mb-6">
+
+                <Text className="text-white text-base sm:text-lg lg:text-xl font-bold mb-1">
+                  No reels yet
+                </Text>
+
+                <Text className="text-[#9aa7bb] text-[13px] sm:text-sm lg:text-[15px] text-center mb-6 sm:mb-7 max-w-[280px] sm:max-w-[340px]">
                   Be the first to share a moment with everyone.
                 </Text>
+
                 <Pressable
                   onPress={() => navigation.navigate("ReelUpload")}
-                  className="h-11 sm:h-12 px-6 sm:px-7 rounded-full bg-brand flex-row items-center justify-center active:opacity-80"
+                  className="h-11 sm:h-12 lg:h-14 px-6 sm:px-7 lg:px-9 rounded-full bg-brand flex-row items-center justify-center active:opacity-80"
                 >
-                  <Ionicons name="add" size={20} color="#fff" />
-                  <Text className="text-white font-bold ml-1.5">Create a reel</Text>
+                  <Ionicons name="add" size={isLarge ? 24 : 20} color="#fff" />
+                  <Text className="text-white font-bold text-sm sm:text-base lg:text-[17px] ml-1.5">
+                    Create a reel
+                  </Text>
                 </Pressable>
               </View>
             }
             ListFooterComponent={
               feed.more && feed.reels.length > 0 ? (
                 <View style={{ height: h * 0.3 }} className="items-center justify-center">
-                  <ActivityIndicator color="#fff" />
+                  <ActivityIndicator color="#fff" size={isLarge ? "large" : "small"} />
                 </View>
               ) : null
             }
@@ -290,6 +350,7 @@ export default function ReelsScreen({ navigation }) {
                 heartScale={playback.heartScale}
                 heartOpacity={playback.heartOpacity}
                 h={h}
+                bottomInset={bottomInset}
                 videoRefs={playback.videoRefs}
                 progress={playback.progress}
                 activeRef={playback.activeRef}

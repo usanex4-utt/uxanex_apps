@@ -38,6 +38,19 @@ const parseTags = (value) => {
     .map((tag) => (tag.startsWith("#") ? tag : `#${tag}`));
 };
 
+const fmtTime = (ms) => {
+  const total = Math.max(0, Math.floor((ms || 0) / 1000));
+  const m = Math.floor(total / 60);
+  const sec = String(total % 60).padStart(2, "0");
+  return `${m}:${sec}`;
+};
+
+const textShadowStyle = {
+  textShadowColor: "rgba(0,0,0,0.65)",
+  textShadowOffset: { width: 0, height: 1 },
+  textShadowRadius: 3,
+};
+
 // ========================================
 // RIGHT RAIL BUTTON
 // ========================================
@@ -53,15 +66,16 @@ const RailBtn = memo(function RailBtn({
   return (
     <Pressable
       onPress={onPress}
-      className="items-center active:opacity-70"
-      hitSlop={8}
+      className="items-center justify-center min-w-[40px] sm:min-w-[44px] lg:min-w-[48px] active:opacity-70"
+      hitSlop={10}
       style={{ transform: [{ scale }] }}
     >
       <Ionicons name={icon} size={iconSize} color={color} />
       {label !== undefined && label !== null ? (
         <Text
-          className="text-white text-[11px] sm:text-[12px] font-semibold mt-0.5"
-          style={{ textShadow: "0px 1px 3px rgba(0,0,0,0.65)" }}
+          numberOfLines={1}
+          className="text-white text-[10.5px] sm:text-[11.5px] lg:text-[12.5px] font-semibold mt-0.5"
+          style={textShadowStyle}
         >
           {fmt(label)}
         </Text>
@@ -94,7 +108,7 @@ const CaptionBlock = memo(function CaptionBlock({
       {caption ? (
         <Text
           numberOfLines={expanded ? undefined : 2}
-          className="text-white/95 text-[12.5px] leading-[18px] sm:text-[13px] sm:leading-5"
+          className="text-white/95 text-[12.5px] leading-[18px] sm:text-[13px] sm:leading-5 lg:text-[14px] lg:leading-[21px]"
         >
           {caption}
           {showMore ? (
@@ -109,7 +123,7 @@ const CaptionBlock = memo(function CaptionBlock({
         </Text>
       ) : showMore ? (
         <Pressable onPress={onToggleMore} hitSlop={8}>
-          <Text className="text-white/80 text-[12px] font-semibold">
+          <Text className="text-white/80 text-[12px] sm:text-[13px] font-semibold">
             {expanded ? "see less" : "more"}
           </Text>
         </Pressable>
@@ -118,8 +132,8 @@ const CaptionBlock = memo(function CaptionBlock({
       {expanded ? (
         <View className="mt-1">
           {category ? (
-            <View className="self-start px-2.5 py-1 rounded-full bg-white/12 border border-white/15 mb-2">
-              <Text className="text-white/85 text-[11px] font-semibold capitalize">
+            <View className="self-start px-2.5 py-1 rounded-full bg-white/10 border border-white/15 mb-2">
+              <Text className="text-white/85 text-[11px] sm:text-[12px] font-semibold capitalize">
                 {String(category).replace(/_/g, " ")}
               </Text>
             </View>
@@ -130,11 +144,11 @@ const CaptionBlock = memo(function CaptionBlock({
               {chips.map((tag, i) => (
                 <View
                   key={`${tag}-${i}`}
-                  className="px-2 py-0.5 rounded-full bg-white/12 border border-white/12 max-w-full"
+                  className="px-2 py-0.5 rounded-full bg-white/10 border border-white/10 max-w-full"
                 >
                   <Text
                     numberOfLines={1}
-                    className="text-[#9ec4ff] text-[11px] font-semibold"
+                    className="text-[#9ec4ff] text-[11px] sm:text-[12px] font-semibold"
                   >
                     {tag}
                   </Text>
@@ -148,12 +162,12 @@ const CaptionBlock = memo(function CaptionBlock({
       <View className="flex-row gap-2 mt-2">
         <Pressable
           onPress={onNotInterested}
-          className="flex-1 flex-row items-center justify-center h-9 px-2 rounded-full bg-black/35 border border-white/25 active:opacity-70"
+          className="flex-1 flex-row items-center justify-center h-9 sm:h-10 lg:h-11 px-2 rounded-full bg-black/35 border border-white/25 active:opacity-70"
         >
           <Ionicons name="close" size={15} color="#fff" />
           <Text
             numberOfLines={1}
-            className="text-white text-[11px] sm:text-[12px] font-semibold ml-1.5 flex-shrink"
+            className="text-white text-[11px] sm:text-[12px] lg:text-[13px] font-semibold ml-1.5 flex-shrink"
           >
             Not interested
           </Text>
@@ -161,12 +175,12 @@ const CaptionBlock = memo(function CaptionBlock({
 
         <Pressable
           onPress={onInterested}
-          className="flex-1 flex-row items-center justify-center h-9 px-2 rounded-full bg-black/35 border border-white/25 active:opacity-70"
+          className="flex-1 flex-row items-center justify-center h-9 sm:h-10 lg:h-11 px-2 rounded-full bg-black/35 border border-white/25 active:opacity-70"
         >
           <Ionicons name="checkmark" size={15} color="#fff" />
           <Text
             numberOfLines={1}
-            className="text-white text-[11px] sm:text-[12px] font-semibold ml-1.5 flex-shrink"
+            className="text-white text-[11px] sm:text-[12px] lg:text-[13px] font-semibold ml-1.5 flex-shrink"
           >
             Interested
           </Text>
@@ -177,15 +191,9 @@ const CaptionBlock = memo(function CaptionBlock({
 });
 
 // ========================================
-// SEEKABLE PROGRESS BAR — FIXED
+// SEEKABLE PROGRESS BAR
+// ✅ REVISED — always visible on every device / platform
 // ========================================
-
-const fmtTime = (ms) => {
-  const total = Math.max(0, Math.floor((ms || 0) / 1000));
-  const m = Math.floor(total / 60);
-  const sec = String(total % 60).padStart(2, "0");
-  return `${m}:${sec}`;
-};
 
 const ProgressBar = memo(function ProgressBar({
   isActive,
@@ -195,6 +203,7 @@ const ProgressBar = memo(function ProgressBar({
   videoRefs,
   scrubbingRef,
   bottom = 0,
+  containerHeight = 0,
 }) {
   const [dragging, setDragging] = useState(false);
   const [label, setLabel] = useState("");
@@ -223,7 +232,7 @@ const ProgressBar = memo(function ProgressBar({
     if (ref && dur) {
       const pos = fracRef.current * dur;
       ref.setPositionAsync(pos).catch(() => {});
-      pr.current[id] = { pos, dur };
+      if (pr.current) pr.current[id] = { pos, dur };
     }
     scrubbingRef.current = false;
     setDragging(false);
@@ -249,17 +258,28 @@ const ProgressBar = memo(function ProgressBar({
   const fillWidth = progressAnim.interpolate({
     inputRange: [0, 1],
     outputRange: ["0%", "100%"],
+    extrapolate: "clamp",
   });
+
+  // ── SAFE BOTTOM ──────────────────────────────────────────
+  // Clamp so the bar is never pushed above the container top
+  // (which would clip it via overflow-hidden on the parent).
+  const safeBottom =
+    containerHeight > 0
+      ? Math.min(Math.max(bottom, 0), containerHeight - 32)
+      : Math.max(bottom, 0);
+
+  const trackHeight = dragging ? 6 : 4;
 
   return (
     <View
-      className="absolute left-0 right-0 justify-end px-0"
       style={{
-        bottom,
-        zIndex: 999,
-        elevation: 999,
         position: "absolute",
-        paddingTop: 14, // easier to grab/scrub
+        left: 0,
+        right: 0,
+        bottom: safeBottom,
+        zIndex: 9999,        // high stack for iOS / web
+        elevation: 20,       // safe elevation for Android (not 999)
       }}
       pointerEvents={isActive ? "auto" : "none"}
       onLayout={(e) => {
@@ -267,21 +287,60 @@ const ProgressBar = memo(function ProgressBar({
       }}
       {...(isActive ? pan.panHandlers : {})}
     >
+      {/* Dark backdrop — gives contrast on any video brightness */}
+      <View
+        pointerEvents="none"
+        style={{
+          position: "absolute",
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: 12,
+          backgroundColor: "rgba(0,0,0,0.28)",
+        }}
+      />
+
+      {/* Time label while scrubbing */}
       {dragging && label ? (
-        <View className="absolute bottom-8 self-center px-3 py-1 rounded-full bg-black/80">
-          <Text className="text-white text-[12px] font-semibold">{label}</Text>
+        <View
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            bottom: 28,
+            alignSelf: "center",
+            paddingHorizontal: 12,
+            paddingVertical: 4,
+            borderRadius: 999,
+            backgroundColor: "rgba(0,0,0,0.85)",
+          }}
+        >
+          <Text style={{ color: "#fff", fontSize: 12, fontWeight: "600" }}>
+            {label}
+          </Text>
         </View>
       ) : null}
 
+      {/* Touch area — full width, centered track (always rendered) */}
       <View
         pointerEvents="none"
-        className={`w-full bg-white/30 overflow-hidden ${
-          dragging ? "h-[6px]" : "h-[3px]"
-        }`}
-        style={{ borderRadius: 0 }}
+        style={{
+          width: "100%",
+          height: 24,
+          justifyContent: "center",
+          position: "relative",
+        }}
       >
-        {isActive ? (
-          <>
+        {/* Track — always visible on every reel, every device */}
+        <View
+          style={{
+            width: "100%",
+            height: trackHeight,
+            backgroundColor: "rgba(255,255,255,0.5)",
+            borderRadius: trackHeight / 2,
+            overflow: "hidden",
+          }}
+        >
+          {isActive ? (
             <Animated.View
               style={{
                 width: fillWidth,
@@ -289,26 +348,27 @@ const ProgressBar = memo(function ProgressBar({
                 backgroundColor: "#fff",
               }}
             />
-            {dragging ? (
-              <Animated.View
-                style={{
-                  position: "absolute",
-                  left: fillWidth,
-                  top: -5,
-                  marginLeft: -8,
-                  width: 16,
-                  height: 16,
-                  borderRadius: 8,
-                  backgroundColor: "#fff",
-                  shadowColor: "#000",
-                  shadowOffset: { width: 0, height: 1 },
-                  shadowOpacity: 0.4,
-                  shadowRadius: 3,
-                  elevation: 4,
-                }}
-              />
-            ) : null}
-          </>
+          ) : null}
+        </View>
+
+        {/* Thumb — outside the overflow-hidden track so it is never clipped */}
+        {isActive && dragging ? (
+          <Animated.View
+            style={{
+              position: "absolute",
+              left: fillWidth,
+              marginLeft: -8,
+              width: 16,
+              height: 16,
+              borderRadius: 8,
+              backgroundColor: "#fff",
+              shadowColor: "#000",
+              shadowOffset: { width: 0, height: 1 },
+              shadowOpacity: 0.4,
+              shadowRadius: 3,
+              elevation: 4,
+            }}
+          />
         ) : null}
       </View>
     </View>
@@ -358,6 +418,7 @@ function ReelItem(props) {
     setSheet,
     notInterested,
     railButtonScale = 1,
+    bottomInset,
   } = props;
 
   useEffect(() => {
@@ -371,8 +432,8 @@ function ReelItem(props) {
   const c = item.creator || {};
   const hideCounts = !!c.hide_reel_counts;
 
-  const isLiked = !!liked[item.id];
-  const isSaved = !!saved[item.id];
+  const isLiked = !!liked?.[item.id];
+  const isSaved = !!saved?.[item.id];
 
   const isSelf = c.user_id && c.user_id === user?.user_id;
   const fState = followStates?.[c.user_id];
@@ -388,7 +449,7 @@ function ReelItem(props) {
   const thumbnailUrl = item.thumbnail_url ? absUrl(item.thumbnail_url) : null;
 
   const username = c.username || "user";
-  const expanded = !!expandedCaptions[item.id];
+  const expanded = !!expandedCaptions?.[item.id];
 
   const toggleMore = () =>
     setExpandedCaptions((prev) => ({ ...prev, [item.id]: !prev[item.id] }));
@@ -400,22 +461,28 @@ function ReelItem(props) {
   const isVisible = isActive && focused;
   const shouldLoadVideo = index >= active && index <= active + 3;
 
-  // ✅ FIX: Consistent container & video height
-  const containerHeight = typeof h === "number" && h > 0 ? h : 547;
+  // ── Container height: use measured `h`, never hardcode ────
+  const containerHeight = h > 0 ? h : 546;
 
-  // ✅ FIX: Clearance for bottom tab bar / safe area
-  const tabBarSpace = isSmall ? 64 : isLarge ? 80 : 72;
+  // ── Bottom clearance (tab bar / safe area) ────────────────
+  const tabBarSpace =
+    typeof bottomInset === "number"
+      ? bottomInset
+      : isSmall
+      ? 64
+      : isLarge
+      ? 80
+      : 72;
 
-  // ✅ FIX: All bottom UI moved UP above the tab bar
   const progressBottom = tabBarSpace;
-  const captionBottom = tabBarSpace + (isSmall ? 18 : 24);
-  const railBottom = tabBarSpace + (isSmall ? 20 : 26);
+  const captionBottom = tabBarSpace + (isSmall ? 18 : isLarge ? 28 : 24);
+  const railBottom = tabBarSpace + (isSmall ? 20 : isLarge ? 30 : 26);
 
-  // RESPONSIVE SIZING — based on column width, not screen width
-  const railIcon = isSmall ? 24 : isLarge ? 30 : 27;
-  const railGap = isSmall ? 10 : isLarge ? 18 : 14;
+  const railIcon = isSmall ? 24 : isLarge ? 32 : 27;
   const creatorAvatar = sc(36);
   const reposterAvatar = sc(34);
+  const pauseIconSize = isSmall ? 32 : isLarge ? 48 : 40;
+  const heartSize = isSmall ? 74 : isLarge ? 110 : 90;
 
   const mediaStyle = {
     position: "absolute",
@@ -513,7 +580,9 @@ function ReelItem(props) {
         ) : (
           <View className="flex-1 bg-neutral-900 items-center justify-center">
             <Ionicons name="videocam-off-outline" size={45} color="#888" />
-            <Text className="text-white/60 mt-2">Video unavailable</Text>
+            <Text className="text-white/60 mt-2 text-sm sm:text-base">
+              Video unavailable
+            </Text>
           </View>
         )}
 
@@ -539,10 +608,10 @@ function ReelItem(props) {
             },
           ]}
         >
-          <View className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-black/55 border border-white/20 items-center justify-center">
+          <View className="w-16 h-16 sm:w-20 sm:h-20 lg:w-24 lg:h-24 rounded-full bg-black/55 border border-white/20 items-center justify-center">
             <Ionicons
               name={pauseIcon === "play" ? "play" : "pause"}
-              size={isSmall ? 32 : 40}
+              size={pauseIconSize}
               color="#fff"
             />
           </View>
@@ -564,13 +633,13 @@ function ReelItem(props) {
             },
           ]}
         >
-          <Ionicons name="heart" size={isSmall ? 74 : 90} color="#ff2d55" />
+          <Ionicons name="heart" size={heartSize} color="#ff2d55" />
         </Animated.View>
       ) : null}
 
-      {/* BOTTOM CAPTION AND CREATOR — MOVED UP */}
+      {/* BOTTOM CAPTION AND CREATOR */}
       <View
-        className="absolute left-3 right-[64px] sm:right-[72px]"
+        className="absolute left-3 sm:left-4 lg:left-5 right-[60px] sm:right-[72px] lg:right-[88px]"
         style={{ bottom: captionBottom, zIndex: 70 }}
       >
         {item?.is_repost && item?.reposted_by ? (
@@ -585,7 +654,7 @@ function ReelItem(props) {
             />
             <Text
               numberOfLines={1}
-              className="text-white text-[11px] sm:text-[12px] ml-2 font-semibold flex-shrink"
+              className="text-white text-[11px] sm:text-[12px] lg:text-[13px] ml-2 font-semibold flex-shrink"
             >
               Reposted by @{item.reposted_by.username || "User"}
             </Text>
@@ -605,26 +674,23 @@ function ReelItem(props) {
               />
             </View>
             <View className="ml-2 flex-1 min-w-0">
-              <Pressable onPress={() => openUser(c.user_id)}>
+              <Text
+                className="text-white font-bold text-[13px] sm:text-[14px] lg:text-[15px]"
+                numberOfLines={1}
+                style={textShadowStyle}
+              >
+                @{username}
+              </Text>
+              {c.user_id ? (
                 <Text
-                  className="text-white font-bold text-[13px] sm:text-[14px]"
+                  className="text-white/55 text-[10px] sm:text-[11px] lg:text-[12px]"
                   numberOfLines={1}
                 >
-                  @{username}
+                  ID {c.user_id}
                 </Text>
-              </Pressable>
-              {c.user_id ? (
-                <Pressable onPress={() => openUser(c.user_id)}>
-                  <Text
-                    className="text-white/55 text-[10px] sm:text-[11px]"
-                    numberOfLines={1}
-                  >
-                    ID {c.user_id}
-                  </Text>
-                </Pressable>
               ) : c.name && c.name !== c.username ? (
                 <Text
-                  className="text-white/60 text-[10px] sm:text-[11px]"
+                  className="text-white/60 text-[10px] sm:text-[11px] lg:text-[12px]"
                   numberOfLines={1}
                 >
                   {c.name}
@@ -636,13 +702,13 @@ function ReelItem(props) {
           {!isSelf && c.user_id ? (
             <Pressable
               onPress={() => toggleFollow(c.user_id)}
-              className={`ml-2 h-8 sm:h-9 px-3 rounded-[12px] border-[1.5px] items-center justify-center shrink-0 active:opacity-80 ${
+              className={`ml-2 h-8 sm:h-9 lg:h-10 px-3 sm:px-4 rounded-[12px] border-[1.5px] items-center justify-center shrink-0 active:opacity-80 ${
                 fState === "following"
                   ? "bg-transparent border-gray-100"
                   : "bg-[#247DFE] border-[#247DFE]"
               }`}
             >
-              <Text className="text-white text-[11px] sm:text-[12px] font-semibold">
+              <Text className="text-white text-[11px] sm:text-[12px] lg:text-[13px] font-semibold">
                 {followLabel}
               </Text>
             </Pressable>
@@ -668,10 +734,10 @@ function ReelItem(props) {
         />
       </View>
 
-      {/* RIGHT ACTION RAIL — MOVED UP */}
+      {/* RIGHT ACTION RAIL */}
       <View
-        className="absolute right-2 sm:right-2.5 items-center"
-        style={{ bottom: railBottom, gap: railGap, zIndex: 70 }}
+        className="absolute right-1.5 sm:right-3 lg:right-4 items-center gap-2.5 sm:gap-3.5 lg:gap-5"
+        style={{ bottom: railBottom, zIndex: 70 }}
       >
         <RailBtn
           icon={isLiked ? "heart" : "heart-outline"}
@@ -726,7 +792,7 @@ function ReelItem(props) {
         />
       </View>
 
-      {/* SEEKABLE VIDEO PROGRESS BAR — MOVED UP ABOVE TAB BAR */}
+      {/* SEEKABLE VIDEO PROGRESS BAR */}
       <ProgressBar
         isActive={isActive}
         itemId={item.id}
@@ -735,6 +801,7 @@ function ReelItem(props) {
         videoRefs={videoRefs}
         scrubbingRef={scrubbingRef}
         bottom={progressBottom}
+        containerHeight={containerHeight}
       />
     </View>
   );
