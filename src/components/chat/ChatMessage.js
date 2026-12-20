@@ -379,6 +379,7 @@ const Message = memo(
     isSelectionMode,
     peerName,
     onReact,
+    onReactionPress,
   }) {
     const swipeX = useRef(new Animated.Value(0)).current;
     const highlightX = useRef(new Animated.Value(0)).current;
@@ -997,9 +998,15 @@ const Message = memo(
             }}
           >
             {m.reactions.map((reaction) => (
-              <Text key={String(reaction.id || reaction.actor_id)} style={{ fontSize: 16, marginRight: 3 }}>
-                {reaction.emoji}
-              </Text>
+              <Pressable
+                key={String(reaction.id || reaction.actor_id)}
+                onPress={() => onReactionPress?.(m, reaction)}
+                hitSlop={6}
+              >
+                <Text style={{ fontSize: 16, marginRight: 3 }}>
+                  {reaction.emoji}
+                </Text>
+              </Pressable>
             ))}
           </View>
         ) : null}
@@ -1090,6 +1097,7 @@ const Message = memo(
     prev.onReply === next.onReply &&
     prev.onEdit === next.onEdit &&
     prev.onReact === next.onReact &&
+    prev.onReactionPress === next.onReactionPress &&
     prev.highlighted === next.highlighted &&
     prev.onSelect === next.onSelect &&
     prev.isSelected === next.isSelected &&
