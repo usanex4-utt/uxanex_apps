@@ -217,6 +217,25 @@ start({ dispatch, userId, navigationRef } = {}) {
     });
   }
 
+  deleteReaction({ peerId, messageId }) {
+    if (!peerId || !messageId) return Promise.resolve({ success: false, error: "invalid_payload" });
+    const socket = getChatSocket();
+    if (!socket.connected) return Promise.resolve({ success: false, error: "offline" });
+    return new Promise((resolve) => {
+      socket.timeout(10000).emit(
+        "chat:reaction:delete",
+        { peerId: Number(peerId), messageId: Number(messageId) },
+        (timeoutError, result) => {
+          if (timeoutError || result?.status !== "deleted") {
+            resolve({ success: false, error: result?.error || "reaction_delete_failed" });
+            return;
+          }
+          resolve({ success: true, data: result });
+        }
+      );
+    });
+  }
+
   loadReactionNotifications() {
     const socket = getChatSocket();
     if (!socket.connected) return Promise.resolve([]);
