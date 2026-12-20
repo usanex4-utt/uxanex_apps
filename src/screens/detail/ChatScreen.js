@@ -1057,7 +1057,7 @@ export default function ChatScreen({ navigation, route }) {
           <Pressable
             onPress={() => jumpToMessage(latestPinnedMessage)}
             android_ripple={{ color: "rgba(255,255,255,0.10)" }}
-            style={{ marginHorizontal: 12, marginTop: 8, marginBottom: 6, paddingHorizontal: 13, paddingVertical: 10, minHeight: 54, borderRadius: 12, backgroundColor: "#202124", borderLeftWidth: 3, borderLeftColor: "#B8B8B8", flexDirection: "row", alignItems: "center" }}
+            style={{ marginHorizontal: 12, marginTop: 8, marginBottom: 6, paddingHorizontal: 13, paddingVertical: 10, minHeight: 54, borderRadius: 12, backgroundColor: "#202124", borderLeftWidth: 3, borderLeftColor: "#B8B8B8", flexDirection: "row", alignItems: "center", position: "relative", zIndex: 2, elevation: 2 }}
           >
             <Ionicons name="pin" size={18} color="#E0E0E0" />
             <View style={{ flex: 1, marginLeft: 10 }}>
