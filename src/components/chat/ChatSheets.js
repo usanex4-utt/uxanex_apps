@@ -100,7 +100,7 @@ const MenuRow = ({ icon, title, onPress, danger = false }) => (
   >
     <Ionicons name={icon} size={23} color={danger ? "#ff7777" : "#e5e5e5"} />
     <View className="ml-4 flex-1">
-      <Text className={`text-[16px] font-semibold ${danger ? "text-[#ff8585]" : "text-[#f5f5f5]"}`}>{title}</Text>
+      <Text className={`text-[15px] font-normal ${danger ? "text-[#e58f8f]" : "text-[#dedede]"}`}>{title}</Text>
     </View>
   </Pressable>
 );
