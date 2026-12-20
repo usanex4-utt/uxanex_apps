@@ -612,6 +612,8 @@ const Message = memo(
     borderRadius: 12,
     paddingVertical: 4,
     overflow: "visible",
+    zIndex: (reactionPopupOpen || fullEmojiPickerOpen) ? 1000 : 0,
+    elevation: (reactionPopupOpen || fullEmojiPickerOpen) ? 20 : 0,
   }}
 >
   <Animated.View
