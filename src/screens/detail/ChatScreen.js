@@ -53,6 +53,7 @@ import { MediaSheet, MenuList } from "../../components/chat/ChatSheets";
 import { chatController } from "../../store/controllers/chatController";
 import {
   chatHistoryLoaded,
+  chatMessageDeleted,
   chatReactionDeleted,
   chatTypingUpdate,
   chatPresenceUpdate,
@@ -426,7 +427,10 @@ export default function ChatScreen({ navigation, route }) {
             try {
               const payload = JSON.parse(event.data || "{}");
               if (payload.type === "message_deleted" && payload.message_id != null) {
-                chatController.loadHistory(peerNumericId, 100, 0);
+                dispatch(chatMessageDeleted({
+                  peerId: peerNumericId,
+                  message_id: payload.message_id,
+                }));
                 return;
               }
               if (Number(payload.user_id) !== Number(peerNumericId)) return;
@@ -857,9 +861,9 @@ export default function ChatScreen({ navigation, route }) {
       }
       // Remove from the visible chat immediately. Do not reload the list here:
       // a concurrent cached history refresh can briefly bring the old item back.
-      dispatch(chatHistoryLoaded({
+      dispatch(chatMessageDeleted({
         peerId: peerNumericId,
-        messages: messagesRef.current.filter((item) => !sameId(item.id, message.id)),
+        message_id: message.id,
       }));
     } catch (e) {
       Alert.alert("Delete failed", e?.message || "Message delete nahi ho paya. Internet connection check karke dobara try karein.");
