@@ -677,6 +677,8 @@ const Message = memo(
             onPress={() => {
               if (isSelectionMode) {
                 onSelect?.(m);
+              } else if (reactionPopupOpen) {
+                setReactionPopupOpen(false);
               }
             }}
             onLongPress={() => {
@@ -1057,18 +1059,19 @@ const Message = memo(
           </View>
         ) : null}
 
-        <Modal
-          visible={fullEmojiPickerOpen}
-          transparent
-          animationType="fade"
-          statusBarTranslucent
-          onRequestClose={() => setFullEmojiPickerOpen(false)}
-        >
-          <View style={{ flex: 1, justifyContent: "center", paddingHorizontal: 8, backgroundColor: "rgba(0,0,0,0.28)" }}>
-            <Pressable
-              onPress={() => setFullEmojiPickerOpen(false)}
-              style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0 }}
-            />
+        {fullEmojiPickerOpen ? (
+          <View
+            style={{
+              position: "absolute",
+              top: "100%",
+              left: isMine ? undefined : 0,
+              right: isMine ? 0 : undefined,
+              zIndex: 2000,
+              elevation: 20,
+              width: 318,
+              maxWidth: "96%",
+            }}
+          >
             <EmojiPicker
               emojis={EMOJIS}
               onPick={(emoji) => {
@@ -1079,7 +1082,7 @@ const Message = memo(
               onSwapPosition={() => {}}
             />
           </View>
-        </Modal>
+        ) : null}
       </View>
     );
   },
