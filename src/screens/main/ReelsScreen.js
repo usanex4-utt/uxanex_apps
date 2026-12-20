@@ -29,12 +29,14 @@ import { useReelsInteractions } from "./reels/useReelsInteractions";
 import { useReelsComments } from "./reels/useReelsComments";
 import { useReelsMenu } from "./reels/useReelsMenu";
 import ReelsTopBar from "./reels/ReelsTopBar";
+import useResponsive from "../../hooks/useResponsive";
 
 export default function ReelsScreen({ navigation }) {
   const dispatch = useDispatch();
   const { user } = useAuth();
   const route = useRoute();
   const insets = useSafeAreaInsets();
+  const { isSmall } = useResponsive();
 
   const [h, setH] = useState(0);
   const [focused, setFocused] = useState(true);
@@ -189,124 +191,126 @@ export default function ReelsScreen({ navigation }) {
 
   // ── Render ──────────────────────────────────────────
   return (
-    <View
-      className="flex-1 bg-black"
-      onLayout={(event) => {
-        const measuredHeight = Math.round(event.nativeEvent.layout.height);
-        setH((previous) =>
-          Math.abs(previous - measuredHeight) > 1 ? measuredHeight : previous
-        );
-      }}
-    >
-      <ReelsTopBar
-        top={insets.top + 8}
-        muted={playback.muted}
-        onAdd={() => navigation.navigate("ReelUpload")}
-        onToggleMute={playback.toggleMute}
-      />
+    <View className="flex-1 bg-black items-center">
+      <View
+        className="flex-1 w-full max-w-[520px] bg-black"
+        onLayout={(event) => {
+          const measuredHeight = Math.round(event.nativeEvent.layout.height);
+          setH((previous) =>
+            Math.abs(previous - measuredHeight) > 1 ? measuredHeight : previous
+          );
+        }}
+      >
+        <ReelsTopBar
+          top={insets.top + 8}
+          muted={playback.muted}
+          onAdd={() => navigation.navigate("ReelUpload")}
+          onToggleMute={playback.toggleMute}
+        />
 
-      {/* ✅ FIXED: skeleton shows on FIRST mount, before any fetch resolves.
-          Once the first fetch resolves (success or fail), we either show
-          reels or the "No reels yet" empty state. No more 3-flicker sequence. */}
-      {feed.reels.length === 0 && !feed.hasAttempted ? (
-        <ReelSkeleton height={h} />
-      ) : (
-        <FlatList
-          ref={playback.listRef}
-          data={feed.reels}
-          pagingEnabled
-          snapToInterval={h}
-          decelerationRate="fast"
-          showsVerticalScrollIndicator={false}
-          keyExtractor={(r) => String(r.id)}
-          onViewableItemsChanged={playback.onViewable}
-          viewabilityConfig={{ itemVisiblePercentThreshold: 50 }}
-          getItemLayout={(_, i) => ({ length: h, offset: h * i, index: i })}
-          onEndReachedThreshold={2}
-          onEndReached={() => {
-            if (feed.more && !feed.fetching.current) feed.fetchPage(false);
-          }}
-          windowSize={7}
-          initialNumToRender={4}
-          maxToRenderPerBatch={4}
-          removeClippedSubviews
-          onScrollToIndexFailed={(info) => {
-            playback.listRef.current?.scrollToOffset({
-              offset: info.averageItemLength * info.index,
-              animated: true,
-            });
-            setTimeout(() => {
-              playback.listRef.current?.scrollToIndex({
-                index: info.index,
+        {/* ✅ FIXED: skeleton shows on FIRST mount, before any fetch resolves.
+            Once the first fetch resolves (success or fail), we either show
+            reels or the "No reels yet" empty state. No more 3-flicker sequence. */}
+        {feed.reels.length === 0 && !feed.hasAttempted ? (
+          <ReelSkeleton height={h} />
+        ) : (
+          <FlatList
+            ref={playback.listRef}
+            data={feed.reels}
+            pagingEnabled
+            snapToInterval={h}
+            decelerationRate="fast"
+            showsVerticalScrollIndicator={false}
+            keyExtractor={(r) => String(r.id)}
+            onViewableItemsChanged={playback.onViewable}
+            viewabilityConfig={{ itemVisiblePercentThreshold: 50 }}
+            getItemLayout={(_, i) => ({ length: h, offset: h * i, index: i })}
+            onEndReachedThreshold={2}
+            onEndReached={() => {
+              if (feed.more && !feed.fetching.current) feed.fetchPage(false);
+            }}
+            windowSize={7}
+            initialNumToRender={4}
+            maxToRenderPerBatch={4}
+            removeClippedSubviews
+            onScrollToIndexFailed={(info) => {
+              playback.listRef.current?.scrollToOffset({
+                offset: info.averageItemLength * info.index,
                 animated: true,
               });
-            }, 100);
-          }}
-          ListEmptyComponent={
-            <View style={{ height: h }} className="justify-center items-center px-10">
-              <View className="w-20 h-20 rounded-full bg-white/8 border border-white/10 items-center justify-center mb-5">
-                <Ionicons name="film-outline" size={34} color="#9aa7bb" />
+              setTimeout(() => {
+                playback.listRef.current?.scrollToIndex({
+                  index: info.index,
+                  animated: true,
+                });
+              }, 100);
+            }}
+            ListEmptyComponent={
+              <View style={{ height: h }} className="justify-center items-center px-6 sm:px-10">
+                <View className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white/8 border border-white/10 items-center justify-center mb-5">
+                  <Ionicons name="film-outline" size={isSmall ? 28 : 34} color="#9aa7bb" />
+                </View>
+                <Text className="text-white text-base sm:text-lg font-bold mb-1">No reels yet</Text>
+                <Text className="text-[#9aa7bb] text-[13px] text-center mb-6">
+                  Be the first to share a moment with everyone.
+                </Text>
+                <Pressable
+                  onPress={() => navigation.navigate("ReelUpload")}
+                  className="h-11 sm:h-12 px-6 sm:px-7 rounded-full bg-brand flex-row items-center justify-center active:opacity-80"
+                >
+                  <Ionicons name="add" size={20} color="#fff" />
+                  <Text className="text-white font-bold ml-1.5">Create a reel</Text>
+                </Pressable>
               </View>
-              <Text className="text-white text-lg font-bold mb-1">No reels yet</Text>
-              <Text className="text-[#9aa7bb] text-[13px] text-center mb-6">
-                Be the first to share a moment with everyone.
-              </Text>
-              <Pressable
-                onPress={() => navigation.navigate("ReelUpload")}
-                className="h-12 px-7 rounded-full bg-brand flex-row items-center justify-center active:opacity-80"
-              >
-                <Ionicons name="add" size={20} color="#fff" />
-                <Text className="text-white font-bold ml-1.5">Create a reel</Text>
-              </Pressable>
-            </View>
-          }
-          ListFooterComponent={
-            feed.more && feed.reels.length > 0 ? (
-              <View style={{ height: h * 0.3 }} className="items-center justify-center">
-                <ActivityIndicator color="#fff" />
-              </View>
-            ) : null
-          }
-          renderItem={({ item, index }) => (
-            <ReelItem
-              item={item}
-              index={index}
-              active={playback.active}
-              focused={focused}
-              muted={playback.muted}
-              paused={playback.paused}
-              user={user}
-              liked={feed.liked}
-              saved={feed.saved}
-              followStates={feed.followStates}
-              expandedCaptions={expandedCaptions}
-              setExpandedCaptions={setExpandedCaptions}
-              progressAnim={playback.progressAnim}
-              pauseAnim={playback.pauseAnim}
-              pauseIcon={playback.pauseIcon}
-              heartScale={playback.heartScale}
-              heartOpacity={playback.heartOpacity}
-              h={h}
-              videoRefs={playback.videoRefs}
-              progress={playback.progress}
-              activeRef={playback.activeRef}
-              lastAutoAdvanceId={playback.lastAutoAdvanceId}
-              goToNext={playback.goToNext}
-              handleVideoTap={interactions.handleVideoTap}
-              toggleLike={(r) => interactions.setLike(r, !feed.liked[r.id])}
-              openComments={comments.openComments}
-              toggleSave={interactions.toggleSave}
-              onRepeat={(r) => interactions.handleRepost(r)}
-              onShare={(r) => interactions.handleShare(r, "direct")}
-              openUser={interactions.openUser}
-              toggleFollow={interactions.toggleFollow}
-              setSheet={setSheet}
-              notInterested={menu.notInterested}
-              downloadingId={interactions.downloadingId}
-            />
-          )}
-        />
-      )}
+            }
+            ListFooterComponent={
+              feed.more && feed.reels.length > 0 ? (
+                <View style={{ height: h * 0.3 }} className="items-center justify-center">
+                  <ActivityIndicator color="#fff" />
+                </View>
+              ) : null
+            }
+            renderItem={({ item, index }) => (
+              <ReelItem
+                item={item}
+                index={index}
+                active={playback.active}
+                focused={focused}
+                muted={playback.muted}
+                paused={playback.paused}
+                user={user}
+                liked={feed.liked}
+                saved={feed.saved}
+                followStates={feed.followStates}
+                expandedCaptions={expandedCaptions}
+                setExpandedCaptions={setExpandedCaptions}
+                progressAnim={playback.progressAnim}
+                pauseAnim={playback.pauseAnim}
+                pauseIcon={playback.pauseIcon}
+                heartScale={playback.heartScale}
+                heartOpacity={playback.heartOpacity}
+                h={h}
+                videoRefs={playback.videoRefs}
+                progress={playback.progress}
+                activeRef={playback.activeRef}
+                lastAutoAdvanceId={playback.lastAutoAdvanceId}
+                goToNext={playback.goToNext}
+                handleVideoTap={interactions.handleVideoTap}
+                toggleLike={(r) => interactions.setLike(r, !feed.liked[r.id])}
+                openComments={comments.openComments}
+                toggleSave={interactions.toggleSave}
+                onRepeat={(r) => interactions.handleRepost(r)}
+                onShare={(r) => interactions.handleShare(r, "direct")}
+                openUser={interactions.openUser}
+                toggleFollow={interactions.toggleFollow}
+                setSheet={setSheet}
+                notInterested={menu.notInterested}
+                downloadingId={interactions.downloadingId}
+              />
+            )}
+          />
+        )}
+      </View>
 
       <ReelCommentsSheet
         visible={sheet?.type === "comments"}
