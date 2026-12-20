@@ -394,10 +394,8 @@ const Message = memo(
 ).current;
 
     const [imageViewerOpen, setImageViewerOpen] = useState(false);
-    const [imageStarred, setImageStarred] = useState(false);
     const [imageViewerHeaderVisible, setImageViewerHeaderVisible] = useState(true);
     const [reactionPopupOpen, setReactionPopupOpen] = useState(false);
-    const [messageStarred, setMessageStarred] = useState(false);
     const [messagePinned, setMessagePinned] = useState(false);
     const [fullEmojiPickerOpen, setFullEmojiPickerOpen] = useState(false);
     const { width: windowWidth, height: windowHeight } = useWindowDimensions();
@@ -851,17 +849,9 @@ const Message = memo(
                         <Ionicons name="arrow-undo-outline" size={22} color="#FFFFFF" />
                       </Pressable>
                       <Pressable
-                        onPress={() => setImageStarred((value) => !value)}
-                        hitSlop={8}
-                        style={{ paddingHorizontal: 8, paddingVertical: 8 }}
-                      >
-                        <Ionicons name={imageStarred ? "star" : "star-outline"} size={22} color={imageStarred ? "#F5C451" : "#FFFFFF"} />
-                      </Pressable>
-                      <Pressable
                         onPress={() =>
                           Alert.alert("Photo", "Choose an action", [
                             { text: "Reply", onPress: () => { setImageViewerOpen(false); onReply?.(m); } },
-                            { text: imageStarred ? "Remove star" : "Star photo", onPress: () => setImageStarred((value) => !value) },
                             { text: "Cancel", style: "cancel" },
                           ])
                         }
@@ -1121,7 +1111,6 @@ const Message = memo(
                         if (m.content) await Clipboard.setStringAsync(String(m.content));
                         else if (m.media_url) await Clipboard.setStringAsync(String(absUrl(m.media_url)));
                       }},
-                      { label: messageStarred ? "Unstar" : "Star", icon: messageStarred ? "star" : "star-outline", action: () => setMessageStarred((v) => !v) },
                       { label: messagePinned ? "Unpin" : "Pin", icon: messagePinned ? "pin" : "pin-outline", action: () => setMessagePinned((v) => !v) },
                       { label: "Delete", icon: "trash-outline", danger: true, action: () => onDelete?.(m) },
                     ].map((item) => (
