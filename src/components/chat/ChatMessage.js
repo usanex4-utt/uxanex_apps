@@ -1053,16 +1053,16 @@ const Message = memo(
             onReactionPickerClose?.();
           }}
         >
-          <View style={{ flex: 1 }}>
+          <View style={{ flex: 1 }} pointerEvents="box-none">
             <Pressable
               onPress={() => {
                 setReactionPopupOpen(false);
                 setFullEmojiPickerOpen(false);
                 onReactionPickerClose?.();
               }}
-              style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0, backgroundColor: "rgba(0,0,0,0.10)" }}
+              style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0, backgroundColor: "rgba(0,0,0,0.10)", zIndex: 0, elevation: 0 }}
             />
-            <View style={{ position: "absolute", top: reactionPopupPosition.top, left: reactionPopupPosition.left, width: reactionPopupPosition.width, zIndex: 10, elevation: 20 }}>
+            <View pointerEvents="box-none" style={{ position: "absolute", top: reactionPopupPosition.top, left: reactionPopupPosition.left, width: reactionPopupPosition.width, zIndex: 1000, elevation: 1000 }}>
               {fullEmojiPickerOpen ? (
                 <EmojiPicker
                   emojis={EMOJIS}
@@ -1115,11 +1115,11 @@ const Message = memo(
                       { label: "Delete", icon: "trash-outline", danger: true, action: () => onDelete?.(m) },
                     ].map((item) => (
                       <Pressable key={item.label} onPress={async () => {
-                        try { await item.action(); } catch (error) { console.warn("Message action failed:", error); }
                         setReactionPopupOpen(false);
                         setFullEmojiPickerOpen(false);
                         onReactionPickerClose?.();
-                      }} style={{ height: 55, paddingHorizontal: 13, flexDirection: "row", alignItems: "center" }}>
+                        try { await item.action(); } catch (error) { console.warn("Message action failed:", error); }
+                      }} android_ripple={{ color: "rgba(255,255,255,0.12)" }} style={{ height: 55, paddingHorizontal: 13, flexDirection: "row", alignItems: "center", zIndex: 1001, elevation: 2 }}>
                         <Ionicons name={item.icon} size={23} color={item.danger ? "#E58A8A" : "#E5E5E5"} style={{ width: 34 }} />
                         <Text style={{ color: item.danger ? "#E58A8A" : "#F2F2F2", fontSize: 17, fontWeight: "500" }}>{item.label}</Text>
                       </Pressable>
