@@ -847,6 +847,20 @@ export default function ChatScreen({ navigation, route }) {
     setDeleteConfirmMessage(message);
   }, [currentUserIds]);
 
+  const confirmDeleteMe = useCallback(() => {
+    const message = deleteConfirmMessage;
+    if (!message?.id) return;
+
+    // Delete me is a local-only action: remove this message from the
+    // current user's chat state without calling the server or notifying
+    // the other participant.
+    dispatch(chatMessageDeleted({
+      peerId: peerNumericId,
+      message_id: message.id,
+    }));
+    setDeleteConfirmMessage(null);
+  }, [deleteConfirmMessage, peerNumericId, dispatch]);
+
   const confirmDeleteEveryone = useCallback(async () => {
     const message = deleteConfirmMessage;
     if (!message?.id) return;
@@ -1436,7 +1450,7 @@ export default function ChatScreen({ navigation, route }) {
               </Pressable>
             </View>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 2 }}>
-              <Pressable onPress={() => { setDeleteConfirmMessage(null); Alert.alert("Delete me", "This option's delete behavior will be connected next."); }} style={{ flex: 1, minHeight: 42, justifyContent: "center", alignItems: "center", borderRadius: 10, backgroundColor: "rgba(255,255,255,0.07)" }}>
+              <Pressable onPress={confirmDeleteMe} style={{ flex: 1, minHeight: 42, justifyContent: "center", alignItems: "center", borderRadius: 10, backgroundColor: "rgba(255,255,255,0.07)" }}>
                 <Text style={{ color: "#E5E5E5", fontSize: 14, fontWeight: "500" }}>Delete me</Text>
               </Pressable>
               <Pressable onPress={confirmDeleteEveryone} style={{ flex: 1, minHeight: 42, justifyContent: "center", alignItems: "center", borderRadius: 10, backgroundColor: "rgba(255,255,255,0.07)" }}>
