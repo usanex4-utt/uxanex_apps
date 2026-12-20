@@ -1189,9 +1189,20 @@ export default function ChatScreen({ navigation, route }) {
                 </Text>
                 <Text style={{ fontSize: 23 }}>{reactionToast.emoji}</Text>
               </View>
-              <Text numberOfLines={2} style={{ color: "#E6E8ED", fontSize: 12, marginTop: 5, marginLeft: 40 }}>
-                {reactionToast.message?.content || (reactionToast.message?.media_type === "image" ? "Photo" : reactionToast.message?.media_type === "video" ? "Video" : "Message")}
-              </Text>
+              <View style={{ flexDirection: "row", alignItems: "flex-end", marginTop: 5, marginLeft: 40, gap: 8 }}>
+                <Text numberOfLines={2} style={{ color: "#E6E8ED", fontSize: 12, flex: 1 }}>
+                  {reactionToast.message?.content || (reactionToast.message?.media_type === "image" ? "Photo" : reactionToast.message?.media_type === "video" ? "Video" : "Message")}
+                </Text>
+                {reactionToast.message?.created_at ? (
+                  <Text style={{ color: "#AEB4C0", fontSize: 10, flexShrink: 0 }}>
+                    {new Date(reactionToast.message.created_at).toLocaleTimeString("en-IN", {
+                      hour: "numeric",
+                      minute: "2-digit",
+                      hour12: true,
+                    })}
+                  </Text>
+                ) : null}
+              </View>
             </View>
           </Animated.View>
         ) : null}
