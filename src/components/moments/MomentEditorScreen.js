@@ -11,6 +11,8 @@ import { Audio, Video } from "expo-av";
 import * as MediaLibrary from "expo-media-library";
 import { BlurView } from "expo-blur";
 import { MomentsAPI } from "../../api/moments";
+import { api } from "../../api/client";
+import { EP } from "../../api/endpoints";
 import AudienceSheet from "./AudienceSheet";
 import { THEME_COLORS } from "./momentUtils";
 import { useAuth } from "../../context/AuthContext";
@@ -65,6 +67,7 @@ const TYPES = [
 
 export default function MomentEditorScreen({ navigation, route }) {
   const { user } = useAuth();
+  const publishAsPost = route?.params?.publishAs === "post";
   const selectedRouteAsset = route?.params?.selectedAsset || null;
   const inferredAssetType = selectedRouteAsset?.type === "video" || selectedRouteAsset?.mimeType?.startsWith("video/")
     ? "video"
@@ -508,7 +511,23 @@ export default function MomentEditorScreen({ navigation, route }) {
       if (type === "image" || type === "video") {
         if (!asset) throw new Error("Pick a photo or video first.");
         const fd = await buildForm();
-        await MomentsAPI.upload(fd);
+        if (publishAsPost) {
+          const uploaded = await api(EP.postsUpload, { method: "POST", form: fd });
+          await api(EP.postsCreate, {
+            method: "POST",
+            body: {
+              caption: caption.trim(),
+              media: [{
+                url: uploaded.url,
+                file_key: uploaded.file_key,
+                type: uploaded.media_type,
+              }],
+              visibility: "public",
+            },
+          });
+        } else {
+          await MomentsAPI.upload(fd);
+        }
       } else {
         const metadata = {};
         if (type === "text") {
@@ -540,7 +559,7 @@ export default function MomentEditorScreen({ navigation, route }) {
       }
       
       // SUCCESS TOAST
-      setToast({ type: "success", msg: "Moment shared successfully!" });
+      setToast({ type: "success", msg: publishAsPost ? "Post shared successfully!" : "Moment shared successfully!" });
       setTimeout(() => {
         setToast(null);
         navigation.goBack();
@@ -575,7 +594,7 @@ export default function MomentEditorScreen({ navigation, route }) {
             <Ionicons name="arrow-back" size={24} color="#fff" />
           </Pressable>
           <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, alignItems: "center", justifyContent: "center" }}>
-            <Text className="text-white text-[20px] font-extrabold">Moment</Text>
+            <Text className="text-white text-[20px] font-extrabold">{publishAsPost ? "Create Post" : "Moment"}</Text>
           </View>
           {!(type === "video" || type === "image") ? (
             <Pressable onPress={publish} disabled={!canPublish || busy} onPressIn={() => setPressedToolbarIcon("share")} onPressOut={() => setPressedToolbarIcon(null)}
