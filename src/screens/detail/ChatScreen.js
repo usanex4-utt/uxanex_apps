@@ -15,6 +15,7 @@ import {
   Platform,
   Alert,
   Keyboard,
+  Share,
 } from "react-native";
 
 import { useCall } from "../../context/CallContext";
@@ -1118,7 +1119,7 @@ export default function ChatScreen({ navigation, route }) {
               closeAll();
               const exportText = (messages || []).map((m) => {
                 const stamp = m.created_at ? new Date(m.created_at).toLocaleString() : "";
-                const sender = Number(m.sender_id) === Number(myUserId) ? "You" : name;
+                const sender = isMyMessage(m, currentUserIds) ? "You" : name;
                 return `[${stamp}] ${sender}: ${m.content || (m.media_type ? "[" + m.media_type + "] " + (m.media_url || "") : "")}`;
               }).join("\\n");
               try {
