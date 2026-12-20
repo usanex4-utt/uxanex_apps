@@ -1087,21 +1087,7 @@ const Message = memo(
                 />
               ) : (
                 <>
-                  <View style={{ width: Math.min(220, windowWidth - 20), backgroundColor: "rgba(26,26,26,0.97)", borderRadius: 17, paddingHorizontal: 5, paddingVertical: 4 }}>
-                    <View style={{ minHeight: 38, paddingHorizontal: 9, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-                      <Text numberOfLines={1} style={{ color: "#BDBDBD", fontSize: 11, fontWeight: "500", flex: 1 }}>
-                        {isMine ? "Sent" : "Received"} · {m.created_at && !Number.isNaN(new Date(m.created_at).getTime()) ? new Date(m.created_at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true }) : "Time unavailable"}
-                      </Text>
-                      <Pressable onPress={() => {
-                        setReactionPopupOpen(false);
-                        setFullEmojiPickerOpen(false);
-                        onReactionPickerClose?.();
-                      }} hitSlop={8} style={{ width: 28, height: 30, alignItems: "center", justifyContent: "center" }}>
-                        <Ionicons name="close" size={20} color="#FFFFFF" />
-                      </Pressable>
-                    </View>
-                    {[
-                      { label: "Reply", icon: "arrow-undo-outline", action: () => onReply?.(m) },
+                  <View style={{ width: "100%", minHeight: 62, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 30, backgroundColor: "rgba(26,26,26,0.97)", flexDirection: "row", flexWrap: "nowrap", alignItems: "center", justifyContent: "space-between", marginBottom: 7 }}>
                     {["❤️", "😂", "😍", "😮", "😢", "👍"].map((emoji) => (
                       <Pressable key={emoji} onPress={() => {
                         onReact?.(m, emoji);
@@ -1115,6 +1101,19 @@ const Message = memo(
                       <Ionicons name="add-outline" size={27} color="#FFFFFF" />
                     </Pressable>
                   </View>
+                  <View style={{ width: Math.min(220, windowWidth - 20), backgroundColor: "rgba(26,26,26,0.97)", borderRadius: 17, paddingHorizontal: 5, paddingVertical: 4 }}>
+                    <View style={{ minHeight: 38, paddingHorizontal: 9, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+                      <Text numberOfLines={1} style={{ color: "#BDBDBD", fontSize: 11, fontWeight: "500", flex: 1 }}>
+                        {isMine ? "Sent" : "Received"} · {m.created_at && !Number.isNaN(new Date(m.created_at).getTime()) ? new Date(m.created_at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true }) : "Time unavailable"}
+                      </Text>
+                      <Pressable onPress={() => {
+                        setReactionPopupOpen(false);
+                        setFullEmojiPickerOpen(false);
+                        onReactionPickerClose?.();
+                      }} hitSlop={8} style={{ width: 28, height: 30, alignItems: "center", justifyContent: "center" }}>
+                        <Ionicons name="close" size={20} color="#FFFFFF" />
+                      </Pressable>
+                    </View>
                     {[
                       { label: "Reply", icon: "arrow-undo-outline", action: () => onReply?.(m) },
                       { label: "Forward", icon: "arrow-redo-outline", action: () => Share.share({ message: String(m.content || m.media_url || "Message") }) },
