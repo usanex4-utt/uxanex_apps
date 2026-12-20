@@ -302,6 +302,8 @@ export default function ChatScreen({ navigation, route }) {
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
   const [reactionToast, setReactionToast] = useState(null);
+  const [reactionPickerActive, setReactionPickerActive] = useState(false);
+  const [reactionPickerDismissSignal, setReactionPickerDismissSignal] = useState(0);
   const reactionToastOpacity = useRef(new Animated.Value(0)).current;
   const reactionToastTimer = useRef(null);
   const messagesRef = useRef(messages);
@@ -988,6 +990,23 @@ export default function ChatScreen({ navigation, route }) {
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         className="flex-1"
       >
+        {reactionPickerActive ? (
+          <Pressable
+            onPress={() => {
+              setReactionPickerActive(false);
+              setReactionPickerDismissSignal((value) => value + 1);
+            }}
+            style={{
+              position: "absolute",
+              top: 0,
+              bottom: 0,
+              left: 0,
+              right: 0,
+              zIndex: 900,
+            }}
+          />
+        ) : null}
+
         {loading && messages.length === 0 ? (
           <ChatSkeleton isCouple={false} />
         ) : (
@@ -1098,6 +1117,7 @@ export default function ChatScreen({ navigation, route }) {
                       });
                     }}
                     onReactionPress={showReactionPopup}
+                    reactionPickerDismissSignal={reactionPickerDismissSignal}
                     onSelect={toggleMessageSelection}
                     isSelected={selectedMessages.some((item) =>
                       sameId(item.id, message.id)
