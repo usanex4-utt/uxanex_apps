@@ -114,6 +114,13 @@ const slice = createSlice({
       state.unread[pid] = 0;
     },
 
+    chatPinUpdated(state, action) {
+      const { message_id, is_pinned } = action.payload || {};
+      if (message_id == null) return;
+      const message = state.entities[String(message_id)];
+      if (message) message.is_pinned = !!is_pinned;
+    },
+
     chatMessageDeleted(state, action) {
       const { peerId, message_id } = action.payload || {};
       if (message_id == null) return;
@@ -272,6 +279,7 @@ export const {
   chatReactionDeleted,
   chatHistoryLoaded,
   chatMessageDeleted,
+  chatPinUpdated,
   chatAckReceived,
   chatReceiptReceived,
   chatMessageFailed,
