@@ -1089,6 +1089,7 @@ const Message = memo(
     prev.replyMessage === next.replyMessage &&
     prev.onReply === next.onReply &&
     prev.onEdit === next.onEdit &&
+    prev.onReact === next.onReact &&
     prev.highlighted === next.highlighted &&
     prev.onSelect === next.onSelect &&
     prev.isSelected === next.isSelected &&
