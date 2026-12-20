@@ -18,6 +18,7 @@ import EditProfileModal from "../../components/profile/EditProfileModal";
 import { MenuItem } from "../../components/profile/ProfileMenu";
 import UserListModal from "../../components/profile/UserListModal";
 import ConfirmDialog from "../../components/moments/ConfirmDialog";
+import CreateSheet from "../../components/CreateSheet";
 
 import { feedApi } from "../../api/feedClient";
 import { MomentsAPI } from "../../api/moments";
@@ -25,6 +26,7 @@ import MomentViewer from "../../components/moments/MomentViewer";
 
 export default function ProfileScreen({ navigation, route }) {
   const { user: me, signOut, patchUser } = useAuth();
+  const [createSheetVisible, setCreateSheetVisible] = useState(false);
 
   const isMe =
     !!route.params?.me ||
@@ -487,6 +489,14 @@ const openReelInFeed = useCallback((reel) => {
     }
   };
 
+  const handleCreatePick = (type) => {
+    setCreateSheetVisible(false);
+    if (type === "reel") navigation.navigate("ReelUpload");
+    else if (type === "post") navigation.navigate("PostCreate");
+    else if (type === "moment") navigation.navigate("MomentCreate", { initialType: "image" });
+    else if (type === "edit-profile") openEdit();
+  };
+
   const tabs = isMe
    ? ["reels", "reposts", "saved", "posts"]
    : ["reels", "reposts", "posts"];
@@ -502,7 +512,7 @@ const openReelInFeed = useCallback((reel) => {
       <View className="h-16 flex-row items-center justify-between px-4">
         {isMe ? (
           <Pressable
-            onPress={() => navigation.navigate("ReelUpload")}
+            onPress={() => setCreateSheetVisible(true)}
             className="w-10 h-10 rounded-full bg-[#1685ff] items-center justify-center active:opacity-80"
           >
             <Ionicons name="add" size={24} color="#fff" />
@@ -716,6 +726,12 @@ const openReelInFeed = useCallback((reel) => {
         navigation={navigation}
         onFollow={handleFollowBack}
         onUnfollow={handleUnfollow}
+      />
+
+      <CreateSheet
+        visible={createSheetVisible}
+        onClose={() => setCreateSheetVisible(false)}
+        onPick={handleCreatePick}
       />
 
       <ConfirmDialog
