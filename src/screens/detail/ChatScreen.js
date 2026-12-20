@@ -303,6 +303,7 @@ export default function ChatScreen({ navigation, route }) {
   const [sending, setSending] = useState(false);
   const [reactionToast, setReactionToast] = useState(null);
   const [reactionPickerActive, setReactionPickerActive] = useState(false);
+  const [reactionPickerMessageId, setReactionPickerMessageId] = useState(null);
   const [reactionPickerDismissSignal, setReactionPickerDismissSignal] = useState(0);
   const reactionToastOpacity = useRef(new Animated.Value(0)).current;
   const reactionToastTimer = useRef(null);
@@ -1059,6 +1060,8 @@ export default function ChatScreen({ navigation, route }) {
                 <View
                   style={{
                     width: "100%",
+                    zIndex: reactionPickerMessageId === String(message.id) ? 1000 : 0,
+                    elevation: reactionPickerMessageId === String(message.id) ? 20 : 0,
                     flexDirection: "row",
                     justifyContent: isMine ? "flex-end" : "flex-start",
                     alignItems: "flex-end",
@@ -1101,8 +1104,14 @@ export default function ChatScreen({ navigation, route }) {
                       });
                     }}
                     onReactionPress={showReactionPopup}
-                    onReactionPickerOpen={() => setReactionPickerActive(true)}
-                    onReactionPickerClose={() => setReactionPickerActive(false)}
+                    onReactionPickerOpen={() => {
+                      setReactionPickerMessageId(String(message.id));
+                      setReactionPickerActive(true);
+                    }}
+                    onReactionPickerClose={() => {
+                      setReactionPickerActive(false);
+                      setReactionPickerMessageId(null);
+                    }}
                     reactionPickerDismissSignal={reactionPickerDismissSignal}
                     onSelect={toggleMessageSelection}
                     isSelected={selectedMessages.some((item) =>
