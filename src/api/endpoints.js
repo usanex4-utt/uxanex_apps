@@ -162,6 +162,10 @@ export const EP = {
     `/api/chat/message/${id}/delete`,
   chatEdit: (id) =>
     `/api/chat/message/${id}/edit`,
+  chatPin: (id) =>
+    `/api/chat/message/${id}/pin`,
+  chatUnpin: (id) =>
+    `/api/chat/message/${id}/pin`,
 
   chatWs: (id) => {
     if (!id) {
