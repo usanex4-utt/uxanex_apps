@@ -14,6 +14,7 @@ import {
   StatusBar,
   TextInput,
   ScrollView,
+  useWindowDimensions,
 } from "react-native";
 
 import { Ionicons } from "@expo/vector-icons";
@@ -395,6 +396,43 @@ const Message = memo(
     const [imageViewerHeaderVisible, setImageViewerHeaderVisible] = useState(true);
     const [reactionPopupOpen, setReactionPopupOpen] = useState(false);
     const [fullEmojiPickerOpen, setFullEmojiPickerOpen] = useState(false);
+    const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+    const messageRowRef = useRef(null);
+    const messageBubbleRef = useRef(null);
+    const [reactionPopupPosition, setReactionPopupPosition] = useState({ left: 8, quickTop: -48, fullTop: 40, width: 318 });
+
+    const measureReactionPopup = () => {
+      requestAnimationFrame(() => {
+        messageRowRef.current?.measureInWindow((rowX, rowY) => {
+          messageBubbleRef.current?.measureInWindow((bubbleX, bubbleY, bubbleWidth, bubbleHeight) => {
+            const popupWidth = Math.max(180, Math.min(318, windowWidth - 20));
+            const rowLocalX = Math.max(0, Math.min(
+              bubbleX + bubbleWidth / 2 - popupWidth / 2 - rowX,
+              windowWidth - popupWidth - rowX - 8
+            ));
+            const quickHeight = 54;
+            const fullHeight = Math.min(260, windowHeight - 120);
+            const minScreenTop = 88;
+            const maxScreenTop = Math.max(minScreenTop, windowHeight - fullHeight - 10);
+            const bubbleLocalTop = bubbleY - rowY;
+            const quickAbove = bubbleY - quickHeight - 8 >= minScreenTop;
+            const quickScreenTop = quickAbove
+              ? bubbleY - quickHeight - 8
+              : Math.min(windowHeight - quickHeight - 10, bubbleY + bubbleHeight + 8);
+            const fullBelow = windowHeight - (bubbleY + bubbleHeight) - 8 >= fullHeight;
+            const fullScreenTop = fullBelow
+              ? bubbleY + bubbleHeight + 8
+              : Math.max(minScreenTop, Math.min(maxScreenTop, bubbleY - fullHeight - 8));
+            setReactionPopupPosition({
+              left: rowLocalX,
+              quickTop: quickScreenTop - rowY,
+              fullTop: fullScreenTop - rowY,
+              width: popupWidth,
+            });
+          });
+        });
+      });
+    };
 
     useEffect(() => {
       if (reactionPickerDismissSignal) {
@@ -603,6 +641,7 @@ const Message = memo(
 
     return (
       <View
+  ref={messageRowRef}
   {...swipeResponder.panHandlers}
   className="w-full"
   style={{
@@ -686,6 +725,7 @@ const Message = memo(
           }}
         >
           <Pressable
+            ref={messageBubbleRef}
             onPress={() => {
               if (isSelectionMode) {
                 onSelect?.(m);
@@ -698,7 +738,9 @@ const Message = memo(
               if (isSelectionMode) {
                 onSelect?.(m);
               } else {
+                measureReactionPopup();
                 setReactionPopupOpen(true);
+                setFullEmojiPickerOpen(false);
                 onReactionPickerOpen?.();
               }
             }}
@@ -1031,13 +1073,11 @@ const Message = memo(
           <View
             style={{
               position: "absolute",
-              top: -48,
-              left: isMine ? undefined : 0,
-              right: isMine ? 0 : undefined,
+              top: reactionPopupPosition.quickTop,
+              left: reactionPopupPosition.left,
+              width: reactionPopupPosition.width,
               zIndex: 1000,
               elevation: 12,
-              width: 318,
-              maxWidth: "96%",
               paddingHorizontal: 8,
               paddingVertical: 7,
               borderRadius: 26,
@@ -1063,6 +1103,7 @@ const Message = memo(
             ))}
             <Pressable
               onPress={() => {
+                measureReactionPopup();
                 setReactionPopupOpen(false);
                 setFullEmojiPickerOpen(true);
               }}
@@ -1078,13 +1119,12 @@ const Message = memo(
           <View
             style={{
               position: "absolute",
-              top: "100%",
-              left: isMine ? undefined : 0,
-              right: isMine ? 0 : undefined,
+              top: reactionPopupPosition.fullTop,
+              left: reactionPopupPosition.left,
               zIndex: 2000,
               elevation: 20,
-              width: 318,
-              maxWidth: "96%",
+              width: reactionPopupPosition.width,
+              maxWidth: "100%",
             }}
           >
             <EmojiPicker
