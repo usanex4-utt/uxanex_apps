@@ -93,37 +93,41 @@ export const MediaSheet = ({ visible, onClose, messages }) => {
   );
 };
 
-const MenuRow = ({ icon, title, sub, onPress }) => (
-  <Pressable onPress={onPress} className="flex-row items-center px-5 py-3.5 active:bg-white/5">
-    <Ionicons name={icon} size={19} color="#c4d2ea" />
+const MenuRow = ({ icon, title, onPress, danger = false }) => (
+  <Pressable
+    onPress={onPress}
+    className="flex-row items-center px-4 py-3.5 active:bg-white/5"
+  >
+    <Ionicons name={icon} size={23} color={danger ? "#ff7777" : "#e5e5e5"} />
     <View className="ml-4 flex-1">
-      <Text className="text-[#f4f6fb] text-[15px] font-semibold">{title}</Text>
-      {sub ? <Text className="text-[#8493ab] text-[11px] mt-0.5">{sub}</Text> : null}
+      <Text className={`text-[16px] font-semibold ${danger ? "text-[#ff8585]" : "text-[#f5f5f5]"}`}>{title}</Text>
     </View>
   </Pressable>
 );
 
-export const MenuList = ({ moreOpen, setMoreOpen, muted, setMuted, closeAll, navigation, peer, name, onPrivacy, onSearch, onMedia, onRefresh, listRef }) => (
-  <View className="absolute right-3 rounded-2xl bg-[#101a2e] border border-white/8 overflow-hidden" style={{ top: 70, width: 270, elevation: 14 }}>
-    {!moreOpen ? (
-      <>
-        <MenuRow icon="people-outline" title="Chat" sub="Connected, Friend, Family" onPress={() => { closeAll(); navigation.navigate("UserProfile", { userId: peer.user_id }); }} />
-        <MenuRow icon="shield-outline" title="Privacy" sub="Online, last seen, typing" onPress={onPrivacy} />
-        <MenuRow icon={muted ? "notifications-off-outline" : "notifications-outline"}
-          title={muted ? "Unmute notifications" : "Mute notifications"} onPress={() => { setMuted((v) => !v); closeAll(); }} />
-        <MenuRow icon="search-outline" title="Search" onPress={onSearch} />
-        <MenuRow icon="images-outline" title="Media, links & documents" onPress={onMedia} />
-        <MenuRow icon="ellipsis-horizontal" title="More" onPress={() => setMoreOpen(true)} />
-      </>
-    ) : (
-      <>
-        <MenuRow icon="chevron-back" title="Back" onPress={() => setMoreOpen(false)} />
-        <MenuRow icon="person-outline" title="View profile" onPress={() => { closeAll(); navigation.navigate("UserProfile", { userId: peer.user_id }); }} />
-        <MenuRow icon="share-social-outline" title="Share contact"
-          onPress={async () => { closeAll(); try { await Share.share({ message: `${name}${peer.username ? " (@" + peer.username + ")" : ""} on UtaNexa` }); } catch {} }} />
-        <MenuRow icon="refresh-outline" title="Refresh chat" onPress={() => { closeAll(); onRefresh(); }} />
-        <MenuRow icon="arrow-down-outline" title="Jump to latest" onPress={() => { closeAll(); listRef.current?.scrollToEnd({ animated: true }); }} />
-      </>
-    )}
+export const MenuList = ({
+  muted, setMuted, closeAll, onSearch, onMedia, onClearChat, onBlock,
+  onExportChat, onShareContact, name, peer,
+}) => (
+  <View
+    className="absolute right-3 rounded-2xl overflow-hidden"
+    style={{
+      top: 70,
+      width: 255,
+      backgroundColor: "rgba(26,26,26,0.90)",
+      elevation: 14,
+    }}
+  >
+    <MenuRow
+      icon={muted ? "notifications-off-outline" : "notifications-outline"}
+      title={muted ? "Unmute notifications" : "Mute notifications"}
+      onPress={() => { setMuted((v) => !v); closeAll(); }}
+    />
+    <MenuRow icon="search-outline" title="Search" onPress={onSearch} />
+    <MenuRow icon="images-outline" title="Media, links & documents" onPress={onMedia} />
+    <MenuRow icon="share-social-outline" title="Share contact" onPress={onShareContact} />
+    <MenuRow icon="trash-outline" title="Clear chat" danger onPress={onClearChat} />
+    <MenuRow icon="download-outline" title="Export chat" onPress={onExportChat} />
+    <MenuRow icon="ban-outline" title="Block" danger onPress={onBlock} />
   </View>
 );
