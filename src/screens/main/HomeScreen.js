@@ -518,7 +518,7 @@ export default function HomeScreen({ navigation }) {
       if (type === "reel") {
         navigation.navigate("ReelUpload");
       } else if (type === "post") {
-        navigation.navigate("PostCreate");
+        navigation.navigate("MomentCreate", { initialType: "image", publishAs: "post" });
       } else if (type === "moment") {
         navigation.navigate("MomentCreate", { initialType: "image" });
       } else if (type === "edit-profile") {
