@@ -187,10 +187,10 @@ function Tabs() {
         return (
           <View
             style={{
-              position: "absolute",
-              left: isReelsScreen ? 0 : 14,
-              right: isReelsScreen ? 0 : 14,
-              bottom: isReelsScreen ? 0 : Math.max(insets.bottom, 10),
+              position: "relative",
+              left: 0,
+              right: 0,
+              bottom: 0,
               height: isReelsScreen ? 64 + insets.bottom : 62,
               flexDirection: "row",
               alignItems: "stretch",
@@ -237,21 +237,21 @@ function Tabs() {
                   style={
                     route.name !== "Reels"
                       ? {
-                          flex: 1,
-                          marginHorizontal: 4,
-                          marginVertical: 5,
-                          borderRadius: 40,
-                          justifyContent: "center",
-                          alignItems: "center",
-                          backgroundColor: focused
-                            ? "#252a32"
-                            : "transparent",
-                        }
+                        flex: 1,
+                        marginHorizontal: 4,
+                        marginVertical: 5,
+                        borderRadius: 40,
+                        justifyContent: "center",
+                        alignItems: "center",
+                        backgroundColor: focused
+                          ? "#252a32"
+                          : "transparent",
+                      }
                       : {
-                          flex: 1,
-                          justifyContent: "center",
-                          alignItems: "center",
-                        }
+                        flex: 1,
+                        justifyContent: "center",
+                        alignItems: "center",
+                      }
                   }
                 >
                   <View>
@@ -724,39 +724,39 @@ export default function Navigation() {
   // =====================================================
   // ✅ NOTIFICATION SETUP — splash ke SAATH parallel
   // =====================================================
-useEffect(() => {
-  if (!user?.id) {
-    console.log("[nav] chat effect skipped → no user.id yet");
-    return;
-  }
-
-  console.log("[nav] user.id:", user.id, "typeof:", typeof user.id, "user_id:", user.user_id);
-
-  const rawId = user.id ?? user.db_id;
-  const numericId = Number(rawId);
-  const chatUserId = Number.isFinite(numericId) ? numericId : rawId;
-
-  dispatch(setMyUserId(chatUserId));
-  chatController.start({
-    dispatch,
-    userId: chatUserId,
-    navigationRef: navRef,
-  });
-  bindNotificationEmitter(showToast);
-
-  const socket = getChatSocket();
-  const onAppStateChange = (nextState) => {
-    if (nextState === "active" && socket && !socket.connected) {
-      socket.connect();
+  useEffect(() => {
+    if (!user?.id) {
+      console.log("[nav] chat effect skipped → no user.id yet");
+      return;
     }
-  };
-  const sub = AppState.addEventListener("change", onAppStateChange);
 
-  return () => {
-    sub.remove();
-    chatController.stop();
-  };
-}, [user?.id, dispatch, showToast, navRef]);
+    console.log("[nav] user.id:", user.id, "typeof:", typeof user.id, "user_id:", user.user_id);
+
+    const rawId = user.id ?? user.db_id;
+    const numericId = Number(rawId);
+    const chatUserId = Number.isFinite(numericId) ? numericId : rawId;
+
+    dispatch(setMyUserId(chatUserId));
+    chatController.start({
+      dispatch,
+      userId: chatUserId,
+      navigationRef: navRef,
+    });
+    bindNotificationEmitter(showToast);
+
+    const socket = getChatSocket();
+    const onAppStateChange = (nextState) => {
+      if (nextState === "active" && socket && !socket.connected) {
+        socket.connect();
+      }
+    };
+    const sub = AppState.addEventListener("change", onAppStateChange);
+
+    return () => {
+      sub.remove();
+      chatController.stop();
+    };
+  }, [user?.id, dispatch, showToast, navRef]);
   // =====================================================
   // Welcome speech (unchanged)
   // =====================================================
@@ -797,7 +797,7 @@ useEffect(() => {
 
     return () => {
       cancelled = true;
-      Speech.stop().catch(() => {});
+      Speech.stop().catch(() => { });
     };
   }, [justLoggedIn, user, dispatch]);
 
