@@ -44,7 +44,9 @@ function _emitGlobalNotification(payload) {
     _showToastFn({
       title: payload.senderName || "New Message",
       message: payload.message || "You have a new message",
-      type: payload.type, // "chat" | "couple"
+      type: payload.type, // "chat" | "couple" | "message_reaction"
+      profilePhoto: payload.profilePhoto || null,
+      emoji: payload.emoji || null,
       onPress: payload._onPress,
     });
   } catch (e) {
