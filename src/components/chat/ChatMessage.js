@@ -380,6 +380,8 @@ const Message = memo(
     peerName,
     onReact,
     onReactionPress,
+    onReactionPickerOpen,
+    onReactionPickerClose,
     reactionPickerDismissSignal = 0,
   }) {
     const swipeX = useRef(new Animated.Value(0)).current;
@@ -687,6 +689,7 @@ const Message = memo(
                 onSelect?.(m);
               } else if (reactionPopupOpen) {
                 setReactionPopupOpen(false);
+                onReactionPickerClose?.();
               }
             }}
             onLongPress={() => {
@@ -1048,6 +1051,7 @@ const Message = memo(
                 onPress={() => {
                   onReact?.(m, emoji);
                   setReactionPopupOpen(false);
+                  onReactionPickerClose?.();
                 }}
                 hitSlop={5}
                 style={{ flex: 1, alignItems: "center", justifyContent: "center" }}
@@ -1086,8 +1090,9 @@ const Message = memo(
               onPick={(emoji) => {
                 onReact?.(m, emoji);
                 setFullEmojiPickerOpen(false);
+                onReactionPickerClose?.();
               }}
-              onClose={() => setFullEmojiPickerOpen(false)}
+              onClose={() => { setFullEmojiPickerOpen(false); onReactionPickerClose?.(); }}
               onSwapPosition={() => {}}
             />
           </View>
@@ -1110,6 +1115,8 @@ const Message = memo(
     prev.onEdit === next.onEdit &&
     prev.onReact === next.onReact &&
     prev.onReactionPress === next.onReactionPress &&
+    prev.onReactionPickerOpen === next.onReactionPickerOpen &&
+    prev.onReactionPickerClose === next.onReactionPickerClose &&
     prev.reactionPickerDismissSignal === next.reactionPickerDismissSignal &&
     prev.highlighted === next.highlighted &&
     prev.onSelect === next.onSelect &&
