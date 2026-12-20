@@ -371,22 +371,8 @@ start({ dispatch, userId, navigationRef } = {}) {
       }
     });
 
-    s.on("chat:reaction:notification", (notification) => {
-      if (!notification) return;
-      const isSameChat = this.focusedPeerId != null &&
-        Number(notification.actor?.id) === Number(this.focusedPeerId);
-      if (isSameChat) {
-        _emitGlobalNotification({
-          type: "message_reaction",
-          senderName: notification.actor?.name || "Someone",
-          message: "reacted to your message",
-          type: "message_reaction",
-          profilePhoto: notification.actor?.profile_photo || null,
-          emoji: notification.emoji || "❤️",
-          _onPress: null,
-        });
-      }
-    });
+    // Same-chat reaction popups are rendered at the bottom of ChatScreen
+    // from chat:reaction:update, for both the reactor and message author.
 
     s.on("chat:message:edited", ({ message }) => {
       if (message) {
