@@ -516,24 +516,6 @@ export default function CoupleChatScreen({ navigation, route }) {
 
       <View className="flex-row items-center mx-3.5 mt-2.5 mb-1.5 gap-2">
         <Pressable
-          onPress={() => navigation.navigate("HeartFusion", { partner })}
-          style={{
-            flex: 1,
-            paddingVertical: 12,
-            paddingHorizontal: 12,
-            borderRadius: 14,
-            backgroundColor: "#35152f",
-            borderWidth: 1,
-            borderColor: "#d9468f",
-            alignItems: "center",
-          }}
-        >
-          <Text style={{ color: "#493747", fontWeight: "700", fontSize: 13.5 }}>
-            💎 Send Two Hearts One Love ❤️
-          </Text>
-        </Pressable>
-
-        <Pressable
           onPress={() => setAiModal(true)}
           style={{
             paddingVertical: 12,
