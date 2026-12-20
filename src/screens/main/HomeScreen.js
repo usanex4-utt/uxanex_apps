@@ -49,6 +49,7 @@ import {
 } from "../../store/slices/connectionsSlice";
 
 import { readHomeCache } from "../../services/homeCache";
+import { chatController } from "../../store/controllers/chatController";
 
 import {
   selectAllConnections,
@@ -203,6 +204,7 @@ export default function HomeScreen({ navigation }) {
     })
   ).current;
   const [refreshing, setRefreshing] = useState(false);
+  const [reactionNotifications, setReactionNotifications] = useState([]);
   const [picked, setPicked] = useState(null);
   const [selectedConnectionIds, setSelectedConnectionIds] = useState([]);
   const selectionMode = selectedConnectionIds.length > 0;
@@ -398,6 +400,29 @@ export default function HomeScreen({ navigation }) {
     }, [load])
   );
 
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      chatController.loadReactionNotifications().then((items) => {
+        if (active) setReactionNotifications(items.filter((item) => !Number(item.is_read)));
+      });
+      return () => { active = false; };
+    }, [])
+  );
+
+  const openReactionNotification = useCallback((item) => {
+    if (!item?.actor?.id || !item?.message_id) return;
+    chatController.markReactionNotificationRead(item.id);
+    setReactionNotifications((items) => items.filter((entry) => entry.id !== item.id));
+    navigation.navigate("Chat", {
+      user: item.actor,
+      user_id: String(item.actor.user_id || ""),
+      targetMessageId: String(item.message_id),
+      reactionNotificationId: item.id,
+    });
+  }, [navigation]);
+
+
   // ===================================================
   // LOAD MORE
   // ===================================================
@@ -522,6 +547,36 @@ export default function HomeScreen({ navigation }) {
   const HeaderComponent = useMemo(
     () => (
       <View className="pt-1">
+        {reactionNotifications.length > 0 ? (
+          <View style={{ paddingHorizontal: 14, paddingTop: 8, paddingBottom: 4 }}>
+            {reactionNotifications.slice(0, 3).map((item) => (
+              <Pressable
+                key={String(item.id)}
+                onPress={() => openReactionNotification(item)}
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  paddingHorizontal: 12,
+                  paddingVertical: 10,
+                  marginBottom: 7,
+                  borderRadius: 15,
+                  backgroundColor: "rgba(26,26,26,0.94)",
+                }}
+              >
+                <Avatar uri={item.actor?.profile_photo} name={item.actor?.name || "User"} size={38} />
+                <View style={{ flex: 1, marginLeft: 10 }}>
+                  <Text style={{ color: "#FFFFFF", fontSize: 13, fontWeight: "700" }} numberOfLines={1}>
+                    {item.actor?.name || "Someone"} reacted to your message
+                  </Text>
+                  <Text style={{ color: "#A5A5A5", fontSize: 12, marginTop: 2 }} numberOfLines={1}>
+                    Open conversation
+                  </Text>
+                </View>
+                <Text style={{ fontSize: 23, marginLeft: 8 }}>{item.emoji}</Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
         <MomentStrip
           refreshKey={refreshing}
           onCreate={() => setMomentCreateOpen(true)}
