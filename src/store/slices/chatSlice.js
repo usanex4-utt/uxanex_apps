@@ -114,6 +114,19 @@ const slice = createSlice({
       state.unread[pid] = 0;
     },
 
+    chatMessageDeleted(state, action) {
+      const { peerId, message_id } = action.payload || {};
+      if (message_id == null) return;
+      const id = String(message_id);
+      const pid = String(peerId ?? "");
+      if (pid && state.byPeer[pid]) {
+        state.byPeer[pid].order = state.byPeer[pid].order.filter(
+          (messageId) => String(messageId) !== id
+        );
+      }
+      adapter.removeOne(state, id);
+    },
+
     chatAckReceived(state, action) {
       const { client_message_id, message_id, created_at } = action.payload;
       if (!client_message_id) return;
@@ -258,6 +271,7 @@ export const {
   chatReactionUpdated,
   chatReactionDeleted,
   chatHistoryLoaded,
+  chatMessageDeleted,
   chatAckReceived,
   chatReceiptReceived,
   chatMessageFailed,
