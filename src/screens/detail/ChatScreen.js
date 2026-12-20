@@ -18,6 +18,7 @@ import {
   Alert,
   Keyboard,
   Share,
+  Modal,
 } from "react-native";
 
 import { useCall } from "../../context/CallContext";
@@ -336,6 +337,7 @@ export default function ChatScreen({ navigation, route }) {
   const isNearBottomRef = useRef(true);
   const didInitialScrollRef = useRef(false);
   const [showLatestArrow, setShowLatestArrow] = useState(false);
+  const [deleteConfirmMessage, setDeleteConfirmMessage] = useState(null);
 
   // =====================================================
   // FOCUS → LOAD HISTORY + CLEAR UNREAD
@@ -833,71 +835,34 @@ export default function ChatScreen({ navigation, route }) {
   // DELETE
   // =====================================================
 
-  const del = useCallback(
-    (message) => {
-      if (!message?.id || !isMyMessage(message, currentUserIds) || message.pending) {
-        Alert.alert("Cannot delete", "You can delete only messages sent successfully from your account.");
-        return;
-      }
+  const del = useCallback((message) => {
+    if (!message?.id || !isMyMessage(message, currentUserIds) || message.pending) {
+      Alert.alert("Cannot delete", "You can delete only messages sent successfully from your account.");
+      return;
+    }
+    setDeleteConfirmMessage(message);
+  }, [currentUserIds]);
 
-      const messageKey = String(message.id);
-      if (deletingMessageIdsRef.current.has(messageKey)) return;
-      deletingMessageIdsRef.current.add(messageKey);
-
-      const performDelete = async () => {
-        try {
-          await api(EP.chatDelete(message.id), { method: "POST" });
-
-          // Remove the message immediately from this chat after the server confirms deletion.
-          dispatch(chatHistoryLoaded({
-            peerId: peerNumericId,
-            messages: messages.filter((item) => !sameId(item.id, message.id)),
-          }));
-
-          // Reload authoritative history so the server's deleted state is reflected.
-          chatController.loadHistory(peerNumericId, 100, 0);
-        } catch (e) {
-          Alert.alert(
-            "Delete failed",
-            e?.message || "Message delete nahi ho paya. Internet connection check karke dobara try karein."
-          );
-        } finally {
-          deletingMessageIdsRef.current.delete(messageKey);
-        }
-      };
-
-      if (Platform.OS === "web") {
-        const confirmed = typeof globalThis.confirm === "function"
-          ? globalThis.confirm("Delete this message for everyone? This action cannot be undone.")
-          : false;
-        if (confirmed) {
-          performDelete();
-        } else {
-          deletingMessageIdsRef.current.delete(messageKey);
-        }
-        return;
-      }
-
-      Alert.alert(
-        "Delete message?",
-        "This message will be deleted for everyone in this chat. This action cannot be undone.",
-        [
-          {
-            text: "Cancel",
-            style: "cancel",
-            onPress: () => deletingMessageIdsRef.current.delete(messageKey),
-          },
-          {
-            text: "Delete for everyone",
-            style: "destructive",
-            onPress: performDelete,
-          },
-        ],
-        { cancelable: false }
-      );
-    },
-    [currentUserIds, peerNumericId, messages, dispatch]
-  );
+  const confirmDeleteEveryone = useCallback(async () => {
+    const message = deleteConfirmMessage;
+    if (!message?.id) return;
+    const messageKey = String(message.id);
+    if (deletingMessageIdsRef.current.has(messageKey)) return;
+    deletingMessageIdsRef.current.add(messageKey);
+    setDeleteConfirmMessage(null);
+    try {
+      await api(EP.chatDelete(message.id), { method: "POST" });
+      dispatch(chatHistoryLoaded({
+        peerId: peerNumericId,
+        messages: messages.filter((item) => !sameId(item.id, message.id)),
+      }));
+      chatController.loadHistory(peerNumericId, 100, 0);
+    } catch (e) {
+      Alert.alert("Delete failed", e?.message || "Message delete nahi ho paya. Internet connection check karke dobara try karein.");
+    } finally {
+      deletingMessageIdsRef.current.delete(messageKey);
+    }
+  }, [deleteConfirmMessage, peerNumericId, messages, dispatch]);
 
   // =====================================================
   // CLOSE MENUS
@@ -1441,6 +1406,40 @@ export default function ChatScreen({ navigation, route }) {
           />
         </>
       ) : null}
+      <Modal
+        visible={!!deleteConfirmMessage}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={() => setDeleteConfirmMessage(null)}
+      >
+        <Pressable
+          onPress={() => setDeleteConfirmMessage(null)}
+          style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.48)", alignItems: "center", justifyContent: "center", paddingHorizontal: 28 }}
+        >
+          <Pressable
+            onPress={() => {}}
+            style={{ width: "100%", maxWidth: 320, paddingHorizontal: 18, paddingTop: 13, paddingBottom: 10, borderRadius: 16, backgroundColor: "#17191D" }}
+          >
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 9 }}>
+              <Text style={{ color: "#F2F2F2", fontSize: 17, fontWeight: "600" }}>Delete message?</Text>
+              <Pressable onPress={() => setDeleteConfirmMessage(null)} hitSlop={10} style={{ width: 28, height: 28, alignItems: "center", justifyContent: "center" }}>
+                <Ionicons name="close-circle" size={22} color="#E36B6B" />
+              </Pressable>
+            </View>
+            <Pressable onPress={() => { setDeleteConfirmMessage(null); Alert.alert("Delete me", "This option's delete behavior will be connected next."); }} style={{ minHeight: 39, justifyContent: "center" }}>
+              <Text style={{ color: "#E5E5E5", fontSize: 15, fontWeight: "500" }}>Delete me</Text>
+            </Pressable>
+            <Pressable onPress={confirmDeleteEveryone} style={{ minHeight: 39, justifyContent: "center" }}>
+              <Text style={{ color: "#F07878", fontSize: 15, fontWeight: "500" }}>Delete everyone</Text>
+            </Pressable>
+            <Pressable onPress={() => setDeleteConfirmMessage(null)} style={{ minHeight: 34, justifyContent: "center" }}>
+              <Text style={{ color: "#A8A8A8", fontSize: 14, fontWeight: "500" }}>Cancel</Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
       <MediaSheet
         visible={mediaOpen}
         onClose={() => setMediaOpen(false)}
