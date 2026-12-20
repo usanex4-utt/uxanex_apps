@@ -14,6 +14,7 @@ import {
   StatusBar,
   TextInput,
   ScrollView,
+  Share,
   useWindowDimensions,
 } from "react-native";
 
