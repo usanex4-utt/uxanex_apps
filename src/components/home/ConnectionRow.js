@@ -168,6 +168,8 @@ const ConnectionRow = ({ item, user, navigation, onLongPress, isSelected = false
         ...item,
         user_id: String(targetUserId),
       },
+      ...(item._reactionMessageId ? { targetMessageId: String(item._reactionMessageId) } : {}),
+      ...(item._reactionNotificationId ? { reactionNotificationId: item._reactionNotificationId } : {}),
     });
   };
 
@@ -323,12 +325,12 @@ const ConnectionRow = ({ item, user, navigation, onLongPress, isSelected = false
             <Text
               style={{
                 color:
-                  Number(item.unread_count) > 0
+                  (item._reactionAt >= 0 && !item._reactionIsRead) || Number(item.unread_count) > 0
                     ? "#168BFF"
                     : "#8B93A3",
                 fontSize: 10,
                 fontWeight:
-                  Number(item.unread_count) > 0
+                  (item._reactionAt >= 0 && !item._reactionIsRead) || Number(item.unread_count) > 0
                     ? "800"
                     : "400",
               }}
