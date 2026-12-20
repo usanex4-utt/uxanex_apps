@@ -108,8 +108,8 @@ export default function ChatComposer({
             style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.18)" }}
           />
           <View
-            className="rounded-xl bg-[#151515] overflow-hidden"
-            style={{ position: "absolute", left: 12, bottom: 82, width: 160, elevation: 30, zIndex: 30 }}
+            className="rounded-xl overflow-hidden"
+            style={{ position: "absolute", left: 12, bottom: 82, width: 160, elevation: 30, zIndex: 30, backgroundColor: "rgba(21,21,21,0.86)" }}
           >
             {[
               ["Camera", onCamera],
