@@ -4,7 +4,9 @@ import { Ionicons } from "@expo/vector-icons";
 
 const OPTIONS = [
   { type: "reel", label: "Reel", icon: "film-outline" },
-  { type: "photo", label: "Profile photo", icon: "image-outline" },
+  { type: "post", label: "Post", icon: "images-outline" },
+  { type: "moment", label: "Moment", icon: "aperture-outline" },
+  { type: "edit-profile", label: "Edit Profile", icon: "person-circle-outline" },
 ];
 
 export default function CreateSheet({ visible, onClose, onPick }) {
@@ -19,10 +21,10 @@ export default function CreateSheet({ visible, onClose, onPick }) {
               <Ionicons name="close" size={26} color="#fff" />
             </Pressable>
           </View>
-          <View className="flex-row gap-2">
+          <View className="flex-row flex-wrap gap-2">
             {OPTIONS.map((o) => (
               <Pressable key={o.type} onPress={() => onPick(o.type)}
-                className="flex-1 min-h-[100px] items-center justify-center gap-2 rounded-2xl border border-[#1d3046] bg-[#0d1a2b]">
+                className="w-[48.5%] min-h-[92px] items-center justify-center gap-2 rounded-2xl bg-[#242424]">
                 <Ionicons name={o.icon} size={36} color="#fff" />
                 <Text className="text-white text-[12px] font-semibold" numberOfLines={1}>{o.label}</Text>
               </Pressable>
