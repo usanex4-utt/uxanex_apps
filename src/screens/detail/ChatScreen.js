@@ -851,12 +851,16 @@ export default function ChatScreen({ navigation, route }) {
     deletingMessageIdsRef.current.add(messageKey);
     setDeleteConfirmMessage(null);
     try {
-      await api(EP.chatDelete(message.id), { method: "POST" });
+      const result = await api(EP.chatDelete(message.id), { method: "POST" });
+      if (result?.success !== true) {
+        throw new Error(result?.message || "Server could not delete this message.");
+      }
+      // Remove from the visible chat immediately. Do not reload the list here:
+      // a concurrent cached history refresh can briefly bring the old item back.
       dispatch(chatHistoryLoaded({
         peerId: peerNumericId,
-        messages: messages.filter((item) => !sameId(item.id, message.id)),
+        messages: messagesRef.current.filter((item) => !sameId(item.id, message.id)),
       }));
-      chatController.loadHistory(peerNumericId, 100, 0);
     } catch (e) {
       Alert.alert("Delete failed", e?.message || "Message delete nahi ho paya. Internet connection check karke dobara try karein.");
     } finally {
