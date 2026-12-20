@@ -412,7 +412,7 @@ export default function HomeScreen({ navigation }) {
     };
     const loadPending = () => {
       chatController.loadReactionNotifications().then((items) => {
-        setReactionNotifications(items.filter((item) => !Number(item.is_read)));
+        setReactionNotifications(items);
       });
     };
     socket.on("chat:reaction:notification", handleReactionNotification);
@@ -428,7 +428,7 @@ export default function HomeScreen({ navigation }) {
     useCallback(() => {
       let active = true;
       chatController.loadReactionNotifications().then((items) => {
-        if (active) setReactionNotifications(items.filter((item) => !Number(item.is_read)));
+        if (active) setReactionNotifications(items);
       });
       return () => { active = false; };
     }, [])
@@ -436,8 +436,6 @@ export default function HomeScreen({ navigation }) {
 
   const openReactionNotification = useCallback((item) => {
     if (!item?.actor?.id || !item?.message_id) return;
-    chatController.markReactionNotificationRead(item.id);
-    setReactionNotifications((items) => items.filter((entry) => entry.id !== item.id));
     navigation.navigate("Chat", {
       user: item.actor,
       user_id: String(item.actor.user_id || ""),
@@ -488,7 +486,7 @@ export default function HomeScreen({ navigation }) {
         const key = String(person?.user_id || "");
         const reaction = latestByPeer.get(key);
         return reaction
-          ? { ...person, last_message_at: reaction.updated_at || reaction.created_at, _reactionAt: new Date(reaction.updated_at || reaction.created_at || 0).getTime(), _originalIndex: index }
+          ? { ...person, last_message_at: reaction.updated_at || reaction.created_at, _reactionAt: new Date(reaction.updated_at || reaction.created_at || 0).getTime(), _reactionIsRead: !!Number(reaction.is_read), _reactionMessageId: reaction.message_id, _reactionNotificationId: reaction.id, _originalIndex: index }
           : { ...person, _reactionAt: -1, _originalIndex: index };
       })
       .sort((a, b) => b._reactionAt - a._reactionAt || a._originalIndex - b._originalIndex);
