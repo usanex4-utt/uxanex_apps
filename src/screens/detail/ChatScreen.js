@@ -43,7 +43,7 @@ import PrivateChatCamera from "../../components/chat/PrivateChatCamera";
 import { usePrivateChatMedia } from "./usePrivateChatMedia";
 import ChatSkeleton from "../../components/chat/ChatSkeleton";
 
-import { PrivacySheet, MediaSheet, MenuList } from "../../components/chat/ChatSheets";
+import { MediaSheet, MenuList } from "../../components/chat/ChatSheets";
 
 import { chatController } from "../../store/controllers/chatController";
 import {
@@ -300,8 +300,6 @@ export default function ChatScreen({ navigation, route }) {
   const [attachOpen, setAttachOpen] = useState(false);
   const [privateCameraOpen, setPrivateCameraOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [moreOpen, setMoreOpen] = useState(false);
-  const [privacyOpen, setPrivacyOpen] = useState(false);
   const [mediaOpen, setMediaOpen] = useState(false);
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [emojiPanelAbove, setEmojiPanelAbove] = useState(false);
@@ -1091,22 +1089,15 @@ export default function ChatScreen({ navigation, route }) {
         onCapture={(file) => send(file)}
       />
 
-      {menuOpen || moreOpen ? (
+      {menuOpen ? (
         <>
           <Pressable className="absolute inset-0" onPress={closeAll} />
           <MenuList
-            moreOpen={moreOpen}
-            setMoreOpen={setMoreOpen}
             muted={muted}
             setMuted={setMuted}
             closeAll={closeAll}
-            navigation={navigation}
-            peer={peer}
             name={name}
-            onPrivacy={() => {
-              closeAll();
-              setPrivacyOpen(true);
-            }}
+            peer={peer}
             onSearch={() => {
               closeAll();
               setSearchOpen(true);
@@ -1115,21 +1106,45 @@ export default function ChatScreen({ navigation, route }) {
               closeAll();
               setMediaOpen(true);
             }}
-            onRefresh={() => chatController.loadHistory(peerNumericId, 100)}
-            listRef={listRef}
+            onShareContact={async () => {
+              closeAll();
+              try {
+                await Share.share({
+                  message: `${name}${peer?.username ? " (@" + peer.username + ")" : ""} on UtaNexa`,
+                });
+              } catch {}
+            }}
+            onExportChat={async () => {
+              closeAll();
+              const exportText = (messages || []).map((m) => {
+                const stamp = m.created_at ? new Date(m.created_at).toLocaleString() : "";
+                const sender = Number(m.sender_id) === Number(myUserId) ? "You" : name;
+                return `[${stamp}] ${sender}: ${m.content || (m.media_type ? "[" + m.media_type + "] " + (m.media_url || "") : "")}`;
+              }).join("\\n");
+              try {
+                await Share.share({
+                  title: `UtaNexa chat with ${name}`,
+                  message: exportText || "No messages to export.",
+                });
+              } catch {}
+            }}
+            onClearChat={() => {
+              closeAll();
+              Alert.alert(
+                "Clear chat",
+                "Chat clearing is not connected to a supported server action yet. Your messages have not been deleted."
+              );
+            }}
+            onBlock={() => {
+              closeAll();
+              Alert.alert(
+                "Block user",
+                "Blocking is not connected to a supported server action yet. This user has not been blocked."
+              );
+            }}
           />
         </>
       ) : null}
-
-      <PrivacySheet
-        visible={privacyOpen}
-        onClose={() => setPrivacyOpen(false)}
-        shareTyping={shareTyping}
-        setShareTyping={setShareTyping}
-        online={online}
-        lastSeen={lastSeen}
-        name={name}
-      />
       <MediaSheet
         visible={mediaOpen}
         onClose={() => setMediaOpen(false)}
