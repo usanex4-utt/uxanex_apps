@@ -161,7 +161,20 @@ const slice = createSlice({
       }
     },
 
-        chatMessageEdited(state, action) {
+        chatReactionUpdated(state, action) {
+      const { message_id, reaction } = action.payload || {};
+      if (message_id == null || !reaction) return;
+      const message = state.entities[String(message_id)];
+      if (!message) return;
+      const reactions = Array.isArray(message.reactions) ? [...message.reactions] : [];
+      const actorId = String(reaction.actor_id ?? reaction.actor?.id ?? "");
+      const index = reactions.findIndex((item) => String(item.actor_id ?? item.actor?.id) === actorId);
+      if (index >= 0) reactions[index] = reaction;
+      else reactions.push(reaction);
+      message.reactions = reactions;
+    },
+
+    chatMessageEdited(state, action) {
       const updated = action.payload;
 
       if (!updated?.id) return;
@@ -231,6 +244,7 @@ export const {
   setNotifyConnected,
   chatMessageReceived,
   chatMessageEdited,
+  chatReactionUpdated,
   chatHistoryLoaded,
   chatAckReceived,
   chatReceiptReceived,
