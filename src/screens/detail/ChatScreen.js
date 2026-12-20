@@ -52,6 +52,7 @@ import { MediaSheet, MenuList } from "../../components/chat/ChatSheets";
 import { chatController } from "../../store/controllers/chatController";
 import {
   chatHistoryLoaded,
+  chatReactionDeleted,
   chatTypingUpdate,
   chatPresenceUpdate,
 } from "../../store/slices/chatSlice";
@@ -535,9 +536,19 @@ export default function ChatScreen({ navigation, route }) {
       });
     };
 
+    const handleReactionDeleted = (payload) => {
+      dispatch(chatReactionDeleted(payload));
+      if (sameId(reactionToast?.message?.id, payload?.message_id)) {
+        setReactionToast(null);
+      }
+    };
     socket.on("chat:reaction:update", handleReactionUpdate);
-    return () => socket.off("chat:reaction:update", handleReactionUpdate);
-  }, [currentDbId, user]);
+    socket.on("chat:reaction:deleted", handleReactionDeleted);
+    return () => {
+      socket.off("chat:reaction:update", handleReactionUpdate);
+      socket.off("chat:reaction:deleted", handleReactionDeleted);
+    };
+  }, [currentDbId, user, dispatch, reactionToast]);
 
   useEffect(() => {
     if (!reactionToast) return undefined;
@@ -1187,7 +1198,24 @@ export default function ChatScreen({ navigation, route }) {
                 <Text numberOfLines={1} style={{ color: "#FFFFFF", fontSize: 13, fontWeight: "700", flexShrink: 1 }}>
                   {reactionToast.actor?.name || reactionToast.actor?.username || "Someone"}
                 </Text>
-                <Text style={{ fontSize: 23 }}>{reactionToast.emoji}</Text>
+                <Pressable
+                  onPress={async () => {
+                    const result = await chatController.deleteReaction({
+                      peerId: peerNumericId,
+                      messageId: reactionToast.message?.id,
+                    });
+                    if (!result?.success) {
+                      console.warn("[chat] reaction delete failed:", result?.error);
+                    } else {
+                      setReactionToast(null);
+                    }
+                  }}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel="Remove reaction"
+                >
+                  <Text style={{ fontSize: 23 }}>{reactionToast.emoji}</Text>
+                </Pressable>
               </View>
               <View style={{ flexDirection: "row", alignItems: "flex-end", marginTop: 5, marginLeft: 40, gap: 8 }}>
                 <Text numberOfLines={2} style={{ color: "#E6E8ED", fontSize: 12, flex: 1 }}>
