@@ -141,7 +141,7 @@ export default function PostCreateScreen({ navigation }) {
 
           <Text className="text-white font-semibold text-[15px] mt-5 mb-3">Post visibility</Text>
           <View className="flex-row gap-2">
-            {[["public", "Public", "globe-outline"], ["connections", "Connections", "people-outline"], ["private", "Only me", "lock-closed-outline"]].map(([value, label, icon]) => (
+            {[["public", "Public", "globe-outline"], ["private", "Only me", "lock-closed-outline"]].map(([value, label, icon]) => (
               <Pressable key={value} onPress={() => setVisibility(value)} disabled={busy}
                 className={`flex-1 rounded-xl py-3 items-center ${visibility === value ? "bg-[#18344D]" : "bg-[#15181E]"}`}>
                 <Ionicons name={icon} size={18} color="#fff" />
