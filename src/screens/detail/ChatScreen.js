@@ -1424,18 +1424,17 @@ export default function ChatScreen({ navigation, route }) {
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 9 }}>
               <Text style={{ color: "#F2F2F2", fontSize: 17, fontWeight: "600" }}>Delete message?</Text>
               <Pressable onPress={() => setDeleteConfirmMessage(null)} hitSlop={10} style={{ width: 28, height: 28, alignItems: "center", justifyContent: "center" }}>
-                <Ionicons name="close-circle" size={22} color="#E36B6B" />
+                <Ionicons name="close-circle" size={27} color="#E36B6B" />
               </Pressable>
             </View>
-            <Pressable onPress={() => { setDeleteConfirmMessage(null); Alert.alert("Delete me", "This option's delete behavior will be connected next."); }} style={{ minHeight: 39, justifyContent: "center" }}>
-              <Text style={{ color: "#E5E5E5", fontSize: 15, fontWeight: "500" }}>Delete me</Text>
-            </Pressable>
-            <Pressable onPress={confirmDeleteEveryone} style={{ minHeight: 39, justifyContent: "center" }}>
-              <Text style={{ color: "#F07878", fontSize: 15, fontWeight: "500" }}>Delete everyone</Text>
-            </Pressable>
-            <Pressable onPress={() => setDeleteConfirmMessage(null)} style={{ minHeight: 34, justifyContent: "center" }}>
-              <Text style={{ color: "#A8A8A8", fontSize: 14, fontWeight: "500" }}>Cancel</Text>
-            </Pressable>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 2 }}>
+              <Pressable onPress={() => { setDeleteConfirmMessage(null); Alert.alert("Delete me", "This option's delete behavior will be connected next."); }} style={{ flex: 1, minHeight: 42, justifyContent: "center", alignItems: "center", borderRadius: 10, backgroundColor: "rgba(255,255,255,0.07)" }}>
+                <Text style={{ color: "#E5E5E5", fontSize: 14, fontWeight: "500" }}>Delete me</Text>
+              </Pressable>
+              <Pressable onPress={confirmDeleteEveryone} style={{ flex: 1, minHeight: 42, justifyContent: "center", alignItems: "center", borderRadius: 10, backgroundColor: "rgba(240,120,120,0.12)" }}>
+                <Text style={{ color: "#F07878", fontSize: 14, fontWeight: "500" }}>Delete everyone</Text>
+              </Pressable>
+            </View>
           </Pressable>
         </Pressable>
       </Modal>
