@@ -423,6 +423,10 @@ export default function ChatScreen({ navigation, route }) {
           socket.onmessage = (event) => {
             try {
               const payload = JSON.parse(event.data || "{}");
+              if (payload.type === "message_deleted" && payload.message_id != null) {
+                chatController.loadHistory(peerNumericId, 100, 0);
+                return;
+              }
               if (Number(payload.user_id) !== Number(peerNumericId)) return;
 
               if (payload.type === "presence") {
@@ -889,7 +893,7 @@ export default function ChatScreen({ navigation, route }) {
             onPress: performDelete,
           },
         ],
-        { cancelable: true, onDismiss: () => deletingMessageIdsRef.current.delete(messageKey) }
+        { cancelable: false }
       );
     },
     [currentUserIds, peerNumericId, messages, dispatch]
