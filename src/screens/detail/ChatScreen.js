@@ -964,20 +964,24 @@ export default function ChatScreen({ navigation, route }) {
       const index = displayMessages.findIndex(
         (item) => !item._dateSeparator && String(item.id) === targetId
       );
-
       if (index < 0) return;
 
       setHighlightedMessageId(targetId);
 
-      listRef.current?.scrollToIndex({
-        index,
-        animated: true,
-        viewPosition: 0.5,
+      // Wait for the list to finish layout, then center the selected message
+      // in the visible chat viewport (not at the top edge).
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          listRef.current?.scrollToIndex({
+            index,
+            animated: true,
+            viewPosition: 0.5,
+            viewOffset: 0,
+          });
+        });
       });
 
-      setTimeout(() => {
-        setHighlightedMessageId(null);
-      }, 1500);
+      setTimeout(() => setHighlightedMessageId(null), 2200);
     },
     [displayMessages]
   );
@@ -1102,8 +1106,9 @@ export default function ChatScreen({ navigation, route }) {
                   index,
                   animated: true,
                   viewPosition: 0.5,
+                  viewOffset: 0,
                 });
-              }, 250);
+              }, 350);
             }}
             keyboardShouldPersistTaps="handled"
             onScroll={(event) => {
