@@ -378,6 +378,7 @@ const Message = memo(
     isSelected,
     isSelectionMode,
     peerName,
+    onReact,
   }) {
     const swipeX = useRef(new Animated.Value(0)).current;
     const highlightX = useRef(new Animated.Value(0)).current;
@@ -390,7 +391,6 @@ const Message = memo(
     const [imageViewerHeaderVisible, setImageViewerHeaderVisible] = useState(true);
     const [reactionPopupOpen, setReactionPopupOpen] = useState(false);
     const [fullEmojiPickerOpen, setFullEmojiPickerOpen] = useState(false);
-    const [selectedReaction, setSelectedReaction] = useState(null);
 
     // -------------------------------------------------
     // HIGHLIGHT ANIMATION
@@ -982,19 +982,25 @@ const Message = memo(
           </Pressable>
         </Animated.View>
 
-        {selectedReaction ? (
+        {Array.isArray(m.reactions) && m.reactions.length > 0 ? (
           <View
             style={{
               alignSelf: isMine ? "flex-end" : "flex-start",
+              flexDirection: "row",
+              flexWrap: "wrap",
               marginTop: -2,
               marginHorizontal: 8,
               paddingHorizontal: 7,
               paddingVertical: 2,
               borderRadius: 12,
-              backgroundColor: "rgba(35,36,42,0.82)",
+              backgroundColor: "rgba(26,26,26,0.88)",
             }}
           >
-            <Text style={{ fontSize: 16 }}>{selectedReaction}</Text>
+            {m.reactions.map((reaction) => (
+              <Text key={String(reaction.id || reaction.actor_id)} style={{ fontSize: 16, marginRight: 3 }}>
+                {reaction.emoji}
+              </Text>
+            ))}
           </View>
         ) : null}
 
@@ -1012,7 +1018,7 @@ const Message = memo(
               paddingHorizontal: 8,
               paddingVertical: 7,
               borderRadius: 26,
-              backgroundColor: "rgba(41,42,48,0.84)",
+              backgroundColor: "rgba(26,26,26,0.88)",
               flexDirection: "row",
               alignItems: "center",
               justifyContent: "space-between",
@@ -1022,7 +1028,7 @@ const Message = memo(
               <Pressable
                 key={emoji}
                 onPress={() => {
-                  setSelectedReaction(emoji);
+                  onReact?.(m, emoji);
                   setReactionPopupOpen(false);
                 }}
                 hitSlop={5}
@@ -1059,7 +1065,7 @@ const Message = memo(
             <EmojiPicker
               emojis={EMOJIS}
               onPick={(emoji) => {
-                setSelectedReaction(emoji);
+                onReact?.(m, emoji);
                 setFullEmojiPickerOpen(false);
               }}
               onClose={() => setFullEmojiPickerOpen(false)}
