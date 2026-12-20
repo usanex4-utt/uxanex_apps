@@ -10,6 +10,7 @@ import {
 
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Avatar } from "../ui";
 
 // Platform-specific shadow
 const containerShadow =
@@ -35,6 +36,8 @@ export default function ToastNotification({
   onPress,
   onClose,
   type = "chat",
+  profilePhoto,
+  emoji,
 }) {
   const insets = useSafeAreaInsets();
 
@@ -89,13 +92,14 @@ export default function ToastNotification({
   }, [visible, translateY, opacity]);
 
   // Notification type
+  const isReaction = type === "message_reaction";
   const isCouple = type === "couple";
 
-  const iconName = isCouple
+  const iconName = isCouple || isReaction
     ? "heart"
     : "chatbubble-ellipses";
 
-  const iconColor = isCouple
+  const iconColor = isReaction ? "#FFFFFF" : isCouple
     ? "#ff4d8d"
     : "#247cff";
 
@@ -110,13 +114,14 @@ export default function ToastNotification({
           top: Math.max(insets.top, 12) + 12,
           transform: [{ translateY }],
           opacity,
-          borderLeftColor: borderColor,
+          borderLeftColor: isReaction ? "transparent" : borderColor,
+          backgroundColor: isReaction ? "rgba(26,26,26,0.90)" : undefined,
           // ✅ FIX: prop → style.pointerEvents
           pointerEvents: visible ? "auto" : "none",
           ...containerShadow,
         },
       ]}
-      className="absolute left-4 right-4 z-[999999] flex-row items-center rounded-2xl border border-slate-800 border-l-4 bg-slate-900 p-3.5"
+      className={isReaction ? "absolute left-4 right-4 z-[999999] flex-row items-center rounded-2xl p-3.5" : "absolute left-4 right-4 z-[999999] flex-row items-center rounded-2xl border border-slate-800 border-l-4 bg-slate-900 p-3.5"}
     >
       {/* Main Pressable */}
       <Pressable
@@ -125,18 +130,18 @@ export default function ToastNotification({
         className="flex-1 flex-row items-center"
       >
         {/* Icon */}
-        <View
-          style={{
-            backgroundColor: `${iconColor}20`,
-          }}
-          className="mr-3 h-10 w-10 items-center justify-center rounded-full"
-        >
-          <Ionicons
-            name={iconName}
-            size={22}
-            color={iconColor}
-          />
-        </View>
+        {isReaction ? (
+          <View className="mr-3">
+            <Avatar uri={profilePhoto} name={title || "User"} size={42} />
+          </View>
+        ) : (
+          <View
+            style={{ backgroundColor: `${iconColor}20` }}
+            className="mr-3 h-10 w-10 items-center justify-center rounded-full"
+          >
+            <Ionicons name={iconName} size={22} color={iconColor} />
+          </View>
+        )}
 
         {/* Content */}
         <View className="flex-1">
@@ -155,6 +160,10 @@ export default function ToastNotification({
           </Text>
         </View>
       </Pressable>
+
+      {isReaction && emoji ? (
+        <Text style={{ fontSize: 25, marginLeft: 8 }}>{emoji}</Text>
+      ) : null}
 
       {/* Close Button */}
       <Pressable
