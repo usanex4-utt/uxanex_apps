@@ -18,6 +18,7 @@ import {
 } from "react-native";
 
 import { Ionicons } from "@expo/vector-icons";
+import * as Clipboard from "expo-clipboard";
 import { Audio, Video, ResizeMode } from "expo-av";
 
 import { absUrl } from "../../api/client";
@@ -395,41 +396,25 @@ const Message = memo(
     const [imageStarred, setImageStarred] = useState(false);
     const [imageViewerHeaderVisible, setImageViewerHeaderVisible] = useState(true);
     const [reactionPopupOpen, setReactionPopupOpen] = useState(false);
+    const [messageStarred, setMessageStarred] = useState(false);
+    const [messagePinned, setMessagePinned] = useState(false);
     const [fullEmojiPickerOpen, setFullEmojiPickerOpen] = useState(false);
     const { width: windowWidth, height: windowHeight } = useWindowDimensions();
     const messageRowRef = useRef(null);
     const messageBubbleRef = useRef(null);
-    const [reactionPopupPosition, setReactionPopupPosition] = useState({ left: 8, quickTop: -48, fullTop: 40, width: 318 });
+    const [reactionPopupPosition, setReactionPopupPosition] = useState({ left: 10, top: 100, width: 220 });
 
     const measureReactionPopup = () => {
       requestAnimationFrame(() => {
-        messageRowRef.current?.measureInWindow((rowX, rowY) => {
-          messageBubbleRef.current?.measureInWindow((bubbleX, bubbleY, bubbleWidth, bubbleHeight) => {
-            const popupWidth = Math.max(180, Math.min(318, windowWidth - 20));
-            const rowLocalX = Math.max(0, Math.min(
-              bubbleX + bubbleWidth / 2 - popupWidth / 2 - rowX,
-              windowWidth - popupWidth - rowX - 8
-            ));
-            const quickHeight = 54;
-            const fullHeight = Math.min(260, windowHeight - 120);
-            const minScreenTop = 88;
-            const maxScreenTop = Math.max(minScreenTop, windowHeight - fullHeight - 10);
-            const bubbleLocalTop = bubbleY - rowY;
-            const quickAbove = bubbleY - quickHeight - 8 >= minScreenTop;
-            const quickScreenTop = quickAbove
-              ? bubbleY - quickHeight - 8
-              : Math.min(windowHeight - quickHeight - 10, bubbleY + bubbleHeight + 8);
-            const fullBelow = windowHeight - (bubbleY + bubbleHeight) - 8 >= fullHeight;
-            const fullScreenTop = fullBelow
-              ? bubbleY + bubbleHeight + 8
-              : Math.max(minScreenTop, Math.min(maxScreenTop, bubbleY - fullHeight - 8));
-            setReactionPopupPosition({
-              left: rowLocalX,
-              quickTop: quickScreenTop - rowY,
-              fullTop: fullScreenTop - rowY,
-              width: popupWidth,
-            });
-          });
+        messageBubbleRef.current?.measureInWindow((bubbleX, bubbleY, bubbleWidth, bubbleHeight) => {
+          const popupWidth = Math.max(200, Math.min(230, windowWidth - 20));
+          const popupHeight = 54 + 6 * 55 + 16;
+          const left = Math.max(10, Math.min(bubbleX + bubbleWidth / 2 - popupWidth / 2, windowWidth - popupWidth - 10));
+          const aboveTop = bubbleY - popupHeight - 10;
+          const belowTop = bubbleY + bubbleHeight + 10;
+          const preferredTop = aboveTop >= 48 ? aboveTop : belowTop;
+          const top = Math.max(48, Math.min(preferredTop, windowHeight - popupHeight - 12));
+          setReactionPopupPosition({ left, top, width: popupWidth });
         });
       });
     };
@@ -1069,76 +1054,83 @@ const Message = memo(
           </View>
         ) : null}
 
-        {reactionPopupOpen ? (
-          <View
-            style={{
-              position: "absolute",
-              top: reactionPopupPosition.quickTop,
-              left: reactionPopupPosition.left,
-              width: reactionPopupPosition.width,
-              zIndex: 1000,
-              elevation: 12,
-              paddingHorizontal: 8,
-              paddingVertical: 7,
-              borderRadius: 26,
-              backgroundColor: "rgba(26,26,26,0.88)",
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "space-between",
-            }}
-          >
-            {["❤️", "😂", "😍", "😮", "😢", "👍"].map((emoji) => (
-              <Pressable
-                key={emoji}
-                onPress={() => {
-                  onReact?.(m, emoji);
-                  setReactionPopupOpen(false);
-                  onReactionPickerClose?.();
-                }}
-                hitSlop={5}
-                style={{ flex: 1, alignItems: "center", justifyContent: "center" }}
-              >
-                <Text style={{ fontSize: 23 }}>{emoji}</Text>
-              </Pressable>
-            ))}
+        <Modal
+          visible={reactionPopupOpen || fullEmojiPickerOpen}
+          transparent
+          animationType="fade"
+          statusBarTranslucent
+          onRequestClose={() => {
+            setReactionPopupOpen(false);
+            setFullEmojiPickerOpen(false);
+            onReactionPickerClose?.();
+          }}
+        >
+          <View style={{ flex: 1 }}>
             <Pressable
               onPress={() => {
-                measureReactionPopup();
                 setReactionPopupOpen(false);
-                setFullEmojiPickerOpen(true);
-              }}
-              hitSlop={7}
-              style={{ width: 34, alignItems: "center", justifyContent: "center" }}
-            >
-              <Ionicons name="add-outline" size={32} color="#FFFFFF" />
-            </Pressable>
-          </View>
-        ) : null}
-
-        {fullEmojiPickerOpen ? (
-          <View
-            style={{
-              position: "absolute",
-              top: reactionPopupPosition.fullTop,
-              left: reactionPopupPosition.left,
-              zIndex: 2000,
-              elevation: 20,
-              width: reactionPopupPosition.width,
-              maxWidth: "100%",
-            }}
-          >
-            <EmojiPicker
-              emojis={EMOJIS}
-              onPick={(emoji) => {
-                onReact?.(m, emoji);
                 setFullEmojiPickerOpen(false);
                 onReactionPickerClose?.();
               }}
-              onClose={() => { setFullEmojiPickerOpen(false); onReactionPickerClose?.(); }}
-              onSwapPosition={() => {}}
+              style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0, backgroundColor: "rgba(0,0,0,0.10)" }}
             />
+            <View style={{ position: "absolute", top: reactionPopupPosition.top, left: reactionPopupPosition.left, width: reactionPopupPosition.width, zIndex: 10, elevation: 20 }}>
+              {fullEmojiPickerOpen ? (
+                <EmojiPicker
+                  emojis={EMOJIS}
+                  onPick={(emoji) => {
+                    onReact?.(m, emoji);
+                    setFullEmojiPickerOpen(false);
+                    setReactionPopupOpen(false);
+                    onReactionPickerClose?.();
+                  }}
+                  onClose={() => setFullEmojiPickerOpen(false)}
+                  onSwapPosition={() => {}}
+                />
+              ) : (
+                <>
+                  <View style={{ paddingHorizontal: 8, paddingVertical: 7, borderRadius: 25, backgroundColor: "rgba(26,26,26,0.96)", flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 7 }}>
+                    {["❤️", "😂", "😍", "😮", "😢", "👍"].map((emoji) => (
+                      <Pressable key={emoji} onPress={() => {
+                        onReact?.(m, emoji);
+                        setReactionPopupOpen(false);
+                        onReactionPickerClose?.();
+                      }} hitSlop={6} style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+                        <Text style={{ fontSize: 23 }}>{emoji}</Text>
+                      </Pressable>
+                    ))}
+                    <Pressable onPress={() => setFullEmojiPickerOpen(true)} hitSlop={7} style={{ width: 30, alignItems: "center", justifyContent: "center" }}>
+                      <Ionicons name="add-outline" size={27} color="#FFFFFF" />
+                    </Pressable>
+                  </View>
+                  <View style={{ width: "100%", backgroundColor: "rgba(26,26,26,0.97)", borderRadius: 17, paddingHorizontal: 5, paddingVertical: 4 }}>
+                    {[
+                      { label: "Reply", icon: "arrow-undo-outline", action: () => onReply?.(m) },
+                      { label: "Forward", icon: "arrow-redo-outline", action: () => Share.share({ message: String(m.content || m.media_url || "Message") }) },
+                      { label: "Copy", icon: "copy-outline", action: async () => {
+                        if (m.content) await Clipboard.setStringAsync(String(m.content));
+                        else if (m.media_url) await Clipboard.setStringAsync(String(absUrl(m.media_url)));
+                      }},
+                      { label: messageStarred ? "Unstar" : "Star", icon: messageStarred ? "star" : "star-outline", action: () => setMessageStarred((v) => !v) },
+                      { label: messagePinned ? "Unpin" : "Pin", icon: messagePinned ? "pin" : "pin-outline", action: () => setMessagePinned((v) => !v) },
+                      { label: "Delete", icon: "trash-outline", danger: true, action: () => onDelete?.(m) },
+                    ].map((item) => (
+                      <Pressable key={item.label} onPress={async () => {
+                        try { await item.action(); } catch (error) { console.warn("Message action failed:", error); }
+                        setReactionPopupOpen(false);
+                        setFullEmojiPickerOpen(false);
+                        onReactionPickerClose?.();
+                      }} style={{ height: 55, paddingHorizontal: 13, flexDirection: "row", alignItems: "center" }}>
+                        <Ionicons name={item.icon} size={23} color={item.danger ? "#E58A8A" : "#E5E5E5"} style={{ width: 34 }} />
+                        <Text style={{ color: item.danger ? "#E58A8A" : "#F2F2F2", fontSize: 17, fontWeight: "500" }}>{item.label}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                </>
+              )}
+            </View>
           </View>
-        ) : null}
+        </Modal>
       </View>
     );
   },
