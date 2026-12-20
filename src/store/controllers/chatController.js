@@ -377,7 +377,10 @@ start({ dispatch, userId, navigationRef } = {}) {
         _emitGlobalNotification({
           type: "message_reaction",
           senderName: notification.actor?.name || "Someone",
-          message: `reacted to your message ${notification.emoji || ""}`,
+          message: "reacted to your message",
+          type: "message_reaction",
+          profilePhoto: notification.actor?.profile_photo || null,
+          emoji: notification.emoji || "❤️",
           _onPress: null,
         });
       }
