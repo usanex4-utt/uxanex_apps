@@ -590,7 +590,9 @@ export default function HomeScreen({ navigation }) {
                 <Avatar uri={item.actor?.profile_photo} name={item.actor?.name || "User"} size={38} />
                 <View style={{ flex: 1, marginLeft: 10 }}>
                   <Text style={{ color: "#FFFFFF", fontSize: 13, fontWeight: "700" }} numberOfLines={1}>
-                    {item.actor?.name || "Someone"} reacted to your message
+                    {item.is_outgoing
+                      ? `You reacted to ${item.actor?.name || "someone"}'s message`
+                      : `${item.actor?.name || "Someone"} reacted to your message`}
                   </Text>
                   <Text style={{ color: "#A5A5A5", fontSize: 12, marginTop: 2 }} numberOfLines={1}>
                     Open conversation
