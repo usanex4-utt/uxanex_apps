@@ -816,6 +816,11 @@ export default function ChatScreen({ navigation, route }) {
     );
     if (!target) return;
     jumpToMessage(target);
+    const reactionNotificationId = route?.params?.reactionNotificationId;
+    if (reactionNotificationId) {
+      chatController.markReactionNotificationRead(reactionNotificationId);
+      navigation.setParams({ reactionNotificationId: undefined });
+    }
     navigation.setParams({ targetMessageId: undefined });
   }, [route?.params?.targetMessageId, displayMessages, jumpToMessage, navigation]);
 
