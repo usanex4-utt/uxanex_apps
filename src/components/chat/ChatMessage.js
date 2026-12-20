@@ -409,12 +409,9 @@ const Message = memo(
       requestAnimationFrame(() => {
         messageBubbleRef.current?.measureInWindow((bubbleX, bubbleY, bubbleWidth, bubbleHeight) => {
           const popupWidth = Math.max(200, Math.min(340, windowWidth - 20));
-          const popupHeight = 62 + 6 * 55 + 16;
-          const left = Math.max(10, Math.min(bubbleX + bubbleWidth / 2 - popupWidth / 2, windowWidth - popupWidth - 10));
-          const aboveTop = bubbleY - popupHeight - 10;
-          const belowTop = bubbleY + bubbleHeight + 10;
-          const preferredTop = aboveTop >= 48 ? aboveTop : belowTop;
-          const top = Math.max(48, Math.min(preferredTop, windowHeight - popupHeight - 12));
+          const popupHeight = 62 + 7 + 6 * 55 + 42;
+          const left = Math.max(10, (windowWidth - popupWidth) / 2);
+          const top = Math.max(12, (windowHeight - popupHeight) / 2);
           setReactionPopupPosition({ left, top, width: popupWidth });
         });
       });
@@ -1090,6 +1087,18 @@ const Message = memo(
                 />
               ) : (
                 <>
+                  <View style={{ minHeight: 36, paddingLeft: 12, paddingRight: 5, marginBottom: 6, borderRadius: 18, backgroundColor: "rgba(26,26,26,0.97)", flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+                    <Text numberOfLines={1} style={{ color: "#D0D0D0", fontSize: 12, fontWeight: "500", flex: 1 }}>
+                      {isMine ? "Sent" : "Received"} · {m.created_at && !Number.isNaN(new Date(m.created_at).getTime()) ? new Date(m.created_at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true }) : "Time unavailable"}
+                    </Text>
+                    <Pressable onPress={() => {
+                      setReactionPopupOpen(false);
+                      setFullEmojiPickerOpen(false);
+                      onReactionPickerClose?.();
+                    }} hitSlop={8} style={{ width: 30, height: 30, alignItems: "center", justifyContent: "center" }}>
+                      <Ionicons name="close" size={22} color="#FFFFFF" />
+                    </Pressable>
+                  </View>
                   <View style={{ width: "100%", minHeight: 62, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 30, backgroundColor: "rgba(26,26,26,0.97)", flexDirection: "row", flexWrap: "nowrap", alignItems: "center", justifyContent: "space-between", marginBottom: 7 }}>
                     {["❤️", "😂", "😍", "😮", "😢", "👍"].map((emoji) => (
                       <Pressable key={emoji} onPress={() => {
