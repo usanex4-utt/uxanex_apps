@@ -126,8 +126,8 @@ export const MenuList = ({
     <MenuRow icon="search-outline" title="Search" onPress={onSearch} />
     <MenuRow icon="images-outline" title="Media, links & documents" onPress={onMedia} />
     <MenuRow icon="share-social-outline" title="Share contact" onPress={onShareContact} />
-    <MenuRow icon="trash-outline" title="Clear chat" danger onPress={onClearChat} />
     <MenuRow icon="download-outline" title="Export chat" onPress={onExportChat} />
+    <MenuRow icon="trash-outline" title="Clear chat" danger onPress={onClearChat} />
     <MenuRow icon="ban-outline" title="Block" danger onPress={onBlock} />
   </View>
 );
