@@ -73,6 +73,7 @@ const normalizeUrl = (value) => {
  * If media is an empty array, fall back to media_url.
  * Backend may return media_url even when PostMedia rows are absent.
  */
+
 const getMedia = (post) => {
   const source =
     post?.media ??
@@ -86,10 +87,11 @@ const getMedia = (post) => {
     items = source
       .map((item) => {
         if (typeof item === "string") {
-          return {
-            url: normalizeUrl(item),
-            type: "image",
-          };
+          const url = normalizeUrl(item);
+
+          return url
+            ? { url, type: "image" }
+            : null;
         }
 
         const url = normalizeUrl(
@@ -102,19 +104,30 @@ const getMedia = (post) => {
           item?.src
         );
 
-        const type =
+        const rawType = String(
           item?.type ||
           item?.media_type ||
-          item?.mimeType?.startsWith?.("video/")
+          ""
+        ).toLowerCase();
+
+        const mimeType = String(
+          item?.mimeType ||
+          item?.mime_type ||
+          ""
+        ).toLowerCase();
+
+        const type =
+          rawType === "video" ||
+          mimeType.startsWith("video/")
             ? "video"
-            : item?.type || item?.media_type || "image";
+            : "image";
 
         return url ? { url, type } : null;
       })
       .filter(Boolean);
   }
 
-  // Fallback for posts with no PostMedia records.
+  // Fallback when media array is empty
   if (items.length === 0) {
     const fallbackUrl = normalizeUrl(
       post?.media_url ||
@@ -124,28 +137,30 @@ const getMedia = (post) => {
     );
 
     if (fallbackUrl) {
-      items = [
-        {
-          url: fallbackUrl,
-          type:
-            post?.media_type === "video"
-              ? "video"
-              : "image",
-        },
-      ];
+      const mediaType = String(
+        post?.media_type || ""
+      ).toLowerCase();
+
+      items = [{
+        url: fallbackUrl,
+        type: mediaType === "video" ? "video" : "image",
+      }];
     }
   }
 
-  // Avoid duplicate media URLs.
+  // Remove duplicate URLs
   const seen = new Set();
 
   return items.filter((item) => {
-    if (!item.url || seen.has(item.url)) return false;
+    if (!item.url || seen.has(item.url)) {
+      return false;
+    }
 
     seen.add(item.url);
     return true;
   });
 };
+
 
 const getAuthor = (post) => {
   const nested =
