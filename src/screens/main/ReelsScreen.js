@@ -24,6 +24,7 @@ import {
   prependReelToFeed,
 } from "../../store/slices/reelsSlice";
 
+import CreateSheet from "../../components/CreateSheet";
 import { useReelsFeed } from "./reels/useReelsFeed";
 import { useReelsPlayback } from "./reels/useReelsPlayback";
 import { useReelsInteractions } from "./reels/useReelsInteractions";
