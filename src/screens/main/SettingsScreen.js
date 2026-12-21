@@ -70,7 +70,7 @@ function SettingRow({ icon, label, danger = false, onPress }) {
 export default function SettingsScreen({ navigation }) {
   const { signOut } = useAuth();
   return (
-    <SafeAreaView className="flex-1 bg-[#1A1E21]" edges={["top"]}>
+    <SafeAreaView className="flex-1 bg-[#000000]" edges={["top"]}>
       <View className="h-16 flex-row items-center px-4 border-b border-white/10">
         <Pressable
           onPress={() => navigation.goBack()}

@@ -14,123 +14,87 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 
-/* -------------------------------------------------------------------------- */
-/*  DATA                                                                      */
-/* -------------------------------------------------------------------------- */
+/* ----------------------------- DATA ----------------------------- */
 
 const SECTIONS = [
   {
-    title: "Account",
+    title: "ACCOUNT",
     items: [
-      { icon: "person-circle-outline", label: "Profile Settings", screen: "Profile", tint: "#7C9CFF" },
-      { icon: "settings-outline", label: "Account Settings", tint: "#7C9CFF" },
-      { icon: "shield-checkmark-outline", label: "Privacy & Security", tint: "#7C9CFF" },
-      { icon: "person-remove-outline", label: "Blocked Users", tint: "#7C9CFF" },
-      { icon: "checkmark-done-circle-outline", label: "Account Verification", tint: "#7C9CFF" },
-      { icon: "megaphone-outline", label: "Ad Profile", tint: "#7C9CFF" },
+      { icon: "person-circle-outline", label: "Profile Settings", route: "Profile" },
+      { icon: "settings-outline", label: "Account Settings" },
+      { icon: "shield-checkmark-outline", label: "Privacy & Security" },
+      { icon: "person-remove-outline", label: "Blocked Users" },
+      { icon: "checkmark-done-circle-outline", label: "Account Verification" },
+      { icon: "megaphone-outline", label: "Ad Profile" },
     ],
   },
   {
-    title: "App Settings",
+    title: "APP SETTINGS",
     items: [
-      { icon: "notifications-outline", label: "Notification Settings", tint: "#FFB86B" },
-      { icon: "chatbubble-ellipses-outline", label: "Chat Settings", screen: "ChatSettings", tint: "#FFB86B" },
-      { icon: "heart-outline", label: "Couple Settings", tint: "#FF7AA8" },
-      { icon: "people-outline", label: "Connection Settings", tint: "#FFB86B" },
-      { icon: "time-outline", label: "Moment Settings", screen: "MomentSettings", tint: "#FFB86B" },
-      { icon: "videocam-outline", label: "Reels Settings", tint: "#FFB86B" },
-      { icon: "analytics-outline", label: "Analysis", screen: "ReelAnalysis", tint: "#FFB86B" },
+      { icon: "notifications-outline", label: "Notification Settings" },
+      { icon: "chatbubble-ellipses-outline", label: "Chat Settings", route: "ChatSettings" },
+      { icon: "heart-outline", label: "Couple Settings" },
+      { icon: "people-outline", label: "Connection Settings" },
+      { icon: "time-outline", label: "Moment Settings", route: "MomentSettings" },
+      { icon: "videocam-outline", label: "Reels Settings" },
+      { icon: "analytics-outline", label: "Analysis", route: "ReelAnalysis" },
     ],
   },
   {
     title: "AI",
     items: [
-      { icon: "sparkles-outline", label: "Spirit AI Settings", screen: "AiSpirit", tint: "#B58CFF" },
+      { icon: "sparkles-outline", label: "Spirit AI Settings", route: "AiSpirit" },
     ],
   },
   {
-    title: "Help & Information",
+    title: "SUPPORT",
     items: [
-      { icon: "headset-outline", label: "Help & Support", tint: "#5EE0B0" },
-      { icon: "document-text-outline", label: "Policies", tint: "#5EE0B0" },
-      { icon: "information-circle-outline", label: "About UtaNexa", tint: "#5EE0B0" },
+      { icon: "help-circle-outline", label: "Help & Support" },
+      { icon: "document-text-outline", label: "Policies" },
+      { icon: "information-circle-outline", label: "About UtaNexa" },
     ],
   },
 ];
 
-/* -------------------------------------------------------------------------- */
-/*  ROW                                                                       */
-/* -------------------------------------------------------------------------- */
+/* ----------------------------- ROW ----------------------------- */
 
-const DrawerRow = ({ icon, label, tint = "#FFFFFF", soon, isLast, onPress }) => (
-  <Pressable
-    onPress={onPress}
-    accessibilityRole="button"
-    accessibilityLabel={label}
-    android_ripple={{ color: "rgba(255,255,255,0.06)" }}
-    className={`min-h-[52px] flex-row items-center px-3 active:bg-white/5 ${
-      isLast ? "" : "border-b border-white/5"
-    }`}
-  >
-    <View
-      className="w-9 h-9 rounded-xl items-center justify-center mr-3"
-      style={{ backgroundColor: `${tint}1F` }}
+function SettingRow({ icon, label, danger = false, onPress }) {
+  const content = (
+    <>
+      <Ionicons name={icon} size={21} color={danger ? "#F87171" : "#E5E7EB"} />
+      <Text
+        numberOfLines={1}
+        className={
+          danger
+            ? "flex-1 text-[15px] font-semibold text-[#F87171]"
+            : "flex-1 text-[15px] font-medium text-white"
+        }
+      >
+        {label}
+      </Text>
+      <Ionicons name="chevron-forward" size={18} color="#858585" />
+    </>
+  );
+
+  if (!onPress) {
+    return <View className="min-h-[56px] flex-row items-center px-2 gap-4">{content}</View>;
+  }
+
+  return (
+    <Pressable
+      onPress={onPress}
+      className="min-h-[56px] flex-row items-center px-2 gap-4 active:opacity-70"
     >
-      <Ionicons name={icon} size={19} color={tint} />
-    </View>
+      {content}
+    </Pressable>
+  );
+}
 
-    <Text
-      numberOfLines={1}
-      className="flex-1 text-[14.5px] font-medium text-white/90"
-    >
-      {label}
-    </Text>
-
-    {soon ? (
-      <View className="px-2 py-[2px] rounded-full bg-white/10 mr-2">
-        <Text className="text-[9px] font-bold tracking-wider text-white/50">SOON</Text>
-      </View>
-    ) : null}
-
-    <Ionicons name="chevron-forward" size={16} color="#6B747B" />
-  </Pressable>
-);
-
-/* -------------------------------------------------------------------------- */
-/*  SECTION CARD                                                              */
-/* -------------------------------------------------------------------------- */
-
-const Section = ({ title, items, onItemPress }) => (
-  <View className="mb-5">
-    <Text className="text-[#8A949C] text-[11px] font-bold tracking-[1.6px] uppercase px-2 mb-2">
-      {title}
-    </Text>
-    <View className="rounded-2xl bg-white/[0.04] border border-white/[0.07] overflow-hidden">
-      {items.map((item, index) => (
-        <DrawerRow
-          key={item.label}
-          icon={item.icon}
-          label={item.label}
-          tint={item.tint}
-          soon={!item.screen}
-          isLast={index === items.length - 1}
-          onPress={() => onItemPress(item)}
-        />
-      ))}
-    </View>
-  </View>
-);
-
-/* -------------------------------------------------------------------------- */
-/*  DRAWER                                                                    */
-/* -------------------------------------------------------------------------- */
+/* ----------------------------- DRAWER ----------------------------- */
 
 export default function HomeDrawer({ visible, onClose, navigation, onRequestLogoutConfirm }) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-
-  // Responsive width: 84% of screen, capped for tablets / landscape
-  const drawerWidth = Math.min(width * 0.84, 360);
 
   const [mounted, setMounted] = useState(visible);
   const progress = useRef(new Animated.Value(0)).current;
@@ -156,155 +120,132 @@ export default function HomeDrawer({ visible, onClose, navigation, onRequestLogo
     }
   }, [visible]);
 
+  // Full-screen slide-in from left (Instagram-style)
   const translateX = progress.interpolate({
     inputRange: [0, 1],
-    outputRange: [-drawerWidth, 0],
+    outputRange: [-width, 0],
   });
 
-  const backdropOpacity = progress;
+  /* ----------------------------- HANDLERS ----------------------------- */
 
-  /* ------------------------------ handlers ------------------------------ */
-
-  const navigateTo = (screen, params) => {
-    onClose?.();
-    navigation.navigate(screen, params);
-  };
-
-  const handleRowPress = (item) => {
-    if (item.screen === "AiSpirit") {
-      navigateTo("AiSpirit", { isOwner: true });
-      return;
-    }
-    if (item.screen) {
+  function handleRowPress(item) {
+    if (item.route === "AiSpirit") {
       onClose?.();
-      const params = item.screen === "Profile" ? { me: true } : undefined;
-      const targetNavigation = navigation?.getParent?.() || navigation;
-      requestAnimationFrame(() => {
-        targetNavigation?.navigate(item.screen, params);
-      });
+      navigation.navigate("AiSpirit", { isOwner: true });
       return;
     }
+
+    if (item.route) {
+      onClose?.();
+      const params = item.route === "Profile" ? { me: true } : undefined;
+      const target = navigation?.getParent?.() || navigation;
+      requestAnimationFrame(() => target?.navigate(item.route, params));
+      return;
+    }
+
     onClose?.();
     Alert.alert(item.label, "This setting will be available soon.");
-  };
+  }
 
-  const handleSignOut = () => {
-    onClose?.();
-    requestAnimationFrame(() => onRequestLogoutConfirm?.());
-  };
+  function handleSignOut() {
+    Alert.alert("Logout", "Are you sure you want to logout?", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Logout",
+        style: "destructive",
+        onPress: () => {
+          onClose?.();
+          requestAnimationFrame(() => onRequestLogoutConfirm?.());
+        },
+      },
+    ]);
+  }
 
-  const handleDeleteAccount = () => {
-    onClose?.();
+  function handleDeleteAccount() {
     Alert.alert(
       "Delete Account",
       "Account deletion is not available from this menu yet. Your account will not be changed.",
       [{ text: "OK" }]
     );
-  };
+  }
 
   if (!mounted) return null;
 
   return (
-    <Modal
-      visible={mounted}
-      transparent
-      animationType="none"
-      onRequestClose={onClose}
-      statusBarTranslucent
-    >
-      <View className="flex-1 flex-row">
-        {/* Backdrop */}
+    <Modal visible={mounted} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
+      <View className="flex-1">
+        {/* Full-screen animated panel */}
         <Animated.View
-          pointerEvents="none"
           style={{
             position: "absolute",
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundColor: "rgba(0,0,0,0.65)",
-            opacity: backdropOpacity,
-          }}
-        />
-        <Pressable className="absolute inset-0" onPress={onClose} />
-
-        {/* Drawer panel */}
-        <Animated.View
-          style={{
-            width: drawerWidth,
+            inset: 0,
+            width: width,
             height: "100%",
             transform: [{ translateX }],
           }}
         >
           <View
-            className="flex-1 bg-[#14171A] border-r border-white/[0.08] rounded-r-[32px] overflow-hidden"
+            className="flex-1 bg-[#000000] overflow-hidden"
             style={{
               paddingTop: Math.max(insets.top, Platform.OS === "android" ? 24 : 12),
               paddingBottom: Math.max(insets.bottom, 12),
             }}
           >
             {/* Header */}
-            <View className="flex-row items-center px-4 pb-4 border-b border-white/[0.07]">
-              <View className="w-11 h-11 rounded-2xl bg-[#7C9CFF]/15 items-center justify-center mr-3">
-                <Ionicons name="options-outline" size={22} color="#7C9CFF" />
-              </View>
-
-              <View className="flex-1">
-                <Text className="text-white text-[19px] font-bold">Settings</Text>
-              </View>
-
+            <View className="h-16 flex-row items-center px-4 border-b border-white/10">
               <Pressable
                 onPress={onClose}
                 hitSlop={10}
-                accessibilityRole="button"
-                accessibilityLabel="Close settings"
-                className="w-9 h-9 rounded-full items-center justify-center bg-white/[0.06] active:bg-white/10"
+                className="w-10 h-10 items-center justify-center rounded-full active:bg-white/10"
               >
-                <Ionicons name="close" size={20} color="#FFFFFF" />
+                <Ionicons name="arrow-back" size={23} color="#FFFFFF" />
               </Pressable>
+              <Text className="ml-3 text-white text-[20px] font-bold">Settings</Text>
             </View>
 
             {/* Content */}
             <ScrollView
-              className="flex-1 px-3"
+              className="flex-1"
+              contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 22, paddingBottom: 36 }}
               showsVerticalScrollIndicator={false}
-              contentContainerStyle={{ paddingTop: 18, paddingBottom: 12 }}
             >
               {SECTIONS.map((section) => (
-                <Section
-                  key={section.title}
-                  title={section.title}
-                  items={section.items}
-                  onItemPress={handleRowPress}
-                />
+                <View key={section.title} className="mb-7">
+                  <Text className="mb-3 ml-2 text-[12px] font-extrabold tracking-[1.5px] text-[#A7A7A7]">
+                    {section.title}
+                  </Text>
+                  <View className="rounded-2xl bg-[#292929] px-3 py-1">
+                    {section.items.map((item) => (
+                      <SettingRow
+                        key={item.label}
+                        icon={item.icon}
+                        label={item.label}
+                        onPress={() => handleRowPress(item)}
+                      />
+                    ))}
+                  </View>
+                </View>
               ))}
 
-              {/* Session / danger zone */}
-              <View className="mb-2">
-                <Text className="text-[#8A949C] text-[11px] font-bold tracking-[1.6px] uppercase px-2 mb-2">
-                  Session
+              {/* Account action */}
+              <View className="mb-7">
+                <Text className="mb-3 ml-2 text-[12px] font-extrabold tracking-[1.5px] text-[#A7A7A7]">
+                  ACCOUNT ACTION
                 </Text>
-                <View className="rounded-2xl bg-white/[0.04] border border-white/[0.07] overflow-hidden">
-                  <DrawerRow
+                <View className="rounded-2xl bg-[#292929] px-3 py-1">
+                  <SettingRow
                     icon="log-out-outline"
-                    label="Logout Account"
-                    tint="#FFFFFF"
+                    label="Logout"
+                    danger
                     onPress={handleSignOut}
                   />
-                  <Pressable
+                  <View className="h-px bg-white/10 mx-2" />
+                  <SettingRow
+                    icon="trash-outline"
+                    label="Delete account"
+                    danger
                     onPress={handleDeleteAccount}
-                    accessibilityRole="button"
-                    accessibilityLabel="Delete Account"
-                    className="min-h-[52px] flex-row items-center px-3 border-t border-white/5 active:bg-red-500/10"
-                  >
-                    <View className="w-9 h-9 rounded-xl items-center justify-center mr-3 bg-[#FF6262]/15">
-                      <Ionicons name="trash-outline" size={19} color="#FF6262" />
-                    </View>
-                    <Text className="flex-1 text-[14.5px] font-medium text-[#FF6262]">
-                      Delete Account
-                    </Text>
-                    <Ionicons name="chevron-forward" size={16} color="#FF7777" />
-                  </Pressable>
+                  />
                 </View>
               </View>
             </ScrollView>
