@@ -10,6 +10,7 @@ import {
   Animated,
   Easing,
   Platform,
+  Linking,
 } from "react-native";
 
 import { Ionicons } from "@expo/vector-icons";
@@ -75,43 +76,60 @@ const LinksRow = ({ website, instagram, social }) => {
   const items = [];
 
   if (website && cleanUrl(website)) {
-    items.push({ icon: "globe-outline", text: website });
+    items.push({ text: website });
   }
 
   if (instagram && cleanUrl(instagram)) {
-    items.push({ icon: "logo-instagram", text: instagram });
+    items.push({ text: instagram });
   }
 
   if (social && cleanUrl(social)) {
-    items.push({ icon: "link-outline", text: social });
+    items.push({ text: social });
   }
 
   if (!items.length) return null;
 
   return (
-    <View className="w-full mt-3.5">
+    <View className="w-full mt-3">
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={{
-          gap: 6,
-          paddingHorizontal: 8,
           flexGrow: 1,
           justifyContent: "center",
           alignItems: "center",
+          gap: 12,
+          paddingHorizontal: 8,
         }}
       >
-        {items.map((it, i) => (
-          <LinkChip
-            key={`${it.icon}-${i}`}
-            icon={it.icon}
-            text={it.text}
-          />
+        {items.map((item, index) => (
+          <Pressable
+            key={`${item.text}-${index}`}
+            onPress={() => {
+              const url = cleanUrl(item.text);
+              if (url) {
+                Linking.openURL(
+                  /^https?:\/\//i.test(url)
+                    ? url
+                    : `https://${url}`
+                );
+              }
+            }}
+            className="items-center justify-center active:opacity-60"
+          >
+            <Text
+              numberOfLines={1}
+              className="text-[#1685FF] text-[12px] font-medium"
+            >
+              {item.text.replace(/^https?:\/\//i, "").replace(/\/$/, "")}
+            </Text>
+          </Pressable>
         ))}
       </ScrollView>
     </View>
   );
 };
+
 
 // ==================================================
 // PROFILE STAT
@@ -143,7 +161,7 @@ export const ProfileStats = ({
   onPressFollowing,
   onPressPosts,
 }) => (
-  <View className="flex-row mx-4 py-2 rounded-3xl bg-black border-0">
+  <View className="flex-row mx-4  rounded-3xl bg-black border-0">
     <Stat
       n={stats.followers}
       l="Followers"
@@ -373,14 +391,79 @@ export const ProfileHero = ({
 
         {/* Avatar */}
 
-        <View style={{ width: size + 10, height: size + 10, borderRadius: (size + 10) / 2, padding: momentGroup?.moments?.length ? 3 : 0, backgroundColor: momentGroup?.moments?.length ? (momentGroup.has_unviewed ? "#020662" : "#68717E") : "transparent" }}>
+        <View
+          style={{
+            width: size + 10,
+            height: size + 10,
+            padding: momentGroup?.moments?.length ? 3 : 0,
+            backgroundColor: momentGroup?.moments?.length
+              ? momentGroup.has_unviewed
+                ? "#020662"
+                : "#68717E"
+              : "transparent",
+          }}
+          className="rounded-full overflow-hidden"
+        >
           {momentGroup?.moments?.length && momentGroup.has_unviewed ? (
-            <LinearGradient colors={["#FFFFFF", "#C9D3FF", "#343B9A", "#020662", "#111A79", "#FFFFFF"]} locations={[0, 0.22, 0.43, 0.68, 0.88, 1]} start={{ x: 0.05, y: 0 }} end={{ x: 0.95, y: 1 }} style={{ flex: 1, borderRadius: (size + 4) / 2, padding: 2.5 }}>
-              {u?.profile_photo ? <Image source={{ uri: absUrl(u.profile_photo) }} style={{ width: "100%", height: "100%", borderRadius: size / 2, borderWidth: 2, borderColor: "#050b18" }} /> : <View style={{ flex: 1, borderRadius: size / 2, backgroundColor: "#0d1729", borderWidth: 2, borderColor: "#050b18", alignItems: "center", justifyContent: "center" }}><Text className="text-white text-4xl font-extrabold">{(u?.name || "U").charAt(0).toUpperCase()}</Text></View>}
+            <LinearGradient
+              colors={[
+                "#FFFFFF",
+                "#C9D3FF",
+                "#343B9A",
+                "#020662",
+                "#111A79",
+                "#FFFFFF",
+              ]}
+              locations={[0, 0.22, 0.43, 0.68, 0.88, 1]}
+              start={{ x: 0.05, y: 0 }}
+              end={{ x: 0.95, y: 1 }}
+              style={{ flex: 1, padding: 2.5 }}
+              className="rounded-full overflow-hidden"
+            >
+              {u?.profile_photo ? (
+                <Image
+                  source={{ uri: absUrl(u.profile_photo) }}
+                  style={{ width: "100%", height: "100%" }}
+                  className="rounded-full border-2 border-[#050b18]"
+                />
+              ) : (
+                <View
+                  style={{ flex: 1, backgroundColor: "#0d1729" }}
+                  className="rounded-full border-2 border-[#050b18] items-center justify-center"
+                >
+                  <Text className="text-white text-4xl font-extrabold">
+                    {(u?.name || "U").charAt(0).toUpperCase()}
+                  </Text>
+                </View>
+              )}
             </LinearGradient>
           ) : (
-            <View style={{ flex: 1, borderRadius: (size + 4) / 2, padding: momentGroup?.moments?.length ? 2.5 : 0, backgroundColor: momentGroup?.moments?.length ? "#68717E" : "transparent" }}>
-              {u?.profile_photo ? <Image source={{ uri: absUrl(u.profile_photo) }} style={{ width: "100%", height: "100%", borderRadius: size / 2, borderWidth: 3, borderColor: "#050b18" }} /> : <View style={{ flex: 1, borderRadius: size / 2, backgroundColor: "#0d1729", borderWidth: 3, borderColor: "#050b18", alignItems: "center", justifyContent: "center" }}><Text className="text-white text-4xl font-extrabold">{(u?.name || "U").charAt(0).toUpperCase()}</Text></View>}
+            <View
+              style={{
+                flex: 1,
+                padding: momentGroup?.moments?.length ? 2.5 : 0,
+                backgroundColor: momentGroup?.moments?.length
+                  ? "#68717E"
+                  : "transparent",
+              }}
+              className="rounded-full overflow-hidden"
+            >
+              {u?.profile_photo ? (
+                <Image
+                  source={{ uri: absUrl(u.profile_photo) }}
+                  style={{ width: "100%", height: "100%" }}
+                  className="rounded-full border-[3px] border-[#050b18]"
+                />
+              ) : (
+                <View
+                  style={{ flex: 1, backgroundColor: "#0d1729" }}
+                  className="rounded-full border-[3px] border-[#050b18] items-center justify-center"
+                >
+                  <Text className="text-white text-4xl font-extrabold">
+                    {(u?.name || "U").charAt(0).toUpperCase()}
+                  </Text>
+                </View>
+              )}
             </View>
           )}
         </View>
@@ -483,57 +566,114 @@ export const ProfileHero = ({
 
       {/* Links */}
 
-      <LinksRow
-        website={u?.website}
-        instagram={u?.instagram}
-        social={u?.social_link}
-      />
+      <View className="flex-row flex-wrap items-center justify-center gap-3 mt-3">
+
+        {u?.website ? (
+          <Pressable
+            onPress={() => Linking.openURL(
+              /^https?:\/\//i.test(u.website)
+                ? u.website
+                : `https://${u.website}`
+            )}
+            className="flex-row items-center gap-1.5 active:opacity-60"
+          >
+            <Ionicons name="globe-outline" size={15} color="#1685FF" />
+            <Text className="text-[#1685FF] text-[12px] font-semibold">
+              Website
+            </Text>
+          </Pressable>
+        ) : null}
+
+        {u?.instagram ? (
+          <Pressable
+            onPress={() => Linking.openURL(
+              /^https?:\/\//i.test(u.instagram)
+                ? u.instagram
+                : `https://${u.instagram}`
+            )}
+            className="flex-row items-center gap-1.5 active:opacity-60"
+          >
+            <Ionicons name="logo-instagram" size={15} color="#E879B9" />
+            <Text className="text-[#E879B9] text-[12px] font-semibold">
+              Instagram
+            </Text>
+          </Pressable>
+        ) : null}
+
+        {u?.social_link ? (
+          <Pressable
+            onPress={() => Linking.openURL(
+              /^https?:\/\//i.test(u.social_link)
+                ? u.social_link
+                : `https://${u.social_link}`
+            )}
+            className="flex-row items-center gap-1.5 active:opacity-60"
+          >
+            <Ionicons name="link-outline" size={15} color="#a9ff08" />
+            <Text className="text-[#a9ff08] text-[12px] font-semibold">
+              Social link
+            </Text>
+          </Pressable>
+        ) : null}
+
+      </View>
 
       {/* Actions */}
 
+
       {isMe ? (
-        <View className="flex-row gap-2.5 mt-5 w-full">
+        <View className="flex-row gap-2.5 mt-3 w-full">
 
           <Pressable
             onPress={onEdit}
-            className="flex-1 h-11 rounded-[14px] bg-[#1685ff] flex-row items-center justify-center active:opacity-80"
+            className="flex-1 h-11 rounded-[15px] bg-[#191C24] border border-[#343945] flex-row items-center justify-center active:opacity-75"
+            style={{ elevation: 2 }}
           >
-            <Text className="text-white text-[14px] font-bold">
+            <Ionicons name="create-outline" size={16} color="#fff" />
+            <Text className="text-white text-[10px] font-bold ml-1.5">
               Edit profile
             </Text>
           </Pressable>
 
           <Pressable
             onPress={onShare}
-            className="flex-1 h-11 rounded-[14px] bg-[#1685ff] flex-row items-center justify-center active:opacity-70"
+            className="flex-1 h-11 rounded-[15px] bg-[#191C24] border border-[#343945] flex-row items-center justify-center active:opacity-75"
           >
-            <Text className="text-white text-[14px] font-bold">
+            <Ionicons name="share-social-outline" size={16} color="#fff" />
+            <Text className="text-white text-[10px] font-bold ml-1.5">
               Share
             </Text>
           </Pressable>
 
           <Pressable
             onPress={onAnalysis}
-            className="flex-1 h-11 rounded-[14px] bg-[#1685ff] flex-row items-center justify-center active:opacity-70"
+            className="flex-1 h-11 rounded-[15px] bg-[#191C24] border border-[#343945] flex-row items-center justify-center active:opacity-75"
           >
-            <Ionicons name="stats-chart-outline" size={15} color="#fff" />
-            <Text className="text-white text-[14px] font-bold ml-1">
+            <Ionicons name="stats-chart-outline" size={16} color="#fff" />
+            <Text className="text-white text-[10px] font-bold ml-1.5">
               Analysis
             </Text>
           </Pressable>
 
         </View>
       ) : (
-        <View className="flex-row gap-2.5 mt-5 w-full">
+        <View className="flex-row gap-2.5 mt-3 w-full">
 
           <Pressable
             onPress={onFollow}
-            className="flex-1 h-9 px-3 rounded-[12px] flex-row items-center justify-center active:opacity-80"
-            style={following
-              ? { backgroundColor: "transparent", borderWidth: 1.5, borderColor: "#F3F4F6" }
-              : { backgroundColor: "#247DFE", borderWidth: 1.5, borderColor: "#247DFE" }}
+            className="flex-1 h-11 rounded-[15px] flex-row items-center justify-center active:opacity-75"
+            style={{
+              backgroundColor: following ? "#191C24" : "#1685FF",
+              borderWidth: 1,
+              borderColor: following ? "#414651" : "#1685FF",
+            }}
           >
-            <Text className="text-white text-[12px] font-semibold ml-1.5">
+            <Ionicons
+              name={following ? "checkmark" : "person-add-outline"}
+              size={15}
+              color="#fff"
+            />
+            <Text className="text-white text-[12px] font-bold ml-1.5">
               {followLabel}
             </Text>
           </Pressable>
@@ -542,20 +682,26 @@ export const ProfileHero = ({
             <Pressable
               onPress={onMessage}
               accessibilityLabel="Message"
-              className="flex-1 h-9 px-3 rounded-[12px] items-center justify-center active:opacity-70"
-              style={{ backgroundColor: "#000000", borderWidth: 1.5, borderColor: "#F3F4F6" }}
+              className="flex-1 h-11 rounded-[15px] bg-[#191C24] border border-[#414651] flex-row items-center justify-center active:opacity-75"
             >
-              <Text className="text-white text-[12px] font-semibold">Message</Text>
+              <Ionicons name="chatbubble-outline" size={15} color="#fff" />
+              <Text className="text-white text-[12px] font-bold ml-1.5">
+                Message
+              </Text>
             </Pressable>
           ) : (
             <Pressable
               onPress={connectionStatus === "pending_sent" ? onCancel : onConnect}
-              className="flex-1 h-9 px-3 rounded-[12px] items-center justify-center active:opacity-80"
-              style={connectionStatus === "pending_sent"
-                ? { backgroundColor: "#000000", borderWidth: 1.5, borderColor: "#F3F4F6" }
-                : { backgroundColor: "#247DFE", borderWidth: 1.5, borderColor: "#247DFE" }}
+              className="flex-1 h-11 rounded-[15px] bg-[#191C24] border border-[#414651] flex-row items-center justify-center active:opacity-75"
             >
-              <Text className="text-white text-[12px] font-semibold">
+              <Ionicons
+                name={connectionStatus === "pending_sent"
+                  ? "time-outline"
+                  : "person-add-outline"}
+                size={15}
+                color="#fff"
+              />
+              <Text className="text-white text-[12px] font-bold ml-1.5">
                 {connectionStatus === "pending_sent" ? "Requested" : "Connect"}
               </Text>
             </Pressable>
@@ -563,6 +709,7 @@ export const ProfileHero = ({
 
         </View>
       )}
+
 
     </View>
   );
