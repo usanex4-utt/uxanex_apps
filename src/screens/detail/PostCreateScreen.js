@@ -39,25 +39,95 @@ export default function PostCreateScreen({ navigation }) {
     }
   };
 
+
   const uploadOne = async (asset, index) => {
-    const isVideo = asset.type === "video" || String(asset.mimeType || "").startsWith("video/");
-    const ext = (asset.fileName || asset.uri || "").split("?")[0].split(".").pop()?.toLowerCase();
-    const mime = asset.mimeType || (isVideo ? (ext === "mov" ? "video/quicktime" : "video/mp4") : "image/jpeg");
-    const filename = asset.fileName || `utanexa-post-${Date.now()}-${index}.${isVideo ? "mp4" : "jpg"}`;
-    const form = new FormData();
-    if (Platform.OS === "web") {
-      let blob = asset.file;
-      if (!blob) {
-        const response = await fetch(asset.uri);
-        blob = await response.blob();
-      }
-      form.append("file", new File([blob], filename, { type: mime }));
-    } else {
-      form.append("file", { uri: asset.uri, name: filename, type: mime });
+    if (!asset?.uri) {
+      throw new Error("Selected media has no valid URI.");
     }
-    const uploaded = await api(EP.postsUpload, { method: "POST", form });
-    return { url: uploaded.url, file_key: uploaded.file_key, type: uploaded.media_type };
+
+    const isVideo =
+      asset.type === "video" ||
+      String(asset.mimeType || "").startsWith("video/");
+
+    const extension = (
+      asset.fileName ||
+      asset.uri.split("?")[0]
+    )
+      .split(".")
+      .pop()
+      ?.toLowerCase();
+
+    const mime =
+      asset.mimeType ||
+      (isVideo
+        ? extension === "mov"
+          ? "video/quicktime"
+          : "video/mp4"
+        : "image/jpeg");
+
+    const filename =
+      asset.fileName ||
+      `utanexa-post-${Date.now()}-${index}.${extension || (isVideo ? "mp4" : "jpg")}`;
+
+    const form = new FormData();
+
+    if (Platform.OS === "web") {
+      let file = asset.file;
+
+      if (!file) {
+        const response = await fetch(asset.uri);
+
+        if (!response.ok) {
+          throw new Error("Could not read selected media.");
+        }
+
+        file = await response.blob();
+      }
+
+      form.append(
+        "file",
+        new File([file], filename, { type: mime })
+      );
+    } else {
+      form.append("file", {
+        uri: asset.uri,
+        name: filename,
+        type: mime,
+      });
+    }
+
+    const uploaded = await api(EP.postsUpload, {
+      method: "POST",
+      form,
+    });
+
+    const url =
+      uploaded?.url ||
+      uploaded?.ufsUrl ||
+      uploaded?.ufs_url;
+
+    const fileKey =
+      uploaded?.file_key ||
+      uploaded?.fileKey ||
+      uploaded?.key;
+
+    if (!url || !fileKey) {
+      console.error("[Post Upload] Invalid response:", uploaded);
+      throw new Error(
+        "Upload completed but backend did not return a valid file URL and key."
+      );
+    }
+
+    return {
+      url,
+      file_key: fileKey,
+      type:
+        uploaded?.media_type ||
+        uploaded?.mimeType ||
+        mime,
+    };
   };
+
 
   const publish = async () => {
     if (busy) return;
@@ -77,8 +147,10 @@ export default function PostCreateScreen({ navigation }) {
       });
       Alert.alert("Posted", "Your post has been shared.");
       navigation.navigate("Tabs", {
-        screen: "Profile",
-        params: { me: true, postCreatedAt: Date.now(), openPostsTab: true },
+        screen: "Posts",
+        params: {
+          refreshKey: Date.now(),
+        },
       });
     } catch (error) {
       Alert.alert("Post failed", error?.message || "Please try again.");

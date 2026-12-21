@@ -57,6 +57,7 @@ import CameraSettingsScreen from "../screens/main/CameraSettingsScreen";
 import ReelsScreen from "../screens/main/ReelsScreen";
 import SearchScreen from "../screens/main/SearchScreen";
 import NotificationsScreen from "../screens/main/NotificationsScreen";
+import PostsScreen from "../screens/main/PostsScreen";
 import ProfileScreen from "../screens/main/ProfileScreen";
 import SettingsScreen from "../screens/main/SettingsScreen";
 import ChatSettingsScreen from "../screens/main/ChatSettingsScreen";
@@ -136,7 +137,7 @@ const ICONS = {
   Home: ["home", "home-outline"],
   Reels: ["play-circle", "play-circle-outline"],
   Search: ["search", "search-outline"],
-  Alerts: ["notifications", "notifications-outline"],
+  Posts: ["grid", "grid-outline"],
   Profile: ["person", "person-outline"],
 };
 
@@ -147,7 +148,6 @@ const ICONS = {
 function Tabs() {
   const dispatch = useDispatch();
   const insets = useSafeAreaInsets();
-  const unreadCount = useSelector(selectUnreadCount);
   const [keyboardVisible, setKeyboardVisible] = useState(false);
 
   useEffect(() => {
@@ -257,32 +257,7 @@ function Tabs() {
                 >
                   <View>
                     <Ionicons name={iconName} size={22} color={color} />
-                    {route.name === "Alerts" && unreadCount > 0 ? (
-                      <View
-                        style={{
-                          position: "absolute",
-                          top: -4,
-                          right: -8,
-                          minWidth: 16,
-                          height: 16,
-                          borderRadius: 8,
-                          backgroundColor: "#ff3b5c",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          paddingHorizontal: 3,
-                        }}
-                      >
-                        <Text
-                          style={{
-                            color: "#fff",
-                            fontSize: 9,
-                            fontWeight: "800",
-                          }}
-                        >
-                          {unreadCount > 99 ? "99+" : unreadCount}
-                        </Text>
-                      </View>
-                    ) : null}
+
                   </View>
                 </Pressable>
               );
@@ -300,7 +275,7 @@ function Tabs() {
       <Tab.Screen name="Home" component={HomeScreen} />
       <Tab.Screen name="Reels" component={ReelsScreen} />
       <Tab.Screen name="Search" component={SearchScreen} />
-      <Tab.Screen name="Alerts" component={NotificationsScreen} />
+      <Tab.Screen name="Posts" component={PostsScreen} />
       <Tab.Screen
         name="Profile"
         component={ProfileScreen}
@@ -324,6 +299,10 @@ function MainNavigation() {
       }}
     >
       <MainStack.Screen name="Tabs" component={Tabs} />
+      <MainStack.Screen
+        name="Notifications"
+        component={NotificationsScreen}
+      />
       <MainStack.Screen name="UserProfile" component={ProfileScreen} />
       <MainStack.Screen
         name="ProfileReelsViewer"

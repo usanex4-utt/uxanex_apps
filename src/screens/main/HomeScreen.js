@@ -57,6 +57,7 @@ import {
   selectConnectionCounts,
   selectConnectionsHasMore,
   selectConnectionsLoadingMore,
+  selectUnreadCount,
 } from "../../store/selectors";
 
 // =====================================================
@@ -144,7 +145,7 @@ const FAST_SPRING = {
 
 export default function HomeScreen({ navigation }) {
   const dispatch = useDispatch();
-
+  const unreadCount = useSelector(selectUnreadCount);
   const all = useSelector(selectAllConnections);
   const counts = useSelector(selectConnectionCounts);
   const hasMore = useSelector(selectConnectionsHasMore);
@@ -764,13 +765,56 @@ export default function HomeScreen({ navigation }) {
               <Text className="text-brand">UTA</Text>
               <Text className="text-white">NEXA</Text>
             </Text>
+            <View className="flex-row items-center gap-2">
+              {/* NOTIFICATION BELL */}
+              <Pressable
+                onPress={() => navigation.navigate("Notifications")}
+                className="w-10 h-10 rounded-full bg-white/5 border border-white/10 items-center justify-center active:opacity-70"
+              >
+                <Ionicons
+                  name="notifications-outline"
+                  size={22}
+                  color="#FFFFFF"
+                />
 
-            <Pressable
-              onPress={() => setCreate(true)}
-              className="w-10 h-10 rounded-full bg-brand items-center justify-center active:opacity-80"
-            >
-              <Ionicons name="add" size={24} color="#fff" />
-            </Pressable>
+                {unreadCount > 0 ? (
+                  <View
+                    style={{
+                      position: "absolute",
+                      top: -3,
+                      right: -3,
+                      minWidth: 18,
+                      height: 18,
+                      borderRadius: 10,
+                      backgroundColor: "#EF4444",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      paddingHorizontal: 4,
+                      borderWidth: 1.5,
+                      borderColor: "#05070b",
+                    }}
+                  >
+                    <Text
+                      style={{
+                        color: "#FFFFFF",
+                        fontSize: 10,
+                        fontWeight: "800",
+                      }}
+                    >
+                      {unreadCount > 99 ? "99+" : unreadCount}
+                    </Text>
+                  </View>
+                ) : null}
+              </Pressable>
+
+              {/* CREATE BUTTON */}
+              <Pressable
+                onPress={() => setCreate(true)}
+                className="w-10 h-10 rounded-full bg-brand items-center justify-center active:opacity-80"
+              >
+                <Ionicons name="add" size={24} color="#fff" />
+              </Pressable>
+            </View>
           </View>
 
           {/* CONNECTION LIST */}

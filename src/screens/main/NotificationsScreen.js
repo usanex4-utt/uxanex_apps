@@ -361,11 +361,29 @@ export default function NotificationsScreen({ navigation }) {
       {/* Header */}
 
       <View className="px-5 pt-2 pb-3">
-        <View className="h-12 flex-row items-center justify-between">
-          <Text className="text-white text-[20px] font-extrabold" numberOfLines={1}>
+        <View className="h-12 flex-row items-center">
+          {/* BACK BUTTON */}
+          <Pressable
+            onPress={() => navigation.goBack()}
+            className="w-10 h-10 rounded-full bg-white/5 border border-white/10 items-center justify-center mr-3"
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
+          >
+            <Ionicons
+              name="arrow-back"
+              size={22}
+              color="#FFFFFF"
+            />
+          </Pressable>
+
+          {/* USERNAME */}
+          <Text
+            className="flex-1 text-white text-[20px] font-extrabold"
+            numberOfLines={1}
+          >
             @{user?.username || user?.user_name || user?.name || "UtaNexa User"}
           </Text>
-
         </View>
         <View className="mt-3 h-[52px] rounded-full bg-[#24272d] flex-row items-center px-4">
           <Ionicons name="search-outline" size={21} color="#d1d5db" />

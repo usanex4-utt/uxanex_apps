@@ -3,25 +3,13 @@ import { Platform } from "react-native";
 import * as SecureStore from "expo-secure-store";
 import { API_BASE_URL, WS_URL } from "../config";
 
-// ========================================================
-// CONFIG
-// ========================================================
-
 const COOKIE_NAME = "usanex_session";
 const isWeb = Platform.OS === "web";
-
-// ========================================================
-// ENDPOINTS
-// ========================================================
 
 export const EP = {
   coupleWs: (partnerUserId) =>
     `/ws/couple/${encodeURIComponent(partnerUserId)}`,
 };
-
-// ========================================================
-// SESSION STORAGE
-// ========================================================
 
 const store = {
   get: async (key) =>
@@ -44,41 +32,25 @@ let session = null;
 let sessionLoaded = false;
 let onUnauthorized = () => {};
 
-// ========================================================
-// UNAUTHORIZED HANDLER
-// ========================================================
-
 export function setUnauthorizedHandler(fn) {
   onUnauthorized =
     typeof fn === "function" ? fn : () => {};
 }
 
-// ========================================================
-// SESSION
-// ========================================================
-
-export const getSessionToken = async () => {
-  if (!sessionLoaded) {
-    await loadSession();
-  }
-
-  return session;
-};
-
 export async function loadSession() {
   try {
     session = await store.get(COOKIE_NAME);
-    sessionLoaded = true;
   } catch (error) {
     session = null;
-    sessionLoaded = true;
-
-    console.error(
-      "[API] Session loading failed:",
-      error
-    );
+    console.error("[API] Session loading failed:", error);
   }
 
+  sessionLoaded = true;
+  return session;
+}
+
+export async function getSessionToken() {
+  if (!sessionLoaded) await loadSession();
   return session;
 }
 
@@ -89,25 +61,17 @@ export async function clearSession() {
   try {
     await store.del(COOKIE_NAME);
   } catch (error) {
-    console.error(
-      "[API] Session clearing failed:",
-      error
-    );
+    console.error("[API] Session clearing failed:", error);
   }
 }
 
 export const cookieHeader = () =>
   session ? `${COOKIE_NAME}=${session}` : null;
 
-// ========================================================
-// COOKIE CAPTURE (NATIVE)
-// ========================================================
-
 async function captureCookie(response) {
   if (isWeb) return;
 
   const raw = response.headers.get("set-cookie");
-
   if (!raw) return;
 
   const match = raw.match(
@@ -129,55 +93,30 @@ async function captureCookie(response) {
   try {
     await store.set(COOKIE_NAME, value);
   } catch (error) {
-    console.error(
-      "[API] Cookie storage failed:",
-      error
-    );
+    console.error("[API] Cookie storage failed:", error);
   }
 }
-
-// ========================================================
-// URL
-// ========================================================
 
 export function absUrl(path) {
   if (!path) return null;
 
-  if (/^https?:\/\//i.test(path)) {
-    return path;
-  }
+  if (/^https?:\/\//i.test(path)) return path;
 
   const base = String(API_BASE_URL || "").replace(/\/+$/, "");
-
-  const cleanPath = path.startsWith("/")
-    ? path
-    : `/${path}`;
+  const cleanPath = path.startsWith("/") ? path : `/${path}`;
 
   return `${base}${cleanPath}`;
 }
-
-// ========================================================
-// SOCKET.IO URL
-// ========================================================
 
 export function getSocketIOUrl() {
   const url = String(WS_URL || "").trim();
 
   if (!url) {
-    throw new Error(
-      "[Socket.IO] WS_URL is missing in config.js"
-    );
+    throw new Error("[Socket.IO] WS_URL is missing in config.js");
   }
 
   return url.replace(/\/+$/, "");
 }
-
-// ========================================================
-// LEGACY WEBSOCKET
-// ========================================================
-
-// Socket.IO is now the primary realtime transport.
-// Do not create a native WebSocket connection here.
 
 export async function openSocket() {
   throw new Error(
@@ -185,16 +124,20 @@ export async function openSocket() {
   );
 }
 
-// ========================================================
-// ERROR HANDLING
-// ========================================================
+function parseResponseText(raw) {
+  if (!raw) return {};
+
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return { detail: raw };
+  }
+}
 
 function errorText(data, status) {
-  const detail = data?.detail ?? data?.message;
+  const detail = data?.detail ?? data?.message ?? data?.error;
 
-  if (typeof detail === "string") {
-    return detail;
-  }
+  if (typeof detail === "string") return detail;
 
   if (Array.isArray(detail)) {
     return detail
@@ -202,12 +145,12 @@ function errorText(data, status) {
       .join(", ");
   }
 
+  if (detail && typeof detail === "object") {
+    return JSON.stringify(detail);
+  }
+
   return `Request failed (${status})`;
 }
-
-// ========================================================
-// API REQUEST
-// ========================================================
 
 export async function api(
   path,
@@ -220,9 +163,11 @@ export async function api(
     headers: extraHeaders = {},
   } = {}
 ) {
-  if (!sessionLoaded) {
-    await loadSession();
-  }
+  if (!sessionLoaded) await loadSession();
+
+  const url = absUrl(path);
+
+  if (!url) throw new Error("Invalid API URL.");
 
   const headers = {
     Accept: "application/json",
@@ -239,54 +184,55 @@ export async function api(
     headers.Authorization = `Bearer ${session}`;
   }
 
+  const isMultipart = form !== undefined;
+
   if (
     body !== undefined &&
     body !== null &&
-    form === undefined &&
+    !isMultipart &&
     !headers["Content-Type"] &&
     !headers["content-type"]
   ) {
     headers["Content-Type"] = "application/json";
   }
 
+  // IMPORTANT:
+  // Never manually set Content-Type for FormData.
+  // fetch automatically adds the multipart boundary.
+
   let response;
 
   try {
-    response = await fetch(absUrl(path), {
+    response = await fetch(url, {
       method,
       headers,
       credentials: isWeb ? "include" : "omit",
-
-      body:
-        form !== undefined
-          ? form
-          : body !== undefined && body !== null
-          ? JSON.stringify(body)
-          : undefined,
-
+      body: isMultipart
+        ? form
+        : body !== undefined && body !== null
+        ? JSON.stringify(body)
+        : undefined,
       signal,
     });
   } catch (error) {
-    if (error?.name === "AbortError") {
-      throw error;
-    }
+    if (error?.name === "AbortError") throw error;
+
+    console.error("[API] Network error:", {
+      url,
+      method,
+      message: error?.message,
+    });
 
     throw new Error(
-      `Cannot reach server (${API_BASE_URL}). Check your connection / API URL.`
+      `Cannot reach server (${API_BASE_URL}). Check API URL and connection.`
     );
   }
 
   await captureCookie(response);
 
-  let data = {};
+  const raw = await response.text();
+  const data = parseResponseText(raw);
 
-  try {
-    data = await response.json();
-  } catch {
-    data = {};
-  }
-
-  // Save session token from login response
   if (
     response.ok &&
     typeof data?.session_token === "string" &&
@@ -298,31 +244,30 @@ export async function api(
     try {
       await store.set(COOKIE_NAME, session);
     } catch (error) {
-      console.error(
-        "[API] Session save failed:",
-        error
-      );
+      console.error("[API] Session save failed:", error);
     }
   }
 
-  // Unauthorized handling
   if (response.status === 401 && !silent401) {
     try {
       onUnauthorized();
     } catch (error) {
-      console.error(
-        "[API] Unauthorized handler failed:",
-        error
-      );
+      console.error("[API] Unauthorized handler failed:", error);
     }
   }
 
   if (!response.ok) {
-    const error = new Error(
-      errorText(data, response.status)
-    );
+    console.error("[API] Request failed:", {
+      url,
+      method,
+      status: response.status,
+      response: data,
+    });
 
+    const error = new Error(errorText(data, response.status));
     error.status = response.status;
+    error.data = data;
+
     throw error;
   }
 
