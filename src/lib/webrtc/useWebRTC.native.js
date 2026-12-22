@@ -154,6 +154,39 @@ export function useWebRTC(socket, currentUser) {
   }, []);
 
   // -------------------------------------------------------
+  // AUDIO: OUTGOING RINGBACK
+  // -------------------------------------------------------
+
+  const startOutgoingRingback = useCallback(() => {
+    try {
+      console.log("[CALL AUDIO] Starting outgoing ringback");
+
+      InCallManager.start({
+        media: "audio",
+        ringback: "_BUNDLE_",
+      });
+    } catch (error) {
+      console.warn(
+        "[CALL AUDIO] Ringback start failed:",
+        error?.message || error
+      );
+    }
+  }, []);
+
+  const stopOutgoingRingback = useCallback(() => {
+    try {
+      console.log("[CALL AUDIO] Stopping outgoing ringback");
+
+      InCallManager.stopRingback();
+    } catch (error) {
+      console.warn(
+        "[CALL AUDIO] Ringback stop failed:",
+        error?.message || error
+      );
+    }
+  }, []);
+
+  // -------------------------------------------------------
   // AUDIO: CALL ROUTING
   // -------------------------------------------------------
 
@@ -494,6 +527,7 @@ export function useWebRTC(socket, currentUser) {
         !pcRef.current &&
         !localStreamRef.current
       ) {
+        stopOutgoingRingback();
         stopCallAudio();
         stopIncomingRingtone();
         return;
@@ -520,7 +554,8 @@ export function useWebRTC(socket, currentUser) {
 
       clearCallTimers();
 
-      // Stop ringtone and native audio routing.
+      // Stop all call audio.
+      stopOutgoingRingback();
       stopCallAudio();
       stopIncomingRingtone();
 
@@ -582,6 +617,7 @@ export function useWebRTC(socket, currentUser) {
       updateCallState,
       updatePeer,
       updateCallType,
+      stopOutgoingRingback,
       stopCallAudio,
       stopIncomingRingtone,
     ]
@@ -654,25 +690,29 @@ export function useWebRTC(socket, currentUser) {
     };
 
     // Remote audio/video stream.
-   pc.ontrack = (event) => {
-  console.log("[WebRTC] Remote track received:", {
-    kind: event.track?.kind,
-    enabled: event.track?.enabled,
-    readyState: event.track?.readyState,
-    streams: event.streams?.length,
-  });
+    pc.ontrack = (event) => {
+      console.log("[WebRTC] Remote track received:", {
+        kind: event.track?.kind,
+        enabled: event.track?.enabled,
+        readyState: event.track?.readyState,
+        streams: event.streams?.length,
+      });
 
-  let stream = event.streams?.[0];
+      let stream = event.streams?.[0];
 
-  if (!stream && event.track) {
-    stream = new MediaStream([event.track]);
-  }
+      if (!stream && event.track) {
+        stream = new MediaStream([event.track]);
+      }
 
-  if (stream) {
-    console.log("[WebRTC] Remote audio tracks:", stream.getAudioTracks().length);
-    setRemoteStream(stream);
-  }
-};
+      if (stream) {
+        console.log(
+          "[WebRTC] Remote audio tracks:",
+          stream.getAudioTracks().length
+        );
+
+        setRemoteStream(stream);
+      }
+    };
 
     // Connection state.
     const handleConnectionState = () => {
@@ -836,6 +876,9 @@ export function useWebRTC(socket, currentUser) {
 
         if (callStateRef.current !== "calling") return;
 
+        // Start outgoing ringback after server confirms ringing.
+        startOutgoingRingback();
+
         ringTimerRef.current = setTimeout(() => {
           if (callStateRef.current === "calling") {
             setError("No answer");
@@ -861,6 +904,7 @@ export function useWebRTC(socket, currentUser) {
       startLocalStream,
       createPeerConnection,
       emitWithAck,
+      startOutgoingRingback,
     ]
   );
 
@@ -1137,6 +1181,9 @@ export function useWebRTC(socket, currentUser) {
         clearTimeout(ringTimerRef.current);
         ringTimerRef.current = null;
 
+        // Stop outgoing ringback before starting call audio.
+        stopOutgoingRingback();
+
         // Start native audio routing.
         startCallAudio(
           callTypeRef.current || "audio"
@@ -1394,6 +1441,7 @@ export function useWebRTC(socket, currentUser) {
     startConnectTimeout,
     startIncomingRingtone,
     startCallAudio,
+    stopOutgoingRingback,
   ]);
 
   // -------------------------------------------------------
