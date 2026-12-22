@@ -5,14 +5,27 @@
 // Android / iOS
 // =========================================================
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+
 import {
   mediaDevices,
   RTCPeerConnection,
   RTCIceCandidate,
   RTCSessionDescription,
+  MediaStream,
 } from "react-native-webrtc";
-import { PermissionsAndroid, Platform } from "react-native";
+
+import {
+  PermissionsAndroid,
+  Platform,
+} from "react-native";
+
+import InCallManager from "react-native-incall-manager";
 
 import { getChatSocket } from "../socket/socketClient";
 
@@ -31,11 +44,16 @@ import {
 
 const isValidUserId = (id) => {
   const value = Number(id);
-  return Number.isSafeInteger(value) && value > 0;
+
+  return (
+    Number.isSafeInteger(value) &&
+    value > 0
+  );
 };
 
 const getErrorMessage = (error, fallback) => {
   if (typeof error === "string") return error;
+
   return error?.message || fallback;
 };
 
@@ -59,6 +77,7 @@ export function useWebRTC(socket, currentUser) {
 
   const [isMuted, setIsMuted] = useState(false);
   const [isVideoEnabled, setIsVideoEnabled] = useState(true);
+  const [isSpeakerOn, setIsSpeakerOn] = useState(false);
 
   const [callDuration, setCallDuration] = useState(0);
   const [error, setError] = useState(null);
@@ -76,6 +95,8 @@ export function useWebRTC(socket, currentUser) {
   const callTypeRef = useRef(null);
 
   const pendingCandidatesRef = useRef([]);
+
+  const acceptingRef = useRef(false);
 
   const ringTimerRef = useRef(null);
   const connectTimerRef = useRef(null);
@@ -105,6 +126,109 @@ export function useWebRTC(socket, currentUser) {
   }, []);
 
   // -------------------------------------------------------
+  // AUDIO: INCOMING RINGTONE
+  // -------------------------------------------------------
+
+  const startIncomingRingtone = useCallback(() => {
+    try {
+      console.log("[CALL AUDIO] Starting incoming ringtone");
+
+      InCallManager.startRingtone("_DEFAULT_");
+    } catch (error) {
+      console.warn(
+        "[CALL AUDIO] Ringtone start failed:",
+        error?.message || error
+      );
+    }
+  }, []);
+
+  const stopIncomingRingtone = useCallback(() => {
+    try {
+      InCallManager.stopRingtone();
+    } catch (error) {
+      console.warn(
+        "[CALL AUDIO] Ringtone stop failed:",
+        error?.message || error
+      );
+    }
+  }, []);
+
+  // -------------------------------------------------------
+  // AUDIO: CALL ROUTING
+  // -------------------------------------------------------
+
+  const startCallAudio = useCallback(
+    (type = "audio") => {
+      try {
+        InCallManager.stopRingtone();
+
+        console.log(
+          "[CALL AUDIO] Starting call audio:",
+          type
+        );
+
+        InCallManager.start({
+          media: type === "video" ? "video" : "audio",
+        });
+
+        const useSpeaker = type === "video";
+
+        InCallManager.setForceSpeakerphoneOn(useSpeaker);
+
+        setIsSpeakerOn(useSpeaker);
+      } catch (error) {
+        console.warn(
+          "[CALL AUDIO] Audio initialization failed:",
+          error?.message || error
+        );
+      }
+    },
+    []
+  );
+
+  const stopCallAudio = useCallback(() => {
+    try {
+      console.log("[CALL AUDIO] Stopping call audio");
+
+      InCallManager.stopRingtone();
+      InCallManager.stop();
+    } catch (error) {
+      console.warn(
+        "[CALL AUDIO] Audio cleanup failed:",
+        error?.message || error
+      );
+    }
+
+    setIsSpeakerOn(false);
+  }, []);
+
+  // -------------------------------------------------------
+  // AUDIO: SPEAKER TOGGLE
+  // -------------------------------------------------------
+
+  const toggleSpeaker = useCallback(() => {
+    const nextSpeakerState = !isSpeakerOn;
+
+    try {
+      InCallManager.setForceSpeakerphoneOn(
+        nextSpeakerState
+      );
+
+      setIsSpeakerOn(nextSpeakerState);
+
+      console.log(
+        "[CALL AUDIO] Speaker:",
+        nextSpeakerState ? "ON" : "OFF"
+      );
+    } catch (error) {
+      console.warn(
+        "[CALL AUDIO] Speaker toggle failed:",
+        error?.message || error
+      );
+    }
+  }, [isSpeakerOn]);
+
+  // -------------------------------------------------------
   // TIMER CLEANUP
   // -------------------------------------------------------
 
@@ -132,7 +256,9 @@ export function useWebRTC(socket, currentUser) {
     (liveSocket, event, payload) =>
       new Promise((resolve, reject) => {
         if (!liveSocket?.connected) {
-          reject(new Error("Chat socket is not connected"));
+          reject(
+            new Error("Chat socket is not connected")
+          );
           return;
         }
 
@@ -142,7 +268,10 @@ export function useWebRTC(socket, currentUser) {
           if (settled) return;
 
           settled = true;
-          reject(new Error(`${event} acknowledgement timeout`));
+
+          reject(
+            new Error(`${event} acknowledgement timeout`)
+          );
         }, CALL_SOCKET_TIMEOUT_MS);
 
         liveSocket.emit(event, payload, (response) => {
@@ -152,7 +281,9 @@ export function useWebRTC(socket, currentUser) {
           clearTimeout(timer);
 
           if (!response) {
-            reject(new Error("Empty server acknowledgement"));
+            reject(
+              new Error("Empty server acknowledgement")
+            );
             return;
           }
 
@@ -189,6 +320,7 @@ export function useWebRTC(socket, currentUser) {
 
       const cleanup = () => {
         clearTimeout(timer);
+
         liveSocket.off("connect", onConnect);
         liveSocket.off("connect_error", onError);
       };
@@ -198,21 +330,29 @@ export function useWebRTC(socket, currentUser) {
 
         settled = true;
         cleanup();
+
         callback(value);
       };
 
       const onConnect = () => finish(resolve);
-      const onError = (err) =>
-        finish(reject, err || new Error("Socket connection failed"));
+
+      const onError = (err) => {
+        finish(
+          reject,
+          err || new Error("Socket connection failed")
+        );
+      };
 
       const timer = setTimeout(() => {
-        finish(reject, new Error("Socket connect timeout"));
+        finish(
+          reject,
+          new Error("Socket connect timeout")
+        );
       }, CALL_SOCKET_TIMEOUT_MS);
 
       liveSocket.once("connect", onConnect);
       liveSocket.once("connect_error", onError);
 
-      // Handle a connection that completed during listener setup.
       if (liveSocket.connected) {
         finish(resolve);
       }
@@ -225,35 +365,42 @@ export function useWebRTC(socket, currentUser) {
   // MEDIA PERMISSIONS
   // -------------------------------------------------------
 
-  const requestMediaPermissions = useCallback(async (withVideo) => {
-    if (Platform.OS !== "android") {
-      // iOS permissions are requested by the native media layer.
-      return true;
-    }
+  const requestMediaPermissions = useCallback(
+    async (withVideo) => {
+      if (Platform.OS !== "android") {
+        return true;
+      }
 
-    const permissions = [
-      PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
-    ];
+      const permissions = [
+        PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
+      ];
 
-    if (withVideo) {
-      permissions.push(PermissionsAndroid.PERMISSIONS.CAMERA);
-    }
+      if (withVideo) {
+        permissions.push(
+          PermissionsAndroid.PERMISSIONS.CAMERA
+        );
+      }
 
-    const result = await PermissionsAndroid.requestMultiple(
-      permissions
-    );
+      const result =
+        await PermissionsAndroid.requestMultiple(
+          permissions
+        );
 
-    const audioGranted =
-      result[PermissionsAndroid.PERMISSIONS.RECORD_AUDIO] ===
-      PermissionsAndroid.RESULTS.GRANTED;
+      const audioGranted =
+        result[
+          PermissionsAndroid.PERMISSIONS.RECORD_AUDIO
+        ] === PermissionsAndroid.RESULTS.GRANTED;
 
-    const cameraGranted =
-      !withVideo ||
-      result[PermissionsAndroid.PERMISSIONS.CAMERA] ===
-      PermissionsAndroid.RESULTS.GRANTED;
+      const cameraGranted =
+        !withVideo ||
+        result[
+          PermissionsAndroid.PERMISSIONS.CAMERA
+        ] === PermissionsAndroid.RESULTS.GRANTED;
 
-    return audioGranted && cameraGranted;
-  }, []);
+      return audioGranted && cameraGranted;
+    },
+    []
+  );
 
   // -------------------------------------------------------
   // LOCAL MEDIA
@@ -265,7 +412,9 @@ export function useWebRTC(socket, currentUser) {
         await requestMediaPermissions(withVideo);
 
       if (!permissionGranted) {
-        throw new Error("Camera or microphone permission denied");
+        throw new Error(
+          "Camera or microphone permission denied"
+        );
       }
 
       const constraints = {
@@ -277,18 +426,25 @@ export function useWebRTC(socket, currentUser) {
 
         video: withVideo
           ? {
-            facingMode: "user",
-            width: 1280,
-            height: 720,
-            frameRate: 30,
-          }
+              facingMode: "user",
+              width: 1280,
+              height: 720,
+              frameRate: 30,
+            }
           : false,
       };
 
-      const stream = await mediaDevices.getUserMedia(constraints);
+      const stream =
+        await mediaDevices.getUserMedia(constraints);
 
       localStreamRef.current = stream;
+
       setLocalStream(stream);
+
+      console.log("[WEBRTC] Local media started:", {
+        audio: stream.getAudioTracks().length,
+        video: stream.getVideoTracks().length,
+      });
 
       return stream;
     },
@@ -297,16 +453,17 @@ export function useWebRTC(socket, currentUser) {
 
   // -------------------------------------------------------
   // HEARTBEAT
-  // Backend expects heartbeat every 15 seconds.
   // -------------------------------------------------------
 
   const startHeartbeat = useCallback((targetId) => {
     clearInterval(heartbeatTimerRef.current);
+
     heartbeatTimerRef.current = null;
 
     if (!isValidUserId(targetId)) return;
 
     const liveSocket = getChatSocket();
+
     if (!liveSocket) return;
 
     heartbeatTimerRef.current = setInterval(() => {
@@ -332,8 +489,20 @@ export function useWebRTC(socket, currentUser) {
       const activePeer = peerRef.current;
       const previousState = callStateRef.current;
 
-      // Update state first to prevent duplicate cleanup.
+      if (
+        previousState === "idle" &&
+        !pcRef.current &&
+        !localStreamRef.current
+      ) {
+        stopCallAudio();
+        stopIncomingRingtone();
+        return;
+      }
+
+      // Update state first.
       updateCallState("idle");
+
+      acceptingRef.current = false;
 
       if (
         notifyPeer &&
@@ -351,13 +520,24 @@ export function useWebRTC(socket, currentUser) {
 
       clearCallTimers();
 
+      // Stop ringtone and native audio routing.
+      stopCallAudio();
+      stopIncomingRingtone();
+
       // Stop local tracks.
       if (localStreamRef.current) {
-        localStreamRef.current.getTracks().forEach((track) => {
-          try {
-            track.stop();
-          } catch { }
-        });
+        localStreamRef.current
+          .getTracks()
+          .forEach((track) => {
+            try {
+              track.stop();
+            } catch (error) {
+              console.warn(
+                "[WEBRTC] Track cleanup error:",
+                error
+              );
+            }
+          });
 
         localStreamRef.current = null;
       }
@@ -369,8 +549,14 @@ export function useWebRTC(socket, currentUser) {
           pcRef.current.ontrack = null;
           pcRef.current.onconnectionstatechange = null;
           pcRef.current.oniceconnectionstatechange = null;
+
           pcRef.current.close();
-        } catch { }
+        } catch (error) {
+          console.warn(
+            "[WEBRTC] Peer cleanup error:",
+            error
+          );
+        }
 
         pcRef.current = null;
       }
@@ -386,11 +572,19 @@ export function useWebRTC(socket, currentUser) {
       setIsIncoming(false);
       setIsMuted(false);
       setIsVideoEnabled(true);
+      setIsSpeakerOn(false);
 
       setCallDuration(0);
       setError(null);
     },
-    [clearCallTimers, updateCallState, updatePeer, updateCallType]
+    [
+      clearCallTimers,
+      updateCallState,
+      updatePeer,
+      updateCallType,
+      stopCallAudio,
+      stopIncomingRingtone,
+    ]
   );
 
   endCallRef.current = endCall;
@@ -399,25 +593,31 @@ export function useWebRTC(socket, currentUser) {
   // FLUSH PENDING ICE CANDIDATES
   // -------------------------------------------------------
 
-  const flushPendingCandidates = useCallback(async (pc) => {
-    if (!pc?.remoteDescription) return;
+  const flushPendingCandidates = useCallback(
+    async (pc) => {
+      if (!pc?.remoteDescription) return;
 
-    const candidates = [...pendingCandidatesRef.current];
-    pendingCandidatesRef.current = [];
+      const candidates = [
+        ...pendingCandidatesRef.current,
+      ];
 
-    for (const candidate of candidates) {
-      try {
-        await pc.addIceCandidate(
-          new RTCIceCandidate(candidate)
-        );
-      } catch (err) {
-        console.warn(
-          "[WebRTC] Could not add queued ICE candidate:",
-          err?.message
-        );
+      pendingCandidatesRef.current = [];
+
+      for (const candidate of candidates) {
+        try {
+          await pc.addIceCandidate(
+            new RTCIceCandidate(candidate)
+          );
+        } catch (err) {
+          console.warn(
+            "[WEBRTC] Could not add queued ICE candidate:",
+            err?.message
+          );
+        }
       }
-    }
-  }, []);
+    },
+    []
+  );
 
   // -------------------------------------------------------
   // PEER CONNECTION
@@ -453,18 +653,37 @@ export function useWebRTC(socket, currentUser) {
       });
     };
 
-    // Remote stream.
-    pc.ontrack = (event) => {
-      if (event.streams?.[0]) {
-        setRemoteStream(event.streams[0]);
-      }
-    };
+    // Remote audio/video stream.
+   pc.ontrack = (event) => {
+  console.log("[WebRTC] Remote track received:", {
+    kind: event.track?.kind,
+    enabled: event.track?.enabled,
+    readyState: event.track?.readyState,
+    streams: event.streams?.length,
+  });
+
+  let stream = event.streams?.[0];
+
+  if (!stream && event.track) {
+    stream = new MediaStream([event.track]);
+  }
+
+  if (stream) {
+    console.log("[WebRTC] Remote audio tracks:", stream.getAudioTracks().length);
+    setRemoteStream(stream);
+  }
+};
 
     // Connection state.
     const handleConnectionState = () => {
       if (pcRef.current !== pc) return;
 
       const state = pc.connectionState;
+
+      console.log(
+        "[WEBRTC] Connection state:",
+        state
+      );
 
       if (state === "connected") {
         clearTimeout(connectTimerRef.current);
@@ -496,16 +715,21 @@ export function useWebRTC(socket, currentUser) {
       }
     };
 
-    pc.onconnectionstatechange = handleConnectionState;
+    pc.onconnectionstatechange =
+      handleConnectionState;
 
-    // Fallback for implementations where connectionState
-    // is not updated consistently.
+    // ICE state fallback.
     pc.oniceconnectionstatechange = () => {
       if (pcRef.current !== pc) return;
 
       const state = pc.iceConnectionState;
 
-      if (state === "connected" || state === "completed") {
+      console.log("[WEBRTC] ICE state:", state);
+
+      if (
+        state === "connected" ||
+        state === "completed"
+      ) {
         clearTimeout(networkRecoveryTimerRef.current);
         networkRecoveryTimerRef.current = null;
 
@@ -543,6 +767,7 @@ export function useWebRTC(socket, currentUser) {
     connectTimerRef.current = setTimeout(() => {
       if (callStateRef.current !== "connected") {
         setError("Call connection timed out");
+
         endCallRef.current?.(true);
       }
     }, CALL_CONNECT_TIMEOUT_MS);
@@ -574,7 +799,8 @@ export function useWebRTC(socket, currentUser) {
       try {
         setError(null);
 
-        const liveSocket = await ensureConnectedSocket();
+        const liveSocket =
+          await ensureConnectedSocket();
 
         updatePeer({
           ...targetPeer,
@@ -586,7 +812,8 @@ export function useWebRTC(socket, currentUser) {
         setIsIncoming(false);
         updateCallState("calling");
 
-        const stream = await startLocalStream(type === "video");
+        const stream =
+          await startLocalStream(type === "video");
 
         const pc = createPeerConnection();
 
@@ -594,7 +821,6 @@ export function useWebRTC(socket, currentUser) {
           pc.addTrack(track, stream);
         });
 
-        // Server derives caller name/photo itself.
         const response = await emitWithAck(
           liveSocket,
           "call:initiate",
@@ -613,6 +839,7 @@ export function useWebRTC(socket, currentUser) {
         ringTimerRef.current = setTimeout(() => {
           if (callStateRef.current === "calling") {
             setError("No answer");
+
             endCallRef.current?.(true);
           }
         }, response.ringTimeout
@@ -644,19 +871,28 @@ export function useWebRTC(socket, currentUser) {
   const acceptCall = useCallback(async () => {
     const activePeer = peerRef.current;
 
-    if (!activePeer?.id || !isValidUserId(activePeer.id)) {
+    if (
+      !activePeer?.id ||
+      !isValidUserId(activePeer.id)
+    ) {
       setError("Invalid caller");
       return;
     }
 
-    if (callStateRef.current !== "ringing") {
+    if (
+      callStateRef.current !== "ringing" ||
+      acceptingRef.current
+    ) {
       return;
     }
+
+    acceptingRef.current = true;
 
     try {
       setError(null);
 
-      const liveSocket = await ensureConnectedSocket();
+      const liveSocket =
+        await ensureConnectedSocket();
 
       const stream = await startLocalStream(
         callTypeRef.current === "video"
@@ -683,6 +919,12 @@ export function useWebRTC(socket, currentUser) {
       clearTimeout(ringTimerRef.current);
       ringTimerRef.current = null;
 
+      stopIncomingRingtone();
+
+      startCallAudio(
+        callTypeRef.current || "audio"
+      );
+
       updateCallState("connecting");
 
       startHeartbeat(activePeer.id);
@@ -693,6 +935,8 @@ export function useWebRTC(socket, currentUser) {
       );
 
       endCallRef.current?.(false);
+    } finally {
+      acceptingRef.current = false;
     }
   }, [
     ensureConnectedSocket,
@@ -702,6 +946,8 @@ export function useWebRTC(socket, currentUser) {
     updateCallState,
     startHeartbeat,
     startConnectTimeout,
+    stopIncomingRingtone,
+    startCallAudio,
   ]);
 
   // -------------------------------------------------------
@@ -711,6 +957,8 @@ export function useWebRTC(socket, currentUser) {
   const rejectCall = useCallback(() => {
     const activePeer = peerRef.current;
     const liveSocket = getChatSocket();
+
+    stopIncomingRingtone();
 
     if (
       activePeer?.id &&
@@ -723,7 +971,7 @@ export function useWebRTC(socket, currentUser) {
     }
 
     endCallRef.current?.(false);
-  }, []);
+  }, [stopIncomingRingtone]);
 
   // -------------------------------------------------------
   // MUTE / UNMUTE
@@ -772,7 +1020,10 @@ export function useWebRTC(socket, currentUser) {
 
     const track = stream.getVideoTracks()[0];
 
-    if (track && typeof track._switchCamera === "function") {
+    if (
+      track &&
+      typeof track._switchCamera === "function"
+    ) {
       track._switchCamera();
     }
   }, []);
@@ -805,11 +1056,17 @@ export function useWebRTC(socket, currentUser) {
   useEffect(() => {
     const liveSocket = getChatSocket();
 
-    if (!liveSocket || typeof liveSocket.on !== "function") {
+    if (
+      !liveSocket ||
+      typeof liveSocket.on !== "function"
+    ) {
       return undefined;
     }
 
-    // Incoming call.
+    // -----------------------------------------------------
+    // INCOMING CALL
+    // -----------------------------------------------------
+
     const onIncoming = (payload = {}) => {
       const fromId = Number(payload.from);
 
@@ -819,6 +1076,7 @@ export function useWebRTC(socket, currentUser) {
         liveSocket.emit("call:reject", {
           to: fromId,
         });
+
         return;
       }
 
@@ -831,13 +1089,17 @@ export function useWebRTC(socket, currentUser) {
       updatePeer(incomingPeer);
 
       updateCallType(
-        payload.callType === "video" ? "video" : "audio"
+        payload.callType === "video"
+          ? "video"
+          : "audio"
       );
 
       updateCallState("ringing");
 
       setIsIncoming(true);
       setError(null);
+
+      startIncomingRingtone();
 
       ringTimerRef.current = setTimeout(() => {
         if (
@@ -855,7 +1117,10 @@ export function useWebRTC(socket, currentUser) {
         : CALL_RING_TIMEOUT_MS);
     };
 
-    // Caller receives accepted event.
+    // -----------------------------------------------------
+    // CALL ACCEPTED
+    // -----------------------------------------------------
+
     const onAccepted = async (payload = {}) => {
       const fromId = Number(payload.from);
       const activePeer = peerRef.current;
@@ -872,12 +1137,19 @@ export function useWebRTC(socket, currentUser) {
         clearTimeout(ringTimerRef.current);
         ringTimerRef.current = null;
 
+        // Start native audio routing.
+        startCallAudio(
+          callTypeRef.current || "audio"
+        );
+
         updateCallState("connecting");
 
         const pc = pcRef.current;
 
         if (!pc) {
-          throw new Error("Peer connection unavailable");
+          throw new Error(
+            "Peer connection unavailable"
+          );
         }
 
         const offer = await pc.createOffer();
@@ -887,7 +1159,9 @@ export function useWebRTC(socket, currentUser) {
         const activeSocket = getChatSocket();
 
         if (!activeSocket?.connected) {
-          throw new Error("Chat socket disconnected");
+          throw new Error(
+            "Chat socket disconnected"
+          );
         }
 
         activeSocket.emit("webrtc:offer", {
@@ -899,14 +1173,20 @@ export function useWebRTC(socket, currentUser) {
         startConnectTimeout();
       } catch (err) {
         setError(
-          getErrorMessage(err, "Could not create call offer")
+          getErrorMessage(
+            err,
+            "Could not create call offer"
+          )
         );
 
         endCallRef.current?.(true);
       }
     };
 
-    // Call rejected.
+    // -----------------------------------------------------
+    // CALL REJECTED
+    // -----------------------------------------------------
+
     const onRejected = (payload = {}) => {
       const fromId = Number(payload.from);
 
@@ -918,10 +1198,14 @@ export function useWebRTC(socket, currentUser) {
       }
 
       setError("Call was rejected");
+
       endCallRef.current?.(false);
     };
 
-    // Call ended.
+    // -----------------------------------------------------
+    // CALL ENDED
+    // -----------------------------------------------------
+
     const onEnded = (payload = {}) => {
       const fromId = Number(payload.from);
 
@@ -935,7 +1219,10 @@ export function useWebRTC(socket, currentUser) {
       endCallRef.current?.(false);
     };
 
-    // Receive WebRTC offer.
+    // -----------------------------------------------------
+    // WEBRTC OFFER
+    // -----------------------------------------------------
+
     const onOffer = async (payload = {}) => {
       const fromId = Number(payload.from);
 
@@ -951,7 +1238,9 @@ export function useWebRTC(socket, currentUser) {
         const pc = pcRef.current;
 
         if (!pc) {
-          throw new Error("Peer connection unavailable");
+          throw new Error(
+            "Peer connection unavailable"
+          );
         }
 
         await pc.setRemoteDescription(
@@ -967,7 +1256,9 @@ export function useWebRTC(socket, currentUser) {
         const activeSocket = getChatSocket();
 
         if (!activeSocket?.connected) {
-          throw new Error("Chat socket disconnected");
+          throw new Error(
+            "Chat socket disconnected"
+          );
         }
 
         activeSocket.emit("webrtc:answer", {
@@ -976,14 +1267,20 @@ export function useWebRTC(socket, currentUser) {
         });
       } catch (err) {
         setError(
-          getErrorMessage(err, "Could not answer call")
+          getErrorMessage(
+            err,
+            "Could not answer call"
+          )
         );
 
         endCallRef.current?.(true);
       }
     };
 
-    // Receive WebRTC answer.
+    // -----------------------------------------------------
+    // WEBRTC ANSWER
+    // -----------------------------------------------------
+
     const onAnswer = async (payload = {}) => {
       const fromId = Number(payload.from);
 
@@ -1007,14 +1304,20 @@ export function useWebRTC(socket, currentUser) {
         await flushPendingCandidates(pc);
       } catch (err) {
         setError(
-          getErrorMessage(err, "Could not set remote answer")
+          getErrorMessage(
+            err,
+            "Could not set remote answer"
+          )
         );
 
         endCallRef.current?.(true);
       }
     };
 
-    // Receive ICE candidate.
+    // -----------------------------------------------------
+    // WEBRTC ICE CANDIDATE
+    // -----------------------------------------------------
+
     const onIceCandidate = async (payload = {}) => {
       const fromId = Number(payload.from);
 
@@ -1042,11 +1345,15 @@ export function useWebRTC(socket, currentUser) {
         }
       } catch (err) {
         console.warn(
-          "[WebRTC] ICE candidate error:",
+          "[WEBRTC] ICE candidate error:",
           err?.message
         );
       }
     };
+
+    // -----------------------------------------------------
+    // REGISTER EVENTS
+    // -----------------------------------------------------
 
     liveSocket.on("call:incoming", onIncoming);
     liveSocket.on("call:accepted", onAccepted);
@@ -1055,7 +1362,14 @@ export function useWebRTC(socket, currentUser) {
 
     liveSocket.on("webrtc:offer", onOffer);
     liveSocket.on("webrtc:answer", onAnswer);
-    liveSocket.on("webrtc:ice-candidate", onIceCandidate);
+    liveSocket.on(
+      "webrtc:ice-candidate",
+      onIceCandidate
+    );
+
+    // -----------------------------------------------------
+    // CLEANUP EVENTS
+    // -----------------------------------------------------
 
     return () => {
       liveSocket.off("call:incoming", onIncoming);
@@ -1065,7 +1379,11 @@ export function useWebRTC(socket, currentUser) {
 
       liveSocket.off("webrtc:offer", onOffer);
       liveSocket.off("webrtc:answer", onAnswer);
-      liveSocket.off("webrtc:ice-candidate", onIceCandidate);
+
+      liveSocket.off(
+        "webrtc:ice-candidate",
+        onIceCandidate
+      );
     };
   }, [
     updatePeer,
@@ -1074,6 +1392,8 @@ export function useWebRTC(socket, currentUser) {
     flushPendingCandidates,
     startHeartbeat,
     startConnectTimeout,
+    startIncomingRingtone,
+    startCallAudio,
   ]);
 
   // -------------------------------------------------------
@@ -1101,6 +1421,7 @@ export function useWebRTC(socket, currentUser) {
 
     isMuted,
     isVideoEnabled,
+    isSpeakerOn,
 
     callDuration,
     error,
@@ -1114,6 +1435,7 @@ export function useWebRTC(socket, currentUser) {
 
     toggleMute,
     toggleVideo,
+    toggleSpeaker,
     switchCamera,
   };
 }

@@ -40,6 +40,8 @@ export function useWebRTC(socket, currentUser) {
   // STATE
   // -------------------------------------------------------
 
+  const [isScreenSharing, setIsScreenSharing] = useState(false);
+
   const [localStream, setLocalStream] = useState(null);
   const [remoteStream, setRemoteStream] = useState(null);
 
@@ -76,6 +78,9 @@ export function useWebRTC(socket, currentUser) {
 
   const endCallRef = useRef(null);
 
+  const screenStreamRef = useRef(null);
+  const cameraTrackBeforeShareRef = useRef(null);
+  const stopScreenShareRef = useRef(null);
   // -------------------------------------------------------
   // STATE HELPERS
   // -------------------------------------------------------
@@ -376,11 +381,33 @@ export function useWebRTC(socket, currentUser) {
 
       clearCallTimers();
 
+            // Stop screen sharing and release the retained camera track.
+      const activeScreenStream = screenStreamRef.current;
+      const retainedCameraTrack = cameraTrackBeforeShareRef.current;
+
+      activeScreenStream?.getTracks().forEach((track) => {
+        try {
+          track.onended = null;
+          track.stop();
+        } catch {}
+      });
+
+      if (retainedCameraTrack) {
+        try {
+          retainedCameraTrack.stop();
+        } catch {}
+      }
+
+      screenStreamRef.current = null;
+      cameraTrackBeforeShareRef.current = null;
+
+      setIsScreenSharing(false);
+
       if (localStreamRef.current) {
         localStreamRef.current.getTracks().forEach((track) => {
           try {
             track.stop();
-          } catch {}
+          } catch { }
         });
 
         localStreamRef.current = null;
@@ -393,7 +420,7 @@ export function useWebRTC(socket, currentUser) {
           pcRef.current.onconnectionstatechange = null;
           pcRef.current.oniceconnectionstatechange = null;
           pcRef.current.close();
-        } catch {}
+        } catch { }
 
         pcRef.current = null;
       }
@@ -801,11 +828,173 @@ export function useWebRTC(socket, currentUser) {
     setIsVideoEnabled(nextEnabled);
   }, [isVideoEnabled]);
 
+
+
+  // -------------------------------------------------------
+  // SCREEN SHARING
+  // -------------------------------------------------------
+
+  const stopScreenShare = useCallback(async () => {
+    const screenStream = screenStreamRef.current;
+    const screenTrack = screenStream?.getVideoTracks?.()[0];
+    const cameraTrack = cameraTrackBeforeShareRef.current;
+    const stream = localStreamRef.current;
+    const pc = pcRef.current;
+
+    try {
+      if (pc && cameraTrack && cameraTrack.readyState === "live") {
+        const sender = pc
+          .getSenders()
+          .find((item) => item.track?.kind === "video");
+
+        if (sender) {
+          await sender.replaceTrack(cameraTrack);
+        }
+      }
+
+      if (stream && screenTrack) {
+        stream.removeTrack(screenTrack);
+
+        if (
+          cameraTrack &&
+          cameraTrack.readyState === "live" &&
+          !stream.getTracks().includes(cameraTrack)
+        ) {
+          stream.addTrack(cameraTrack);
+        }
+
+        setLocalStream(new MediaStream(stream.getTracks()));
+      }
+    } catch (err) {
+      console.warn(
+        "[WebRTC] Could not restore camera:",
+        err?.message
+      );
+      setError("Could not restore camera after screen sharing");
+    } finally {
+      if (screenTrack) {
+        screenTrack.onended = null;
+      }
+
+      screenStream?.getTracks().forEach((track) => {
+        try {
+          track.stop();
+        } catch { }
+      });
+
+      screenStreamRef.current = null;
+      cameraTrackBeforeShareRef.current = null;
+
+      setIsScreenSharing(false);
+    }
+  }, []);
+
+  stopScreenShareRef.current = stopScreenShare;
+
+  const startScreenShare = useCallback(async () => {
+    const stream = localStreamRef.current;
+    const pc = pcRef.current;
+
+    if (callStateRef.current !== "connected") {
+      setError("Connect the call before sharing your screen");
+      return;
+    }
+
+    if (callTypeRef.current !== "video") {
+      setError("Screen sharing requires a video call");
+      return;
+    }
+
+    if (!stream || !pc) {
+      setError("Call connection is not ready");
+      return;
+    }
+
+    if (!navigator.mediaDevices?.getDisplayMedia) {
+      setError("Screen sharing is not supported in this browser");
+      return;
+    }
+
+    if (screenStreamRef.current) return;
+
+    let screenStream = null;
+
+    try {
+      const cameraTrack = stream.getVideoTracks()[0];
+
+      if (!cameraTrack) {
+        throw new Error("Camera video track unavailable");
+      }
+
+      const sender = pc
+        .getSenders()
+        .find((item) => item.track?.kind === "video");
+
+      if (!sender) {
+        throw new Error("Video sender unavailable");
+      }
+
+      screenStream = await navigator.mediaDevices.getDisplayMedia({
+        video: true,
+        audio: false,
+      });
+
+      const screenTrack = screenStream.getVideoTracks()[0];
+
+      if (!screenTrack) {
+        throw new Error("Could not access screen video");
+      }
+
+      await sender.replaceTrack(screenTrack);
+
+      cameraTrackBeforeShareRef.current = cameraTrack;
+      screenStreamRef.current = screenStream;
+
+      stream.removeTrack(cameraTrack);
+      stream.addTrack(screenTrack);
+
+      setLocalStream(new MediaStream(stream.getTracks()));
+      setIsScreenSharing(true);
+
+      screenTrack.onended = () => {
+        stopScreenShareRef.current?.();
+      };
+
+      console.log("[WebRTC] Screen sharing started");
+    } catch (err) {
+      console.warn(
+        "[WebRTC] Screen sharing failed:",
+        err?.message
+      );
+
+      if (screenStream) {
+        screenStream.getTracks().forEach((track) => {
+          try {
+            track.stop();
+          } catch { }
+        });
+      }
+
+      screenStreamRef.current = null;
+      cameraTrackBeforeShareRef.current = null;
+
+      setIsScreenSharing(false);
+      setError(
+        getErrorMessage(err, "Could not start screen sharing")
+      );
+    }
+  }, []);
   // -------------------------------------------------------
   // SWITCH CAMERA
   // -------------------------------------------------------
 
+
   const switchCamera = useCallback(async () => {
+
+    if (screenStreamRef.current) {
+      setError("Stop screen sharing before switching camera");
+      return;
+    }
     const stream = localStreamRef.current;
     const pc = pcRef.current;
 
@@ -878,7 +1067,7 @@ export function useWebRTC(socket, currentUser) {
         newStream.getTracks().forEach((track) => {
           try {
             track.stop();
-          } catch {}
+          } catch { }
         });
       }
     }
@@ -1227,5 +1416,9 @@ export function useWebRTC(socket, currentUser) {
     toggleMute,
     toggleVideo,
     switchCamera,
+
+    isScreenSharing,
+    startScreenShare,
+    stopScreenShare,
   };
 }
