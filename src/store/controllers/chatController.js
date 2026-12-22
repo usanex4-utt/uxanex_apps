@@ -85,10 +85,9 @@ start({ dispatch, userId, navigationRef } = {}) {
 
   if (this.bound) {
     if (liveSocket && !liveSocket.connected) {
-      console.warn("[chatController] bound but socket dead → reconnecting");
+      console.warn("[chatController] bound but socket dead -> reconnecting");
       this.dispatch = dispatch || this.dispatch;
       liveSocket.connect();
-      getNotifySocket().connect();
     }
     return;
   }
@@ -112,7 +111,6 @@ start({ dispatch, userId, navigationRef } = {}) {
 
   console.log("[chatController] calling socket.connect()");
   getChatSocket().connect();
-  getNotifySocket().connect();
 }
 
   stop() {
