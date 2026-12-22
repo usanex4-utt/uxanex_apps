@@ -1,6 +1,7 @@
 import React, { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { View, Text, Image, Animated, Pressable, PanResponder, useWindowDimensions } from "react-native";
+import { View, Text, Image, Animated, Easing, Pressable, PanResponder, useWindowDimensions } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { absUrl } from "../../api/client";
 import { fmt } from "../../lib/fmt";
@@ -103,47 +104,68 @@ const Tile = memo(function Tile({ item, tab, columns, onPress, onLongPress }) {
   );
 });
 
-function Skeleton() {
-  const pulse = useRef(new Animated.Value(0.4)).current;
+// Dark 3-row grid placeholder with a soft shimmer sweeping left to right.
+function Skeleton({ columns }) {
+  const [width, setWidth] = useState(0);
+  const progress = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulse, {
-          toValue: 1,
-          duration: 700,
-          useNativeDriver: true,
-        }),
-        Animated.timing(pulse, {
-          toValue: 0.4,
-          duration: 700,
-          useNativeDriver: true,
-        }),
-      ])
+      Animated.timing(progress, {
+        toValue: 1,
+        duration: 1300,
+        easing: Easing.linear,
+        useNativeDriver: true,
+      })
     );
-
     loop.start();
     return () => loop.stop();
-  }, [pulse]);
+  }, [progress]);
+
+  const bandWidth = width * 0.6;
+  const translateX = progress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [-bandWidth, width],
+  });
 
   return (
-    <Animated.View
-      style={{ opacity: pulse }}
-      className="flex-row flex-wrap"
+    <View
+      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+      style={{ margin: -GAP / 2, marginTop: 0 }}
+      className="overflow-hidden bg-[#06070B]"
     >
-      {Array.from({ length: 9 }, (_, i) => (
-        <View
-          key={i}
+      <View className="flex-row flex-wrap">
+        {Array.from({ length: columns * 3 }, (_, i) => (
+          <View
+            key={i}
+            style={{ width: `${100 / columns}%`, aspectRatio: TILE_ASPECT, padding: GAP / 2 }}
+          >
+            <View className="flex-1 bg-[#0D111A]" />
+          </View>
+        ))}
+      </View>
+
+      {width > 0 && (
+        <Animated.View
+          pointerEvents="none"
           style={{
-            width: '33.3333%',
-            aspectRatio: TILE_ASPECT,
-            padding: GAP / 2,
+            position: "absolute",
+            top: 0,
+            bottom: 0,
+            left: 0,
+            width: bandWidth,
+            transform: [{ translateX }],
           }}
         >
-          <View className="flex-1 bg-[#262626] rounded-md" />
-        </View>
-      ))}
-    </Animated.View>
+          <LinearGradient
+            colors={["rgba(148,163,184,0)", "rgba(148,163,184,0.08)", "rgba(148,163,184,0)"]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={{ flex: 1 }}
+          />
+        </Animated.View>
+      )}
+    </View>
   );
 }
 
