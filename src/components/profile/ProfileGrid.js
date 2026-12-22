@@ -1,368 +1,300 @@
-
-import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  View,
-  Text,
-  Animated,
-  Pressable,
-  Image,
-  PanResponder,
-  useWindowDimensions,
-} from "react-native";
+import React, { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { View, Text, Image, Animated, Pressable, PanResponder, useWindowDimensions } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { Video, ResizeMode } from "expo-av";
+import { useVideoPlayer, VideoView } from "expo-video";
 import { absUrl } from "../../api/client";
-import { Empty } from "../ui";
 import { fmt } from "../../lib/fmt";
 
-const TAB_ICONS = {
-  reels: "videocam-outline",
-  reposts: "repeat-outline",
-  saved: "bookmark-outline",
-  posts: "grid-outline",
+const TABS = {
+  posts: { label: "Posts", icon: "grid-outline", active: "grid", empty: "Photos and posts will appear here." },
+  reels: { label: "Reels", icon: "film-outline", active: "film", empty: "Short videos will appear here." },
+  reposts: { label: "Reposts", icon: "repeat-outline", active: "repeat", empty: "Reposted content will appear here." },
+  saved: { label: "Saved", icon: "bookmark-outline", active: "bookmark", empty: "Saved items will appear here." },
 };
 
-const LABEL = {
-  reels: "Reels",
-  reposts: "Reposts",
-  saved: "Saved",
-  posts: "Posts",
+const MAX_WIDTH = 935; // Instagram's desktop content width
+const TILE_ASPECT = 3 / 4; // width / height
+const GAP = 2;
+
+const getColumns = (w) => (w >= 900 ? 5 : w >= 600 ? 4 : 3);
+
+const getMedia = (item) => {
+  const type = String(item?.media_type || "");
+  const media = typeof item?.media_url === "string" ? item.media_url : "";
+  const video = typeof item?.video_url === "string" && item.video_url
+    ? item.video_url
+    : type.startsWith("video") ? media : "";
+  const thumb = typeof item?.thumbnail_url === "string" && item.thumbnail_url
+    ? item.thumbnail_url
+    : type.startsWith("image") ? media : "";
+
+  return {
+    videoUrl: video ? absUrl(video) : null,
+    thumbUrl: thumb ? absUrl(thumb) : null,
+  };
 };
 
-const TILE_RATIO = 1.33;
-const GRID_COLS = 3;
-const TILE_GAP = 2;
+// Paused first frame, used only when a video has no thumbnail.
+function VideoPoster({ uri }) {
+  const player = useVideoPlayer(uri, (p) => {
+    p.muted = true;
+  });
 
+  return (
+    <View pointerEvents="none" className="h-full w-full">
+      <VideoView
+        player={player}
+        style={{ width: "100%", height: "100%" }}
+        contentFit="cover"
+        nativeControls={false}
+        surfaceType="textureView"
+      />
+    </View>
+  );
+}
 
-
-// No video autoplay inside profile grid.
-// Videos are opened in ReelPlayerModal on tap.
-const ReelCell = memo(function ReelCell({
-  item,
-  width,
-  height,
-  onPress,
-  onLongPress,
-  isPost,
-  autoPlayVideo = false,
-}) {
-  const videoUrl = typeof item?.video_url === "string" && item.video_url
-    ? absUrl(item.video_url)
-    : typeof item?.media_url === "string" && String(item.media_type || "").startsWith("video")
-      ? absUrl(item.media_url)
-      : null;
-  const thumb =
-    typeof item?.thumbnail_url === "string" && item.thumbnail_url
-      ? absUrl(item.thumbnail_url)
-      : typeof item?.media_url === "string" &&
-          String(item.media_type || "").startsWith("image")
-        ? absUrl(item.media_url)
-        : null;
+const Tile = memo(function Tile({ item, tab, columns, onPress, onLongPress }) {
+  const { videoUrl, thumbUrl } = getMedia(item);
+  const isPost = tab === "posts";
+  const caption = item?.caption || item?.content;
+  const views = item?.views_count ?? item?.view_count ?? item?.views ?? 0;
 
   return (
     <Pressable
-      onPress={onPress}
-      onLongPress={onLongPress}
-      delayLongPress={450}
-      style={{
-        width,
-        height,
-        padding: TILE_GAP / 2,
-      }}
-      className="active:opacity-80"
+      onPress={() => onPress(item)}
+      onLongPress={() => onLongPress?.(item)}
+      delayLongPress={350}
+      accessibilityRole="button"
+      accessibilityLabel={caption || `${TABS[tab].label} item`}
+      style={{ width: `${100 / columns}%`, aspectRatio: TILE_ASPECT, padding: GAP / 2 }}
+      className="active:opacity-70"
     >
-      <View className="flex-1 bg-[#0d1729] overflow-hidden">
-
-        {/* Reels tab: play the actual reel silently; no thumbnail required. */}
-        {!isPost && autoPlayVideo && videoUrl ? (
-          <Video
-            source={{ uri: videoUrl }}
-            style={{ width: "100%", height: "100%" }}
-            resizeMode={ResizeMode.COVER}
-            shouldPlay
-            isMuted
-            isLooping
-            useNativeControls={false}
-          />
-        ) : thumb ? (
-          <Image
-            source={{ uri: thumb }}
-            style={{
-              width: "100%",
-              height: "100%",
-            }}
-            resizeMode="cover"
-          />
+      <View className="flex-1 overflow-hidden bg-[#121212]">
+        {thumbUrl ? (
+          <Image source={{ uri: thumbUrl }} className="h-full w-full" resizeMode="cover" />
+        ) : videoUrl ? (
+          <VideoPoster uri={videoUrl} />
         ) : (
-          <View className="flex-1 items-center justify-center px-2">
-            {isPost && (item.caption || item.content) ? (
-              <Text
-                className="text-[#dce5f2] text-[11px] text-center"
-                numberOfLines={6}
-              >
-                {item.caption || item.content}
+          <View className="flex-1 items-center justify-center bg-[#1c1c1e] p-3">
+            {caption ? (
+              <Text className="text-center text-xs leading-4 text-[#f5f5f5]" numberOfLines={5}>
+                {caption}
               </Text>
             ) : (
-              <Ionicons
-                name="film-outline"
-                size={24}
-                color="#5d6a80"
-              />
+              <Ionicons name="image-outline" size={24} color="#737373" />
             )}
           </View>
         )}
 
-        {/* Views count */}
-        {!isPost && (
-          <View className="absolute bottom-1.5 left-1.5 right-1.5 flex-row items-center">
-            <Ionicons
-              name="play"
-              size={12}
-              color="#fff"
-            />
-
-            <Text className="text-white text-[11px] font-bold ml-1">
-              {fmt(
-                item.views_count ||
-                item.view_count ||
-                item.views ||
-                0
-              )}
-            </Text>
+        {isPost && videoUrl && (
+          <View className="absolute right-1.5 top-1.5">
+            <Ionicons name="play" size={18} color="#fff" />
           </View>
         )}
 
+        {!isPost && (
+          <View className="absolute bottom-1.5 left-1.5 flex-row items-center rounded-full bg-black/45 px-1.5 py-0.5">
+            <Ionicons name="play-outline" size={13} color="#fff" />
+            <Text className="ml-1 text-xs font-semibold text-white">{fmt(views)}</Text>
+          </View>
+        )}
       </View>
     </Pressable>
   );
 });
 
+function Skeleton({ columns }) {
+  const pulse = useRef(new Animated.Value(0.4)).current;
+
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, { toValue: 1, duration: 700, useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 0.4, duration: 700, useNativeDriver: true }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [pulse]);
+
+  return (
+    <Animated.View style={{ opacity: pulse }} className="flex-row flex-wrap">
+      {Array.from({ length: columns * 3 }, (_, i) => (
+        <View
+          key={i}
+          style={{ width: `${100 / columns}%`, aspectRatio: TILE_ASPECT, padding: GAP / 2 }}
+        >
+          <View className="flex-1 bg-[#262626]" />
+        </View>
+      ))}
+    </Animated.View>
+  );
+}
+
+function EmptyState({ tab, minHeight }) {
+  const { label, icon, empty } = TABS[tab];
+
+  return (
+    <View style={{ minHeight }} className="w-full items-center justify-center px-8 py-8">
+      <View className="h-20 w-20 items-center justify-center rounded-full border-2 border-white">
+        <Ionicons name={icon} size={36} color="#fff" />
+      </View>
+      <Text className="mt-4 text-2xl font-extrabold text-white">No {label.toLowerCase()} yet</Text>
+      <Text style={{ color: "#a8a8a8" }} className="mt-2 text-center text-sm">{empty}</Text>
+    </View>
+  );
+}
+
 export default function ProfileGrid({
-  tabs,
+  tabs = [],
   tab,
   setTab,
-  grid,
+  grid = [],
   setPlayer,
+  onPressPost,
   onLongPressItem,
   loading = false,
 }) {
-  const { width } = useWindowDimensions();
-  const slideX = useRef(new Animated.Value(0)).current;
-  const contentOpacity = useRef(new Animated.Value(1)).current;
-  const [tabBarWidth, setTabBarWidth] = useState(0);
-  const tabIndicatorX = useRef(new Animated.Value(0)).current;
-  const previousTabIndex = useRef(Array.isArray(tabs) ? tabs.indexOf(tab) : 0);
+  const window = useWindowDimensions();
+  const [measured, setMeasured] = useState(0);
+  const width = measured || Math.min(window.width, MAX_WIDTH);
+  const columns = getColumns(width);
+  const index = Math.max(tabs.indexOf(tab), 0);
+  const tabWidth = tabs.length ? width / tabs.length : 0;
 
-  // Slide the new section in from the direction of navigation.
-  useEffect(() => {
-    if (!Array.isArray(tabs)) return;
-    const nextIndex = tabs.indexOf(tab);
-    if (nextIndex < 0) return;
-    const previousIndex = previousTabIndex.current;
-    previousTabIndex.current = nextIndex;
-    if (previousIndex === nextIndex) return;
+  const slideX = useRef(new Animated.Value(0)).current;
+  const indicatorX = useRef(new Animated.Value(index * tabWidth)).current;
+  const previousIndex = useRef(index);
+
+  // Bring the new page in from the side you navigated towards.
+  useLayoutEffect(() => {
+    const previous = previousIndex.current;
+    if (previous === index) return;
+    previousIndex.current = index;
 
     slideX.stopAnimation();
-    contentOpacity.stopAnimation();
-    slideX.setValue(nextIndex > previousIndex ? width * 0.22 : -width * 0.22);
-    contentOpacity.setValue(0.72);
-    Animated.parallel([
-      Animated.timing(slideX, {
-        toValue: 0,
-        duration: 230,
-        useNativeDriver: true,
-      }),
-      Animated.timing(contentOpacity, {
-        toValue: 1,
-        duration: 230,
-        useNativeDriver: true,
-      }),
-    ]).start();
-  }, [tab, tabs, width, slideX, contentOpacity]);
+    slideX.setValue(index > previous ? width : -width);
+    Animated.timing(slideX, { toValue: 0, duration: 240, useNativeDriver: true }).start();
+  }, [index, width, slideX]);
 
-  // Animate the selected background beneath the matching top icon.
   useEffect(() => {
-    if (!Array.isArray(tabs) || !tabs.length || !tabBarWidth) return;
-    const index = tabs.indexOf(tab);
-    if (index < 0) return;
-    Animated.spring(tabIndicatorX, {
-      toValue: index * ((tabBarWidth - 8) / tabs.length),
-      speed: 22,
-      bounciness: 4,
+    Animated.spring(indicatorX, {
+      toValue: index * tabWidth,
+      speed: 20,
+      bounciness: 0,
       useNativeDriver: true,
     }).start();
-  }, [tab, tabs, tabBarWidth, tabIndicatorX]);
+  }, [index, tabWidth, indicatorX]);
 
-  // Follow the finger while swiping; only claim gestures when a tab exists
-  // in that direction so an edge swipe cannot pull the whole screen.
-  const swipeResponder = useMemo(
-    () =>
-      PanResponder.create({
-        onMoveShouldSetPanResponder: (_, gesture) => {
-          if (!Array.isArray(tabs) || !tabs.length) return false;
-          if (Math.abs(gesture.dx) <= 8 || Math.abs(gesture.dx) <= Math.abs(gesture.dy) * 1.35) return false;
-          const currentIndex = tabs.indexOf(tab);
-          const nextIndex = gesture.dx < 0 ? currentIndex + 1 : currentIndex - 1;
-          return currentIndex >= 0 && nextIndex >= 0 && nextIndex < tabs.length;
-        },
-        onPanResponderGrant: () => {
-          slideX.stopAnimation();
-          contentOpacity.stopAnimation();
-          slideX.setValue(0);
-        },
-        onPanResponderMove: (_, gesture) => {
-          const currentIndex = tabs.indexOf(tab);
-          const nextIndex = gesture.dx < 0 ? currentIndex + 1 : currentIndex - 1;
-          if (nextIndex >= 0 && nextIndex < tabs.length) {
-            slideX.setValue(gesture.dx);
-            contentOpacity.setValue(Math.max(0.72, 1 - Math.abs(gesture.dx) / Math.max(width, 1) * 0.28));
-          }
-        },
-        onPanResponderRelease: (_, gesture) => {
-          const currentIndex = tabs.indexOf(tab);
-          const nextIndex = gesture.dx < 0 ? currentIndex + 1 : currentIndex - 1;
-          const shouldSwitch = Math.abs(gesture.dx) >= 55 || Math.abs(gesture.vx) >= 0.45;
-          if (shouldSwitch && nextIndex >= 0 && nextIndex < tabs.length) {
-            Animated.timing(slideX, {
-              toValue: gesture.dx < 0 ? -width : width,
-              duration: 100,
-              useNativeDriver: true,
-            }).start(() => {
-              slideX.setValue(0);
-              contentOpacity.setValue(1);
-              setTab(tabs[nextIndex]);
-            });
-          } else {
-            Animated.parallel([
-              Animated.spring(slideX, { toValue: 0, speed: 22, bounciness: 3, useNativeDriver: true }),
-              Animated.timing(contentOpacity, { toValue: 1, duration: 140, useNativeDriver: true }),
-            ]).start();
-          }
-        },
-        onPanResponderTerminate: () => {
-          Animated.parallel([
-            Animated.spring(slideX, { toValue: 0, speed: 22, bounciness: 3, useNativeDriver: true }),
-            Animated.timing(contentOpacity, { toValue: 1, duration: 140, useNativeDriver: true }),
-          ]).start();
-        },
-      }),
-    [tabs, tab, setTab, slideX, contentOpacity, width]
-  );
+  const swipe = useMemo(() => {
+    const canGo = (dx) => {
+      const next = index + (dx < 0 ? 1 : -1);
+      return next >= 0 && next < tabs.length;
+    };
+    const snapBack = () =>
+      Animated.spring(slideX, { toValue: 0, speed: 22, bounciness: 0, useNativeDriver: true }).start();
 
-  const tileW = Math.floor(width / GRID_COLS);
-  const tileH = Math.floor(tileW * TILE_RATIO);
+    return PanResponder.create({
+      onMoveShouldSetPanResponder: (_, g) =>
+        Math.abs(g.dx) > 10 && Math.abs(g.dx) > Math.abs(g.dy) * 1.4 && canGo(g.dx),
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderGrant: () => slideX.stopAnimation(),
+      onPanResponderMove: (_, g) => slideX.setValue(canGo(g.dx) ? g.dx : 0),
+      onPanResponderRelease: (_, g) => {
+        const passed = Math.abs(g.dx) > width * 0.2 || Math.abs(g.vx) > 0.45;
+        if (!passed || !canGo(g.dx)) return snapBack();
 
-  // Open ReelPlayerModal when tapping a reel.
+        Animated.timing(slideX, {
+          toValue: g.dx < 0 ? -width : width,
+          duration: 140,
+          useNativeDriver: true,
+        }).start(({ finished }) => {
+          if (finished) setTab(tabs[index + (g.dx < 0 ? 1 : -1)]);
+        });
+      },
+      onPanResponderTerminate: snapBack,
+    });
+  }, [index, tabs, width, setTab, slideX]);
+
   const onPressItem = useCallback(
-    (item) => {
-      if (tab === "posts") return;
-
-      setPlayer?.(item);
-    },
-    [tab, setPlayer]
+    (item) => (tab === "posts" ? onPressPost?.(item) : setPlayer?.(item)),
+    [tab, onPressPost, setPlayer]
   );
 
   return (
-    <View className="mt-4" {...swipeResponder.panHandlers}>
-
-      {/* Profile tabs */}
-      <View onLayout={(event) => setTabBarWidth(event.nativeEvent.layout.width)} className="mx-4 flex-row p-1 rounded-2xl bg-[#171a1f] relative">
-        {tabBarWidth > 0 && tabs.length > 0 && (
-          <Animated.View pointerEvents="none" style={{ position: "absolute", left: 4, top: 4, bottom: 4, width: (tabBarWidth - 8) / tabs.length, borderRadius: 12, backgroundColor: "#252a32", transform: [{ translateX: tabIndicatorX }] }} />
-        )}
+    <View
+      onLayout={(e) => setMeasured(e.nativeEvent.layout.width)}
+      style={{ maxWidth: MAX_WIDTH }}
+      className="mt-3 w-full self-center overflow-hidden"
+    >
+      {/* Tab bar */}
+      <View className="flex-row border-b border-[#262626]">
         {tabs.map((t) => {
-          const on = tab === t;
-
+          const selected = t === tab;
           return (
             <Pressable
               key={t}
               onPress={() => setTab(t)}
-              accessibilityLabel={LABEL[t]}
-              className="flex-1 h-12 rounded-xl flex-row items-center justify-center" style={{ zIndex: 1 }}
+              accessibilityRole="tab"
+              accessibilityLabel={TABS[t].label}
+              accessibilityState={{ selected }}
+              className="h-12 flex-1 flex-row items-center justify-center active:opacity-60"
             >
               <Ionicons
-                name={TAB_ICONS[t]}
+                name={selected ? TABS[t].active : TABS[t].icon}
                 size={24}
-                color={on ? "#fff" : "#a0a0a0"}
+                color={selected ? "#fff" : "#737373"}
               />
+              {width >= 600 && (
+                <Text
+                  className={`ml-2 text-sm font-semibold ${selected ? "text-white" : "text-[#737373]"}`}
+                >
+                  {TABS[t].label}
+                </Text>
+              )}
             </Pressable>
           );
         })}
+        {tabWidth > 0 && (
+          <Animated.View
+            pointerEvents="none"
+            style={{
+              position: "absolute",
+              left: 0,
+              bottom: 0,
+              width: tabWidth,
+              height: 2,
+              backgroundColor: "#fff",
+              transform: [{ translateX: indicatorX }],
+            }}
+          />
+        )}
       </View>
 
+      {/* Swipeable content */}
       <Animated.View
-        style={{ transform: [{ translateX: slideX }], opacity: contentOpacity }}
+        {...swipe.panHandlers}
+        style={{ transform: [{ translateX: slideX }], minHeight: window.height * 0.5 }}
       >
-      {/* Loading skeleton */}
-      {loading ? (
-        <View
-          style={{
-            flexDirection: "row",
-            flexWrap: "wrap",
-            marginTop: 8,
-          }}
-        >
-          {Array.from({ length: 9 }, (_, i) => (
-            <View
-              key={i}
-              style={{
-                width: tileW,
-                height: tileH,
-                padding: TILE_GAP / 2,
-              }}
-            >
-              <View
-                style={{
-                  flex: 1,
-                  backgroundColor: "#151c28",
-                  borderRadius: 2,
-                }}
+        {loading ? (
+          <Skeleton columns={columns} />
+        ) : grid.length === 0 ? (
+          <EmptyState tab={tab} minHeight={window.height * 0.45} />
+        ) : (
+          <View style={{ margin: -GAP / 2, marginTop: 0 }} className="flex-row flex-wrap">
+            {grid.map((item) => (
+              <Tile
+                key={`${tab}-${item.id}`}
+                item={item}
+                tab={tab}
+                columns={columns}
+                onPress={onPressItem}
+                onLongPress={onLongPressItem}
               />
-            </View>
-          ))}
-        </View>
-      ) : grid.length === 0 ? (
-
-        /* Empty state */
-        <View className="items-center pt-12 pb-6">
-          <View className="w-16 h-16 rounded-full bg-white/5 border border-white/10 items-center justify-center mb-3">
-            <Ionicons
-              name={TAB_ICONS[tab]}
-              size={26}
-              color="#64748a"
-            />
+            ))}
           </View>
-
-          <Empty
-            text={`No ${LABEL[tab].toLowerCase()} yet.`}
-          />
-        </View>
-      ) : (
-
-        /* Profile grid */
-        <View
-          style={{
-            flexDirection: "row",
-            flexWrap: "wrap",
-            marginTop: 8,
-          }}
-        >
-          {grid.map((item) => (
-            <ReelCell
-              key={`${tab}-${item.id}`}
-              item={item}
-              width={tileW}
-              height={tileH}
-              isPost={tab === "posts"}
-              autoPlayVideo={tab === "reels"}
-              onPress={() => onPressItem(item)}
-              onLongPress={() => onLongPressItem?.(item)}
-            />
-          ))}
-        </View>
-      )}
+        )}
       </Animated.View>
-
     </View>
   );
 }

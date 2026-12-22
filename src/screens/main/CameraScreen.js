@@ -1063,7 +1063,7 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
               <Ionicons name="close" size={22} color="#fff" />
             </AnimatedPressable>
 
-            <Text className="font-extrabold tracking-tight" style={{ fontSize: fs(20) }}>
+            <Text className="font-extrabold tracking-tight" style={{ fontSize: fs(20), margin: 0, padding: 0 }}>
               <Text className="text-[#168CFF]">UTA</Text>
               <Text className="text-white">NEXA</Text>
             </Text>

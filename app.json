@@ -90,7 +90,8 @@
             "targetSdkVersion": 34
           }
         }
-      ]
+      ],
+      "expo-video"
     ],
     "platforms": [
       "ios",

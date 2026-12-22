@@ -760,8 +760,14 @@ export default function HomeScreen({ navigation }) {
                 />
               </View>
             </Pressable>
-
-            <Text className="text-[22px] font-extrabold tracking-tight">
+            <Text
+              style={{
+                marginLeft: 32,
+                fontSize: 22,
+                fontWeight: "800",
+                letterSpacing: -0.5,
+              }}
+            >
               <Text className="text-brand">UTA</Text>
               <Text className="text-white">NEXA</Text>
             </Text>

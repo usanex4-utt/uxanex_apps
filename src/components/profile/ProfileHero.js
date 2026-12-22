@@ -566,57 +566,46 @@ export const ProfileHero = ({
 
       {/* Links */}
 
-      <View className="flex-row flex-wrap items-center justify-center gap-3 mt-3">
+      <View className="flex-row items-center justify-center gap-2 mt-3">
 
         {u?.website ? (
           <Pressable
             onPress={() => Linking.openURL(
-              /^https?:\/\//i.test(u.website)
-                ? u.website
-                : `https://${u.website}`
+              /^https?:\/\//i.test(u.website) ? u.website : `https://${u.website}`
             )}
-            className="flex-row items-center gap-1.5 active:opacity-60"
+            className="flex-row items-center justify-center h-7 px-2 rounded-xl bg-[#191C24] border border-[#343945] gap-1 active:opacity-60"
           >
-            <Ionicons name="globe-outline" size={15} color="#1685FF" />
-            <Text className="text-[#1685FF] text-[12px] font-semibold">
-              Website
-            </Text>
+            <Ionicons name="globe-outline" size={13} color="#1685FF" />
+            <Text className="text-[#1685FF] text-[10px] font-semibold">Website</Text>
           </Pressable>
         ) : null}
 
         {u?.instagram ? (
           <Pressable
             onPress={() => Linking.openURL(
-              /^https?:\/\//i.test(u.instagram)
-                ? u.instagram
-                : `https://${u.instagram}`
+              /^https?:\/\//i.test(u.instagram) ? u.instagram : `https://${u.instagram}`
             )}
-            className="flex-row items-center gap-1.5 active:opacity-60"
+            className="flex-row items-center justify-center h-7 px-2 rounded-xl bg-[#191C24] border border-[#343945] gap-1 active:opacity-60"
           >
-            <Ionicons name="logo-instagram" size={15} color="#E879B9" />
-            <Text className="text-[#E879B9] text-[12px] font-semibold">
-              Instagram
-            </Text>
+            <Ionicons name="logo-instagram" size={13} color="#E879B9" />
+            <Text className="text-[#E879B9] text-[10px] font-semibold">Instagram</Text>
           </Pressable>
         ) : null}
 
         {u?.social_link ? (
           <Pressable
             onPress={() => Linking.openURL(
-              /^https?:\/\//i.test(u.social_link)
-                ? u.social_link
-                : `https://${u.social_link}`
+              /^https?:\/\//i.test(u.social_link) ? u.social_link : `https://${u.social_link}`
             )}
-            className="flex-row items-center gap-1.5 active:opacity-60"
+            className="flex-row items-center justify-center h-7 px-2 rounded-xl bg-[#191C24] border border-[#343945] gap-1 active:opacity-60"
           >
-            <Ionicons name="link-outline" size={15} color="#a9ff08" />
-            <Text className="text-[#a9ff08] text-[12px] font-semibold">
-              Social link
-            </Text>
+            <Ionicons name="link-outline" size={13} color="#a9ff08" />
+            <Text className="text-[#a9ff08] text-[10px] font-semibold">Social</Text>
           </Pressable>
         ) : null}
 
       </View>
+
 
       {/* Actions */}
 
