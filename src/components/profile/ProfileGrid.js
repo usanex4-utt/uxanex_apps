@@ -1,33 +1,129 @@
-import React, { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { View, Text, Image, Animated, Easing, Pressable, PanResponder, useWindowDimensions } from "react-native";
+import React, {
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+
+import {
+  View,
+  Text,
+  Image,
+  Animated,
+  Easing,
+  Pressable,
+  PanResponder,
+  useWindowDimensions,
+} from "react-native";
+
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useVideoPlayer, VideoView } from "expo-video";
+
 import { absUrl } from "../../api/client";
 import { fmt } from "../../lib/fmt";
 
+// =========================================================
+// PROFILE TABS
+// =========================================================
+
 const TABS = {
-  posts: { label: "Posts", icon: "grid-outline", active: "grid", empty: "Photos and posts will appear here." },
-  reels: { label: "Reels", icon: "film-outline", active: "film", empty: "Short videos will appear here." },
-  reposts: { label: "Reposts", icon: "repeat-outline", active: "repeat", empty: "Reposted content will appear here." },
-  saved: { label: "Saved", icon: "bookmark-outline", active: "bookmark", empty: "Saved items will appear here." },
+  posts: {
+    label: "Posts",
+    icon: "grid-outline",
+    active: "grid",
+    empty: "Photos and posts will appear here.",
+  },
+
+  reels: {
+    label: "Reels",
+    icon: "film-outline",
+    active: "film",
+    empty: "Short videos will appear here.",
+  },
+
+  reposts: {
+    label: "Reposts",
+    icon: "repeat-outline",
+    active: "repeat",
+    empty: "Reposted content will appear here.",
+  },
+
+  saved: {
+    label: "Saved",
+    icon: "bookmark-outline",
+    active: "bookmark",
+    empty: "Saved items will appear here.",
+  },
 };
 
-const MAX_WIDTH = 935; // Instagram's desktop content width
-const TILE_ASPECT = 3 / 4; // width / height
+const DEFAULT_TABS = ["posts", "reels", "reposts", "saved"];
+
+const MAX_WIDTH = 935;
+const TILE_ASPECT = 3 / 4;
 const GAP = 2;
 
-const getColumns = (w) => (w >= 900 ? 5 : w >= 600 ? 4 : 3);
+const getColumns = (width) =>
+  width >= 900 ? 5 : width >= 600 ? 4 : 3;
+
+// =========================================================
+// SAFE TAB CONFIGURATION
+// =========================================================
+
+const getValidTabs = (tabs) => {
+  if (!Array.isArray(tabs)) {
+    return DEFAULT_TABS;
+  }
+
+  const validTabs = tabs.filter(
+    (item) =>
+      typeof item === "string" &&
+      Object.prototype.hasOwnProperty.call(TABS, item)
+  );
+
+  return validTabs.length ? validTabs : DEFAULT_TABS;
+};
+
+const getTabConfig = (tab) => {
+  if (
+    typeof tab === "string" &&
+    Object.prototype.hasOwnProperty.call(TABS, tab)
+  ) {
+    return TABS[tab];
+  }
+
+  return TABS.posts;
+};
+
+// =========================================================
+// MEDIA HELPERS
+// =========================================================
 
 const getMedia = (item) => {
   const type = String(item?.media_type || "");
-  const media = typeof item?.media_url === "string" ? item.media_url : "";
-  const video = typeof item?.video_url === "string" && item.video_url
-    ? item.video_url
-    : type.startsWith("video") ? media : "";
-  const thumb = typeof item?.thumbnail_url === "string" && item.thumbnail_url
-    ? item.thumbnail_url
-    : type.startsWith("image") ? media : "";
+
+  const media =
+    typeof item?.media_url === "string"
+      ? item.media_url
+      : "";
+
+  const video =
+    typeof item?.video_url === "string" && item.video_url
+      ? item.video_url
+      : type.startsWith("video")
+        ? media
+        : "";
+
+  const thumb =
+    typeof item?.thumbnail_url === "string" &&
+    item.thumbnail_url
+      ? item.thumbnail_url
+      : type.startsWith("image")
+        ? media
+        : "";
 
   return {
     videoUrl: video ? absUrl(video) : null,
@@ -35,17 +131,26 @@ const getMedia = (item) => {
   };
 };
 
-// Paused first frame, used only when a video has no thumbnail.
+// =========================================================
+// VIDEO POSTER
+// =========================================================
+
 function VideoPoster({ uri }) {
   const player = useVideoPlayer(uri, (p) => {
     p.muted = true;
   });
 
   return (
-    <View pointerEvents="none" className="h-full w-full">
+    <View
+      pointerEvents="none"
+      className="h-full w-full"
+    >
       <VideoView
         player={player}
-        style={{ width: "100%", height: "100%" }}
+        style={{
+          width: "100%",
+          height: "100%",
+        }}
         contentFit="cover"
         nativeControls={false}
         surfaceType="textureView"
@@ -54,60 +159,119 @@ function VideoPoster({ uri }) {
   );
 }
 
-const Tile = memo(function Tile({ item, tab, columns, onPress, onLongPress }) {
+// =========================================================
+// PROFILE GRID TILE
+// =========================================================
+
+const Tile = memo(function Tile({
+  item,
+  tab,
+  columns,
+  onPress,
+  onLongPress,
+}) {
   const { videoUrl, thumbUrl } = getMedia(item);
+
   const isPost = tab === "posts";
+
   const caption = item?.caption || item?.content;
-  const views = item?.views_count ?? item?.view_count ?? item?.views ?? 0;
+
+  const views =
+    item?.views_count ??
+    item?.view_count ??
+    item?.views ??
+    0;
+
+  const tabConfig = getTabConfig(tab);
 
   return (
     <Pressable
-      onPress={() => onPress(item)}
+      onPress={() => onPress?.(item)}
       onLongPress={() => onLongPress?.(item)}
       delayLongPress={350}
       accessibilityRole="button"
-      accessibilityLabel={caption || `${TABS[tab].label} item`}
-      style={{ width: `${100 / columns}%`, aspectRatio: TILE_ASPECT, padding: GAP / 2 }}
+      accessibilityLabel={
+        caption || `${tabConfig.label} item`
+      }
+      style={{
+        width: `${100 / columns}%`,
+        aspectRatio: TILE_ASPECT,
+        padding: GAP / 2,
+      }}
       className="active:opacity-70"
     >
       <View className="flex-1 overflow-hidden bg-[#121212]">
+
         {thumbUrl ? (
-          <Image source={{ uri: thumbUrl }} className="h-full w-full" resizeMode="cover" />
+          <Image
+            source={{ uri: thumbUrl }}
+            className="h-full w-full"
+            resizeMode="cover"
+          />
         ) : videoUrl ? (
           <VideoPoster uri={videoUrl} />
         ) : (
           <View className="flex-1 items-center justify-center bg-[#1c1c1e] p-3">
+
             {caption ? (
-              <Text className="text-center text-xs leading-4 text-[#f5f5f5]" numberOfLines={5}>
+              <Text
+                className="text-center text-xs leading-4 text-[#f5f5f5]"
+                numberOfLines={5}
+              >
                 {caption}
               </Text>
             ) : (
-              <Ionicons name="image-outline" size={24} color="#737373" />
+              <Ionicons
+                name="image-outline"
+                size={24}
+                color="#737373"
+              />
             )}
+
           </View>
         )}
 
         {isPost && videoUrl && (
           <View className="absolute right-1.5 top-1.5">
-            <Ionicons name="play" size={18} color="#fff" />
+            <Ionicons
+              name="play"
+              size={18}
+              color="#fff"
+            />
           </View>
         )}
 
         {!isPost && (
           <View className="absolute bottom-1.5 left-1.5 flex-row items-center rounded-full bg-black/45 px-1.5 py-0.5">
-            <Ionicons name="play-outline" size={13} color="#fff" />
-            <Text className="ml-1 text-xs font-semibold text-white">{fmt(views)}</Text>
+
+            <Ionicons
+              name="play-outline"
+              size={13}
+              color="#fff"
+            />
+
+            <Text className="ml-1 text-xs font-semibold text-white">
+              {fmt(views)}
+            </Text>
+
           </View>
         )}
+
       </View>
     </Pressable>
   );
 });
 
-// Dark 3-row grid placeholder with a soft shimmer sweeping left to right.
+// =========================================================
+// LOADING SKELETON
+// =========================================================
+
 function Skeleton({ columns }) {
   const [width, setWidth] = useState(0);
-  const progress = useRef(new Animated.Value(0)).current;
+
+  const progress = useRef(
+    new Animated.Value(0)
+  ).current;
 
   useEffect(() => {
     const loop = Animated.loop(
@@ -118,11 +282,14 @@ function Skeleton({ columns }) {
         useNativeDriver: true,
       })
     );
+
     loop.start();
+
     return () => loop.stop();
   }, [progress]);
 
   const bandWidth = width * 0.6;
+
   const translateX = progress.interpolate({
     inputRange: [0, 1],
     outputRange: [-bandWidth, width],
@@ -130,19 +297,34 @@ function Skeleton({ columns }) {
 
   return (
     <View
-      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-      style={{ margin: -GAP / 2, marginTop: 0 }}
+      onLayout={(e) =>
+        setWidth(e.nativeEvent.layout.width)
+      }
+      style={{
+        margin: -GAP / 2,
+        marginTop: 0,
+      }}
       className="overflow-hidden bg-[#06070B]"
     >
+
       <View className="flex-row flex-wrap">
-        {Array.from({ length: columns * 3 }, (_, i) => (
-          <View
-            key={i}
-            style={{ width: `${100 / columns}%`, aspectRatio: TILE_ASPECT, padding: GAP / 2 }}
-          >
-            <View className="flex-1 bg-[#0D111A]" />
-          </View>
-        ))}
+
+        {Array.from(
+          { length: columns * 3 },
+          (_, i) => (
+            <View
+              key={i}
+              style={{
+                width: `${100 / columns}%`,
+                aspectRatio: TILE_ASPECT,
+                padding: GAP / 2,
+              }}
+            >
+              <View className="flex-1 bg-[#0D111A]" />
+            </View>
+          )
+        )}
+
       </View>
 
       {width > 0 && (
@@ -158,33 +340,66 @@ function Skeleton({ columns }) {
           }}
         >
           <LinearGradient
-            colors={["rgba(148,163,184,0)", "rgba(148,163,184,0.08)", "rgba(148,163,184,0)"]}
+            colors={[
+              "rgba(148,163,184,0)",
+              "rgba(148,163,184,0.08)",
+              "rgba(148,163,184,0)",
+            ]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 0 }}
             style={{ flex: 1 }}
           />
         </Animated.View>
       )}
+
     </View>
   );
 }
+
+// =========================================================
+// EMPTY STATE
+// =========================================================
 
 function EmptyState({ tab, minHeight }) {
-  const { label, icon, empty } = TABS[tab];
+  const config = getTabConfig(tab);
 
   return (
-    <View style={{ minHeight }} className="w-full items-center justify-center px-8 py-8">
+    <View
+      style={{ minHeight }}
+      className="w-full items-center justify-center px-8 py-8"
+    >
+
       <View className="h-20 w-20 items-center justify-center rounded-full border-2 border-white">
-        <Ionicons name={icon} size={36} color="#fff" />
+
+        <Ionicons
+          name={config.icon}
+          size={36}
+          color="#fff"
+        />
+
       </View>
-      <Text className="mt-4 text-2xl font-extrabold text-white">No {label.toLowerCase()} yet</Text>
-      <Text style={{ color: "#a8a8a8" }} className="mt-2 text-center text-sm">{empty}</Text>
+
+      <Text className="mt-4 text-2xl font-extrabold text-white">
+        No {config.label.toLowerCase()} yet
+      </Text>
+
+      <Text
+        style={{ color: "#a8a8a8" }}
+        className="mt-2 text-center text-sm"
+      >
+        {config.empty}
+      </Text>
+
     </View>
   );
 }
 
+// =========================================================
+// MAIN PROFILE GRID
+// =========================================================
+
 export default function ProfileGrid({
-  tabs = [],
+  tabs = DEFAULT_TABS,
   tab,
   setTab,
   grid = [],
@@ -194,26 +409,72 @@ export default function ProfileGrid({
   loading = false,
 }) {
   const window = useWindowDimensions();
-  const [measured, setMeasured] = useState(0);
-  const width = measured || Math.min(window.width, MAX_WIDTH);
-  const columns = getColumns(width);
-  const index = Math.max(tabs.indexOf(tab), 0);
-  const tabWidth = tabs.length ? width / tabs.length : 0;
 
-  const slideX = useRef(new Animated.Value(0)).current;
-  const indicatorX = useRef(new Animated.Value(index * tabWidth)).current;
+  const [measured, setMeasured] = useState(0);
+
+  // Normalize incoming tabs.
+  const validTabs = useMemo(
+    () => getValidTabs(tabs),
+    [tabs]
+  );
+
+  // Ensure selected tab exists.
+  const activeTab = validTabs.includes(tab)
+    ? tab
+    : validTabs[0];
+
+  const width =
+    measured ||
+    Math.min(window.width, MAX_WIDTH);
+
+  const columns = getColumns(width);
+
+  const index = Math.max(
+    validTabs.indexOf(activeTab),
+    0
+  );
+
+  const tabWidth = width / validTabs.length;
+
+  const slideX = useRef(
+    new Animated.Value(0)
+  ).current;
+
+  const indicatorX = useRef(
+    new Animated.Value(index * tabWidth)
+  ).current;
+
   const previousIndex = useRef(index);
 
-  // Bring the new page in from the side you navigated towards.
+  // =====================================================
+  // PAGE SLIDE ANIMATION
+  // =====================================================
+
   useLayoutEffect(() => {
     const previous = previousIndex.current;
-    if (previous === index) return;
+
+    if (previous === index) {
+      return;
+    }
+
     previousIndex.current = index;
 
     slideX.stopAnimation();
-    slideX.setValue(index > previous ? width : -width);
-    Animated.timing(slideX, { toValue: 0, duration: 240, useNativeDriver: true }).start();
+
+    slideX.setValue(
+      index > previous ? width : -width
+    );
+
+    Animated.timing(slideX, {
+      toValue: 0,
+      duration: 240,
+      useNativeDriver: true,
+    }).start();
   }, [index, width, slideX]);
+
+  // =====================================================
+  // TAB INDICATOR ANIMATION
+  // =====================================================
 
   useEffect(() => {
     Animated.spring(indicatorX, {
@@ -224,75 +485,162 @@ export default function ProfileGrid({
     }).start();
   }, [index, tabWidth, indicatorX]);
 
+  // =====================================================
+  // SWIPE NAVIGATION
+  // =====================================================
+
   const swipe = useMemo(() => {
     const canGo = (dx) => {
-      const next = index + (dx < 0 ? 1 : -1);
-      return next >= 0 && next < tabs.length;
+      const next =
+        index + (dx < 0 ? 1 : -1);
+
+      return (
+        next >= 0 &&
+        next < validTabs.length
+      );
     };
-    const snapBack = () =>
-      Animated.spring(slideX, { toValue: 0, speed: 22, bounciness: 0, useNativeDriver: true }).start();
+
+    const snapBack = () => {
+      Animated.spring(slideX, {
+        toValue: 0,
+        speed: 22,
+        bounciness: 0,
+        useNativeDriver: true,
+      }).start();
+    };
 
     return PanResponder.create({
-      onMoveShouldSetPanResponder: (_, g) =>
-        Math.abs(g.dx) > 10 && Math.abs(g.dx) > Math.abs(g.dy) * 1.4 && canGo(g.dx),
+      onMoveShouldSetPanResponder: (_, gesture) =>
+        Math.abs(gesture.dx) > 10 &&
+        Math.abs(gesture.dx) >
+          Math.abs(gesture.dy) * 1.4 &&
+        canGo(gesture.dx),
+
       onPanResponderTerminationRequest: () => false,
-      onPanResponderGrant: () => slideX.stopAnimation(),
-      onPanResponderMove: (_, g) => slideX.setValue(canGo(g.dx) ? g.dx : 0),
-      onPanResponderRelease: (_, g) => {
-        const passed = Math.abs(g.dx) > width * 0.2 || Math.abs(g.vx) > 0.45;
-        if (!passed || !canGo(g.dx)) return snapBack();
+
+      onPanResponderGrant: () => {
+        slideX.stopAnimation();
+      },
+
+      onPanResponderMove: (_, gesture) => {
+        slideX.setValue(
+          canGo(gesture.dx)
+            ? gesture.dx
+            : 0
+        );
+      },
+
+      onPanResponderRelease: (_, gesture) => {
+        const passed =
+          Math.abs(gesture.dx) > width * 0.2 ||
+          Math.abs(gesture.vx) > 0.45;
+
+        if (!passed || !canGo(gesture.dx)) {
+          return snapBack();
+        }
+
+        const nextIndex =
+          index + (gesture.dx < 0 ? 1 : -1);
 
         Animated.timing(slideX, {
-          toValue: g.dx < 0 ? -width : width,
+          toValue:
+            gesture.dx < 0 ? -width : width,
           duration: 140,
           useNativeDriver: true,
         }).start(({ finished }) => {
-          if (finished) setTab(tabs[index + (g.dx < 0 ? 1 : -1)]);
+          if (finished) {
+            setTab?.(validTabs[nextIndex]);
+          }
         });
       },
+
       onPanResponderTerminate: snapBack,
     });
-  }, [index, tabs, width, setTab, slideX]);
+  }, [
+    index,
+    validTabs,
+    width,
+    setTab,
+    slideX,
+  ]);
+
+  // =====================================================
+  // ITEM PRESS
+  // =====================================================
 
   const onPressItem = useCallback(
-    (item) => (tab === "posts" ? onPressPost?.(item) : setPlayer?.(item)),
-    [tab, onPressPost, setPlayer]
+    (item) => {
+      if (activeTab === "posts") {
+        onPressPost?.(item);
+      } else {
+        setPlayer?.(item);
+      }
+    },
+    [activeTab, onPressPost, setPlayer]
   );
+
+  // =====================================================
+  // RENDER
+  // =====================================================
 
   return (
     <View
-      onLayout={(e) => setMeasured(e.nativeEvent.layout.width)}
+      onLayout={(e) =>
+        setMeasured(e.nativeEvent.layout.width)
+      }
       style={{ maxWidth: MAX_WIDTH }}
       className="mt-3 w-full self-center overflow-hidden"
     >
-      {/* Tab bar */}
+
+      {/* TAB BAR */}
+
       <View className="flex-row border-b border-[#262626]">
-        {tabs.map((t) => {
-          const selected = t === tab;
+
+        {validTabs.map((t) => {
+          const config = getTabConfig(t);
+
+          const selected = t === activeTab;
+
           return (
             <Pressable
               key={t}
-              onPress={() => setTab(t)}
+              onPress={() => setTab?.(t)}
               accessibilityRole="tab"
-              accessibilityLabel={TABS[t].label}
+              accessibilityLabel={config.label}
               accessibilityState={{ selected }}
               className="h-12 flex-1 flex-row items-center justify-center active:opacity-60"
             >
+
               <Ionicons
-                name={selected ? TABS[t].active : TABS[t].icon}
+                name={
+                  selected
+                    ? config.active
+                    : config.icon
+                }
                 size={24}
-                color={selected ? "#fff" : "#737373"}
+                color={
+                  selected
+                    ? "#fff"
+                    : "#737373"
+                }
               />
+
               {width >= 600 && (
                 <Text
-                  className={`ml-2 text-sm font-semibold ${selected ? "text-white" : "text-[#737373]"}`}
+                  className={`ml-2 text-sm font-semibold ${
+                    selected
+                      ? "text-white"
+                      : "text-[#737373]"
+                  }`}
                 >
-                  {TABS[t].label}
+                  {config.label}
                 </Text>
               )}
+
             </Pressable>
           );
         })}
+
         {tabWidth > 0 && (
           <Animated.View
             pointerEvents="none"
@@ -303,36 +651,68 @@ export default function ProfileGrid({
               width: tabWidth,
               height: 2,
               backgroundColor: "#fff",
-              transform: [{ translateX: indicatorX }],
+              transform: [
+                { translateX: indicatorX },
+              ],
             }}
           />
         )}
+
       </View>
 
-      {/* Swipeable content */}
+      {/* SWIPEABLE CONTENT */}
+
       <Animated.View
         {...swipe.panHandlers}
-        style={{ transform: [{ translateX: slideX }], minHeight: window.height * 0.5 }}
+        style={{
+          transform: [{ translateX: slideX }],
+          minHeight: window.height * 0.5,
+        }}
       >
+
         {loading ? (
           <Skeleton columns={columns} />
-        ) : grid.length === 0 ? (
-          <EmptyState tab={tab} minHeight={window.height * 0.45} />
+        ) : !Array.isArray(grid) ||
+          grid.length === 0 ? (
+          <EmptyState
+            tab={activeTab}
+            minHeight={window.height * 0.45}
+          />
         ) : (
-          <View style={{ margin: -GAP / 2, marginTop: 0 }} className="flex-row flex-wrap">
-            {grid.map((item) => (
-              <Tile
-                key={`${tab}-${item.id}`}
-                item={item}
-                tab={tab}
-                columns={columns}
-                onPress={onPressItem}
-                onLongPress={onLongPressItem}
-              />
-            ))}
+          <View
+            style={{
+              margin: -GAP / 2,
+              marginTop: 0,
+            }}
+            className="flex-row flex-wrap"
+          >
+
+            {grid
+              .filter(
+                (item) =>
+                  item &&
+                  typeof item === "object"
+              )
+              .map((item, i) => (
+                <Tile
+                  key={
+                    item.id != null
+                      ? `${activeTab}-${item.id}`
+                      : `${activeTab}-${i}`
+                  }
+                  item={item}
+                  tab={activeTab}
+                  columns={columns}
+                  onPress={onPressItem}
+                  onLongPress={onLongPressItem}
+                />
+              ))}
+
           </View>
         )}
+
       </Animated.View>
+
     </View>
   );
 }
