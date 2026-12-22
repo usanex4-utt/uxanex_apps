@@ -1,4 +1,13 @@
-// ICE servers — same as stranger chat + one extra
+
+// =========================================================
+// USANEX — WEBRTC CONFIGURATION
+// File: src/lib/webrtc/webrtcConfig.js
+// =========================================================
+
+// ---------------------------------------------------------
+// ICE SERVERS
+// ---------------------------------------------------------
+
 export const ICE_SERVERS = {
   iceServers: [
     { urls: "stun:stun.l.google.com:19302" },
@@ -9,8 +18,17 @@ export const ICE_SERVERS = {
   ],
 };
 
-// Auto-reject a ringing call after 30s of no answer
-export const CALL_RING_TIMEOUT_MS = 30_000;
+// ---------------------------------------------------------
+// CALL TIMINGS
+// Compatible with Node calling backend.
+// ---------------------------------------------------------
 
-// If the call isn't "connected" within this window after accept, abort
+export const CALL_RING_TIMEOUT_MS = 45_000;
+
+export const CALL_HEARTBEAT_INTERVAL_MS = 15_000;
+
 export const CALL_CONNECT_TIMEOUT_MS = 45_000;
+
+export const CALL_SOCKET_TIMEOUT_MS = 8_000;
+
+export const CALL_NETWORK_RECOVERY_MS = 8_000;

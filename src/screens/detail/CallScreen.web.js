@@ -1,6 +1,14 @@
+
 // src/screens/detail/CallScreen.web.js
+
 import React, { useEffect, useRef } from "react";
-import { View, Text, Pressable, StyleSheet, Image } from "react-native";
+import {
+  View,
+  Text,
+  Pressable,
+  StyleSheet,
+  Image,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { absUrl } from "../../api/client";
@@ -8,18 +16,28 @@ import { absUrl } from "../../api/client";
 const fmtDuration = (s) => {
   const m = Math.floor(s / 60);
   const sec = s % 60;
+
   return `${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
 };
 
-function VideoEl({ stream, muted, mirror, style }) {
+function VideoEl({ stream, muted, mirror, style, contain = false }) {
   const ref = useRef(null);
+
   useEffect(() => {
     const el = ref.current;
+
     if (!el) return;
-    if (el.srcObject !== stream) el.srcObject = stream || null;
+
+    if (el.srcObject !== stream) {
+      el.srcObject = stream || null;
+    }
+
     if (stream) {
-      const p = el.play?.();
-      if (p && typeof p.catch === "function") p.catch(() => {});
+      const playPromise = el.play?.();
+
+      if (playPromise?.catch) {
+        playPromise.catch(() => {});
+      }
     }
   }, [stream]);
 
@@ -31,7 +49,7 @@ function VideoEl({ stream, muted, mirror, style }) {
       muted={!!muted}
       style={{
         ...StyleSheet.flatten(style),
-        objectFit: "cover",
+        objectFit: contain ? "contain" : "cover",
         transform: mirror ? "scaleX(-1)" : "none",
         backgroundColor: "#000",
         width: "100%",
@@ -43,10 +61,24 @@ function VideoEl({ stream, muted, mirror, style }) {
 
 export default function CallScreen({ rtc }) {
   const {
-    callState, callType, peer, localStream, remoteStream,
-    isMuted, isVideoEnabled, callDuration,
-    endCall, toggleMute, toggleVideo, switchCamera,
-    acceptCall, rejectCall, isIncoming,
+    callState,
+    callType,
+    peer,
+    localStream,
+    remoteStream,
+    isMuted,
+    isVideoEnabled,
+    isScreenSharing,
+    callDuration,
+    endCall,
+    toggleMute,
+    toggleVideo,
+    switchCamera,
+    startScreenShare,
+    stopScreenShare,
+    acceptCall,
+    rejectCall,
+    isIncoming,
   } = rtc;
 
   const isVideo = callType === "video";
@@ -58,72 +90,221 @@ export default function CallScreen({ rtc }) {
 
   return (
     <View style={styles.root}>
+      {/* Remote video */}
       {remoteStream && isVideo ? (
-        <VideoEl stream={remoteStream} style={StyleSheet.absoluteFill} />
+        <VideoEl
+          stream={remoteStream}
+          style={StyleSheet.absoluteFill}
+          contain={true}
+        />
       ) : (
         <View style={styles.audioFallback}>
           {peerPhoto ? (
-            <Image source={{ uri: peerPhoto }} style={styles.bigAvatar} />
+            <Image
+              source={{ uri: peerPhoto }}
+              style={styles.bigAvatar}
+            />
           ) : (
             <View style={[styles.bigAvatar, styles.avatarFallback]}>
-              <Text style={styles.bigInitial}>{peerInitial}</Text>
+              <Text style={styles.bigInitial}>
+                {peerInitial}
+              </Text>
             </View>
           )}
-          <Text style={styles.peerName}>{peer?.name || "Unknown"}</Text>
+
+          <Text style={styles.peerName}>
+            {peer?.name || "Unknown"}
+          </Text>
+
           <Text style={styles.stateLabel}>
-            {connected ? fmtDuration(callDuration)
-              : callState === "calling" ? "Calling…"
-              : callState === "connecting" ? "Connecting…"
+            {connected
+              ? fmtDuration(callDuration)
+              : callState === "calling"
+              ? "Calling…"
+              : callState === "connecting"
+              ? "Connecting…"
               : "Ringing…"}
           </Text>
         </View>
       )}
 
+      {/* Local camera / screen preview */}
       {isVideo && localStream && connected && (
-        <View style={styles.pip}>
-          <VideoEl stream={localStream} muted mirror style={{ flex: 1 }} />
+        <View style={[styles.pip, isScreenSharing && styles.screenPip]}>
+          <VideoEl
+            stream={localStream}
+            muted
+            mirror={!isScreenSharing}
+            contain={isScreenSharing}
+            style={{ flex: 1 }}
+          />
+
+          {isScreenSharing && (
+            <View style={styles.sharingLabel}>
+              <Ionicons
+                name="desktop-outline"
+                size={12}
+                color="#fff"
+              />
+              <Text style={styles.sharingLabelText}>
+                Sharing screen
+              </Text>
+            </View>
+          )}
         </View>
       )}
 
+      {/* Top bar */}
       <SafeAreaView edges={["top"]} style={styles.topBar}>
-        {connected && isVideo && (
-          <Text style={styles.durationTop}>{fmtDuration(callDuration)}</Text>
+        {connected && (
+          <View style={styles.statusPill}>
+            <View style={styles.liveDot} />
+
+            <Text style={styles.durationTop}>
+              {fmtDuration(callDuration)}
+            </Text>
+          </View>
         )}
       </SafeAreaView>
 
+      {/* Bottom controls */}
       <SafeAreaView edges={["bottom"]} style={styles.bottomBar}>
         {incoming ? (
           <View style={styles.row}>
-            <Pressable style={[styles.circle, styles.circleRed]} onPress={rejectCall}>
-              <Ionicons name="call" size={26} color="#fff" style={{ transform: [{ rotate: "135deg" }] }} />
+            <Pressable
+              style={[styles.circle, styles.circleRed]}
+              onPress={rejectCall}
+            >
+              <Ionicons
+                name="call"
+                size={26}
+                color="#fff"
+                style={{ transform: [{ rotate: "135deg" }] }}
+              />
             </Pressable>
-            <Pressable style={[styles.circle, styles.circleGreen]} onPress={acceptCall}>
+
+            <Pressable
+              style={[styles.circle, styles.circleGreen]}
+              onPress={acceptCall}
+            >
               <Ionicons name="call" size={26} color="#fff" />
             </Pressable>
           </View>
         ) : connected ? (
-          <View style={styles.row}>
-            <Pressable style={[styles.smallCircle, isMuted && styles.smallActive]} onPress={toggleMute}>
-              <Ionicons name={isMuted ? "mic-off" : "mic"} size={22} color="#fff" />
-            </Pressable>
-            {isVideo && (
-              <Pressable style={[styles.smallCircle, !isVideoEnabled && styles.smallActive]} onPress={toggleVideo}>
-                <Ionicons name={isVideoEnabled ? "videocam" : "videocam-off"} size={22} color="#fff" />
+          <View style={styles.controlsPanel}>
+            <View style={styles.row}>
+              {/* Microphone */}
+              <Pressable
+                style={[
+                  styles.smallCircle,
+                  isMuted && styles.smallActive,
+                ]}
+                onPress={toggleMute}
+              >
+                <Ionicons
+                  name={isMuted ? "mic-off" : "mic"}
+                  size={22}
+                  color="#fff"
+                />
               </Pressable>
-            )}
-            {isVideo && (
-              <Pressable style={styles.smallCircle} onPress={switchCamera}>
-                <Ionicons name="camera-reverse" size={22} color="#fff" />
+
+              {/* Camera */}
+              {isVideo && (
+                <Pressable
+                  style={[
+                    styles.smallCircle,
+                    !isVideoEnabled && styles.smallActive,
+                  ]}
+                  onPress={toggleVideo}
+                >
+                  <Ionicons
+                    name={
+                      isVideoEnabled
+                        ? "videocam"
+                        : "videocam-off"
+                    }
+                    size={22}
+                    color="#fff"
+                  />
+                </Pressable>
+              )}
+
+              {/* Camera switch */}
+              {isVideo && (
+                <Pressable
+                  style={styles.smallCircle}
+                  onPress={switchCamera}
+                >
+                  <Ionicons
+                    name="camera-reverse"
+                    size={22}
+                    color="#fff"
+                  />
+                </Pressable>
+              )}
+
+              {/* Screen sharing */}
+              {isVideo && (
+                <Pressable
+                  style={[
+                    styles.smallCircle,
+                    isScreenSharing && styles.screenActive,
+                  ]}
+                  onPress={
+                    isScreenSharing
+                      ? stopScreenShare
+                      : startScreenShare
+                  }
+                >
+                  <Ionicons
+                    name={
+                      isScreenSharing
+                        ? "stop-circle"
+                        : "desktop-outline"
+                    }
+                    size={22}
+                    color="#fff"
+                  />
+                </Pressable>
+              )}
+
+              {/* End call */}
+              <Pressable
+                style={[styles.smallCircle, styles.circleRed]}
+                onPress={endCall}
+              >
+                <Ionicons
+                  name="call"
+                  size={22}
+                  color="#fff"
+                  style={{ transform: [{ rotate: "135deg" }] }}
+                />
               </Pressable>
+            </View>
+
+            {isScreenSharing && (
+              <Text style={styles.screenStatus}>
+                <Ionicons
+                  name="radio-button-on"
+                  size={10}
+                  color="#a78bfa"
+                />
+                {" "}Your screen is being shared
+              </Text>
             )}
-            <Pressable style={[styles.smallCircle, styles.circleRed]} onPress={endCall}>
-              <Ionicons name="call" size={22} color="#fff" style={{ transform: [{ rotate: "135deg" }] }} />
-            </Pressable>
           </View>
         ) : (
           <View style={styles.row}>
-            <Pressable style={[styles.circle, styles.circleRed]} onPress={endCall}>
-              <Ionicons name="call" size={26} color="#fff" style={{ transform: [{ rotate: "135deg" }] }} />
+            <Pressable
+              style={[styles.circle, styles.circleRed]}
+              onPress={endCall}
+            >
+              <Ionicons
+                name="call"
+                size={26}
+                color="#fff"
+                style={{ transform: [{ rotate: "135deg" }] }}
+              />
             </Pressable>
           </View>
         )}
@@ -133,21 +314,177 @@ export default function CallScreen({ rtc }) {
 }
 
 const styles = StyleSheet.create({
-  root: { ...StyleSheet.absoluteFillObject, backgroundColor: "#05070b", zIndex: 9998, elevation: 9998 },
-  audioFallback: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
-  bigAvatar: { width: 140, height: 140, borderRadius: 70, backgroundColor: "#1e2534" },
-  avatarFallback: { alignItems: "center", justifyContent: "center" },
-  bigInitial: { color: "#fff", fontSize: 56, fontWeight: "800" },
-  peerName: { color: "#fff", fontSize: 24, fontWeight: "800", marginTop: 20 },
-  stateLabel: { color: "#9aa7bb", fontSize: 15, marginTop: 8 },
-  pip: { position: "absolute", top: 72, right: 16, width: 110, height: 150, borderRadius: 14, overflow: "hidden", borderWidth: 2, borderColor: "rgba(255,255,255,0.4)", backgroundColor: "#000" },
-  topBar: { position: "absolute", top: 0, left: 0, right: 0, alignItems: "center", paddingVertical: 12 },
-  durationTop: { color: "#fff", fontSize: 14, fontWeight: "700", backgroundColor: "rgba(0,0,0,0.45)", paddingHorizontal: 12, paddingVertical: 5, borderRadius: 12 },
-  bottomBar: { position: "absolute", left: 0, right: 0, bottom: 0, paddingVertical: 24 },
-  row: { flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 18 },
-  circle: { width: 68, height: 68, borderRadius: 34, alignItems: "center", justifyContent: "center" },
-  smallCircle: { width: 54, height: 54, borderRadius: 27, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.18)" },
-  smallActive: { backgroundColor: "rgba(255,255,255,0.5)" },
-  circleRed: { backgroundColor: "#e53950" },
-  circleGreen: { backgroundColor: "#22c55e" },
+  root: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "#05070b",
+    zIndex: 9998,
+    elevation: 9998,
+  },
+
+  audioFallback: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 24,
+  },
+
+  bigAvatar: {
+    width: 140,
+    height: 140,
+    borderRadius: 70,
+    backgroundColor: "#1e2534",
+  },
+
+  avatarFallback: {
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  bigInitial: {
+    color: "#fff",
+    fontSize: 56,
+    fontWeight: "800",
+  },
+
+  peerName: {
+    color: "#fff",
+    fontSize: 24,
+    fontWeight: "800",
+    marginTop: 20,
+  },
+
+  stateLabel: {
+    color: "#9aa7bb",
+    fontSize: 15,
+    marginTop: 8,
+  },
+
+  pip: {
+    position: "absolute",
+    top: 72,
+    right: 16,
+    width: 110,
+    height: 150,
+    borderRadius: 14,
+    overflow: "hidden",
+    borderWidth: 2,
+    borderColor: "rgba(255,255,255,0.4)",
+    backgroundColor: "#000",
+  },
+
+  screenPip: {
+    width: 180,
+    height: 130,
+  },
+
+  sharingLabel: {
+    position: "absolute",
+    bottom: 5,
+    left: 5,
+    right: 5,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 5,
+    paddingVertical: 5,
+    borderRadius: 7,
+    backgroundColor: "rgba(109,40,217,0.9)",
+  },
+
+  sharingLabelText: {
+    color: "#fff",
+    fontSize: 10,
+    fontWeight: "700",
+  },
+
+  topBar: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    alignItems: "center",
+    paddingVertical: 12,
+  },
+
+  statusPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: "rgba(0,0,0,0.55)",
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 20,
+  },
+
+  liveDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: "#22c55e",
+  },
+
+  durationTop: {
+    color: "#fff",
+    fontSize: 14,
+    fontWeight: "700",
+  },
+
+  bottomBar: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingVertical: 24,
+  },
+
+  controlsPanel: {
+    alignItems: "center",
+    gap: 12,
+  },
+
+  row: {
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+    gap: 14,
+  },
+
+  circle: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  smallCircle: {
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(255,255,255,0.18)",
+  },
+
+  smallActive: {
+    backgroundColor: "#64748b",
+  },
+
+  screenActive: {
+    backgroundColor: "#7c3aed",
+  },
+
+  circleRed: {
+    backgroundColor: "#e53950",
+  },
+
+  circleGreen: {
+    backgroundColor: "#22c55e",
+  },
+
+  screenStatus: {
+    color: "#ddd6fe",
+    fontSize: 12,
+    fontWeight: "600",
+  },
 });
