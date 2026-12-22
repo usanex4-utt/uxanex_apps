@@ -9,7 +9,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { api, absUrl } from "../../api/client";
 import { EP } from "../../api/endpoints";
-
+import PostSkeleton from "./PostSkeleton";
 const getPosts = (res) => {
     if (Array.isArray(res)) return res;
     return [res?.posts, res?.items, res?.results, res?.feed, res?.data?.posts, res?.data]
@@ -34,7 +34,7 @@ const pickUrl = (item) =>
     typeof item === "string"
         ? item
         : item?.url || item?.ufsUrl || item?.ufs_url || item?.media_url ||
-          item?.file_url || item?.image_url || item?.src;
+        item?.file_url || item?.image_url || item?.src;
 
 const getMedia = (post) => {
     const source = post?.media ?? post?.images ?? post?.attachments ?? [];
@@ -369,24 +369,16 @@ export default function PostsScreen({ navigation }) {
                 <View className="flex-row items-center gap-3">
                     <Pressable
                         onPress={createPost}
-                        className="w-10 h-10 rounded-full items-center justify-center bg-[#8B5CF6]/20 border border-[#8B5CF6]/30"
+                        className="w-10 h-10 rounded-full items-center justify-center bg-[#1685FF] border border-[#1685FF]"
                     >
-                        <Ionicons name="add" size={25} color="#A78BFA" />
+                        <Ionicons name="add" size={25} color="#FFFFFF" />
                     </Pressable>
-                    <Pressable
-                        onPress={refresh}
-                        className="w-10 h-10 rounded-full bg-white/[0.05] items-center justify-center"
-                    >
-                        <Ionicons name="refresh-outline" size={20} color="#FFFFFF" />
-                    </Pressable>
+
                 </View>
             </View>
 
             {loading && !posts.length ? (
-                <View className="flex-1 items-center justify-center">
-                    <ActivityIndicator size="large" color="#8B5CF6" />
-                    <Text className="text-[#929BAA] text-xs mt-3">Loading posts...</Text>
-                </View>
+                <PostSkeleton />
             ) : error && !posts.length ? (
                 <View className="flex-1 items-center justify-center px-8">
                     <Ionicons name="cloud-offline-outline" size={45} color="#7C8493" />
@@ -403,25 +395,17 @@ export default function PostsScreen({ navigation }) {
                     renderItem={renderPost}
                     showsVerticalScrollIndicator={false}
                     contentContainerStyle={{ paddingTop: 16, paddingBottom: 35, flexGrow: posts.length ? 0 : 1 }}
-                    refreshControl={
-                        <RefreshControl
-                            refreshing={refreshing}
-                            onRefresh={refresh}
-                            tintColor="#8B5CF6"
-                            colors={["#8B5CF6"]}
-                            progressBackgroundColor="#151B27"
-                        />
-                    }
+
                     ListEmptyComponent={
                         <View className="flex-1 items-center justify-center px-8 py-20">
                             <View className="w-20 h-20 rounded-full bg-white/[0.05] items-center justify-center">
-                                <Ionicons name="images-outline" size={35} color="#A78BFA" />
+                                <Ionicons name="images-outline" size={35} color="#1685FF" />
                             </View>
                             <Text className="text-white text-xl font-extrabold mt-5">No posts yet</Text>
                             <Text className="text-[#929BAA] text-center text-sm mt-2 leading-5">
                                 Share your first photo and let your UtaNexa community see it.
                             </Text>
-                            <Pressable onPress={createPost} className="mt-6 px-6 py-3 rounded-full bg-[#8B5CF6]">
+                            <Pressable onPress={createPost} className="mt-6 px-6 py-3 rounded-full bg-[#1685FF]">
                                 <Text className="text-white font-bold">Create your first post</Text>
                             </Pressable>
                         </View>
