@@ -21,10 +21,12 @@ export default function CallScreen({ rtc }) {
     remoteStream,
     isMuted,
     isVideoEnabled,
+    isSpeakerOn,
     callDuration,
     endCall,
     toggleMute,
     toggleVideo,
+    toggleSpeaker,
     switchCamera,
     acceptCall,
     rejectCall,
@@ -104,6 +106,20 @@ export default function CallScreen({ rtc }) {
           <View style={styles.row}>
             <Pressable style={[styles.smallCircle, isMuted && styles.smallActive]} onPress={toggleMute}>
               <Ionicons name={isMuted ? "mic-off" : "mic"} size={22} color="#fff" />
+            </Pressable>
+
+            <Pressable
+              style={[
+                styles.smallCircle,
+                isSpeakerOn && styles.smallActive,
+              ]}
+              onPress={toggleSpeaker}
+            >
+              <Ionicons
+                name={isSpeakerOn ? "volume-high" : "volume-medium"}
+                size={22}
+                color="#fff"
+              />
             </Pressable>
 
             {isVideo && (
