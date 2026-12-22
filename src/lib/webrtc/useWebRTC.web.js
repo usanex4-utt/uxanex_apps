@@ -1316,6 +1316,7 @@ export function useWebRTC(socket, currentUser) {
     liveSocket.on("call:accepted", onAccepted);
     liveSocket.on("call:rejected", onRejected);
     liveSocket.on("call:ended", onEnded);
+    liveSocket.on("call:timeout", onEnded);
 
     liveSocket.on("webrtc:offer", onOffer);
     liveSocket.on("webrtc:answer", onAnswer);
@@ -1326,6 +1327,7 @@ export function useWebRTC(socket, currentUser) {
       liveSocket.off("call:accepted", onAccepted);
       liveSocket.off("call:rejected", onRejected);
       liveSocket.off("call:ended", onEnded);
+      liveSocket.off("call:timeout", onEnded);
 
       liveSocket.off("webrtc:offer", onOffer);
       liveSocket.off("webrtc:answer", onAnswer);
