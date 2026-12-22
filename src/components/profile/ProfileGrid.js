@@ -103,28 +103,44 @@ const Tile = memo(function Tile({ item, tab, columns, onPress, onLongPress }) {
   );
 });
 
-function Skeleton({ columns }) {
+function Skeleton() {
   const pulse = useRef(new Animated.Value(0.4)).current;
 
   useEffect(() => {
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(pulse, { toValue: 1, duration: 700, useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 0.4, duration: 700, useNativeDriver: true }),
+        Animated.timing(pulse, {
+          toValue: 1,
+          duration: 700,
+          useNativeDriver: true,
+        }),
+        Animated.timing(pulse, {
+          toValue: 0.4,
+          duration: 700,
+          useNativeDriver: true,
+        }),
       ])
     );
+
     loop.start();
     return () => loop.stop();
   }, [pulse]);
 
   return (
-    <Animated.View style={{ opacity: pulse }} className="flex-row flex-wrap">
-      {Array.from({ length: columns * 3 }, (_, i) => (
+    <Animated.View
+      style={{ opacity: pulse }}
+      className="flex-row flex-wrap"
+    >
+      {Array.from({ length: 9 }, (_, i) => (
         <View
           key={i}
-          style={{ width: `${100 / columns}%`, aspectRatio: TILE_ASPECT, padding: GAP / 2 }}
+          style={{
+            width: '33.3333%',
+            aspectRatio: TILE_ASPECT,
+            padding: GAP / 2,
+          }}
         >
-          <View className="flex-1 bg-[#262626]" />
+          <View className="flex-1 bg-[#262626] rounded-md" />
         </View>
       ))}
     </Animated.View>
