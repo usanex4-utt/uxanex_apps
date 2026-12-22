@@ -13,6 +13,7 @@ import {
   RTCSessionDescription,
 } from "react-native-webrtc";
 import { PermissionsAndroid, Platform } from "react-native";
+import * as Notifications from "expo-notifications";
 
 import { getChatSocket } from "../socket/socketClient";
 
@@ -78,6 +79,7 @@ export function useWebRTC(socket, currentUser) {
   const pendingCandidatesRef = useRef([]);
 
   const ringTimerRef = useRef(null);
+  const ringNotificationRef = useRef(null);
   const connectTimerRef = useRef(null);
   const durationTimerRef = useRef(null);
   const heartbeatTimerRef = useRef(null);
@@ -324,6 +326,42 @@ export function useWebRTC(socket, currentUser) {
   }, []);
 
   // -------------------------------------------------------
+  // INCOMING CALL SOUND (NATIVE NOTIFICATION SOUND)
+  // -------------------------------------------------------
+
+  const stopIncomingRingtone = useCallback(() => {
+    const notificationId = ringNotificationRef.current;
+    ringNotificationRef.current = null;
+    if (notificationId) {
+      void Notifications.cancelScheduledNotificationAsync(notificationId).catch(
+        (error) => console.warn("[call] ringtone notification cleanup failed:", error?.message)
+      );
+    }
+  }, []);
+
+  const startIncomingRingtone = useCallback((callerName, incomingType) => {
+    if (ringNotificationRef.current) return;
+    void Notifications.scheduleNotificationAsync({
+      content: {
+        title: `Incoming ${incomingType === "video" ? "video" : "voice"} call`,
+        body: `${callerName || "Someone"} is calling you`,
+        sound: "notification.wav",
+        data: { type: "incoming_call" },
+        ...(Platform.OS === "android" ? { channelId: "usanex_default_v2" } : {}),
+      },
+      trigger: null,
+    }).then((notificationId) => {
+      if (callStateRef.current !== "ringing") {
+        void Notifications.cancelScheduledNotificationAsync(notificationId);
+        return;
+      }
+      ringNotificationRef.current = notificationId;
+    }).catch((error) => {
+      console.warn("[call] could not play incoming ringtone:", error?.message);
+    });
+  }, []);
+
+  // -------------------------------------------------------
   // END CALL
   // -------------------------------------------------------
 
@@ -350,6 +388,7 @@ export function useWebRTC(socket, currentUser) {
       }
 
       clearCallTimers();
+      stopIncomingRingtone();
 
       // Stop local tracks.
       if (localStreamRef.current) {
@@ -390,7 +429,7 @@ export function useWebRTC(socket, currentUser) {
       setCallDuration(0);
       setError(null);
     },
-    [clearCallTimers, updateCallState, updatePeer, updateCallType]
+    [clearCallTimers, stopIncomingRingtone, updateCallState, updatePeer, updateCallType]
   );
 
   endCallRef.current = endCall;
@@ -702,6 +741,8 @@ export function useWebRTC(socket, currentUser) {
     updateCallState,
     startHeartbeat,
     startConnectTimeout,
+    startIncomingRingtone,
+    stopIncomingRingtone,
   ]);
 
   // -------------------------------------------------------
@@ -835,6 +876,7 @@ export function useWebRTC(socket, currentUser) {
       );
 
       updateCallState("ringing");
+      startIncomingRingtone(incomingPeer.name, payload.callType);
 
       setIsIncoming(true);
       setError(null);
@@ -869,6 +911,7 @@ export function useWebRTC(socket, currentUser) {
       }
 
       try {
+        stopIncomingRingtone();
         clearTimeout(ringTimerRef.current);
         ringTimerRef.current = null;
 
@@ -917,6 +960,7 @@ export function useWebRTC(socket, currentUser) {
         return;
       }
 
+      stopIncomingRingtone();
       setError("Call was rejected");
       endCallRef.current?.(false);
     };
@@ -1052,6 +1096,7 @@ export function useWebRTC(socket, currentUser) {
     liveSocket.on("call:accepted", onAccepted);
     liveSocket.on("call:rejected", onRejected);
     liveSocket.on("call:ended", onEnded);
+    liveSocket.on("call:timeout", onEnded);
 
     liveSocket.on("webrtc:offer", onOffer);
     liveSocket.on("webrtc:answer", onAnswer);
@@ -1062,6 +1107,7 @@ export function useWebRTC(socket, currentUser) {
       liveSocket.off("call:accepted", onAccepted);
       liveSocket.off("call:rejected", onRejected);
       liveSocket.off("call:ended", onEnded);
+      liveSocket.off("call:timeout", onEnded);
 
       liveSocket.off("webrtc:offer", onOffer);
       liveSocket.off("webrtc:answer", onAnswer);
