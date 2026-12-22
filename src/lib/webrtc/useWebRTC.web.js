@@ -71,6 +71,9 @@ export function useWebRTC(socket, currentUser) {
   const pendingCandidatesRef = useRef([]);
 
   const ringTimerRef = useRef(null);
+  const ringAudioContextRef = useRef(null);
+  const ringOscillatorRef = useRef(null);
+  const ringAudioTimerRef = useRef(null);
   const connectTimerRef = useRef(null);
   const durationTimerRef = useRef(null);
   const heartbeatTimerRef = useRef(null);
@@ -119,6 +122,58 @@ export function useWebRTC(socket, currentUser) {
 
     durationTimerRef.current = null;
     heartbeatTimerRef.current = null;
+  }, []);
+
+  // -------------------------------------------------------
+  // INCOMING CALL RINGTONE (WEB AUDIO)
+  // -------------------------------------------------------
+
+  const stopRingtone = useCallback(() => {
+    if (ringAudioTimerRef.current) {
+      clearInterval(ringAudioTimerRef.current);
+      ringAudioTimerRef.current = null;
+    }
+    try { ringOscillatorRef.current?.stop(); } catch {}
+    try { ringAudioContextRef.current?.close(); } catch {}
+    ringOscillatorRef.current = null;
+    ringAudioContextRef.current = null;
+  }, []);
+
+  const startRingtone = useCallback(() => {
+    if (ringAudioContextRef.current) return;
+    try {
+      const AudioContextClass =
+        typeof window !== "undefined"
+          ? window.AudioContext || window.webkitAudioContext
+          : null;
+      if (!AudioContextClass) return;
+
+      const context = new AudioContextClass();
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      oscillator.type = "sine";
+      oscillator.frequency.value = 440;
+      gain.gain.value = 0;
+      oscillator.connect(gain);
+      gain.connect(context.destination);
+      oscillator.start();
+
+      const beep = () => {
+        const now = context.currentTime;
+        gain.gain.cancelScheduledValues(now);
+        gain.gain.setValueAtTime(0, now);
+        gain.gain.linearRampToValueAtTime(0.045, now + 0.05);
+        gain.gain.setValueAtTime(0.045, now + 0.28);
+        gain.gain.linearRampToValueAtTime(0, now + 0.38);
+      };
+      ringAudioContextRef.current = context;
+      ringOscillatorRef.current = oscillator;
+      void context.resume().catch(() => {});
+      beep();
+      ringAudioTimerRef.current = setInterval(beep, 950);
+    } catch (error) {
+      console.warn("[WebRTC] Could not start ringtone:", error?.message);
+    }
   }, []);
 
   // -------------------------------------------------------
@@ -377,6 +432,7 @@ export function useWebRTC(socket, currentUser) {
       }
 
       clearCallTimers();
+      stopRingtone();
 
       if (localStreamRef.current) {
         localStreamRef.current.getTracks().forEach((track) => {
@@ -425,6 +481,7 @@ export function useWebRTC(socket, currentUser) {
     },
     [
       clearCallTimers,
+      stopRingtone,
       updateCallState,
       updatePeer,
       updateCallType,
@@ -752,6 +809,8 @@ export function useWebRTC(socket, currentUser) {
     updateCallState,
     startHeartbeat,
     startConnectTimeout,
+    startRingtone,
+    stopRingtone,
   ]);
 
   // -------------------------------------------------------
@@ -1032,6 +1091,7 @@ export function useWebRTC(socket, currentUser) {
       );
 
       updateCallState("ringing");
+      startRingtone();
 
       setIsIncoming(true);
       setError(null);
@@ -1065,6 +1125,7 @@ export function useWebRTC(socket, currentUser) {
       }
 
       try {
+        stopRingtone();
         clearTimeout(ringTimerRef.current);
         ringTimerRef.current = null;
 
@@ -1115,6 +1176,7 @@ export function useWebRTC(socket, currentUser) {
         return;
       }
 
+      stopRingtone();
       endCallRef.current?.(false);
       setError("Call was rejected");
     };
