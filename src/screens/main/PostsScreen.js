@@ -191,12 +191,14 @@ function PostCard({ post, navigation, onLike, onSave, onRepost, onShare, liking,
 
     const sharePost = async () => {
         try {
-            await onShare(post);
-            await Share.share({
+            const result = await Share.share({
                 message: caption
                     ? `${username}: ${caption}`
                     : `Check out this post by ${username} on UtaNexa!`,
             });
+            if (result?.action === Share.sharedAction) {
+                await onShare(post);
+            }
         } catch (error) {
             console.log("Post share error:", error);
         }
