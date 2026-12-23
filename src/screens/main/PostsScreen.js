@@ -541,7 +541,18 @@ export default function PostsScreen({ navigation }) {
         }
     }, []);
 
-    const handlePostReport = useCallback(async (post, reason) => {\n        const id = getPostId(post);\n        if (!id) return;\n        try {\n            await api(EP.postReport(id), { method: "POST", body: { reason, description: "" } });\n            Alert.alert("Report submitted", "Thank you. Our team will review this post.");\n        } catch (err) {\n            Alert.alert("Could not report", err?.message || "Please try again.");\n        }\n    }, []);\n\n    const renderPost = useCallback(
+    const handlePostReport = useCallback(async (post, reason) => {
+        const id = getPostId(post);
+        if (!id) return;
+        try {
+            await api(EP.postReport(id), { method: "POST", body: { reason, description: "" } });
+            Alert.alert("Report submitted", "Thank you. Our team will review this post.");
+        } catch (err) {
+            Alert.alert("Could not report", err?.message || "Please try again.");
+        }
+    }, []);
+
+    const renderPost = useCallback(
         ({ item }) => (
             <PostCard
                 post={item}
