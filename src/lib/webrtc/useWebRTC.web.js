@@ -115,42 +115,33 @@ export function useWebRTC(socket, currentUser) {
       return;
     }
 
-    try {
-      let audio = incomingRingtoneRef.current;
+  try {
+  let audio = incomingRingtoneRef.current;
 
-      if (!audio) {
-        audio = new window.Audio(
-          require("../../../assets/sounds/ringtone.mp3")
-        );
+  if (!audio) {
+    audio = new window.Audio("/ringtone.mp3");
 
-        audio.loop = true;
-        audio.volume = 0.8;
-        incomingRingtoneRef.current = audio;
-      }
+    audio.loop = true;
+    audio.volume = 0.8;
+    incomingRingtoneRef.current = audio;
+  }
 
-      audio.currentTime = 0;
+  audio.currentTime = 0;
 
-      const playPromise = audio.play();
+  const playPromise = audio.play();
 
-      if (playPromise?.then) {
-        playPromise
-          .then(() => {
-            console.log("[CALL RINGTONE] Playing");
-          })
-          .catch((error) => {
-            console.warn(
-              "[CALL RINGTONE] Browser blocked playback:",
-              error?.name,
-              error?.message
-            );
-          });
-      }
-    } catch (error) {
+  if (playPromise?.catch) {
+    playPromise.catch((error) => {
       console.warn(
-        "[CALL RINGTONE] Start failed:",
-        error
+        "[CALL RINGTONE] Browser blocked playback:",
+        error.name,
+        error.message
       );
-    }
+    });
+  }
+} catch (error) {
+  console.warn("[CALL RINGTONE] Error:", error);
+}
   }, []);
 
   // -------------------------------------------------------
