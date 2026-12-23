@@ -563,7 +563,8 @@ export default function PostsScreen({ navigation }) {
 
     return (
         <SafeAreaView className="flex-1 bg-[#05070B]" style={{ backgroundColor: "#05070B" }} edges={["top"]}>
-            <View className="h-[58px] px-4 flex-row items-center">
+            <View className="h-[58px] px-4 flex-row items-center justify-center">
+                <View className="flex-row items-center">
                 <Pressable onPress={() => { setActiveFeed("following"); setPosts([]); setNextOffset(0); setHasMore(true); setLoading(true); }} className="mr-5 py-2">
                     <Text className={"text-[16px] font-bold " + (activeFeed === "following" ? "text-white" : "text-[#858B98]")}>Following</Text>
                 </Pressable>
