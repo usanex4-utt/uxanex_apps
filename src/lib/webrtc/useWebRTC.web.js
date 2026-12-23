@@ -1,4 +1,3 @@
-
 // =========================================================
 // USANEX — WEBRTC CALLING
 // File: src/lib/webrtc/useWebRTC.web.js
@@ -78,9 +77,82 @@ export function useWebRTC(socket, currentUser) {
 
   const endCallRef = useRef(null);
 
+  // Incoming ringtone
+  const incomingRingtoneRef = useRef(null);
+
+  // Screen sharing
   const screenStreamRef = useRef(null);
   const cameraTrackBeforeShareRef = useRef(null);
   const stopScreenShareRef = useRef(null);
+
+  // -------------------------------------------------------
+  // WEB INCOMING RINGTONE
+  // -------------------------------------------------------
+
+  const stopIncomingRingtone = useCallback(() => {
+    const audio = incomingRingtoneRef.current;
+
+    if (!audio) return;
+
+    try {
+      audio.pause();
+      audio.currentTime = 0;
+
+      console.log("[CALL RINGTONE] Stopped");
+    } catch (error) {
+      console.warn(
+        "[CALL RINGTONE] Stop failed:",
+        error
+      );
+    }
+  }, []);
+
+  const startIncomingRingtone = useCallback(() => {
+    if (
+      typeof window === "undefined" ||
+      typeof window.Audio !== "function"
+    ) {
+      return;
+    }
+
+    try {
+      let audio = incomingRingtoneRef.current;
+
+      if (!audio) {
+        audio = new window.Audio(
+          require("../../../assets/sounds/ringtone.mp3")
+        );
+
+        audio.loop = true;
+        audio.volume = 0.8;
+        incomingRingtoneRef.current = audio;
+      }
+
+      audio.currentTime = 0;
+
+      const playPromise = audio.play();
+
+      if (playPromise?.then) {
+        playPromise
+          .then(() => {
+            console.log("[CALL RINGTONE] Playing");
+          })
+          .catch((error) => {
+            console.warn(
+              "[CALL RINGTONE] Browser blocked playback:",
+              error?.name,
+              error?.message
+            );
+          });
+      }
+    } catch (error) {
+      console.warn(
+        "[CALL RINGTONE] Start failed:",
+        error
+      );
+    }
+  }, []);
+
   // -------------------------------------------------------
   // STATE HELPERS
   // -------------------------------------------------------
@@ -142,7 +214,9 @@ export function useWebRTC(socket, currentUser) {
           if (settled) return;
 
           settled = true;
-          reject(new Error(`${event} acknowledgement timeout`));
+          reject(
+            new Error(`${event} acknowledgement timeout`)
+          );
         }, CALL_SOCKET_TIMEOUT_MS);
 
         liveSocket.emit(event, payload, (response) => {
@@ -211,7 +285,10 @@ export function useWebRTC(socket, currentUser) {
       };
 
       const timer = setTimeout(() => {
-        finish(reject, new Error("Socket connect timeout"));
+        finish(
+          reject,
+          new Error("Socket connect timeout")
+        );
       }, CALL_SOCKET_TIMEOUT_MS);
 
       liveSocket.once("connect", onConnect);
@@ -266,7 +343,9 @@ export function useWebRTC(socket, currentUser) {
             video: true,
           });
         } catch (fallbackError) {
-          const name = fallbackError?.name || firstError?.name;
+          const name =
+            fallbackError?.name || firstError?.name;
+
           const detail =
             fallbackError?.message || firstError?.message;
 
@@ -298,7 +377,8 @@ export function useWebRTC(socket, currentUser) {
           }
 
           throw new Error(
-            detail || "Could not access camera and microphone."
+            detail ||
+              "Could not access camera and microphone."
           );
         }
       }
@@ -324,6 +404,11 @@ export function useWebRTC(socket, currentUser) {
 
     localStreamRef.current = stream;
     setLocalStream(stream);
+
+    console.log("[WebRTC] Local media started", {
+      audioTracks: stream.getAudioTracks().length,
+      videoTracks: stream.getVideoTracks().length,
+    });
 
     return stream;
   }, []);
@@ -365,6 +450,9 @@ export function useWebRTC(socket, currentUser) {
       // Set idle immediately to prevent duplicate events.
       updateCallState("idle");
 
+      // Always stop incoming ringtone.
+      stopIncomingRingtone();
+
       if (
         notifyPeer &&
         activePeer?.id &&
@@ -381,9 +469,10 @@ export function useWebRTC(socket, currentUser) {
 
       clearCallTimers();
 
-            // Stop screen sharing and release the retained camera track.
+      // Stop screen sharing and release retained camera track.
       const activeScreenStream = screenStreamRef.current;
-      const retainedCameraTrack = cameraTrackBeforeShareRef.current;
+      const retainedCameraTrack =
+        cameraTrackBeforeShareRef.current;
 
       activeScreenStream?.getTracks().forEach((track) => {
         try {
@@ -403,16 +492,18 @@ export function useWebRTC(socket, currentUser) {
 
       setIsScreenSharing(false);
 
+      // Stop local media.
       if (localStreamRef.current) {
         localStreamRef.current.getTracks().forEach((track) => {
           try {
             track.stop();
-          } catch { }
+          } catch {}
         });
 
         localStreamRef.current = null;
       }
 
+      // Close peer connection.
       if (pcRef.current) {
         try {
           pcRef.current.onicecandidate = null;
@@ -420,7 +511,7 @@ export function useWebRTC(socket, currentUser) {
           pcRef.current.onconnectionstatechange = null;
           pcRef.current.oniceconnectionstatechange = null;
           pcRef.current.close();
-        } catch { }
+        } catch {}
 
         pcRef.current = null;
       }
@@ -445,6 +536,7 @@ export function useWebRTC(socket, currentUser) {
       updateCallState,
       updatePeer,
       updateCallType,
+      stopIncomingRingtone,
     ]
   );
 
@@ -510,8 +602,35 @@ export function useWebRTC(socket, currentUser) {
 
     // Remote media.
     pc.ontrack = (event) => {
-      if (event.streams?.[0]) {
-        setRemoteStream(event.streams[0]);
+      const incomingStream = event.streams?.[0];
+
+      if (incomingStream) {
+        console.log("[WebRTC] Remote track received", {
+          audioTracks: incomingStream.getAudioTracks().length,
+          videoTracks: incomingStream.getVideoTracks().length,
+        });
+
+        setRemoteStream(incomingStream);
+      } else if (event.track) {
+        console.log(
+          "[WebRTC] Remote track received without stream",
+          event.track.kind
+        );
+
+        setRemoteStream((previousStream) => {
+          const stream =
+            previousStream || new MediaStream();
+
+          if (
+            !stream.getTracks().some(
+              (track) => track.id === event.track.id
+            )
+          ) {
+            stream.addTrack(event.track);
+          }
+
+          return stream;
+        });
       }
     };
 
@@ -520,6 +639,8 @@ export function useWebRTC(socket, currentUser) {
       if (pcRef.current !== pc) return;
 
       const state = pc.connectionState;
+
+      console.log("[WebRTC] Connection state:", state);
 
       if (state === "connected") {
         clearTimeout(connectTimerRef.current);
@@ -556,6 +677,8 @@ export function useWebRTC(socket, currentUser) {
       if (pcRef.current !== pc) return;
 
       const state = pc.iceConnectionState;
+
+      console.log("[WebRTC] ICE state:", state);
 
       if (state === "connected" || state === "completed") {
         clearTimeout(networkRecoveryTimerRef.current);
@@ -645,7 +768,9 @@ export function useWebRTC(socket, currentUser) {
         setIsIncoming(false);
         updateCallState("calling");
 
-        const stream = await startLocalStream(type === "video");
+        const stream = await startLocalStream(
+          type === "video"
+        );
 
         const pc = createPeerConnection();
 
@@ -653,7 +778,6 @@ export function useWebRTC(socket, currentUser) {
           pc.addTrack(track, stream);
         });
 
-        // Do not send fromName/fromPhoto.
         // Backend derives caller profile information.
         const response = await emitWithAck(
           liveSocket,
@@ -721,6 +845,9 @@ export function useWebRTC(socket, currentUser) {
     try {
       setError(null);
 
+      // Stop ringtone immediately when Accept is pressed.
+      stopIncomingRingtone();
+
       const liveSocket = await ensureConnectedSocket();
 
       const stream = await startLocalStream(
@@ -769,6 +896,7 @@ export function useWebRTC(socket, currentUser) {
     updateCallState,
     startHeartbeat,
     startConnectTimeout,
+    stopIncomingRingtone,
   ]);
 
   // -------------------------------------------------------
@@ -828,8 +956,6 @@ export function useWebRTC(socket, currentUser) {
     setIsVideoEnabled(nextEnabled);
   }, [isVideoEnabled]);
 
-
-
   // -------------------------------------------------------
   // SCREEN SHARING
   // -------------------------------------------------------
@@ -842,7 +968,11 @@ export function useWebRTC(socket, currentUser) {
     const pc = pcRef.current;
 
     try {
-      if (pc && cameraTrack && cameraTrack.readyState === "live") {
+      if (
+        pc &&
+        cameraTrack &&
+        cameraTrack.readyState === "live"
+      ) {
         const sender = pc
           .getSenders()
           .find((item) => item.track?.kind === "video");
@@ -863,14 +993,19 @@ export function useWebRTC(socket, currentUser) {
           stream.addTrack(cameraTrack);
         }
 
-        setLocalStream(new MediaStream(stream.getTracks()));
+        setLocalStream(
+          new MediaStream(stream.getTracks())
+        );
       }
     } catch (err) {
       console.warn(
         "[WebRTC] Could not restore camera:",
         err?.message
       );
-      setError("Could not restore camera after screen sharing");
+
+      setError(
+        "Could not restore camera after screen sharing"
+      );
     } finally {
       if (screenTrack) {
         screenTrack.onended = null;
@@ -879,7 +1014,7 @@ export function useWebRTC(socket, currentUser) {
       screenStream?.getTracks().forEach((track) => {
         try {
           track.stop();
-        } catch { }
+        } catch {}
       });
 
       screenStreamRef.current = null;
@@ -896,12 +1031,16 @@ export function useWebRTC(socket, currentUser) {
     const pc = pcRef.current;
 
     if (callStateRef.current !== "connected") {
-      setError("Connect the call before sharing your screen");
+      setError(
+        "Connect the call before sharing your screen"
+      );
       return;
     }
 
     if (callTypeRef.current !== "video") {
-      setError("Screen sharing requires a video call");
+      setError(
+        "Screen sharing requires a video call"
+      );
       return;
     }
 
@@ -911,7 +1050,9 @@ export function useWebRTC(socket, currentUser) {
     }
 
     if (!navigator.mediaDevices?.getDisplayMedia) {
-      setError("Screen sharing is not supported in this browser");
+      setError(
+        "Screen sharing is not supported in this browser"
+      );
       return;
     }
 
@@ -923,7 +1064,9 @@ export function useWebRTC(socket, currentUser) {
       const cameraTrack = stream.getVideoTracks()[0];
 
       if (!cameraTrack) {
-        throw new Error("Camera video track unavailable");
+        throw new Error(
+          "Camera video track unavailable"
+        );
       }
 
       const sender = pc
@@ -934,15 +1077,18 @@ export function useWebRTC(socket, currentUser) {
         throw new Error("Video sender unavailable");
       }
 
-      screenStream = await navigator.mediaDevices.getDisplayMedia({
-        video: true,
-        audio: false,
-      });
+      screenStream =
+        await navigator.mediaDevices.getDisplayMedia({
+          video: true,
+          audio: false,
+        });
 
       const screenTrack = screenStream.getVideoTracks()[0];
 
       if (!screenTrack) {
-        throw new Error("Could not access screen video");
+        throw new Error(
+          "Could not access screen video"
+        );
       }
 
       await sender.replaceTrack(screenTrack);
@@ -953,7 +1099,10 @@ export function useWebRTC(socket, currentUser) {
       stream.removeTrack(cameraTrack);
       stream.addTrack(screenTrack);
 
-      setLocalStream(new MediaStream(stream.getTracks()));
+      setLocalStream(
+        new MediaStream(stream.getTracks())
+      );
+
       setIsScreenSharing(true);
 
       screenTrack.onended = () => {
@@ -971,7 +1120,7 @@ export function useWebRTC(socket, currentUser) {
         screenStream.getTracks().forEach((track) => {
           try {
             track.stop();
-          } catch { }
+          } catch {}
         });
       }
 
@@ -979,22 +1128,28 @@ export function useWebRTC(socket, currentUser) {
       cameraTrackBeforeShareRef.current = null;
 
       setIsScreenSharing(false);
+
       setError(
-        getErrorMessage(err, "Could not start screen sharing")
+        getErrorMessage(
+          err,
+          "Could not start screen sharing"
+        )
       );
     }
   }, []);
+
   // -------------------------------------------------------
   // SWITCH CAMERA
   // -------------------------------------------------------
 
-
   const switchCamera = useCallback(async () => {
-
     if (screenStreamRef.current) {
-      setError("Stop screen sharing before switching camera");
+      setError(
+        "Stop screen sharing before switching camera"
+      );
       return;
     }
+
     const stream = localStreamRef.current;
     const pc = pcRef.current;
 
@@ -1015,17 +1170,20 @@ export function useWebRTC(socket, currentUser) {
     let newStream = null;
 
     try {
-      newStream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          facingMode: { ideal: nextFacing },
-        },
-        audio: false,
-      });
+      newStream =
+        await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: nextFacing },
+          },
+          audio: false,
+        });
 
       const newTrack = newStream.getVideoTracks()[0];
 
       if (!newTrack) {
-        throw new Error("Could not access another camera");
+        throw new Error(
+          "Could not access another camera"
+        );
       }
 
       const sender = pc
@@ -1044,7 +1202,6 @@ export function useWebRTC(socket, currentUser) {
 
       oldTrack.stop();
 
-      // The new track now belongs to the active stream.
       localStreamRef.current = stream;
 
       setLocalStream(
@@ -1059,7 +1216,10 @@ export function useWebRTC(socket, currentUser) {
       );
 
       setError(
-        getErrorMessage(err, "Could not switch camera")
+        getErrorMessage(
+          err,
+          "Could not switch camera"
+        )
       );
     } finally {
       // Stop unused tracks if replacement failed.
@@ -1067,7 +1227,7 @@ export function useWebRTC(socket, currentUser) {
         newStream.getTracks().forEach((track) => {
           try {
             track.stop();
-          } catch { }
+          } catch {}
         });
       }
     }
@@ -1101,11 +1261,17 @@ export function useWebRTC(socket, currentUser) {
   useEffect(() => {
     const liveSocket = getChatSocket() || socket;
 
-    if (!liveSocket || typeof liveSocket.on !== "function") {
+    if (
+      !liveSocket ||
+      typeof liveSocket.on !== "function"
+    ) {
       return undefined;
     }
 
-    // Incoming call.
+    // -----------------------------------------------------
+    // INCOMING CALL
+    // -----------------------------------------------------
+
     const onIncoming = (payload = {}) => {
       const fromId = Number(payload.from);
 
@@ -1127,13 +1293,18 @@ export function useWebRTC(socket, currentUser) {
       updatePeer(incomingPeer);
 
       updateCallType(
-        payload.callType === "video" ? "video" : "audio"
+        payload.callType === "video"
+          ? "video"
+          : "audio"
       );
 
       updateCallState("ringing");
 
       setIsIncoming(true);
       setError(null);
+
+      // Start incoming ringtone.
+      startIncomingRingtone();
 
       ringTimerRef.current = setTimeout(() => {
         if (
@@ -1151,7 +1322,10 @@ export function useWebRTC(socket, currentUser) {
         : CALL_RING_TIMEOUT_MS);
     };
 
-    // Caller receives accepted event.
+    // -----------------------------------------------------
+    // CALLER RECEIVES ACCEPTED EVENT
+    // -----------------------------------------------------
+
     const onAccepted = async (payload = {}) => {
       const fromId = Number(payload.from);
 
@@ -1172,7 +1346,9 @@ export function useWebRTC(socket, currentUser) {
         const pc = pcRef.current;
 
         if (!pc) {
-          throw new Error("Peer connection unavailable");
+          throw new Error(
+            "Peer connection unavailable"
+          );
         }
 
         const offer = await pc.createOffer();
@@ -1182,7 +1358,9 @@ export function useWebRTC(socket, currentUser) {
         const activeSocket = getChatSocket();
 
         if (!activeSocket?.connected) {
-          throw new Error("Chat socket disconnected");
+          throw new Error(
+            "Chat socket disconnected"
+          );
         }
 
         activeSocket.emit("webrtc:offer", {
@@ -1203,7 +1381,10 @@ export function useWebRTC(socket, currentUser) {
       }
     };
 
-    // Call rejected.
+    // -----------------------------------------------------
+    // CALL REJECTED
+    // -----------------------------------------------------
+
     const onRejected = (payload = {}) => {
       const fromId = Number(payload.from);
 
@@ -1218,7 +1399,10 @@ export function useWebRTC(socket, currentUser) {
       setError("Call was rejected");
     };
 
-    // Call ended.
+    // -----------------------------------------------------
+    // CALL ENDED
+    // -----------------------------------------------------
+
     const onEnded = (payload = {}) => {
       const fromId = Number(payload.from);
 
@@ -1232,7 +1416,10 @@ export function useWebRTC(socket, currentUser) {
       endCallRef.current?.(false);
     };
 
-    // Receive offer.
+    // -----------------------------------------------------
+    // RECEIVE OFFER
+    // -----------------------------------------------------
+
     const onOffer = async (payload = {}) => {
       const fromId = Number(payload.from);
 
@@ -1248,7 +1435,9 @@ export function useWebRTC(socket, currentUser) {
         const pc = pcRef.current;
 
         if (!pc) {
-          throw new Error("Peer connection unavailable");
+          throw new Error(
+            "Peer connection unavailable"
+          );
         }
 
         await pc.setRemoteDescription(
@@ -1264,7 +1453,9 @@ export function useWebRTC(socket, currentUser) {
         const activeSocket = getChatSocket();
 
         if (!activeSocket?.connected) {
-          throw new Error("Chat socket disconnected");
+          throw new Error(
+            "Chat socket disconnected"
+          );
         }
 
         activeSocket.emit("webrtc:answer", {
@@ -1282,7 +1473,10 @@ export function useWebRTC(socket, currentUser) {
       }
     };
 
-    // Receive answer.
+    // -----------------------------------------------------
+    // RECEIVE ANSWER
+    // -----------------------------------------------------
+
     const onAnswer = async (payload = {}) => {
       const fromId = Number(payload.from);
 
@@ -1315,7 +1509,10 @@ export function useWebRTC(socket, currentUser) {
       }
     };
 
-    // Receive ICE candidate.
+    // -----------------------------------------------------
+    // RECEIVE ICE CANDIDATE
+    // -----------------------------------------------------
+
     const onIceCandidate = async (payload = {}) => {
       const fromId = Number(payload.from);
 
@@ -1349,6 +1546,10 @@ export function useWebRTC(socket, currentUser) {
       }
     };
 
+    // -----------------------------------------------------
+    // REGISTER SOCKET EVENTS
+    // -----------------------------------------------------
+
     liveSocket.on("call:incoming", onIncoming);
     liveSocket.on("call:accepted", onAccepted);
     liveSocket.on("call:rejected", onRejected);
@@ -1356,7 +1557,14 @@ export function useWebRTC(socket, currentUser) {
 
     liveSocket.on("webrtc:offer", onOffer);
     liveSocket.on("webrtc:answer", onAnswer);
-    liveSocket.on("webrtc:ice-candidate", onIceCandidate);
+    liveSocket.on(
+      "webrtc:ice-candidate",
+      onIceCandidate
+    );
+
+    // -----------------------------------------------------
+    // SOCKET CLEANUP
+    // -----------------------------------------------------
 
     return () => {
       liveSocket.off("call:incoming", onIncoming);
@@ -1366,7 +1574,10 @@ export function useWebRTC(socket, currentUser) {
 
       liveSocket.off("webrtc:offer", onOffer);
       liveSocket.off("webrtc:answer", onAnswer);
-      liveSocket.off("webrtc:ice-candidate", onIceCandidate);
+      liveSocket.off(
+        "webrtc:ice-candidate",
+        onIceCandidate
+      );
     };
   }, [
     socket,
@@ -1376,6 +1587,7 @@ export function useWebRTC(socket, currentUser) {
     flushPendingCandidates,
     startHeartbeat,
     startConnectTimeout,
+    startIncomingRingtone,
   ]);
 
   // -------------------------------------------------------

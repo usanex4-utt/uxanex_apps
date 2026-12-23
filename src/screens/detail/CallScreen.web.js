@@ -36,7 +36,7 @@ function VideoEl({ stream, muted, mirror, style, contain = false }) {
       const playPromise = el.play?.();
 
       if (playPromise?.catch) {
-        playPromise.catch(() => {});
+        playPromise.catch(() => { });
       }
     }
   }, [stream]);
@@ -58,7 +58,53 @@ function VideoEl({ stream, muted, mirror, style, contain = false }) {
     />
   );
 }
+function AudioEl({ stream }) {
+  const ref = useRef(null);
 
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+
+    el.srcObject = stream || null;
+    el.muted = false;
+    el.volume = 1;
+
+    if (stream) {
+      const playAudio = async () => {
+        try {
+          await el.play();
+          console.log("[CALL AUDIO] Remote audio playback started", {
+            audioTracks: stream.getAudioTracks().length,
+          });
+        } catch (error) {
+          console.warn(
+            "[CALL AUDIO] Remote playback blocked:",
+            error?.name,
+            error?.message
+          );
+        }
+      };
+
+      playAudio();
+    }
+
+    return () => {
+      el.pause();
+      el.srcObject = null;
+    };
+  }, [stream]);
+
+  return (
+    <audio
+      ref={ref}
+      autoPlay
+      playsInline
+      muted={false}
+      controls={false}
+      style={{ display: "none" }}
+    />
+  );
+}
 export default function CallScreen({ rtc }) {
   const {
     callState,
@@ -90,6 +136,7 @@ export default function CallScreen({ rtc }) {
 
   return (
     <View style={styles.root}>
+      {remoteStream && !isVideo && <AudioEl stream={remoteStream} />}
       {/* Remote video */}
       {remoteStream && isVideo ? (
         <VideoEl
@@ -120,10 +167,10 @@ export default function CallScreen({ rtc }) {
             {connected
               ? fmtDuration(callDuration)
               : callState === "calling"
-              ? "Calling…"
-              : callState === "connecting"
-              ? "Connecting…"
-              : "Ringing…"}
+                ? "Calling…"
+                : callState === "connecting"
+                  ? "Connecting…"
+                  : "Ringing…"}
           </Text>
         </View>
       )}
