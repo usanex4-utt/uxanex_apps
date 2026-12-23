@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
     View, Text, Image, Pressable, FlatList, RefreshControl,
-    ActivityIndicator, Share, Alert, useWindowDimensions, Animated,
+    ActivityIndicator, Share, Alert, useWindowDimensions, Animated, Modal,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect } from "@react-navigation/native";
@@ -83,6 +83,24 @@ const isReposted = (post) => Boolean(post?.is_reposted ?? false);
 
 const getLikes = (post) =>
     Number(post?.likes_count ?? post?.like_count ?? post?.total_likes ?? 0);
+
+const timeAgo = (value) => {
+    const timestamp = value ? new Date(value).getTime() : NaN;
+    if (!Number.isFinite(timestamp)) return "";
+    const minutes = Math.max(0, Math.floor((Date.now() - timestamp) / 60000));
+    if (minutes < 1) return "Just now";
+    if (minutes < 60) return `${minutes} minutes ago`;
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return `${hours} ${hours === 1 ? "hour" : "hours"} ago`;
+    const days = Math.floor(hours / 24);
+    if (days < 7) return `${days} ${days === 1 ? "day" : "days"} ago`;
+    const weeks = Math.floor(days / 7);
+    if (weeks < 5) return `${weeks} ${weeks === 1 ? "week" : "weeks"} ago`;
+    const months = Math.floor(days / 30);
+    if (months < 12) return `${months} ${months === 1 ? "month" : "months"} ago`;
+    const years = Math.floor(days / 365);
+    return `${years} ${years === 1 ? "year" : "years"} ago`;
+};
 
 const formatDate = (value) => {
     const date = value ? new Date(value) : null;
@@ -177,7 +195,7 @@ function PostMedia({ media }) {
     );
 }
 
-function PostCard({ post, navigation, onLike, onSave, onRepost, onShare, onFeedback, liking, interactionBusy }) {
+function PostCard({ post, navigation, onLike, onSave, onRepost, onShare, onFeedback, onReport, liking, interactionBusy }) {
     const author = getAuthor(post);
     const username = author.username || author.name || "UtaNexa User";
     const userId = author.user_id || author.id;
@@ -189,8 +207,12 @@ function PostCard({ post, navigation, onLike, onSave, onRepost, onShare, onFeedb
     const hasStatus = Boolean(author.has_status);
     const [following, setFollowing] = useState(Boolean(author.is_following));
     const [followBusy, setFollowBusy] = useState(false);
+    const [menuVisible, setMenuVisible] = useState(false);
+    const [reportVisible, setReportVisible] = useState(false);
     const ticker = useRef(new Animated.Value(0)).current;
-    const tickerWidth = Math.max(0, username.length * 7);
+    const userIdLabel = String(author.user_id || author.id || "");
+    const tickerText = userIdLabel ? `@${userIdLabel}` : "";
+    const tickerWidth = Math.max(0, tickerText.length * 7);
 
     useEffect(() => { setFollowing(Boolean(author.is_following)); }, [author.is_following]);
     useEffect(() => {
@@ -219,13 +241,15 @@ function PostCard({ post, navigation, onLike, onSave, onRepost, onShare, onFeedb
         } finally { setFollowBusy(false); }
     };
 
-    const openPostOptions = () => {
-        const current = post?.recommendation_feedback;
-        Alert.alert("Post preferences", "Help us personalize your Posts feed.", [
-            { text: current === "interested" ? "Remove Interested" : "Interested", onPress: () => onFeedback(post, current === "interested" ? "none" : "interested") },
-            { text: current === "not_interested" ? "Remove Not Interested" : "Not Interested", style: "destructive", onPress: () => onFeedback(post, current === "not_interested" ? "none" : "not_interested") },
-            { text: "Cancel", style: "cancel" },
-        ]);
+    const openPostOptions = () => setMenuVisible(true);
+    const chooseFeedback = (value) => {
+        setMenuVisible(false);
+        onFeedback(post, post?.recommendation_feedback === value ? "none" : value);
+    };
+    const chooseReport = async (reason) => {
+        setReportVisible(false);
+        setMenuVisible(false);
+        await onReport(post, reason);
     };
 
     const sharePost = async () => {
@@ -257,7 +281,10 @@ function PostCard({ post, navigation, onLike, onSave, onRepost, onShare, onFeedb
                 </View>
                 {!isOwnPost && !!userId && (
                     <Pressable onPress={toggleFollow} disabled={followBusy} className={"px-3 py-1.5 rounded-full mr-2 " + (following ? "bg-white/10" : "bg-[#1685FF]")}>
-                        <Text className="text-white text-[11px] font-bold">{followBusy ? "..." : following ? "Following" : "Follow"}</Text>
+                        <View className="flex-row items-center">
+                            <Ionicons name={following ? "checkmark" : "person-add-outline"} size={13} color="#FFFFFF" />
+                            <Text className="text-white text-[11px] font-bold ml-1">{followBusy ? "..." : following ? "Following" : "Follow"}</Text>
+                        </View>
                     </Pressable>
                 )}
                 <Pressable onPress={openPostOptions} className="w-9 h-9 items-center justify-center" accessibilityLabel="Post menu">
@@ -291,6 +318,49 @@ function PostCard({ post, navigation, onLike, onSave, onRepost, onShare, onFeedb
                 </Pressable>
             </View>
             {!!caption && <Text className="text-white text-[13px] px-4 mt-2" numberOfLines={1} ellipsizeMode="tail">{caption}</Text>}
+            <Text className="text-[#858B98] text-[11px] px-4 mt-1">{timeAgo(post?.created_at)}</Text>
+
+            <Modal visible={menuVisible} transparent animationType="slide" statusBarTranslucent onRequestClose={() => setMenuVisible(false)}>
+                <Pressable className="flex-1 justify-end" style={{ backgroundColor: "rgba(0,0,0,0.48)" }} onPress={() => setMenuVisible(false)}>
+                    <Pressable onPress={() => {}} className="rounded-t-[26px] px-5 pt-3 pb-7" style={{ backgroundColor: "rgba(26,26,26,0.96)", borderTopWidth: 1, borderColor: "rgba(255,255,255,0.10)" }}>
+                        <View className="self-center w-10 h-1 rounded-full bg-white/30 mb-4" />
+                        <Pressable onPress={() => { setMenuVisible(false); openProfile(); }} className="h-[54px] flex-row items-center">
+                            <Ionicons name="person-circle-outline" size={22} color="#FFFFFF" />
+                            <Text className="text-white text-[15px] font-semibold ml-3">Visit Profile</Text>
+                        </Pressable>
+                        {!isOwnPost && <>
+                            <Pressable onPress={() => chooseFeedback("interested")} className="h-[54px] flex-row items-center">
+                                <Ionicons name="thumbs-up-outline" size={21} color="#FFFFFF" />
+                                <Text className="text-white text-[15px] font-semibold ml-3">{post?.recommendation_feedback === "interested" ? "Remove Interested" : "Interested"}</Text>
+                            </Pressable>
+                            <Pressable onPress={() => chooseFeedback("not_interested")} className="h-[54px] flex-row items-center">
+                                <Ionicons name="eye-off-outline" size={21} color="#FFFFFF" />
+                                <Text className="text-white text-[15px] font-semibold ml-3">{post?.recommendation_feedback === "not_interested" ? "Undo Not Interested" : "Not Interested"}</Text>
+                            </Pressable>
+                            <Pressable onPress={() => { setMenuVisible(false); setReportVisible(true); }} className="h-[54px] flex-row items-center">
+                                <Ionicons name="flag-outline" size={21} color="#FF7777" />
+                                <Text className="text-[#FF7777] text-[15px] font-semibold ml-3">Report</Text>
+                            </Pressable>
+                        </>}
+                    </Pressable>
+                </Pressable>
+            </Modal>
+
+            <Modal visible={reportVisible} transparent animationType="slide" statusBarTranslucent onRequestClose={() => setReportVisible(false)}>
+                <Pressable className="flex-1 justify-end" style={{ backgroundColor: "rgba(0,0,0,0.48)" }} onPress={() => setReportVisible(false)}>
+                    <Pressable onPress={() => {}} className="rounded-t-[26px] px-5 pt-3 pb-7" style={{ backgroundColor: "rgba(26,26,26,0.97)" }}>
+                        <View className="self-center w-10 h-1 rounded-full bg-white/30 mb-4" />
+                        <Text className="text-white text-[17px] font-bold mb-1">Report Post</Text>
+                        <Text className="text-[#A3A3A3] text-[12px] mb-3">Why are you reporting this post?</Text>
+                        {["Spam", "Nudity or sexual content", "Violence", "Hate or harassment", "False information", "Other"].map((reason) => (
+                            <Pressable key={reason} onPress={() => chooseReport(reason)} className="h-[49px] flex-row items-center">
+                                <Ionicons name="flag-outline" size={18} color="#D6D6D6" />
+                                <Text className="text-white text-[14px] font-semibold ml-3">{reason}</Text>
+                            </Pressable>
+                        ))}
+                    </Pressable>
+                </Pressable>
+            </Modal>
         </View>
     );
 }
@@ -471,7 +541,7 @@ export default function PostsScreen({ navigation }) {
         }
     }, []);
 
-    const renderPost = useCallback(
+    const handlePostReport = useCallback(async (post, reason) => {\n        const id = getPostId(post);\n        if (!id) return;\n        try {\n            await api(EP.postReport(id), { method: "POST", body: { reason, description: "" } });\n            Alert.alert("Report submitted", "Thank you. Our team will review this post.");\n        } catch (err) {\n            Alert.alert("Could not report", err?.message || "Please try again.");\n        }\n    }, []);\n\n    const renderPost = useCallback(
         ({ item }) => (
             <PostCard
                 post={item}
@@ -485,7 +555,7 @@ export default function PostsScreen({ navigation }) {
                 interactionBusy={interactionBusy}
             />
         ),
-        [navigation, handleLike, handlePostAction, handleRecommendationFeedback, likingId, interactionBusy]
+        [navigation, handleLike, handlePostAction, handleRecommendationFeedback, handlePostReport, likingId, interactionBusy]
     );
 
     const createPost = () => navigation.navigate("PostCreate");
