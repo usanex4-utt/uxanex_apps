@@ -282,6 +282,7 @@ function PostCard({ post, navigation, onLike, liking }) {
 
 export default function PostsScreen({ navigation }) {
     const [posts, setPosts] = useState([]);
+    const [activeFeed, setActiveFeed] = useState("for_you");
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
     const [likingId, setLikingId] = useState(null);
@@ -290,7 +291,7 @@ export default function PostsScreen({ navigation }) {
     const loadPosts = useCallback(async () => {
         try {
             setError("");
-            const list = getPosts(await api(EP.postsFeed));
+            const list = getPosts(await api(`${EP.postsFeed}?feed_type=${activeFeed}`));
             list.forEach((post) =>
                 console.log("[Posts] Media:", getPostId(post), getMedia(post).map((m) => m.url))
             );
@@ -302,7 +303,7 @@ export default function PostsScreen({ navigation }) {
             setLoading(false);
             setRefreshing(false);
         }
-    }, []);
+    }, [activeFeed]);
 
     useFocusEffect(useCallback(() => { loadPosts(); }, [loadPosts]));
 
@@ -375,6 +376,21 @@ export default function PostsScreen({ navigation }) {
                     </Pressable>
 
                 </View>
+            </View>
+
+            <View className="flex-row px-4 pt-3 pb-2 gap-2">
+                <Pressable
+                    onPress={() => { setActiveFeed("following"); setPosts([]); setLoading(true); }}
+                    className={`flex-1 py-2.5 rounded-full items-center ${activeFeed === "following" ? "bg-white" : "bg-white/[0.07]"}`}
+                >
+                    <Text className={`text-[13px] font-bold ${activeFeed === "following" ? "text-black" : "text-white"}`}>Following</Text>
+                </Pressable>
+                <Pressable
+                    onPress={() => { setActiveFeed("for_you"); setPosts([]); setLoading(true); }}
+                    className={`flex-1 py-2.5 rounded-full items-center ${activeFeed === "for_you" ? "bg-white" : "bg-white/[0.07]"}`}
+                >
+                    <Text className={`text-[13px] font-bold ${activeFeed === "for_you" ? "text-black" : "text-white"}`}>For You</Text>
+                </Pressable>
             </View>
 
             {loading && !posts.length ? (
