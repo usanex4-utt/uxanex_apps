@@ -424,7 +424,7 @@ export default function PostsScreen({ navigation }) {
         try {
             await api(EP.postRecommendationFeedback(id), {
                 method: "POST",
-                body: JSON.stringify({ feedback }),
+                body: { feedback },
             });
             if (feedback === "not_interested") {
                 setPosts((current) => current.filter((item) => String(getPostId(item)) !== String(id)));
