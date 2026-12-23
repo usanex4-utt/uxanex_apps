@@ -279,7 +279,7 @@ const AudioPlayer = ({ uri, isMine }) => {
       soundRef.current = null;
 
       if (sound) {
-        sound.unloadAsync().catch(() => {});
+        sound.unloadAsync().catch(() => { });
       }
     };
   }, []);
@@ -302,7 +302,7 @@ const AudioPlayer = ({ uri, isMine }) => {
         );
 
         if (!mountedRef.current) {
-          await sound.unloadAsync().catch(() => {});
+          await sound.unloadAsync().catch(() => { });
           return;
         }
 
@@ -362,6 +362,23 @@ const AudioPlayer = ({ uri, isMine }) => {
   );
 };
 
+
+
+const getCallEvent = (content) => {
+  if (typeof content !== "string") return null;
+
+  const value = content.trim();
+
+  if (!value.startsWith('{"type":"call_event"')) return null;
+
+  try {
+    const parsed = JSON.parse(value);
+
+    return parsed?.type === "call_event" ? parsed : null;
+  } catch {
+    return null;
+  }
+};
 // =====================================================
 // MESSAGE COMPONENT
 // =====================================================
@@ -391,8 +408,8 @@ const Message = memo(
     const swipeX = useRef(new Animated.Value(0)).current;
     const highlightX = useRef(new Animated.Value(0)).current;
     const highlightOpacity = useRef(
-  new Animated.Value(0)
-).current;
+      new Animated.Value(0)
+    ).current;
 
     const [imageViewerOpen, setImageViewerOpen] = useState(false);
     const [imageViewerHeaderVisible, setImageViewerHeaderVisible] = useState(true);
@@ -427,49 +444,49 @@ const Message = memo(
     // -------------------------------------------------
 
     useEffect(() => {
-  if (!highlighted) {
-    highlightOpacity.setValue(0);
-    return;
-  }
+      if (!highlighted) {
+        highlightOpacity.setValue(0);
+        return;
+      }
 
-  highlightX.setValue(0);
+      highlightX.setValue(0);
 
-  const animation = Animated.parallel([
-    Animated.sequence([
-      Animated.timing(highlightX, {
-        toValue: 5,
-        duration: 100,
-        useNativeDriver: Platform.OS !== "web",
-      }),
-      Animated.timing(highlightX, {
-        toValue: -5,
-        duration: 100,
-        useNativeDriver: Platform.OS !== "web",
-      }),
-      Animated.timing(highlightX, {
-        toValue: 0,
-        duration: 100,
-        useNativeDriver: Platform.OS !== "web",
-      }),
-    ]),
-    Animated.sequence([
-      Animated.timing(highlightOpacity, {
-        toValue: 1,
-        duration: 150,
-        useNativeDriver: false,
-      }),
-      Animated.timing(highlightOpacity, {
-        toValue: 0,
-        duration: 1200,
-        useNativeDriver: false,
-      }),
-    ]),
-  ]);
+      const animation = Animated.parallel([
+        Animated.sequence([
+          Animated.timing(highlightX, {
+            toValue: 5,
+            duration: 100,
+            useNativeDriver: Platform.OS !== "web",
+          }),
+          Animated.timing(highlightX, {
+            toValue: -5,
+            duration: 100,
+            useNativeDriver: Platform.OS !== "web",
+          }),
+          Animated.timing(highlightX, {
+            toValue: 0,
+            duration: 100,
+            useNativeDriver: Platform.OS !== "web",
+          }),
+        ]),
+        Animated.sequence([
+          Animated.timing(highlightOpacity, {
+            toValue: 1,
+            duration: 150,
+            useNativeDriver: false,
+          }),
+          Animated.timing(highlightOpacity, {
+            toValue: 0,
+            duration: 1200,
+            useNativeDriver: false,
+          }),
+        ]),
+      ]);
 
-  animation.start();
+      animation.start();
 
-  return () => animation.stop();
-}, [highlighted, highlightX, highlightOpacity]);
+      return () => animation.stop();
+    }, [highlighted, highlightX, highlightOpacity]);
 
     // -------------------------------------------------
     // RESET SWIPE
@@ -488,7 +505,7 @@ const Message = memo(
     // SWIPE TO REPLY
     // -------------------------------------------------
 
-    
+
     // -------------------------------------------------
     // SWIPE TO REPLY + EDIT
     // -------------------------------------------------
@@ -569,8 +586,9 @@ const Message = memo(
         }),
       [m, isMine, onReply, onEdit, swipeX]
     );
-    
 
+    const callEvent = getCallEvent(m?.content);
+    const isCallEvent = !!callEvent;
     // -------------------------------------------------
     // MEDIA URL
     // -------------------------------------------------
@@ -622,33 +640,33 @@ const Message = memo(
 
     return (
       <View
-  ref={messageRowRef}
-  {...swipeResponder.panHandlers}
-  className="w-full"
-  style={{
-    backgroundColor: isSelected
-      ? "#FFFFFF0D"
-      : "transparent",
-    borderRadius: 12,
-    paddingVertical: 4,
-    overflow: "visible",
-    zIndex: (reactionPopupOpen || fullEmojiPickerOpen) ? 1000 : 0,
-    elevation: (reactionPopupOpen || fullEmojiPickerOpen) ? 20 : 0,
-  }}
->
-  <Animated.View
-    pointerEvents="none"
-    style={{
-      position: "absolute",
-      top: 0,
-      bottom: 0,
-      left: 0,
-      right: 0,
-      backgroundColor: "#252A32",
-      opacity: highlightOpacity,
-      borderRadius: 12,
-    }}
-  />
+        ref={messageRowRef}
+        {...swipeResponder.panHandlers}
+        className="w-full"
+        style={{
+          backgroundColor: isSelected
+            ? "#FFFFFF0D"
+            : "transparent",
+          borderRadius: 12,
+          paddingVertical: 4,
+          overflow: "visible",
+          zIndex: (reactionPopupOpen || fullEmojiPickerOpen) ? 1000 : 0,
+          elevation: (reactionPopupOpen || fullEmojiPickerOpen) ? 20 : 0,
+        }}
+      >
+        <Animated.View
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            top: 0,
+            bottom: 0,
+            left: 0,
+            right: 0,
+            backgroundColor: "#252A32",
+            opacity: highlightOpacity,
+            borderRadius: 12,
+          }}
+        />
         {/* REPLY SWIPE ICON */}
 
         <Animated.View
@@ -739,15 +757,15 @@ const Message = memo(
                 ? { padding: 4 }
                 : isMine
                   ? {
-                      paddingHorizontal: 11,
-                      paddingTop: 7,
-                      paddingBottom: 5,
-                    }
+                    paddingHorizontal: 11,
+                    paddingTop: 7,
+                    paddingBottom: 5,
+                  }
                   : {
-                      paddingHorizontal: 14,
-                      paddingTop: 10,
-                      paddingBottom: 8,
-                    },
+                    paddingHorizontal: 14,
+                    paddingTop: 10,
+                    paddingBottom: 8,
+                  },
             ]}
           >
             {/* REPLY MESSAGE */}
@@ -766,7 +784,7 @@ const Message = memo(
               >
                 <Text className="text-[#E0E0E0] text-xs font-semibold">
                   {String(replyMessage.sender_id) ===
-                  String(me?.id)
+                    String(me?.id)
                     ? "You"
                     : "Reply"}
                 </Text>
@@ -783,7 +801,7 @@ const Message = memo(
             {/* IMAGE MESSAGE */}
 
             {m.media_url &&
-            m.media_type === "image" ? (
+              m.media_type === "image" ? (
               <>
                 <Pressable
                   onPress={() => {
@@ -807,60 +825,60 @@ const Message = memo(
                 >
                   <View style={{ flex: 1, backgroundColor: "#000000" }}>
                     {imageViewerHeaderVisible ? (
-                    <View
-                      style={{
-                        minHeight: 76 + (Platform.OS === "android" ? (StatusBar.currentHeight || 24) : 0),
-                        paddingTop: Platform.OS === "android" ? (StatusBar.currentHeight || 24) : 8,
-                        paddingHorizontal: 12,
-                        paddingBottom: 10,
-                        backgroundColor: "#080c16",
-                        flexDirection: "row",
-                        alignItems: "center",
-                      }}
-                    >
-                      <Pressable
-                        onPress={() => setImageViewerOpen(false)}
-                        hitSlop={10}
-                        style={{ width: 38, alignItems: "flex-start", justifyContent: "center" }}
+                      <View
+                        style={{
+                          minHeight: 76 + (Platform.OS === "android" ? (StatusBar.currentHeight || 24) : 0),
+                          paddingTop: Platform.OS === "android" ? (StatusBar.currentHeight || 24) : 8,
+                          paddingHorizontal: 12,
+                          paddingBottom: 10,
+                          backgroundColor: "#080c16",
+                          flexDirection: "row",
+                          alignItems: "center",
+                        }}
                       >
-                        <Ionicons name="arrow-back" size={25} color="#FFFFFF" />
-                      </Pressable>
-                      <View style={{ flex: 1, marginLeft: 4 }}>
-                        <Text numberOfLines={1} style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "700" }}>
-                          {isMine ? "You" : (peerName || "Chat")}
-                        </Text>
-                        <Text style={{ color: "#A0AEC0", fontSize: 12, marginTop: 2 }}>
-                          {m.created_at
-                            ? new Date(m.created_at).toLocaleString("en-IN", {
+                        <Pressable
+                          onPress={() => setImageViewerOpen(false)}
+                          hitSlop={10}
+                          style={{ width: 38, alignItems: "flex-start", justifyContent: "center" }}
+                        >
+                          <Ionicons name="arrow-back" size={25} color="#FFFFFF" />
+                        </Pressable>
+                        <View style={{ flex: 1, marginLeft: 4 }}>
+                          <Text numberOfLines={1} style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "700" }}>
+                            {isMine ? "You" : (peerName || "Chat")}
+                          </Text>
+                          <Text style={{ color: "#A0AEC0", fontSize: 12, marginTop: 2 }}>
+                            {m.created_at
+                              ? new Date(m.created_at).toLocaleString("en-IN", {
                                 day: "numeric",
                                 month: "short",
                                 hour: "2-digit",
                                 minute: "2-digit",
                                 hour12: true,
                               })
-                            : ""}
-                        </Text>
+                              : ""}
+                          </Text>
+                        </View>
+                        <Pressable
+                          onPress={() => { setImageViewerOpen(false); onReply?.(m); }}
+                          hitSlop={8}
+                          style={{ paddingHorizontal: 8, paddingVertical: 8 }}
+                        >
+                          <Ionicons name="arrow-undo-outline" size={22} color="#FFFFFF" />
+                        </Pressable>
+                        <Pressable
+                          onPress={() =>
+                            Alert.alert("Photo", "Choose an action", [
+                              { text: "Reply", onPress: () => { setImageViewerOpen(false); onReply?.(m); } },
+                              { text: "Cancel", style: "cancel" },
+                            ])
+                          }
+                          hitSlop={8}
+                          style={{ paddingLeft: 8, paddingVertical: 8 }}
+                        >
+                          <Ionicons name="ellipsis-vertical" size={22} color="#FFFFFF" />
+                        </Pressable>
                       </View>
-                      <Pressable
-                        onPress={() => { setImageViewerOpen(false); onReply?.(m); }}
-                        hitSlop={8}
-                        style={{ paddingHorizontal: 8, paddingVertical: 8 }}
-                      >
-                        <Ionicons name="arrow-undo-outline" size={22} color="#FFFFFF" />
-                      </Pressable>
-                      <Pressable
-                        onPress={() =>
-                          Alert.alert("Photo", "Choose an action", [
-                            { text: "Reply", onPress: () => { setImageViewerOpen(false); onReply?.(m); } },
-                            { text: "Cancel", style: "cancel" },
-                          ])
-                        }
-                        hitSlop={8}
-                        style={{ paddingLeft: 8, paddingVertical: 8 }}
-                      >
-                        <Ionicons name="ellipsis-vertical" size={22} color="#FFFFFF" />
-                      </Pressable>
-                    </View>
                     ) : null}
                     <Pressable
                       onPress={() => setImageViewerHeaderVisible((visible) => !visible)}
@@ -880,7 +898,7 @@ const Message = memo(
             {/* VIDEO MESSAGE */}
 
             {m.media_url &&
-            m.media_type === "video" ? (
+              m.media_type === "video" ? (
               <Video
                 source={{ uri: url }}
                 useNativeControls
@@ -898,7 +916,7 @@ const Message = memo(
             {/* AUDIO MESSAGE */}
 
             {m.media_url &&
-            m.media_type === "audio" ? (
+              m.media_type === "audio" ? (
               <AudioPlayer
                 uri={url}
                 isMine={isMine}
@@ -908,7 +926,7 @@ const Message = memo(
             {/* DOCUMENT MESSAGE */}
 
             {m.media_url &&
-            m.media_type === "document" ? (
+              m.media_type === "document" ? (
               <Pressable
                 onPress={openMedia}
                 className="flex-row items-center mb-1.5 pr-3 py-2 pl-2 rounded-xl active:opacity-70"
@@ -939,7 +957,119 @@ const Message = memo(
 
             {/* TEXT MESSAGE */}
 
-            {m.content ? (
+            {/* CALL EVENT MESSAGE */}
+
+            {isCallEvent ? (() => {
+              const status = String(callEvent.status || "").toLowerCase();
+              const callType = callEvent.call_type === "video" ? "video" : "audio";
+
+              const missed = [
+                "missed",
+                "no_answer",
+                "timeout",
+                "rejected",
+              ].includes(status);
+
+              const completed = status === "completed";
+
+              const iconName = missed
+                ? "phone-missed"
+                : callType === "video"
+                  ? "videocam-outline"
+                  : "call-outline";
+
+              const iconColor = missed
+                ? "#FF6B6B"
+                : isMine
+                  ? "#8BC5FF"
+                  : "#43D9A3";
+
+              let title = "Call";
+
+              if (missed) {
+                title = isMine ? "Call not answered" : "Missed call";
+              } else if (status === "rejected") {
+                title = isMine ? "Call declined" : "Declined call";
+              } else if (status === "cancelled") {
+                title = isMine ? "Outgoing call" : "Incoming call";
+              } else if (completed) {
+                title = isMine ? "Outgoing call" : "Incoming call";
+              } else if (status === "failed") {
+                title = "Call failed";
+              }
+
+              const duration = Math.max(
+                0,
+                Number(callEvent.duration) || 0
+              );
+
+              const durationText = completed
+                ? `${Math.floor(duration / 60)}:${String(duration % 60).padStart(2, "0")}`
+                : missed
+                  ? "Tap to call back"
+                  : status === "cancelled"
+                    ? "Cancelled"
+                    : status === "rejected"
+                      ? "Declined"
+                      : "Call";
+
+              return (
+                <View
+                  className="flex-row items-center"
+                  style={{
+                    minWidth: 205,
+                    paddingVertical: 5,
+                    paddingHorizontal: 2,
+                  }}
+                >
+                  <View
+                    style={{
+                      width: 42,
+                      height: 42,
+                      borderRadius: 21,
+                      backgroundColor: `${iconColor}20`,
+                      alignItems: "center",
+                      justifyContent: "center",
+                      marginRight: 11,
+                    }}
+                  >
+                    <Ionicons
+                      name={iconName}
+                      size={22}
+                      color={iconColor}
+                    />
+                  </View>
+
+                  <View style={{ flex: 1 }}>
+                    <Text
+                      style={{
+                        color: COLORS.white,
+                        fontSize: 14,
+                        fontWeight: "700",
+                      }}
+                    >
+                      {title}
+                    </Text>
+
+                    <Text
+                      style={{
+                        color: "#C0CAD8",
+                        fontSize: 11,
+                        marginTop: 3,
+                      }}
+                    >
+                      {callType === "video" ? "Video call" : "Voice call"}
+                      {" · "}
+                      {durationText}
+                    </Text>
+                  </View>
+                </View>
+              );
+            })() : null}
+
+            {/* NORMAL TEXT MESSAGE */}
+
+            {m.content && !isCallEvent ? (
               <Text
                 style={{
                   color: COLORS.text,
@@ -950,18 +1080,16 @@ const Message = memo(
                 {m.content}
               </Text>
             ) : null}
-
             {/* MESSAGE TIME + STATUS */}
 
             <View
-              className={`flex-row justify-end items-center mt-0.5 gap-1 ${
-                hasMedia && !m.content
-                  ? "pr-2 pb-1"
-                  : ""
-              }`}
+              className={`flex-row justify-end items-center mt-0.5 gap-1 ${hasMedia && !m.content
+                ? "pr-2 pb-1"
+                : ""
+                }`}
             >
 
-            {m.is_edited ? (
+              {m.is_edited ? (
                 <Text
                   style={{
                     color: COLORS.muted,
@@ -1073,7 +1201,7 @@ const Message = memo(
                     onReactionPickerClose?.();
                   }}
                   onClose={() => setFullEmojiPickerOpen(false)}
-                  onSwapPosition={() => {}}
+                  onSwapPosition={() => { }}
                 />
               ) : (
                 <>
@@ -1107,10 +1235,12 @@ const Message = memo(
                     {[
                       { label: "Reply", icon: "arrow-undo-outline", action: () => onReply?.(m) },
                       { label: "Forward", icon: "arrow-redo-outline", action: () => Share.share({ message: String(m.content || m.media_url || "Message") }) },
-                      { label: "Copy", icon: "copy-outline", action: async () => {
-                        if (m.content) await Clipboard.setStringAsync(String(m.content));
-                        else if (m.media_url) await Clipboard.setStringAsync(String(absUrl(m.media_url)));
-                      }},
+                      {
+                        label: "Copy", icon: "copy-outline", action: async () => {
+                          if (m.content) await Clipboard.setStringAsync(String(m.content));
+                          else if (m.media_url) await Clipboard.setStringAsync(String(absUrl(m.media_url)));
+                        }
+                      },
                       { label: m.is_pinned ? "Unpin" : "Pin", icon: m.is_pinned ? "pin" : "pin-outline", action: () => onPin?.(m) },
                       { label: "Delete", icon: "trash-outline", danger: true, action: () => onDelete?.(m) },
                     ].map((item) => (
