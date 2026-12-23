@@ -466,10 +466,10 @@ export default function PostsScreen({ navigation }) {
                             try {
                                 await api(EP.postRecommendationFeedback(id), {
                                     method: "POST",
-                                    body: { feedback: "none" },
+                                    body: { feedback: previous || "none" },
                                 });
                                 setPosts((current) => [
-                                    { ...post, recommendation_feedback: null },
+                                    { ...post, recommendation_feedback: previous },
                                     ...current.filter((item) => String(getPostId(item)) !== String(id)),
                                 ]);
                             } catch (undoError) {
@@ -502,7 +502,7 @@ export default function PostsScreen({ navigation }) {
                 interactionBusy={interactionBusy}
             />
         ),
-        [navigation, handleLike, handlePostAction, likingId, interactionBusy]
+        [navigation, handleLike, handlePostAction, handleRecommendationFeedback, likingId, interactionBusy]
     );
 
     const createPost = () => navigation.navigate("PostCreate");
