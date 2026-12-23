@@ -280,10 +280,10 @@ function PostCard({ post, navigation, onLike, onSave, onRepost, onShare, onFeedb
                     </View>
                 </View>
                 {!isOwnPost && !!userId && (
-                    <Pressable onPress={toggleFollow} disabled={followBusy} className={"px-3 py-1.5 rounded-full mr-2 " + (following ? "bg-white/10" : "bg-[#1685FF]")}>
+                    <Pressable onPress={toggleFollow} disabled={followBusy} className="h-9 px-3 rounded-[12px] flex-row items-center justify-center mr-2 active:opacity-75" style={{ backgroundColor: following ? "#191C24" : "#1685FF", borderWidth: 1, borderColor: following ? "#414651" : "#1685FF" }}>
                         <View className="flex-row items-center">
-                            <Ionicons name={following ? "checkmark" : "person-add-outline"} size={13} color="#FFFFFF" />
-                            <Text className="text-white text-[11px] font-bold ml-1">{followBusy ? "..." : following ? "Following" : "Follow"}</Text>
+                            <Ionicons name={following ? "checkmark" : "person-add-outline"} size={15} color="#FFFFFF" />
+                            <Text className="text-white text-[12px] font-bold ml-1.5">{followBusy ? "..." : following ? "Following" : "Follow"}</Text>
                         </View>
                     </Pressable>
                 )}
