@@ -319,16 +319,21 @@ export default function PostsScreen({ navigation }) {
     const [refreshing, setRefreshing] = useState(false);
     const [likingId, setLikingId] = useState(null);
     const [interactionBusy, setInteractionBusy] = useState(null);
+    const [loadingMore, setLoadingMore] = useState(false);
+    const [hasMore, setHasMore] = useState(true);
+    const [nextOffset, setNextOffset] = useState(0);
     const [error, setError] = useState("");
 
     const loadPosts = useCallback(async () => {
         try {
             setError("");
-            const list = getPosts(await api(`${EP.postsFeed}?feed_type=${activeFeed}`));
+            const list = getPosts(await api(`${EP.postsFeed}?feed_type=${activeFeed}&limit=30&offset=0`));
             list.forEach((post) =>
                 console.log("[Posts] Media:", getPostId(post), getMedia(post).map((m) => m.url))
             );
             setPosts(list);
+            setNextOffset(list.length);
+            setHasMore(list.length === 30);
         } catch (err) {
             console.log("Posts feed error:", err?.message || err);
             setError(err?.message || "Unable to load posts.");
@@ -337,6 +342,24 @@ export default function PostsScreen({ navigation }) {
             setRefreshing(false);
         }
     }, [activeFeed]);
+
+    const loadMorePosts = useCallback(async () => {
+        if (loadingMore || !hasMore) return;
+        setLoadingMore(true);
+        try {
+            const list = getPosts(await api(`${EP.postsFeed}?feed_type=${activeFeed}&limit=30&offset=${nextOffset}`));
+            setPosts((current) => {
+                const seen = new Set(current.map((post) => String(getPostId(post))));
+                return [...current, ...list.filter((post) => !seen.has(String(getPostId(post))))];
+            });
+            setNextOffset((current) => current + list.length);
+            setHasMore(list.length === 30);
+        } catch (err) {
+            Alert.alert("Couldn't load more posts", err?.message || "Please try again.");
+        } finally {
+            setLoadingMore(false);
+        }
+    }, [activeFeed, hasMore, loadingMore, nextOffset]);
 
     useFocusEffect(useCallback(() => { loadPosts(); }, [loadPosts]));
 
@@ -481,13 +504,13 @@ export default function PostsScreen({ navigation }) {
 
             <View className="flex-row px-4 pt-3 pb-2 gap-2">
                 <Pressable
-                    onPress={() => { setActiveFeed("following"); setPosts([]); setLoading(true); }}
+                    onPress={() => { setActiveFeed("following"); setPosts([]); setNextOffset(0); setHasMore(true); setLoading(true); }}
                     className={`flex-1 py-2.5 rounded-full items-center ${activeFeed === "following" ? "bg-white" : "bg-white/[0.07]"}`}
                 >
                     <Text className={`text-[13px] font-bold ${activeFeed === "following" ? "text-black" : "text-white"}`}>Following</Text>
                 </Pressable>
                 <Pressable
-                    onPress={() => { setActiveFeed("for_you"); setPosts([]); setLoading(true); }}
+                    onPress={() => { setActiveFeed("for_you"); setPosts([]); setNextOffset(0); setHasMore(true); setLoading(true); }}
                     className={`flex-1 py-2.5 rounded-full items-center ${activeFeed === "for_you" ? "bg-white" : "bg-white/[0.07]"}`}
                 >
                     <Text className={`text-[13px] font-bold ${activeFeed === "for_you" ? "text-black" : "text-white"}`}>For You</Text>
@@ -510,8 +533,11 @@ export default function PostsScreen({ navigation }) {
                     data={posts}
                     keyExtractor={(item, index) => String(getPostId(item) ?? index)}
                     renderItem={renderPost}
+                    onEndReached={loadMorePosts}
+                    onEndReachedThreshold={0.5}
                     showsVerticalScrollIndicator={false}
                     contentContainerStyle={{ paddingTop: 16, paddingBottom: 35, flexGrow: posts.length ? 0 : 1 }}
+                    ListFooterComponent={loadingMore ? <ActivityIndicator color="#FFFFFF" style={{ paddingVertical: 18 }} /> : null}
 
                     ListEmptyComponent={
                         <View className="flex-1 items-center justify-center px-8 py-20">
