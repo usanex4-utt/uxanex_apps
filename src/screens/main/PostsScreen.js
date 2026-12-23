@@ -76,6 +76,9 @@ const getPostId = (post) => post?.id ?? post?.post_id ?? post?.uuid;
 const isLiked = (post) =>
     Boolean(post?.is_liked ?? post?.liked_by_me ?? post?.has_liked ?? false);
 
+const isSaved = (post) => Boolean(post?.is_saved ?? false);
+const isReposted = (post) => Boolean(post?.is_reposted ?? false);
+
 const getLikes = (post) =>
     Number(post?.likes_count ?? post?.like_count ?? post?.total_likes ?? 0);
 
@@ -172,7 +175,7 @@ function PostMedia({ media }) {
     );
 }
 
-function PostCard({ post, navigation, onLike, liking }) {
+function PostCard({ post, navigation, onLike, onSave, onRepost, onShare, onFeedback, liking, interactionBusy }) {
     const author = getAuthor(post);
     const username = author.username || author.name || "UtaNexa User";
     const avatar = normalizeUrl(
@@ -186,13 +189,26 @@ function PostCard({ post, navigation, onLike, liking }) {
     const location = post?.location || post?.place_name || "";
     const date = formatDate(post?.created_at || post?.createdAt);
 
+    const openPostOptions = () => {
+        const current = post?.recommendation_feedback;
+        const options = [
+            { text: current === "interested" ? "Remove Interested" : "Interested", onPress: () => onFeedback(post, current === "interested" ? "none" : "interested") },
+            { text: current === "not_interested" ? "Remove Not Interested" : "Not Interested", style: "destructive", onPress: () => onFeedback(post, current === "not_interested" ? "none" : "not_interested") },
+            { text: "Cancel", style: "cancel" },
+        ];
+        Alert.alert("Post preferences", "Help us personalize your Posts feed.", options);
+    };
+
     const sharePost = async () => {
         try {
-            await Share.share({
+            const result = await Share.share({
                 message: caption
                     ? `${username}: ${caption}`
                     : `Check out this post by ${username} on UtaNexa!`,
             });
+            if (result?.action === Share.sharedAction) {
+                await onShare(post);
+            }
         } catch (error) {
             console.log("Post share error:", error);
         }
@@ -230,7 +246,7 @@ function PostCard({ post, navigation, onLike, liking }) {
                     </Text>
                 </View>
                 <Pressable
-                    onPress={() => Alert.alert("Post options", "More post options coming soon.")}
+                    onPress={openPostOptions}
                     className="w-9 h-9 items-center justify-center"
                 >
                     <Ionicons name="ellipsis-horizontal" size={22} color="#FFFFFF" />
@@ -260,10 +276,26 @@ function PostCard({ post, navigation, onLike, liking }) {
                         {comments.toLocaleString("en-IN")}
                     </Text>
                 </Pressable>
-                <Pressable onPress={sharePost} className="w-9 h-9 items-center justify-center">
-                    <Ionicons name="paper-plane-outline" size={23} color="#FFFFFF" />
+                <Pressable onPress={sharePost} className="flex-row items-center mr-2">
+                    <Ionicons name="paper-plane-outline" size={22} color="#FFFFFF" />
+                    <Text className="text-white text-[11px] ml-1">{Number(post?.share_count ?? 0).toLocaleString("en-IN")}</Text>
+                </Pressable>
+                <Pressable
+                    onPress={() => onRepost(post)}
+                    disabled={interactionBusy === `repost-${getPostId(post)}`}
+                    className="flex-row items-center mr-1"
+                >
+                    <Ionicons name="repeat-outline" size={22} color={isReposted(post) ? "#22C55E" : "#FFFFFF"} />
+                    <Text className="text-white text-[11px] ml-1">{Number(post?.repost_count ?? 0).toLocaleString("en-IN")}</Text>
                 </Pressable>
                 <View className="flex-1" />
+                <Pressable
+                    onPress={() => onSave(post)}
+                    disabled={interactionBusy === `save-${getPostId(post)}`}
+                    className="w-9 h-9 items-center justify-center"
+                >
+                    <Ionicons name={isSaved(post) ? "bookmark" : "bookmark-outline"} size={22} color={isSaved(post) ? "#FBBF24" : "#FFFFFF"} />
+                </Pressable>
                 <Ionicons name="globe-outline" size={20} color="#929BAA" />
             </View>
 
@@ -282,19 +314,26 @@ function PostCard({ post, navigation, onLike, liking }) {
 
 export default function PostsScreen({ navigation }) {
     const [posts, setPosts] = useState([]);
+    const [activeFeed, setActiveFeed] = useState("for_you");
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
     const [likingId, setLikingId] = useState(null);
+    const [interactionBusy, setInteractionBusy] = useState(null);
+    const [loadingMore, setLoadingMore] = useState(false);
+    const [hasMore, setHasMore] = useState(true);
+    const [nextOffset, setNextOffset] = useState(0);
     const [error, setError] = useState("");
 
     const loadPosts = useCallback(async () => {
         try {
             setError("");
-            const list = getPosts(await api(EP.postsFeed));
+            const list = getPosts(await api(`${EP.postsFeed}?feed_type=${activeFeed}&limit=30&offset=0`));
             list.forEach((post) =>
                 console.log("[Posts] Media:", getPostId(post), getMedia(post).map((m) => m.url))
             );
             setPosts(list);
+            setNextOffset(list.length);
+            setHasMore(list.length === 30);
         } catch (err) {
             console.log("Posts feed error:", err?.message || err);
             setError(err?.message || "Unable to load posts.");
@@ -302,7 +341,25 @@ export default function PostsScreen({ navigation }) {
             setLoading(false);
             setRefreshing(false);
         }
-    }, []);
+    }, [activeFeed]);
+
+    const loadMorePosts = useCallback(async () => {
+        if (loadingMore || !hasMore) return;
+        setLoadingMore(true);
+        try {
+            const list = getPosts(await api(`${EP.postsFeed}?feed_type=${activeFeed}&limit=30&offset=${nextOffset}`));
+            setPosts((current) => {
+                const seen = new Set(current.map((post) => String(getPostId(post))));
+                return [...current, ...list.filter((post) => !seen.has(String(getPostId(post))))];
+            });
+            setNextOffset((current) => current + list.length);
+            setHasMore(list.length === 30);
+        } catch (err) {
+            Alert.alert("Couldn't load more posts", err?.message || "Please try again.");
+        } finally {
+            setLoadingMore(false);
+        }
+    }, [activeFeed, hasMore, loadingMore, nextOffset]);
 
     useFocusEffect(useCallback(() => { loadPosts(); }, [loadPosts]));
 
@@ -348,16 +405,104 @@ export default function PostsScreen({ navigation }) {
         [likingId]
     );
 
+    const handlePostAction = useCallback(async (post, action) => {
+        const id = getPostId(post);
+        if (!id || interactionBusy) return;
+        const key = `${action}-${id}`;
+        const field = action === "save" ? "is_saved" : "is_reposted";
+        const previous = Boolean(post?.[field]);
+        setInteractionBusy(key);
+        if (action !== "share") {
+            setPosts((current) => current.map((item) =>
+                String(getPostId(item)) === String(id) ? { ...item, [field]: !previous } : item
+            ));
+        }
+        try {
+            const result = await api(EP.postInteraction(id, action), { method: "POST" });
+            if (action !== "share") {
+                setPosts((current) => current.map((item) =>
+                    String(getPostId(item)) === String(id)
+                        ? { ...item, [field]: Boolean(result?.active) }
+                        : item
+                ));
+            } else if (result?.created) {
+                setPosts((current) => current.map((item) =>
+                    String(getPostId(item)) === String(id)
+                        ? { ...item, share_count: Number(item?.share_count ?? 0) + 1 }
+                        : item
+                ));
+            }
+        } catch (err) {
+            if (action !== "share") {
+                setPosts((current) => current.map((item) =>
+                    String(getPostId(item)) === String(id) ? { ...item, [field]: previous } : item
+                ));
+            }
+            Alert.alert("Post action failed", err?.message || "Please try again.");
+        } finally {
+            setInteractionBusy(null);
+        }
+    }, [interactionBusy]);
+
+
+    const handleRecommendationFeedback = useCallback(async (post, feedback) => {
+        const id = getPostId(post);
+        if (!id) return;
+        const previous = post?.recommendation_feedback ?? null;
+        setPosts((current) => current.map((item) =>
+            String(getPostId(item)) === String(id) ? { ...item, recommendation_feedback: feedback === "none" ? null : feedback } : item
+        ));
+        try {
+            await api(EP.postRecommendationFeedback(id), {
+                method: "POST",
+                body: { feedback },
+            });
+            if (feedback === "not_interested") {
+                setPosts((current) => current.filter((item) => String(getPostId(item)) !== String(id)));
+                Alert.alert("Post hidden", "You can undo this preference now.", [
+                    {
+                        text: "Undo",
+                        onPress: async () => {
+                            try {
+                                await api(EP.postRecommendationFeedback(id), {
+                                    method: "POST",
+                                    body: { feedback: previous || "none" },
+                                });
+                                setPosts((current) => [
+                                    { ...post, recommendation_feedback: previous },
+                                    ...current.filter((item) => String(getPostId(item)) !== String(id)),
+                                ]);
+                            } catch (undoError) {
+                                Alert.alert("Undo failed", undoError?.message || "Please try again.");
+                            }
+                        },
+                    },
+                    { text: "OK", style: "cancel" },
+                ]);
+            }
+        } catch (err) {
+            setPosts((current) => current.map((item) =>
+                String(getPostId(item)) === String(id) ? { ...item, recommendation_feedback: previous } : item
+            ));
+            Alert.alert("Preference not saved", err?.message || "Please try again.");
+        }
+    }, []);
+
     const renderPost = useCallback(
         ({ item }) => (
             <PostCard
                 post={item}
                 navigation={navigation}
                 onLike={handleLike}
+                onSave={(post) => handlePostAction(post, "save")}
+                onRepost={(post) => handlePostAction(post, "repost")}
+                onShare={(post) => handlePostAction(post, "share")}
+                onFeedback={handleRecommendationFeedback}
                 liking={String(likingId) === String(getPostId(item))}
+                interactionBusy={interactionBusy}
             />
         ),
-        [navigation, handleLike, likingId]
+        [navigation, handleLike, handlePostAction, handleRecommendationFeedback, likingId, interactionBusy]
     );
 
     const createPost = () => navigation.navigate("PostCreate");
@@ -377,6 +522,21 @@ export default function PostsScreen({ navigation }) {
                 </View>
             </View>
 
+            <View className="flex-row px-4 pt-3 pb-2 gap-2">
+                <Pressable
+                    onPress={() => { setActiveFeed("following"); setPosts([]); setNextOffset(0); setHasMore(true); setLoading(true); }}
+                    className={`flex-1 py-2.5 rounded-full items-center ${activeFeed === "following" ? "bg-white" : "bg-white/[0.07]"}`}
+                >
+                    <Text className={`text-[13px] font-bold ${activeFeed === "following" ? "text-black" : "text-white"}`}>Following</Text>
+                </Pressable>
+                <Pressable
+                    onPress={() => { setActiveFeed("for_you"); setPosts([]); setNextOffset(0); setHasMore(true); setLoading(true); }}
+                    className={`flex-1 py-2.5 rounded-full items-center ${activeFeed === "for_you" ? "bg-white" : "bg-white/[0.07]"}`}
+                >
+                    <Text className={`text-[13px] font-bold ${activeFeed === "for_you" ? "text-black" : "text-white"}`}>For You</Text>
+                </Pressable>
+            </View>
+
             {loading && !posts.length ? (
                 <PostSkeleton />
             ) : error && !posts.length ? (
@@ -393,8 +553,11 @@ export default function PostsScreen({ navigation }) {
                     data={posts}
                     keyExtractor={(item, index) => String(getPostId(item) ?? index)}
                     renderItem={renderPost}
+                    onEndReached={loadMorePosts}
+                    onEndReachedThreshold={0.5}
                     showsVerticalScrollIndicator={false}
                     contentContainerStyle={{ paddingTop: 16, paddingBottom: 35, flexGrow: posts.length ? 0 : 1 }}
+                    ListFooterComponent={loadingMore ? <ActivityIndicator color="#FFFFFF" style={{ paddingVertical: 18 }} /> : null}
 
                     ListEmptyComponent={
                         <View className="flex-1 items-center justify-center px-8 py-20">

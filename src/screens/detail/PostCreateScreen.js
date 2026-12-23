@@ -22,16 +22,15 @@ export default function PostCreateScreen({ navigation }) {
     try {
       const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!permission.granted) {
-        Alert.alert("Permission needed", "Allow gallery access to select photos or videos.");
+        Alert.alert("Permission needed", "Allow gallery access to select photos.");
         return;
       }
       const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.All,
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
         allowsMultipleSelection: true,
         selectionLimit: MAX_MEDIA - media.length,
         quality: 0.9,
-        videoMaxDuration: 180,
-      });
+       });
       if (result.canceled || !result.assets?.length) return;
       setMedia((current) => [...current, ...result.assets].slice(0, MAX_MEDIA));
     } catch (error) {
@@ -42,12 +41,11 @@ export default function PostCreateScreen({ navigation }) {
 
   const uploadOne = async (asset, index) => {
     if (!asset?.uri) {
-      throw new Error("Selected media has no valid URI.");
+      throw new Error("Selected photo has no valid URI.");
     }
-
-    const isVideo =
-      asset.type === "video" ||
-      String(asset.mimeType || "").startsWith("video/");
+    if (asset.type === "video" || String(asset.mimeType || "").startsWith("video/")) {
+      throw new Error("Posts accept photos only. Please select a photo.");
+    }
 
     const extension = (
       asset.fileName ||
@@ -57,17 +55,17 @@ export default function PostCreateScreen({ navigation }) {
       .pop()
       ?.toLowerCase();
 
-    const mime =
-      asset.mimeType ||
-      (isVideo
-        ? extension === "mov"
-          ? "video/quicktime"
-          : "video/mp4"
-        : "image/jpeg");
+    const mime = asset.mimeType || (
+      extension === "png" ? "image/png" :
+      extension === "webp" ? "image/webp" : "image/jpeg"
+    );
+    if (!["image/jpeg", "image/png", "image/webp"].includes(mime.toLowerCase())) {
+      throw new Error("Please select a JPG, PNG or WebP photo.");
+    }
 
     const filename =
       asset.fileName ||
-      `utanexa-post-${Date.now()}-${index}.${extension || (isVideo ? "mp4" : "jpg")}`;
+      `utanexa-post-${Date.now()}-${index}.${extension || "jpg"}`;
 
     const form = new FormData();
 
@@ -132,7 +130,7 @@ export default function PostCreateScreen({ navigation }) {
   const publish = async () => {
     if (busy) return;
     if (!media.length && !caption.trim()) {
-      Alert.alert("Add something", "Select a photo/video or write a caption.");
+      Alert.alert("Add something", "Select a photo or write a caption.");
       return;
     }
     setBusy(true);
@@ -174,18 +172,13 @@ export default function PostCreateScreen({ navigation }) {
       <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView className="flex-1" contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
           <View className="flex-row items-center justify-between mb-3">
-            <Text className="text-white font-semibold text-[15px]">Photos and videos</Text>
+            <Text className="text-white font-semibold text-[15px]">Photos</Text>
             <Text className="text-[#9299A5] text-xs">{media.length}/{MAX_MEDIA}</Text>
           </View>
           <View className="flex-row flex-wrap">
             {media.map((item, index) => (
               <View key={item.assetId || item.uri || index} className="w-[31.5%] aspect-square mr-[1.8%] mb-2 relative rounded-xl overflow-hidden bg-[#171A20]">
-                {item.type === "video" || String(item.mimeType || "").startsWith("video/") ? (
-                  <View className="flex-1 items-center justify-center">
-                    <Ionicons name="videocam" size={30} color="#fff" />
-                    <Text className="text-white text-[10px] mt-1">Video</Text>
-                  </View>
-                ) : <Image source={{ uri: item.uri }} className="w-full h-full" resizeMode="cover" />}
+                <Image source={{ uri: item.uri }} className="w-full h-full" resizeMode="cover" />
                 <Pressable onPress={() => setMedia((current) => current.filter((_, i) => i !== index))} disabled={busy}
                   className="absolute top-1 right-1 w-7 h-7 rounded-full bg-black/75 items-center justify-center">
                   <Ionicons name="close" size={17} color="#fff" />
@@ -199,7 +192,7 @@ export default function PostCreateScreen({ navigation }) {
               <Pressable onPress={pickMedia} disabled={busy}
                 className="w-[31.5%] aspect-square mr-[1.8%] mb-2 rounded-xl border border-dashed border-white/25 items-center justify-center bg-[#15181E]">
                 <Ionicons name="add" size={34} color="#fff" />
-                <Text className="text-[#AEB5C0] text-xs mt-1">Add media</Text>
+                <Text className="text-[#AEB5C0] text-xs mt-1">Add photo</Text>
               </Pressable>
             )}
           </View>
@@ -221,7 +214,7 @@ export default function PostCreateScreen({ navigation }) {
               </Pressable>
             ))}
           </View>
-          <Text className="text-[#7E8794] text-xs mt-4 leading-5">You can add up to 10 photos/videos in one post. Media is uploaded to UtaNexa storage.</Text>
+          <Text className="text-[#7E8794] text-xs mt-4 leading-5">You can add up to 10 photos in one post. Videos are not supported in Posts.</Text>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
