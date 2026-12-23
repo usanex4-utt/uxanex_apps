@@ -569,10 +569,10 @@ export default function ChatScreen({ navigation, route }) {
       const isMe = sameId(actor.id, currentDbId);
       const popupActor = isMe
         ? {
-            ...actor,
-            name: user?.name || user?.username || "You",
-            profile_photo: user?.profile_photo || actor.profile_photo || null,
-          }
+          ...actor,
+          name: user?.name || user?.username || "You",
+          profile_photo: user?.profile_photo || actor.profile_photo || null,
+        }
         : actor;
 
       setReactionToast({
@@ -633,10 +633,10 @@ export default function ChatScreen({ navigation, route }) {
     setReactionToast({
       actor: isMe
         ? {
-            ...actor,
-            name: user?.name || user?.username || "You",
-            profile_photo: user?.profile_photo || actor.profile_photo || null,
-          }
+          ...actor,
+          name: user?.name || user?.username || "You",
+          profile_photo: user?.profile_photo || actor.profile_photo || null,
+        }
         : actor,
       message,
       emoji: reaction.emoji,
@@ -848,7 +848,7 @@ export default function ChatScreen({ navigation, route }) {
   );
 
 
-    const media = usePrivateChatMedia({
+  const media = usePrivateChatMedia({
     uploadAndSend: (file) => send(file),
     closeAttach: () => setAttachOpen(false),
   });
@@ -1046,6 +1046,9 @@ export default function ChatScreen({ navigation, route }) {
           else navigation.navigate("Tabs");
         }}
         onProfile={() => navigation.navigate("UserProfile", { userId: peerId })}
+        onCallHistory={() =>
+          navigation.navigate("CallHistory", { peerId })
+        }
       />
 
       {error ? (
@@ -1458,7 +1461,7 @@ export default function ChatScreen({ navigation, route }) {
                 await Share.share({
                   message: `${name}${peer?.username ? " (@" + peer.username + ")" : ""} on UtaNexa`,
                 });
-              } catch {}
+              } catch { }
             }}
             onExportChat={async () => {
               closeAll();
@@ -1472,7 +1475,7 @@ export default function ChatScreen({ navigation, route }) {
                   title: `UtaNexa chat with ${name}`,
                   message: exportText || "No messages to export.",
                 });
-              } catch {}
+              } catch { }
             }}
             onClearChat={() => {
               closeAll();
@@ -1503,7 +1506,7 @@ export default function ChatScreen({ navigation, route }) {
           style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.58)", justifyContent: "center", paddingHorizontal: 22 }}
         >
           <Pressable
-            onPress={() => {}}
+            onPress={() => { }}
             style={{ width: "100%", maxHeight: "70%", borderRadius: 16, backgroundColor: "#1A1B1F", paddingTop: 15, paddingBottom: 8, borderWidth: 1, borderColor: "rgba(255,255,255,0.08)" }}
           >
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingBottom: 12 }}>
@@ -1559,7 +1562,7 @@ export default function ChatScreen({ navigation, route }) {
           style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.48)", alignItems: "center", justifyContent: "center", paddingHorizontal: 28 }}
         >
           <Pressable
-            onPress={() => {}}
+            onPress={() => { }}
             style={{ width: "100%", maxWidth: 320, paddingHorizontal: 18, paddingTop: 13, paddingBottom: 10, borderRadius: 16, backgroundColor: "#17191D" }}
           >
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 9 }}>

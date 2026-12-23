@@ -43,6 +43,7 @@ import {
 } from "../store/controllers/chatController";
 import { USE_NODE_CHAT } from "../config";
 
+
 // AUTH SCREENS
 import OnboardingScreen from "../screens/auth/OnboardingScreen";
 import LoginScreen from "../screens/auth/LoginScreen";
@@ -70,6 +71,7 @@ import CreatorComingSoonScreen from "../screens/main/CreatorComingSoonScreen";
 
 // DETAIL SCREENS
 import ChatScreen from "../screens/detail/ChatScreen";
+import CallHistoryScreen from "../screens/detail/CallHistoryScreen";
 import CoupleChatScreen from "../screens/detail/CoupleChatScreen";
 import ReelUploadScreen from "../screens/detail/ReelUploadScreen";
 import PostCreateScreen from "../screens/detail/PostCreateScreen";
@@ -335,6 +337,10 @@ function MainNavigation() {
 
       <MainStack.Screen name="PostCreate" component={PostCreateScreen} options={{ animation: "slide_from_bottom", presentation: "modal" }} />
       <MainStack.Screen name="Chat" component={ChatScreen} />
+      <MainStack.Screen
+        name="CallHistory"
+        component={CallHistoryScreen}
+      />
       <MainStack.Screen name="CoupleChat" component={CoupleChatScreen} />
       <MainStack.Screen
         name="Nexa"

@@ -8,9 +8,8 @@ const Btn = ({ icon, onPress, active }) => (
   <Pressable
     onPress={onPress}
     hitSlop={6}
-    className={`w-10 h-10 rounded-full items-center justify-center border border-white/10 bg-[#151515] active:opacity-70 ${
-      active ? "bg-white/15" : ""
-    }`}
+    className={`w-10 h-10 rounded-full items-center justify-center border border-white/10 bg-[#151515] active:opacity-70 ${active ? "bg-white/15" : ""
+      }`}
   >
     <Ionicons name={icon} size={21} color="#f2f2f2" />
   </Pressable>
@@ -31,6 +30,7 @@ export default function ChatHeader({
   onCouple,
   onBack,
   onProfile,
+  onCallHistory,
 }) {
   const { initiateCall } = useCall();
   const [callOptionsVisible, setCallOptionsVisible] = useState(false);
@@ -94,9 +94,8 @@ export default function ChatHeader({
           <View>
             <Avatar uri={peer?.profile_photo} name={name} size={36} />
             <View
-              className={`absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-[#151515] ${
-                online && !error ? "bg-[#43d9a3]" : "bg-[#626262]"
-              }`}
+              className={`absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-[#151515] ${online && !error ? "bg-[#43d9a3]" : "bg-[#626262]"
+                }`}
             />
           </View>
           <View className="ml-2.5 flex-1">
@@ -104,9 +103,8 @@ export default function ChatHeader({
               {name}
             </Text>
             <Text
-              className={`text-[11px] mt-0.5 ${
-                live ? "text-[#43d9a3] font-medium" : "text-[#a0a0a0]"
-              }`}
+              className={`text-[11px] mt-0.5 ${live ? "text-[#43d9a3] font-medium" : "text-[#a0a0a0]"
+                }`}
               numberOfLines={1}
             >
               {status}
@@ -145,7 +143,7 @@ export default function ChatHeader({
           }}
         >
           <Pressable
-            onPress={() => {}}
+            onPress={() => { }}
             style={{
               width: "100%",
               maxWidth: 360,
@@ -158,11 +156,52 @@ export default function ChatHeader({
               elevation: 18,
             }}
           >
-            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                marginBottom: 8,
+              }}
+            >
               <Text style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "700" }}>
                 Start a call
               </Text>
-              <Pressable onPress={() => setCallOptionsVisible(false)} hitSlop={10} style={{ padding: 3 }}>
+
+              <Pressable
+                onPress={() => {
+                  setCallOptionsVisible(false);
+                  onCallHistory?.();
+                }}
+                hitSlop={8}
+                style={{
+                  marginLeft: "auto",
+                  marginRight: 14,
+                  paddingVertical: 5,
+                  paddingHorizontal: 9,
+                  borderRadius: 8,
+                  backgroundColor: "rgba(255,255,255,0.09)",
+                  flexDirection: "row",
+                  alignItems: "center",
+                }}
+              >
+                <Ionicons name="time-outline" size={15} color="#FFFFFF" />
+                <Text
+                  style={{
+                    color: "#FFFFFF",
+                    fontSize: 12,
+                    fontWeight: "600",
+                    marginLeft: 5,
+                  }}
+                >
+                  Call History
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={() => setCallOptionsVisible(false)}
+                hitSlop={10}
+                style={{ padding: 3 }}
+              >
                 <Ionicons name="close" size={20} color="#FFFFFF" />
               </Pressable>
             </View>
