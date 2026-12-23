@@ -195,11 +195,12 @@ function PostCard({ post, navigation, onLike, onSave, onRepost, onShare, onFeedb
     useEffect(() => { setFollowing(Boolean(author.is_following)); }, [author.is_following]);
     useEffect(() => {
         if (tickerWidth <= 120) { ticker.setValue(0); return undefined; }
+        ticker.setValue(130);
         const animation = Animated.loop(Animated.sequence([
             Animated.delay(350),
-            Animated.timing(ticker, { toValue: -(tickerWidth + 130), duration: Math.max(3500, tickerWidth * 35), useNativeDriver: true }),
+            Animated.timing(ticker, { toValue: -tickerWidth, duration: Math.max(3500, tickerWidth * 35), useNativeDriver: true }),
             Animated.delay(250),
-            Animated.timing(ticker, { toValue: 0, duration: 0, useNativeDriver: true }),
+            Animated.timing(ticker, { toValue: 130, duration: 0, useNativeDriver: true }),
         ]));
         animation.start();
         return () => animation.stop();
