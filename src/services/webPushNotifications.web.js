@@ -160,11 +160,24 @@ unsubscribeForeground = onMessage(messaging, async (payload) => {
     serviceWorkerRegistration ||
     (await navigator.serviceWorker.ready);
 
+  const isIncomingCall =
+    payload.data?.type === "incoming_call";
+
   await registration.showNotification(title, {
     body,
     icon: "/utanexa-logo.png",
     badge: "/utanexa-logo.png",
-    tag: payload.data?.notification_id || undefined,
+    tag: isIncomingCall
+      ? `incoming-call-${payload.data?.call_id || "active"}`
+      : payload.data?.notification_id || undefined,
+    vibrate: isIncomingCall
+      ? [500, 300, 500, 300, 1000]
+      : [200],
+    requireInteraction: isIncomingCall,
+    data: {
+      ...payload.data,
+      url: isIncomingCall ? "/call" : "/",
+    },
   });
 });
 }
