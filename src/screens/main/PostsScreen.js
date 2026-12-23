@@ -76,6 +76,9 @@ const getPostId = (post) => post?.id ?? post?.post_id ?? post?.uuid;
 const isLiked = (post) =>
     Boolean(post?.is_liked ?? post?.liked_by_me ?? post?.has_liked ?? false);
 
+const isSaved = (post) => Boolean(post?.is_saved ?? false);
+const isReposted = (post) => Boolean(post?.is_reposted ?? false);
+
 const getLikes = (post) =>
     Number(post?.likes_count ?? post?.like_count ?? post?.total_likes ?? 0);
 
@@ -172,7 +175,7 @@ function PostMedia({ media }) {
     );
 }
 
-function PostCard({ post, navigation, onLike, liking }) {
+function PostCard({ post, navigation, onLike, onSave, onRepost, onShare, liking, interactionBusy }) {
     const author = getAuthor(post);
     const username = author.username || author.name || "UtaNexa User";
     const avatar = normalizeUrl(
@@ -188,6 +191,7 @@ function PostCard({ post, navigation, onLike, liking }) {
 
     const sharePost = async () => {
         try {
+            await onShare(post);
             await Share.share({
                 message: caption
                     ? `${username}: ${caption}`
@@ -263,7 +267,21 @@ function PostCard({ post, navigation, onLike, liking }) {
                 <Pressable onPress={sharePost} className="w-9 h-9 items-center justify-center">
                     <Ionicons name="paper-plane-outline" size={23} color="#FFFFFF" />
                 </Pressable>
+                <Pressable
+                    onPress={() => onRepost(post)}
+                    disabled={interactionBusy === `repost-${getPostId(post)}`}
+                    className="w-9 h-9 items-center justify-center"
+                >
+                    <Ionicons name="repeat-outline" size={23} color={isReposted(post) ? "#22C55E" : "#FFFFFF"} />
+                </Pressable>
                 <View className="flex-1" />
+                <Pressable
+                    onPress={() => onSave(post)}
+                    disabled={interactionBusy === `save-${getPostId(post)}`}
+                    className="w-9 h-9 items-center justify-center"
+                >
+                    <Ionicons name={isSaved(post) ? "bookmark" : "bookmark-outline"} size={22} color={isSaved(post) ? "#FBBF24" : "#FFFFFF"} />
+                </Pressable>
                 <Ionicons name="globe-outline" size={20} color="#929BAA" />
             </View>
 
@@ -286,6 +304,7 @@ export default function PostsScreen({ navigation }) {
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
     const [likingId, setLikingId] = useState(null);
+    const [interactionBusy, setInteractionBusy] = useState(null);
     const [error, setError] = useState("");
 
     const loadPosts = useCallback(async () => {
@@ -349,16 +368,53 @@ export default function PostsScreen({ navigation }) {
         [likingId]
     );
 
+    const handlePostAction = useCallback(async (post, action) => {
+        const id = getPostId(post);
+        if (!id || interactionBusy) return;
+        const key = `${action}-${id}`;
+        const field = action === "save" ? "is_saved" : "is_reposted";
+        const previous = Boolean(post?.[field]);
+        setInteractionBusy(key);
+        if (action !== "share") {
+            setPosts((current) => current.map((item) =>
+                String(getPostId(item)) === String(id) ? { ...item, [field]: !previous } : item
+            ));
+        }
+        try {
+            const result = await api(EP.postInteraction(id, action), { method: "POST" });
+            if (action !== "share") {
+                setPosts((current) => current.map((item) =>
+                    String(getPostId(item)) === String(id)
+                        ? { ...item, [field]: Boolean(result?.active) }
+                        : item
+                ));
+            }
+        } catch (err) {
+            if (action !== "share") {
+                setPosts((current) => current.map((item) =>
+                    String(getPostId(item)) === String(id) ? { ...item, [field]: previous } : item
+                ));
+            }
+            Alert.alert("Post action failed", err?.message || "Please try again.");
+        } finally {
+            setInteractionBusy(null);
+        }
+    }, [interactionBusy]);
+
     const renderPost = useCallback(
         ({ item }) => (
             <PostCard
                 post={item}
                 navigation={navigation}
                 onLike={handleLike}
+                onSave={(post) => handlePostAction(post, "save")}
+                onRepost={(post) => handlePostAction(post, "repost")}
+                onShare={(post) => handlePostAction(post, "share")}
                 liking={String(likingId) === String(getPostId(item))}
+                interactionBusy={interactionBusy}
             />
         ),
-        [navigation, handleLike, likingId]
+        [navigation, handleLike, handlePostAction, likingId, interactionBusy]
     );
 
     const createPost = () => navigation.navigate("PostCreate");
