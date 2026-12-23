@@ -85,7 +85,8 @@ const getLikes = (post) =>
     Number(post?.likes_count ?? post?.like_count ?? post?.total_likes ?? 0);
 
 const timeAgo = (value) => {
-    const normalized = typeof value === "string" && !/(Z|[+-]\\d{2}:?\\d{2})$/i.test(value) ? `${value}Z` : value;
+    const hasTimezone = typeof value === "string" && (value.toUpperCase().endsWith("Z") || value.slice(10).includes("+") || value.slice(10).includes("-"));
+    const normalized = typeof value === "string" && !hasTimezone ? `${value}Z` : value;
     const timestamp = normalized ? new Date(normalized).getTime() : NaN;
     if (!Number.isFinite(timestamp)) return "";
     const minutes = Math.max(0, Math.floor((Date.now() - timestamp) / 60000));
