@@ -1,7 +1,7 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
     View, Text, Image, Pressable, FlatList, RefreshControl,
-    ActivityIndicator, Share, Alert, useWindowDimensions,
+    ActivityIndicator, Share, Alert, useWindowDimensions, Animated,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect } from "@react-navigation/native";
@@ -68,6 +68,8 @@ const getAuthor = (post) => {
         username: nested.username || nested.user_name || post?.username,
         name: nested.name || post?.name,
         profile_photo: nested.profile_photo || post?.profile_photo,
+        is_following: nested.is_following ?? post?.is_following,
+        has_status: nested.has_status ?? nested.has_story ?? nested.has_active_moment ?? post?.has_status ?? post?.has_story ?? post?.has_active_moment ?? false,
     };
 };
 
@@ -178,136 +180,116 @@ function PostMedia({ media }) {
 function PostCard({ post, navigation, onLike, onSave, onRepost, onShare, onFeedback, liking, interactionBusy }) {
     const author = getAuthor(post);
     const username = author.username || author.name || "UtaNexa User";
-    const avatar = normalizeUrl(
-        author.profile_photo || author.profile_image || author.avatar || author.photo_url
-    );
+    const userId = author.user_id || author.id;
+    const avatar = normalizeUrl(author.profile_photo || author.profile_image || author.avatar || author.photo_url);
     const caption = post?.caption || post?.content || post?.description || "";
-    const comments = Number(
-        post?.comments_count ?? post?.comment_count ?? post?.total_comments ?? 0
-    );
+    const comments = Number(post?.comments_count ?? post?.comment_count ?? post?.total_comments ?? 0);
     const liked = isLiked(post);
-    const location = post?.location || post?.place_name || "";
-    const date = formatDate(post?.created_at || post?.createdAt);
+    const isOwnPost = Boolean(post?.is_own_post || post?.is_owner || author?.is_me);
+    const hasStatus = Boolean(author.has_status);
+    const [following, setFollowing] = useState(Boolean(author.is_following));
+    const [followBusy, setFollowBusy] = useState(false);
+    const ticker = useRef(new Animated.Value(0)).current;
+    const tickerWidth = Math.max(0, username.length * 7);
+
+    useEffect(() => { setFollowing(Boolean(author.is_following)); }, [author.is_following]);
+    useEffect(() => {
+        if (tickerWidth <= 120) { ticker.setValue(0); return undefined; }
+        const animation = Animated.loop(Animated.sequence([
+            Animated.delay(350),
+            Animated.timing(ticker, { toValue: -(tickerWidth + 130), duration: Math.max(3500, tickerWidth * 35), useNativeDriver: true }),
+            Animated.delay(250),
+            Animated.timing(ticker, { toValue: 0, duration: 0, useNativeDriver: true }),
+        ]));
+        animation.start();
+        return () => animation.stop();
+    }, [ticker, tickerWidth]);
+
+    const toggleFollow = async () => {
+        if (!userId || isOwnPost || followBusy) return;
+        const previous = following;
+        setFollowing(!previous);
+        setFollowBusy(true);
+        try {
+            await api(previous ? EP.unfollow : EP.follow, { method: "POST", body: { user_id: userId } });
+        } catch (error) {
+            setFollowing(previous);
+            Alert.alert("Follow failed", error?.message || "Please try again.");
+        } finally { setFollowBusy(false); }
+    };
 
     const openPostOptions = () => {
         const current = post?.recommendation_feedback;
-        const options = [
+        Alert.alert("Post preferences", "Help us personalize your Posts feed.", [
             { text: current === "interested" ? "Remove Interested" : "Interested", onPress: () => onFeedback(post, current === "interested" ? "none" : "interested") },
             { text: current === "not_interested" ? "Remove Not Interested" : "Not Interested", style: "destructive", onPress: () => onFeedback(post, current === "not_interested" ? "none" : "not_interested") },
             { text: "Cancel", style: "cancel" },
-        ];
-        Alert.alert("Post preferences", "Help us personalize your Posts feed.", options);
+        ]);
     };
 
     const sharePost = async () => {
         try {
-            const result = await Share.share({
-                message: caption
-                    ? `${username}: ${caption}`
-                    : `Check out this post by ${username} on UtaNexa!`,
-            });
-            if (result?.action === Share.sharedAction) {
-                await onShare(post);
-            }
-        } catch (error) {
-            console.log("Post share error:", error);
-        }
+            const result = await Share.share({ message: caption ? username + ": " + caption : "Check out this post by " + username + " on UtaNexa!" });
+            if (result?.action === Share.sharedAction) await onShare(post);
+        } catch (error) { console.log("Post share error:", error); }
     };
-
-    const openComments = () => {
-        const id = getPostId(post);
-        if (id) navigation.navigate("PostComments", { postId: id });
-    };
-
-    const openProfile = () => {
-        const userId = author.user_id || author.id;
-        if (userId) navigation.navigate("Profile", { userId, user: author });
-    };
+    const openComments = () => { const id = getPostId(post); if (id) navigation.navigate("PostComments", { postId: id }); };
+    const openProfile = () => { if (userId) navigation.navigate("Profile", { userId, user: author }); };
+    const actionCount = (value) => Number(value ?? 0).toLocaleString("en-IN");
 
     return (
         <View className="mb-7">
             <View className="flex-row items-center px-4 mb-3">
-                <Pressable
-                    onPress={openProfile}
-                    className="w-10 h-10 rounded-full overflow-hidden bg-[#202632] border border-white/10 items-center justify-center"
-                >
-                    {avatar ? (
-                        <Image source={{ uri: avatar }} style={{ width: 40, height: 40 }} />
-                    ) : (
-                        <Ionicons name="person" size={20} color="#AAB3C2" />
-                    )}
+                <Pressable onPress={openProfile} className="w-10 h-10 rounded-full overflow-visible items-center justify-center">
+                    {hasStatus && <View className="absolute -inset-[3px] rounded-full border-[2px] border-[#4D8DFF]" />}
+                    <View className="w-10 h-10 rounded-full overflow-hidden bg-[#202632] items-center justify-center">
+                        {avatar ? <Image source={{ uri: avatar }} style={{ width: 40, height: 40 }} /> : <Ionicons name="person" size={20} color="#AAB3C2" />}
+                    </View>
                 </Pressable>
-                <View className="flex-1 ml-3">
-                    <Text className="text-white font-bold text-[14px]" numberOfLines={1}>
-                        {username}
-                    </Text>
-                    <Text className="text-[#929BAA] text-[11px] mt-0.5">
-                        {location || date || "UtaNexa"}
-                    </Text>
+                <View className="flex-1 ml-3 min-w-0">
+                    <Text className="text-white font-bold text-[14px]" numberOfLines={1}>{username}</Text>
+                    <View style={{ height: 16, overflow: "hidden", maxWidth: 130, justifyContent: "center" }}>
+                        <Animated.Text numberOfLines={1} style={{ color: "#929BAA", fontSize: 11, transform: [{ translateX: ticker }], width: tickerWidth > 120 ? tickerWidth : undefined }}>
+                            @{username}
+                        </Animated.Text>
+                    </View>
                 </View>
-                <Pressable
-                    onPress={openPostOptions}
-                    className="w-9 h-9 items-center justify-center"
-                >
-                    <Ionicons name="ellipsis-horizontal" size={22} color="#FFFFFF" />
+                {!isOwnPost && !!userId && (
+                    <Pressable onPress={toggleFollow} disabled={followBusy} className={"px-3 py-1.5 rounded-full mr-2 " + (following ? "bg-white/10" : "bg-[#1685FF]")}>
+                        <Text className="text-white text-[11px] font-bold">{followBusy ? "..." : following ? "Following" : "Follow"}</Text>
+                    </Pressable>
+                )}
+                <Pressable onPress={openPostOptions} className="w-9 h-9 items-center justify-center" accessibilityLabel="Post menu">
+                    <View className="w-[21px] items-start">
+                        <View className="h-[2px] w-[21px] rounded-full bg-white" />
+                        <View className="h-[2px] w-[11px] rounded-full bg-white mt-[5px]" />
+                    </View>
                 </Pressable>
             </View>
-
             <PostMedia media={getMedia(post)} />
-
-            <View className="flex-row items-center px-4 mt-3">
-                <Pressable
-                    onPress={() => onLike(post)}
-                    disabled={liking}
-                    className="flex-row items-center mr-5"
-                >
-                    <Ionicons
-                        name={liked ? "heart" : "heart-outline"}
-                        size={25}
-                        color={liked ? "#F43F5E" : "#FFFFFF"}
-                    />
-                    <Text className="text-white text-[12px] ml-1.5">
-                        {getLikes(post).toLocaleString("en-IN")}
-                    </Text>
+            <View className="flex-row items-center justify-between px-4 mt-3">
+                <Pressable onPress={() => onLike(post)} disabled={liking} className="flex-1 flex-row items-center justify-center">
+                    <Ionicons name={liked ? "heart" : "heart-outline"} size={24} color={liked ? "#F43F5E" : "#FFFFFF"} />
+                    <Text className="text-white text-[11px] ml-1">{actionCount(getLikes(post))}</Text>
                 </Pressable>
-                <Pressable onPress={openComments} className="flex-row items-center mr-5">
-                    <Ionicons name="chatbubble-outline" size={23} color="#FFFFFF" />
-                    <Text className="text-white text-[12px] ml-1.5">
-                        {comments.toLocaleString("en-IN")}
-                    </Text>
+                <Pressable onPress={openComments} className="flex-1 flex-row items-center justify-center">
+                    <Ionicons name="chatbubble-outline" size={22} color="#FFFFFF" />
+                    <Text className="text-white text-[11px] ml-1">{actionCount(comments)}</Text>
                 </Pressable>
-                <Pressable onPress={sharePost} className="flex-row items-center mr-2">
-                    <Ionicons name="paper-plane-outline" size={22} color="#FFFFFF" />
-                    <Text className="text-white text-[11px] ml-1">{Number(post?.share_count ?? 0).toLocaleString("en-IN")}</Text>
+                <Pressable onPress={sharePost} className="flex-1 flex-row items-center justify-center">
+                    <Ionicons name="paper-plane-outline" size={21} color="#FFFFFF" />
+                    <Text className="text-white text-[11px] ml-1">{actionCount(post?.share_count)}</Text>
                 </Pressable>
-                <Pressable
-                    onPress={() => onRepost(post)}
-                    disabled={interactionBusy === `repost-${getPostId(post)}`}
-                    className="flex-row items-center mr-1"
-                >
+                <Pressable onPress={() => onRepost(post)} disabled={interactionBusy === ("repost-" + getPostId(post))} className="flex-1 flex-row items-center justify-center">
                     <Ionicons name="repeat-outline" size={22} color={isReposted(post) ? "#22C55E" : "#FFFFFF"} />
-                    <Text className="text-white text-[11px] ml-1">{Number(post?.repost_count ?? 0).toLocaleString("en-IN")}</Text>
+                    <Text className="text-white text-[11px] ml-1">{actionCount(post?.repost_count)}</Text>
                 </Pressable>
-                <View className="flex-1" />
-                <Pressable
-                    onPress={() => onSave(post)}
-                    disabled={interactionBusy === `save-${getPostId(post)}`}
-                    className="w-9 h-9 items-center justify-center"
-                >
-                    <Ionicons name={isSaved(post) ? "bookmark" : "bookmark-outline"} size={22} color={isSaved(post) ? "#FBBF24" : "#FFFFFF"} />
+                <Pressable onPress={() => onSave(post)} disabled={interactionBusy === ("save-" + getPostId(post))} className="flex-1 flex-row items-center justify-center">
+                    <Ionicons name={isSaved(post) ? "bookmark" : "bookmark-outline"} size={21} color={isSaved(post) ? "#FBBF24" : "#FFFFFF"} />
+                    <Text className="text-white text-[11px] ml-1">{actionCount(post?.save_count ?? post?.saved_count)}</Text>
                 </Pressable>
-                <Ionicons name="globe-outline" size={20} color="#929BAA" />
             </View>
-
-            {!!caption && (
-                <Text className="text-white text-[13px] leading-[20px] px-4 mt-2" numberOfLines={4}>
-                    <Text className="font-bold">{username} </Text>
-                    {caption}
-                </Text>
-            )}
-            {!!date && (
-                <Text className="text-[#697386] text-[10px] px-4 mt-2">{date.toUpperCase()}</Text>
-            )}
+            {!!caption && <Text className="text-white text-[13px] px-4 mt-2" numberOfLines={1} ellipsizeMode="tail">{caption}</Text>}
         </View>
     );
 }
@@ -509,31 +491,12 @@ export default function PostsScreen({ navigation }) {
 
     return (
         <SafeAreaView className="flex-1 bg-[#05070B]" style={{ backgroundColor: "#05070B" }} edges={["top"]}>
-            <View className="h-[58px] px-5 flex-row items-center justify-between border-b border-white/[0.06]">
-                <Text className="text-white text-[24px] font-extrabold tracking-tight">Posts</Text>
-                <View className="flex-row items-center gap-3">
-                    <Pressable
-                        onPress={createPost}
-                        className="w-10 h-10 rounded-full items-center justify-center bg-[#1685FF] border border-[#1685FF]"
-                    >
-                        <Ionicons name="add" size={25} color="#FFFFFF" />
-                    </Pressable>
-
-                </View>
-            </View>
-
-            <View className="flex-row px-4 pt-3 pb-2 gap-2">
-                <Pressable
-                    onPress={() => { setActiveFeed("following"); setPosts([]); setNextOffset(0); setHasMore(true); setLoading(true); }}
-                    className={`flex-1 py-2.5 rounded-full items-center ${activeFeed === "following" ? "bg-white" : "bg-white/[0.07]"}`}
-                >
-                    <Text className={`text-[13px] font-bold ${activeFeed === "following" ? "text-black" : "text-white"}`}>Following</Text>
+            <View className="h-[58px] px-4 flex-row items-center">
+                <Pressable onPress={() => { setActiveFeed("following"); setPosts([]); setNextOffset(0); setHasMore(true); setLoading(true); }} className="mr-5 py-2">
+                    <Text className={"text-[16px] font-bold " + (activeFeed === "following" ? "text-white" : "text-[#858B98]")}>Following</Text>
                 </Pressable>
-                <Pressable
-                    onPress={() => { setActiveFeed("for_you"); setPosts([]); setNextOffset(0); setHasMore(true); setLoading(true); }}
-                    className={`flex-1 py-2.5 rounded-full items-center ${activeFeed === "for_you" ? "bg-white" : "bg-white/[0.07]"}`}
-                >
-                    <Text className={`text-[13px] font-bold ${activeFeed === "for_you" ? "text-black" : "text-white"}`}>For You</Text>
+                <Pressable onPress={() => { setActiveFeed("for_you"); setPosts([]); setNextOffset(0); setHasMore(true); setLoading(true); }} className="py-2">
+                    <Text className={"text-[16px] font-bold " + (activeFeed === "for_you" ? "text-white" : "text-[#858B98]")}>For You</Text>
                 </Pressable>
             </View>
 
