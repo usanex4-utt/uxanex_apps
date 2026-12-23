@@ -64,7 +64,7 @@ const getAuthor = (post) => {
     return {
         ...nested,
         id: nested.id ?? post?.user_id,
-        user_id: nested.user_id ?? post?.user_id,
+        user_id: nested.user_id ?? post?.author_user_id ?? post?.user_id,
         username: nested.username || nested.user_name || post?.username,
         name: nested.name || post?.name,
         profile_photo: nested.profile_photo || post?.profile_photo,
