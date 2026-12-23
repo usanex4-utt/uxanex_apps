@@ -175,7 +175,7 @@ function PostMedia({ media }) {
     );
 }
 
-function PostCard({ post, navigation, onLike, onSave, onRepost, onShare, liking, interactionBusy }) {
+function PostCard({ post, navigation, onLike, onSave, onRepost, onShare, onFeedback, liking, interactionBusy }) {
     const author = getAuthor(post);
     const username = author.username || author.name || "UtaNexa User";
     const avatar = normalizeUrl(
@@ -188,6 +188,16 @@ function PostCard({ post, navigation, onLike, onSave, onRepost, onShare, liking,
     const liked = isLiked(post);
     const location = post?.location || post?.place_name || "";
     const date = formatDate(post?.created_at || post?.createdAt);
+
+    const openPostOptions = () => {
+        const current = post?.recommendation_feedback;
+        const options = [
+            { text: current === "interested" ? "Remove Interested" : "Interested", onPress: () => onFeedback(post, current === "interested" ? "none" : "interested") },
+            { text: current === "not_interested" ? "Remove Not Interested" : "Not Interested", style: "destructive", onPress: () => onFeedback(post, current === "not_interested" ? "none" : "not_interested") },
+            { text: "Cancel", style: "cancel" },
+        ];
+        Alert.alert("Post preferences", "Help us personalize your Posts feed.", options);
+    };
 
     const sharePost = async () => {
         try {
@@ -236,7 +246,7 @@ function PostCard({ post, navigation, onLike, onSave, onRepost, onShare, liking,
                     </Text>
                 </View>
                 <Pressable
-                    onPress={() => Alert.alert("Post options", "More post options coming soon.")}
+                    onPress={openPostOptions}
                     className="w-9 h-9 items-center justify-center"
                 >
                     <Ionicons name="ellipsis-horizontal" size={22} color="#FFFFFF" />
@@ -403,6 +413,30 @@ export default function PostsScreen({ navigation }) {
         }
     }, [interactionBusy]);
 
+
+    const handleRecommendationFeedback = useCallback(async (post, feedback) => {
+        const id = getPostId(post);
+        if (!id) return;
+        const previous = post?.recommendation_feedback ?? null;
+        setPosts((current) => current.map((item) =>
+            String(getPostId(item)) === String(id) ? { ...item, recommendation_feedback: feedback === "none" ? null : feedback } : item
+        ));
+        try {
+            await api(EP.postRecommendationFeedback(id), {
+                method: "POST",
+                body: JSON.stringify({ feedback }),
+            });
+            if (feedback === "not_interested") {
+                setPosts((current) => current.filter((item) => String(getPostId(item)) !== String(id)));
+            }
+        } catch (err) {
+            setPosts((current) => current.map((item) =>
+                String(getPostId(item)) === String(id) ? { ...item, recommendation_feedback: previous } : item
+            ));
+            Alert.alert("Preference not saved", err?.message || "Please try again.");
+        }
+    }, []);
+
     const renderPost = useCallback(
         ({ item }) => (
             <PostCard
@@ -412,6 +446,7 @@ export default function PostsScreen({ navigation }) {
                 onSave={(post) => handlePostAction(post, "save")}
                 onRepost={(post) => handlePostAction(post, "repost")}
                 onShare={(post) => handlePostAction(post, "share")}
+                onFeedback={handleRecommendationFeedback}
                 liking={String(likingId) === String(getPostId(item))}
                 interactionBusy={interactionBusy}
             />
