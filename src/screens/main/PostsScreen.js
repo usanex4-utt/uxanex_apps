@@ -276,15 +276,17 @@ function PostCard({ post, navigation, onLike, onSave, onRepost, onShare, onFeedb
                         {comments.toLocaleString("en-IN")}
                     </Text>
                 </Pressable>
-                <Pressable onPress={sharePost} className="w-9 h-9 items-center justify-center">
-                    <Ionicons name="paper-plane-outline" size={23} color="#FFFFFF" />
+                <Pressable onPress={sharePost} className="flex-row items-center mr-2">
+                    <Ionicons name="paper-plane-outline" size={22} color="#FFFFFF" />
+                    <Text className="text-white text-[11px] ml-1">{Number(post?.share_count ?? 0).toLocaleString("en-IN")}</Text>
                 </Pressable>
                 <Pressable
                     onPress={() => onRepost(post)}
                     disabled={interactionBusy === `repost-${getPostId(post)}`}
-                    className="w-9 h-9 items-center justify-center"
+                    className="flex-row items-center mr-1"
                 >
-                    <Ionicons name="repeat-outline" size={23} color={isReposted(post) ? "#22C55E" : "#FFFFFF"} />
+                    <Ionicons name="repeat-outline" size={22} color={isReposted(post) ? "#22C55E" : "#FFFFFF"} />
+                    <Text className="text-white text-[11px] ml-1">{Number(post?.repost_count ?? 0).toLocaleString("en-IN")}</Text>
                 </Pressable>
                 <View className="flex-1" />
                 <Pressable
@@ -398,6 +400,12 @@ export default function PostsScreen({ navigation }) {
                 setPosts((current) => current.map((item) =>
                     String(getPostId(item)) === String(id)
                         ? { ...item, [field]: Boolean(result?.active) }
+                        : item
+                ));
+            } else if (result?.created) {
+                setPosts((current) => current.map((item) =>
+                    String(getPostId(item)) === String(id)
+                        ? { ...item, share_count: Number(item?.share_count ?? 0) + 1 }
                         : item
                 ));
             }
