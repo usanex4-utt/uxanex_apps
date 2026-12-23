@@ -85,7 +85,8 @@ const getLikes = (post) =>
     Number(post?.likes_count ?? post?.like_count ?? post?.total_likes ?? 0);
 
 const timeAgo = (value) => {
-    const timestamp = value ? new Date(value).getTime() : NaN;
+    const normalized = typeof value === "string" && !/(Z|[+-]\\d{2}:?\\d{2})$/i.test(value) ? `${value}Z` : value;
+    const timestamp = normalized ? new Date(normalized).getTime() : NaN;
     if (!Number.isFinite(timestamp)) return "";
     const minutes = Math.max(0, Math.floor((Date.now() - timestamp) / 60000));
     if (minutes < 1) return "Just now";
