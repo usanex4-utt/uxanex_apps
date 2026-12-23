@@ -275,7 +275,7 @@ function PostCard({ post, navigation, onLike, onSave, onRepost, onShare, onFeedb
                     <Text className="text-white font-bold text-[14px]" numberOfLines={1}>{username}</Text>
                     <View style={{ height: 16, overflow: "hidden", maxWidth: 130, justifyContent: "center" }}>
                         <Animated.Text numberOfLines={1} style={{ color: "#929BAA", fontSize: 11, transform: [{ translateX: ticker }], width: tickerWidth > 120 ? tickerWidth : undefined }}>
-                            @{username}
+                            {tickerText}
                         </Animated.Text>
                     </View>
                 </View>
@@ -551,6 +551,7 @@ export default function PostsScreen({ navigation }) {
                 onRepost={(post) => handlePostAction(post, "repost")}
                 onShare={(post) => handlePostAction(post, "share")}
                 onFeedback={handleRecommendationFeedback}
+                onReport={handlePostReport}
                 liking={String(likingId) === String(getPostId(item))}
                 interactionBusy={interactionBusy}
             />
@@ -569,7 +570,8 @@ export default function PostsScreen({ navigation }) {
                 <Pressable onPress={() => { setActiveFeed("for_you"); setPosts([]); setNextOffset(0); setHasMore(true); setLoading(true); }} className="py-2">
                     <Text className={"text-[16px] font-bold " + (activeFeed === "for_you" ? "text-white" : "text-[#858B98]")}>For You</Text>
                 </Pressable>
-            </View>
+                    </View>
+                </View>
 
             {loading && !posts.length ? (
                 <PostSkeleton />
