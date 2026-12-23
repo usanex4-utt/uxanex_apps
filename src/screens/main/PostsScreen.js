@@ -459,6 +459,26 @@ export default function PostsScreen({ navigation }) {
             });
             if (feedback === "not_interested") {
                 setPosts((current) => current.filter((item) => String(getPostId(item)) !== String(id)));
+                Alert.alert("Post hidden", "You can undo this preference now.", [
+                    {
+                        text: "Undo",
+                        onPress: async () => {
+                            try {
+                                await api(EP.postRecommendationFeedback(id), {
+                                    method: "POST",
+                                    body: { feedback: "none" },
+                                });
+                                setPosts((current) => [
+                                    { ...post, recommendation_feedback: null },
+                                    ...current.filter((item) => String(getPostId(item)) !== String(id)),
+                                ]);
+                            } catch (undoError) {
+                                Alert.alert("Undo failed", undoError?.message || "Please try again.");
+                            }
+                        },
+                    },
+                    { text: "OK", style: "cancel" },
+                ]);
             }
         } catch (err) {
             setPosts((current) => current.map((item) =>
