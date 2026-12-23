@@ -79,7 +79,7 @@ export function useWebRTC(socket, currentUser) {
 
   // Incoming ringtone
   const incomingRingtoneRef = useRef(null);
-
+  const audioUnlockedRef = useRef(false);
   // Screen sharing
   const screenStreamRef = useRef(null);
   const cameraTrackBeforeShareRef = useRef(null);
@@ -107,42 +107,94 @@ export function useWebRTC(socket, currentUser) {
     }
   }, []);
 
-  const startIncomingRingtone = useCallback(() => {
-    if (
-      typeof window === "undefined" ||
-      typeof window.Audio !== "function"
-    ) {
-      return;
-    }
+ const unlockCallAudio = useCallback(async () => {
+  if (
+    typeof window === "undefined" ||
+    typeof window.Audio !== "function"
+  ) {
+    return false;
+  }
 
   try {
-  let audio = incomingRingtoneRef.current;
+    let audio = incomingRingtoneRef.current;
 
-  if (!audio) {
-    audio = new window.Audio("/ringtone.mp3");
+    if (!audio) {
+      audio = new window.Audio("/ringtone.mp3");
+      audio.loop = true;
+      audio.volume = 0.8;
+      incomingRingtoneRef.current = audio;
+    }
 
-    audio.loop = true;
-    audio.volume = 0.8;
-    incomingRingtoneRef.current = audio;
+    // Called from a user gesture to unlock browser audio.
+    audio.muted = true;
+    await audio.play();
+    audio.pause();
+    audio.currentTime = 0;
+    audio.muted = false;
+
+    audioUnlockedRef.current = true;
+
+    console.log("[CALL AUDIO] Browser audio unlocked");
+    return true;
+  } catch (error) {
+    console.warn(
+      "[CALL AUDIO] Unlock failed:",
+      error?.name,
+      error?.message
+    );
+
+    return false;
+  }
+}, []);
+  // Unlock browser audio on the user's first interaction.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    const unlock = () => {
+      if (audioUnlockedRef.current) return;
+      void unlockCallAudio();
+    };
+
+    window.addEventListener("pointerdown", unlock, true);
+    window.addEventListener("keydown", unlock, true);
+
+    return () => {
+      window.removeEventListener("pointerdown", unlock, true);
+      window.removeEventListener("keydown", unlock, true);
+    };
+  }, [unlockCallAudio]);
+const startIncomingRingtone = useCallback(() => {
+  if (
+    typeof window === "undefined" ||
+    typeof window.Audio !== "function"
+  ) {
+    return;
   }
 
-  audio.currentTime = 0;
+  try {
+    let audio = incomingRingtoneRef.current;
 
-  const playPromise = audio.play();
+    if (!audio) {
+      audio = new window.Audio("/ringtone.mp3");
+      audio.loop = true;
+      audio.volume = 0.8;
+      incomingRingtoneRef.current = audio;
+    }
 
-  if (playPromise?.catch) {
-    playPromise.catch((error) => {
+    audio.currentTime = 0;
+    audio.muted = false;
+
+    audio.play().catch((error) => {
       console.warn(
         "[CALL RINGTONE] Browser blocked playback:",
-        error.name,
-        error.message
+        error?.name,
+        error?.message
       );
     });
+  } catch (error) {
+    console.warn("[CALL RINGTONE] Error:", error);
   }
-} catch (error) {
-  console.warn("[CALL RINGTONE] Error:", error);
-}
-  }, []);
+}, []);
 
   // -------------------------------------------------------
   // STATE HELPERS
@@ -1619,7 +1671,7 @@ export function useWebRTC(socket, currentUser) {
     toggleMute,
     toggleVideo,
     switchCamera,
-
+    unlockCallAudio,
     isScreenSharing,
     startScreenShare,
     stopScreenShare,

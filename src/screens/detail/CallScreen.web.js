@@ -127,6 +127,8 @@ export default function CallScreen({ rtc }) {
     isIncoming,
   } = rtc;
 
+
+  const unlockCallAudio = rtc.unlockCallAudio;
   const isVideo = callType === "video";
   const connected = callState === "connected";
   const incoming = callState === "ringing" && isIncoming;
@@ -232,7 +234,10 @@ export default function CallScreen({ rtc }) {
 
             <Pressable
               style={[styles.circle, styles.circleGreen]}
-              onPress={acceptCall}
+              onPress={async () => {
+                await unlockCallAudio?.();
+                await acceptCall();
+              }}
             >
               <Ionicons name="call" size={26} color="#fff" />
             </Pressable>
