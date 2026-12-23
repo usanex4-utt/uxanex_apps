@@ -1185,97 +1185,113 @@ const startIncomingRingtone = useCallback(() => {
   // SWITCH CAMERA
   // -------------------------------------------------------
 
-  const switchCamera = useCallback(async () => {
-    if (screenStreamRef.current) {
-      setError(
-        "Stop screen sharing before switching camera"
+const switchCamera = useCallback(async () => {
+  if (screenStreamRef.current) {
+    setError("Stop screen sharing before switching camera");
+    return;
+  }
+
+  const stream = localStreamRef.current;
+  const pc = pcRef.current;
+
+  if (!stream || !pc) return;
+
+  const oldTrack = stream.getVideoTracks()[0];
+  if (!oldTrack) return;
+
+  let newStream = null;
+
+  try {
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    const cameras = devices.filter(
+      (device) => device.kind === "videoinput"
+    );
+
+    const currentSettings = oldTrack.getSettings?.() || {};
+    const currentDeviceId =
+      currentSettings.deviceId ||
+      oldTrack.getConstraints?.()?.deviceId;
+
+    let nextCamera = null;
+
+    if (cameras.length > 1) {
+      const currentIndex = cameras.findIndex(
+        (camera) => camera.deviceId === currentDeviceId
       );
-      return;
+
+      nextCamera =
+        cameras[
+          currentIndex >= 0
+            ? (currentIndex + 1) % cameras.length
+            : 1
+        ];
     }
 
-    const stream = localStreamRef.current;
-    const pc = pcRef.current;
+    if (nextCamera?.deviceId) {
+      newStream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          deviceId: { exact: nextCamera.deviceId },
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+        },
+        audio: false,
+      });
+    } else {
+      const nextFacing =
+        currentSettings.facingMode === "environment"
+          ? "user"
+          : "environment";
 
-    if (!stream || !pc) return;
-
-    const oldTrack = stream.getVideoTracks()[0];
-
-    if (!oldTrack) return;
-
-    const currentFacing =
-      oldTrack.getSettings?.().facingMode;
-
-    const nextFacing =
-      currentFacing === "environment"
-        ? "user"
-        : "environment";
-
-    let newStream = null;
-
-    try {
-      newStream =
-        await navigator.mediaDevices.getUserMedia({
-          video: {
-            facingMode: { ideal: nextFacing },
-          },
-          audio: false,
-        });
-
-      const newTrack = newStream.getVideoTracks()[0];
-
-      if (!newTrack) {
-        throw new Error(
-          "Could not access another camera"
-        );
-      }
-
-      const sender = pc
-        .getSenders()
-        .find((item) => item.track?.kind === "video");
-
-      if (!sender) {
-        throw new Error("Video sender unavailable");
-      }
-
-      await sender.replaceTrack(newTrack);
-
-      // Replace local track only after sender succeeds.
-      stream.removeTrack(oldTrack);
-      stream.addTrack(newTrack);
-
-      oldTrack.stop();
-
-      localStreamRef.current = stream;
-
-      setLocalStream(
-        new MediaStream(stream.getTracks())
-      );
-
-      newStream = null;
-    } catch (err) {
-      console.warn(
-        "[WebRTC] Camera switch failed:",
-        err?.message
-      );
-
-      setError(
-        getErrorMessage(
-          err,
-          "Could not switch camera"
-        )
-      );
-    } finally {
-      // Stop unused tracks if replacement failed.
-      if (newStream) {
-        newStream.getTracks().forEach((track) => {
-          try {
-            track.stop();
-          } catch {}
-        });
-      }
+      newStream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: { ideal: nextFacing },
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+        },
+        audio: false,
+      });
     }
-  }, []);
 
+    const newTrack = newStream.getVideoTracks()[0];
+
+    if (!newTrack) {
+      throw new Error("Could not access another camera");
+    }
+
+    const sender = pc
+      .getSenders()
+      .find((item) => item.track?.kind === "video");
+
+    if (!sender) {
+      throw new Error("Video sender unavailable");
+    }
+
+    await sender.replaceTrack(newTrack);
+
+    stream.removeTrack(oldTrack);
+    stream.addTrack(newTrack);
+
+    oldTrack.stop();
+
+    localStreamRef.current = stream;
+    setLocalStream(new MediaStream(stream.getTracks()));
+
+    // Track ownership is now transferred to the active local stream.
+    newStream = null;
+
+    console.log("[CALL CAMERA] Switched camera", {
+      deviceId: newTrack.getSettings?.().deviceId,
+      facingMode: newTrack.getSettings?.().facingMode,
+    });
+  } catch (err) {
+    console.error("[CALL CAMERA] Switch failed:", err);
+    setError(err?.message || "Unable to switch camera");
+  } finally {
+    if (newStream) {
+      newStream.getTracks().forEach((track) => track.stop());
+    }
+  }
+}, []);
   // -------------------------------------------------------
   // CALL DURATION
   // -------------------------------------------------------

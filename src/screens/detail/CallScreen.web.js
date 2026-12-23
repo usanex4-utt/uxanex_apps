@@ -1,13 +1,13 @@
 
 // src/screens/detail/CallScreen.web.js
-
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   View,
   Text,
   Pressable,
   StyleSheet,
   Image,
+  PanResponder,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -106,6 +106,7 @@ function AudioEl({ stream }) {
   );
 }
 export default function CallScreen({ rtc }) {
+
   const {
     callState,
     callType,
@@ -135,9 +136,81 @@ export default function CallScreen({ rtc }) {
 
   const peerPhoto = peer?.photo ? absUrl(peer.photo) : null;
   const peerInitial = (peer?.name || "U").charAt(0).toUpperCase();
+  // Draggable local video preview
+  const [pipPosition, setPipPosition] = useState(null);
 
+  const rootSize = useRef({ width: 0, height: 0 });
+  const positionRef = useRef({ x: 0, y: 72 });
+  const dragStartRef = useRef({ x: 0, y: 72 });
+
+  const pipSizeRef = useRef({ width: 110, height: 150 });
+  pipSizeRef.current = {
+    width: isScreenSharing ? 180 : 110,
+    height: isScreenSharing ? 130 : 150,
+  };
+
+  const updatePipPosition = (x, y) => {
+    const { width, height } = rootSize.current;
+    const pip = pipSizeRef.current;
+
+    const maxX = Math.max(0, width - pip.width);
+    const maxY = Math.max(0, height - pip.height);
+
+    const next = {
+      x: Math.max(0, Math.min(x, maxX)),
+      y: Math.max(0, Math.min(y, maxY)),
+    };
+
+    positionRef.current = next;
+    setPipPosition(next);
+  };
+
+  const pipPanResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+
+      onPanResponderGrant: () => {
+        dragStartRef.current = { ...positionRef.current };
+      },
+      onPanResponderMove: (_event, gesture) => {
+        const start = dragStartRef.current;
+        const { width, height } = rootSize.current;
+        const pip = pipSizeRef.current;
+
+        const maxX = Math.max(0, width - pip.width);
+        const maxY = Math.max(0, height - pip.height);
+
+        const next = {
+          x: Math.max(0, Math.min(start.x + gesture.dx, maxX)),
+          y: Math.max(0, Math.min(start.y + gesture.dy, maxY)),
+        };
+
+        setPipPosition(next);
+      },
+
+      onPanResponderRelease: (_event, gesture) => {
+        const start = dragStartRef.current;
+
+        updatePipPosition(
+          start.x + gesture.dx,
+          start.y + gesture.dy
+        );
+      },
+    })
+  ).current;
   return (
-    <View style={styles.root}>
+    <View
+      style={styles.root}
+      onLayout={(event) => {
+        const { width, height } = event.nativeEvent.layout;
+        rootSize.current = { width, height };
+
+        if (!pipPosition) {
+          updatePipPosition(width - 126, 72);
+        }
+      }}
+    >
       {remoteStream && !isVideo && <AudioEl stream={remoteStream} />}
       {/* Remote video */}
       {remoteStream && isVideo ? (
@@ -179,7 +252,20 @@ export default function CallScreen({ rtc }) {
 
       {/* Local camera / screen preview */}
       {isVideo && localStream && connected && (
-        <View style={[styles.pip, isScreenSharing && styles.screenPip]}>
+        <View
+          {...pipPanResponder.panHandlers}
+          style={[
+            styles.pip,
+            isScreenSharing && styles.screenPip,
+            pipPosition
+              ? {
+                left: pipPosition.x,
+                top: pipPosition.y,
+                right: undefined,
+              }
+              : null,
+          ]}
+        >
           <VideoEl
             stream={localStream}
             muted
@@ -190,11 +276,7 @@ export default function CallScreen({ rtc }) {
 
           {isScreenSharing && (
             <View style={styles.sharingLabel}>
-              <Ionicons
-                name="desktop-outline"
-                size={12}
-                color="#fff"
-              />
+              <Ionicons name="desktop-outline" size={12} color="#fff" />
               <Text style={styles.sharingLabelText}>
                 Sharing screen
               </Text>
@@ -413,8 +495,6 @@ const styles = StyleSheet.create({
 
   pip: {
     position: "absolute",
-    top: 72,
-    right: 16,
     width: 110,
     height: 150,
     borderRadius: 14,

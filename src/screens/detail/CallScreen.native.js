@@ -1,6 +1,13 @@
 // src/screens/detail/CallScreen.js
-import React from "react";
-import { View, Text, Pressable, StyleSheet, Image } from "react-native";
+import React, { useRef, useState } from "react";
+import {
+  View,
+  Text,
+  Pressable,
+  StyleSheet,
+  Image,
+  PanResponder,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { RTCView } from "react-native-webrtc";
@@ -40,8 +47,77 @@ export default function CallScreen({ rtc }) {
   const peerPhoto = peer?.photo ? absUrl(peer.photo) : null;
   const peerInitial = (peer?.name || "U").charAt(0).toUpperCase();
 
+  // Draggable local video preview
+  const [pipPosition, setPipPosition] = useState(null);
+
+  const rootSize = useRef({ width: 0, height: 0 });
+  const positionRef = useRef({ x: 0, y: 72 });
+  const dragStartRef = useRef({ x: 0, y: 72 });
+
+  const updatePipPosition = (x, y) => {
+    const { width, height } = rootSize.current;
+
+    const maxX = Math.max(0, width - 110);
+    const maxY = Math.max(0, height - 150);
+
+    const next = {
+      x: Math.max(0, Math.min(x, maxX)),
+      y: Math.max(0, Math.min(y, maxY)),
+    };
+
+    positionRef.current = next;
+    setPipPosition(next);
+  };
+
+  const pipPanResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+
+      onPanResponderGrant: () => {
+        dragStartRef.current = { ...positionRef.current };
+      },
+
+      onPanResponderMove: (_event, gesture) => {
+        const start = dragStartRef.current;
+        const { width, height } = rootSize.current;
+
+        const next = {
+          x: Math.max(
+            0,
+            Math.min(start.x + gesture.dx, Math.max(0, width - 110))
+          ),
+          y: Math.max(
+            0,
+            Math.min(start.y + gesture.dy, Math.max(0, height - 150))
+          ),
+        };
+
+        setPipPosition(next);
+      },
+
+      onPanResponderRelease: (_event, gesture) => {
+        const start = dragStartRef.current;
+
+        updatePipPosition(
+          start.x + gesture.dx,
+          start.y + gesture.dy
+        );
+      },
+    })
+  ).current;
   return (
-    <View style={styles.root}>
+    <View
+      style={styles.root}
+      onLayout={(event) => {
+        const { width, height } = event.nativeEvent.layout;
+        rootSize.current = { width, height };
+
+        if (!pipPosition) {
+          updatePipPosition(width - 126, 72);
+        }
+      }}
+    >
       {/* Remote video / avatar */}
       {remoteStream && isVideo ? (
         <RTCView
@@ -64,17 +140,29 @@ export default function CallScreen({ rtc }) {
             {connected
               ? fmtDuration(callDuration)
               : callState === "calling"
-              ? "Calling…"
-              : callState === "connecting"
-              ? "Connecting…"
-              : "Ringing…"}
+                ? "Calling…"
+                : callState === "connecting"
+                  ? "Connecting…"
+                  : "Ringing…"}
           </Text>
         </View>
       )}
 
       {/* Local pip */}
       {isVideo && localStream && connected && (
-        <View style={styles.pip}>
+        <View
+          {...pipPanResponder.panHandlers}
+          style={[
+            styles.pip,
+            pipPosition
+              ? {
+                left: pipPosition.x,
+                top: pipPosition.y,
+                right: undefined,
+              }
+              : null,
+          ]}
+        >
           <RTCView
             streamURL={localStream.toURL()}
             style={{ flex: 1 }}
@@ -172,6 +260,8 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: "rgba(255,255,255,0.4)",
     backgroundColor: "#000",
+    zIndex: 20,
+    elevation: 20,
   },
   topBar: { position: "absolute", top: 0, left: 0, right: 0, alignItems: "center", paddingVertical: 12 },
   durationTop: { color: "#fff", fontSize: 14, fontWeight: "700", backgroundColor: "rgba(0,0,0,0.45)", paddingHorizontal: 12, paddingVertical: 5, borderRadius: 12 },
