@@ -421,13 +421,13 @@ export function useWebRTC(socket, currentUser) {
 
       const audioGranted =
         result[
-          PermissionsAndroid.PERMISSIONS.RECORD_AUDIO
+        PermissionsAndroid.PERMISSIONS.RECORD_AUDIO
         ] === PermissionsAndroid.RESULTS.GRANTED;
 
       const cameraGranted =
         !withVideo ||
         result[
-          PermissionsAndroid.PERMISSIONS.CAMERA
+        PermissionsAndroid.PERMISSIONS.CAMERA
         ] === PermissionsAndroid.RESULTS.GRANTED;
 
       return audioGranted && cameraGranted;
@@ -459,11 +459,11 @@ export function useWebRTC(socket, currentUser) {
 
         video: withVideo
           ? {
-              facingMode: "user",
-              width: 1280,
-              height: 720,
-              frameRate: 30,
-            }
+            facingMode: "user",
+            width: 1280,
+            height: 720,
+            frameRate: 30,
+          }
           : false,
       };
 
@@ -824,7 +824,25 @@ export function useWebRTC(socket, currentUser) {
         return;
       }
 
-      const targetId = Number(targetPeer?.id);
+
+      console.log("[CALL DEBUG] targetPeer IDs:", {
+        id: targetPeer?.id,
+        db_id: targetPeer?.db_id,
+        user_id: targetPeer?.user_id,
+      });
+
+      const targetId = Number(
+        targetPeer?.db_id ?? targetPeer?.id
+      );
+
+      if (
+        !Number.isSafeInteger(targetId) ||
+        targetId <= 0 ||
+        targetId > 2147483647
+      ) {
+        setError("Invalid database user ID. Please refresh contacts.");
+        return;
+      }
 
       if (!isValidUserId(targetId)) {
         setError("Invalid user");

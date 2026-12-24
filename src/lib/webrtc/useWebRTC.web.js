@@ -107,45 +107,45 @@ export function useWebRTC(socket, currentUser) {
     }
   }, []);
 
- const unlockCallAudio = useCallback(async () => {
-  if (
-    typeof window === "undefined" ||
-    typeof window.Audio !== "function"
-  ) {
-    return false;
-  }
-
-  try {
-    let audio = incomingRingtoneRef.current;
-
-    if (!audio) {
-      audio = new window.Audio("/ringtone.mp3");
-      audio.loop = true;
-      audio.volume = 0.8;
-      incomingRingtoneRef.current = audio;
+  const unlockCallAudio = useCallback(async () => {
+    if (
+      typeof window === "undefined" ||
+      typeof window.Audio !== "function"
+    ) {
+      return false;
     }
 
-    // Called from a user gesture to unlock browser audio.
-    audio.muted = true;
-    await audio.play();
-    audio.pause();
-    audio.currentTime = 0;
-    audio.muted = false;
+    try {
+      let audio = incomingRingtoneRef.current;
 
-    audioUnlockedRef.current = true;
+      if (!audio) {
+        audio = new window.Audio("/ringtone.mp3");
+        audio.loop = true;
+        audio.volume = 0.8;
+        incomingRingtoneRef.current = audio;
+      }
 
-    console.log("[CALL AUDIO] Browser audio unlocked");
-    return true;
-  } catch (error) {
-    console.warn(
-      "[CALL AUDIO] Unlock failed:",
-      error?.name,
-      error?.message
-    );
+      // Called from a user gesture to unlock browser audio.
+      audio.muted = true;
+      await audio.play();
+      audio.pause();
+      audio.currentTime = 0;
+      audio.muted = false;
 
-    return false;
-  }
-}, []);
+      audioUnlockedRef.current = true;
+
+      console.log("[CALL AUDIO] Browser audio unlocked");
+      return true;
+    } catch (error) {
+      console.warn(
+        "[CALL AUDIO] Unlock failed:",
+        error?.name,
+        error?.message
+      );
+
+      return false;
+    }
+  }, []);
   // Unlock browser audio on the user's first interaction.
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -163,38 +163,38 @@ export function useWebRTC(socket, currentUser) {
       window.removeEventListener("keydown", unlock, true);
     };
   }, [unlockCallAudio]);
-const startIncomingRingtone = useCallback(() => {
-  if (
-    typeof window === "undefined" ||
-    typeof window.Audio !== "function"
-  ) {
-    return;
-  }
-
-  try {
-    let audio = incomingRingtoneRef.current;
-
-    if (!audio) {
-      audio = new window.Audio("/ringtone.mp3");
-      audio.loop = true;
-      audio.volume = 0.8;
-      incomingRingtoneRef.current = audio;
+  const startIncomingRingtone = useCallback(() => {
+    if (
+      typeof window === "undefined" ||
+      typeof window.Audio !== "function"
+    ) {
+      return;
     }
 
-    audio.currentTime = 0;
-    audio.muted = false;
+    try {
+      let audio = incomingRingtoneRef.current;
 
-    audio.play().catch((error) => {
-      console.warn(
-        "[CALL RINGTONE] Browser blocked playback:",
-        error?.name,
-        error?.message
-      );
-    });
-  } catch (error) {
-    console.warn("[CALL RINGTONE] Error:", error);
-  }
-}, []);
+      if (!audio) {
+        audio = new window.Audio("/ringtone.mp3");
+        audio.loop = true;
+        audio.volume = 0.8;
+        incomingRingtoneRef.current = audio;
+      }
+
+      audio.currentTime = 0;
+      audio.muted = false;
+
+      audio.play().catch((error) => {
+        console.warn(
+          "[CALL RINGTONE] Browser blocked playback:",
+          error?.name,
+          error?.message
+        );
+      });
+    } catch (error) {
+      console.warn("[CALL RINGTONE] Error:", error);
+    }
+  }, []);
 
   // -------------------------------------------------------
   // STATE HELPERS
@@ -421,7 +421,7 @@ const startIncomingRingtone = useCallback(() => {
 
           throw new Error(
             detail ||
-              "Could not access camera and microphone."
+            "Could not access camera and microphone."
           );
         }
       }
@@ -521,13 +521,13 @@ const startIncomingRingtone = useCallback(() => {
         try {
           track.onended = null;
           track.stop();
-        } catch {}
+        } catch { }
       });
 
       if (retainedCameraTrack) {
         try {
           retainedCameraTrack.stop();
-        } catch {}
+        } catch { }
       }
 
       screenStreamRef.current = null;
@@ -540,7 +540,7 @@ const startIncomingRingtone = useCallback(() => {
         localStreamRef.current.getTracks().forEach((track) => {
           try {
             track.stop();
-          } catch {}
+          } catch { }
         });
 
         localStreamRef.current = null;
@@ -554,7 +554,7 @@ const startIncomingRingtone = useCallback(() => {
           pcRef.current.onconnectionstatechange = null;
           pcRef.current.oniceconnectionstatechange = null;
           pcRef.current.close();
-        } catch {}
+        } catch { }
 
         pcRef.current = null;
       }
@@ -777,10 +777,24 @@ const startIncomingRingtone = useCallback(() => {
         return;
       }
 
+      console.log("[CALL DEBUG] targetPeer IDs:", {
+        id: targetPeer?.id,
+        db_id: targetPeer?.db_id,
+        user_id: targetPeer?.user_id,
+      });
+
       const targetId = Number(
-        targetPeer?.id ?? targetPeer?.db_id
+        targetPeer?.db_id ?? targetPeer?.id
       );
 
+      if (
+        !Number.isSafeInteger(targetId) ||
+        targetId <= 0 ||
+        targetId > 2147483647
+      ) {
+        setError("Invalid database user ID. Please refresh contacts.");
+        return;
+      }
       if (!isValidUserId(targetId)) {
         setError("Invalid contact ID for call");
         return;
@@ -1057,7 +1071,7 @@ const startIncomingRingtone = useCallback(() => {
       screenStream?.getTracks().forEach((track) => {
         try {
           track.stop();
-        } catch {}
+        } catch { }
       });
 
       screenStreamRef.current = null;
@@ -1163,7 +1177,7 @@ const startIncomingRingtone = useCallback(() => {
         screenStream.getTracks().forEach((track) => {
           try {
             track.stop();
-          } catch {}
+          } catch { }
         });
       }
 
@@ -1185,113 +1199,113 @@ const startIncomingRingtone = useCallback(() => {
   // SWITCH CAMERA
   // -------------------------------------------------------
 
-const switchCamera = useCallback(async () => {
-  if (screenStreamRef.current) {
-    setError("Stop screen sharing before switching camera");
-    return;
-  }
+  const switchCamera = useCallback(async () => {
+    if (screenStreamRef.current) {
+      setError("Stop screen sharing before switching camera");
+      return;
+    }
 
-  const stream = localStreamRef.current;
-  const pc = pcRef.current;
+    const stream = localStreamRef.current;
+    const pc = pcRef.current;
 
-  if (!stream || !pc) return;
+    if (!stream || !pc) return;
 
-  const oldTrack = stream.getVideoTracks()[0];
-  if (!oldTrack) return;
+    const oldTrack = stream.getVideoTracks()[0];
+    if (!oldTrack) return;
 
-  let newStream = null;
+    let newStream = null;
 
-  try {
-    const devices = await navigator.mediaDevices.enumerateDevices();
-    const cameras = devices.filter(
-      (device) => device.kind === "videoinput"
-    );
-
-    const currentSettings = oldTrack.getSettings?.() || {};
-    const currentDeviceId =
-      currentSettings.deviceId ||
-      oldTrack.getConstraints?.()?.deviceId;
-
-    let nextCamera = null;
-
-    if (cameras.length > 1) {
-      const currentIndex = cameras.findIndex(
-        (camera) => camera.deviceId === currentDeviceId
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const cameras = devices.filter(
+        (device) => device.kind === "videoinput"
       );
 
-      nextCamera =
-        cameras[
+      const currentSettings = oldTrack.getSettings?.() || {};
+      const currentDeviceId =
+        currentSettings.deviceId ||
+        oldTrack.getConstraints?.()?.deviceId;
+
+      let nextCamera = null;
+
+      if (cameras.length > 1) {
+        const currentIndex = cameras.findIndex(
+          (camera) => camera.deviceId === currentDeviceId
+        );
+
+        nextCamera =
+          cameras[
           currentIndex >= 0
             ? (currentIndex + 1) % cameras.length
             : 1
-        ];
-    }
+          ];
+      }
 
-    if (nextCamera?.deviceId) {
-      newStream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          deviceId: { exact: nextCamera.deviceId },
-          width: { ideal: 1280 },
-          height: { ideal: 720 },
-        },
-        audio: false,
+      if (nextCamera?.deviceId) {
+        newStream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            deviceId: { exact: nextCamera.deviceId },
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+          },
+          audio: false,
+        });
+      } else {
+        const nextFacing =
+          currentSettings.facingMode === "environment"
+            ? "user"
+            : "environment";
+
+        newStream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: nextFacing },
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+          },
+          audio: false,
+        });
+      }
+
+      const newTrack = newStream.getVideoTracks()[0];
+
+      if (!newTrack) {
+        throw new Error("Could not access another camera");
+      }
+
+      const sender = pc
+        .getSenders()
+        .find((item) => item.track?.kind === "video");
+
+      if (!sender) {
+        throw new Error("Video sender unavailable");
+      }
+
+      await sender.replaceTrack(newTrack);
+
+      stream.removeTrack(oldTrack);
+      stream.addTrack(newTrack);
+
+      oldTrack.stop();
+
+      localStreamRef.current = stream;
+      setLocalStream(new MediaStream(stream.getTracks()));
+
+      // Track ownership is now transferred to the active local stream.
+      newStream = null;
+
+      console.log("[CALL CAMERA] Switched camera", {
+        deviceId: newTrack.getSettings?.().deviceId,
+        facingMode: newTrack.getSettings?.().facingMode,
       });
-    } else {
-      const nextFacing =
-        currentSettings.facingMode === "environment"
-          ? "user"
-          : "environment";
-
-      newStream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          facingMode: { ideal: nextFacing },
-          width: { ideal: 1280 },
-          height: { ideal: 720 },
-        },
-        audio: false,
-      });
+    } catch (err) {
+      console.error("[CALL CAMERA] Switch failed:", err);
+      setError(err?.message || "Unable to switch camera");
+    } finally {
+      if (newStream) {
+        newStream.getTracks().forEach((track) => track.stop());
+      }
     }
-
-    const newTrack = newStream.getVideoTracks()[0];
-
-    if (!newTrack) {
-      throw new Error("Could not access another camera");
-    }
-
-    const sender = pc
-      .getSenders()
-      .find((item) => item.track?.kind === "video");
-
-    if (!sender) {
-      throw new Error("Video sender unavailable");
-    }
-
-    await sender.replaceTrack(newTrack);
-
-    stream.removeTrack(oldTrack);
-    stream.addTrack(newTrack);
-
-    oldTrack.stop();
-
-    localStreamRef.current = stream;
-    setLocalStream(new MediaStream(stream.getTracks()));
-
-    // Track ownership is now transferred to the active local stream.
-    newStream = null;
-
-    console.log("[CALL CAMERA] Switched camera", {
-      deviceId: newTrack.getSettings?.().deviceId,
-      facingMode: newTrack.getSettings?.().facingMode,
-    });
-  } catch (err) {
-    console.error("[CALL CAMERA] Switch failed:", err);
-    setError(err?.message || "Unable to switch camera");
-  } finally {
-    if (newStream) {
-      newStream.getTracks().forEach((track) => track.stop());
-    }
-  }
-}, []);
+  }, []);
   // -------------------------------------------------------
   // CALL DURATION
   // -------------------------------------------------------
