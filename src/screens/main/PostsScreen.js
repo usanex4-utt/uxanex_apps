@@ -282,8 +282,17 @@ function PostCard({ post, navigation, onLike, onSave, onRepost, onShare, onFeedb
                     </View>
                 </View>
                 {!isOwnPost && !!userId && (
-                    <Pressable onPress={toggleFollow} disabled={followBusy} className="px-2 py-2 mr-2 active:opacity-75">
-                        <Text className="text-white text-[12px] font-bold">{followBusy ? "..." : following ? "Following" : "Follow"}</Text>
+                    <Pressable
+                        onPress={toggleFollow}
+                        disabled={followBusy}
+                        className="px-3 py-2 mr-2 rounded-[12px] items-center justify-center active:opacity-75"
+                        style={{
+                            backgroundColor: "transparent",
+                            borderWidth: 1.5,
+                            borderColor: "#F3F4F6",
+                        }}
+                    >
+                        <Text className="text-white text-[12px] font-semibold">{followBusy ? "..." : following ? "Following" : "Follow"}</Text>
                     </Pressable>
                 )}
                 <Pressable onPress={openPostOptions} className="w-9 h-9 items-center justify-center" accessibilityLabel="Post menu">
