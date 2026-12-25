@@ -7,6 +7,7 @@ import React, {
   useRef,
 } from "react";
 
+import { Alert } from "react-native";
 import { useDispatch, useSelector } from "react-redux";
 
 import {
@@ -23,9 +24,11 @@ import {
   clearUser,
 } from "../store/slices/authSlice";
 
-///import {
- /// registerForPushNotifications,
-///} from "../services/pushNotifications";
+import {
+  registerForPushNotifications,
+  unregisterPushNotifications,
+} from "../services/pushNotifications";
+import IncomingCall from "../../modules/incoming-call";
 
 // ✅ ADD — web + native fallback (Metro .web.js automatically resolve karta hai)
 import {
@@ -83,6 +86,11 @@ export function AuthProvider({ children }) {
   // ── Sign out current user ─────────────────────────
   const signOut = useCallback(() => {
     registeredForUser.current = null;
+
+    // Must run before logout so the request is still authenticated.
+    unregisterPushNotifications().catch((error) => {
+      console.log("Native push cleanup failed:", error?.message || error);
+    });
 
     // Start server logout first so it can read the current authenticated session.
     const logoutTask = dispatch(signOutThunk());
@@ -160,9 +168,20 @@ export function AuthProvider({ children }) {
 
     registeredForUser.current = normalizedUserId;
 
-    // Native (Android/iOS) — FCM token
-    // TEMP TEST: Android APK crash diagnosis
-    // registerForPushNotifications();
+    // Native (Android/iOS) — FCM token. Without this, calls cannot ring
+    // while the app is closed or the phone is locked.
+    registerForPushNotifications().then((token) => {
+      if (!token || IncomingCall.canUseFullScreenIntent()) return;
+
+      Alert.alert(
+        "Allow call screen",
+        "To show incoming calls on the lock screen, allow full-screen notifications for UtaNexa.",
+        [
+          { text: "Later", style: "cancel" },
+          { text: "Open settings", onPress: IncomingCall.openFullScreenIntentSettings },
+        ]
+      );
+    });
 
     // ✅ ADD — Web (browser) — FCM token via Firebase JS SDK
     registerForWebPushNotifications();

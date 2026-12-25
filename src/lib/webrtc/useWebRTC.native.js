@@ -21,6 +21,7 @@ import {
 } from "react-native-webrtc";
 
 import {
+  AppState,
   PermissionsAndroid,
   Platform,
 } from "react-native";
@@ -28,6 +29,7 @@ import {
 import InCallManager from "react-native-incall-manager";
 
 import { getChatSocket } from "../socket/socketClient";
+import IncomingCall from "../../../modules/incoming-call";
 
 import {
   ICE_SERVERS,
@@ -56,6 +58,9 @@ const getErrorMessage = (error, fallback) => {
 
   return error?.message || fallback;
 };
+
+// False only when the app is backgrounded or the screen is locked.
+const isForeground = () => AppState.currentState !== "background";
 
 // =========================================================
 // HOOK
@@ -105,6 +110,8 @@ export function useWebRTC(socket, currentUser) {
   const networkRecoveryTimerRef = useRef(null);
 
   const endCallRef = useRef(null);
+  const acceptCallRef = useRef(null);
+  const pendingAcceptRef = useRef(null);
 
   // -------------------------------------------------------
   // SYNCHRONOUS STATE HELPERS
@@ -535,6 +542,7 @@ export function useWebRTC(socket, currentUser) {
 
       // Update state first.
       updateCallState("idle");
+      IncomingCall.cancel(activePeer?.callId);
 
       acceptingRef.current = false;
 
@@ -610,7 +618,7 @@ export function useWebRTC(socket, currentUser) {
       setIsSpeakerOn(false);
 
       setCallDuration(0);
-      setError(null);
+      // `error` is kept so "No answer" / "Call was rejected" stay visible.
     },
     [
       clearCallTimers,
@@ -873,6 +881,14 @@ export function useWebRTC(socket, currentUser) {
         const stream =
           await startLocalStream(type === "video");
 
+        // Hung up while the permission dialog / camera was opening.
+        if (callStateRef.current !== "calling") {
+          stream.getTracks().forEach((track) => track.stop());
+          localStreamRef.current = null;
+          setLocalStream(null);
+          return;
+        }
+
         const pc = createPeerConnection();
 
         stream.getTracks().forEach((track) => {
@@ -892,7 +908,12 @@ export function useWebRTC(socket, currentUser) {
           throw new Error("Call could not be started");
         }
 
-        if (callStateRef.current !== "calling") return;
+        if (callStateRef.current !== "calling") {
+          if (callStateRef.current === "idle") {
+            liveSocket.emit("call:end", { to: targetId });
+          }
+          return;
+        }
 
         // Start outgoing ringback after server confirms ringing.
         startOutgoingRingback();
@@ -960,6 +981,14 @@ export function useWebRTC(socket, currentUser) {
         callTypeRef.current === "video"
       );
 
+      // Caller hung up while the camera / microphone was opening.
+      if (callStateRef.current !== "ringing") {
+        stream.getTracks().forEach((track) => track.stop());
+        localStreamRef.current = null;
+        setLocalStream(null);
+        return;
+      }
+
       const pc = createPeerConnection();
 
       stream.getTracks().forEach((track) => {
@@ -982,6 +1011,7 @@ export function useWebRTC(socket, currentUser) {
       ringTimerRef.current = null;
 
       stopIncomingRingtone();
+      IncomingCall.cancel(activePeer.callId);
 
       startCallAudio(
         callTypeRef.current || "audio"
@@ -1011,6 +1041,80 @@ export function useWebRTC(socket, currentUser) {
     stopIncomingRingtone,
     startCallAudio,
   ]);
+
+  acceptCallRef.current = acceptCall;
+
+  // -------------------------------------------------------
+  // ANSWERED FROM THE LOCK SCREEN / NOTIFICATION
+  // -------------------------------------------------------
+
+  const tryAutoAccept = useCallback(() => {
+    const action = IncomingCall.consumePendingAction();
+
+    if (action?.action === "accept") {
+      pendingAcceptRef.current = { ...action, at: Date.now() };
+    }
+
+    const pending = pendingAcceptRef.current;
+
+    if (!pending) return false;
+
+    if (Date.now() - pending.at > CALL_RING_TIMEOUT_MS) {
+      pendingAcceptRef.current = null;
+      return false;
+    }
+
+    // Camera / mic need the app in front, and the caller must be known.
+    if (
+      !isForeground() ||
+      callStateRef.current !== "ringing" ||
+      peerRef.current?.callId !== pending.callId
+    ) {
+      return false;
+    }
+
+    pendingAcceptRef.current = null;
+    acceptCallRef.current?.();
+    return true;
+  }, []);
+
+  useEffect(() => {
+    tryAutoAccept();
+  }, [callState, tryAutoAccept]);
+
+  useEffect(() => {
+    const appState = AppState.addEventListener("change", (next) => {
+      if (next !== "active") return;
+
+      const liveSocket = getChatSocket();
+
+      if (tryAutoAccept() || acceptingRef.current) return;
+
+      if (callStateRef.current === "ringing") {
+        // Hand over from the system notification to the in-app screen.
+        IncomingCall.cancel(peerRef.current?.callId);
+        startIncomingRingtone();
+      } else if (callStateRef.current === "idle") {
+        if (liveSocket?.connected) liveSocket.emit("call:sync");
+      }
+    });
+
+    const action = IncomingCall.addActionListener(() => tryAutoAccept());
+
+    return () => {
+      appState.remove();
+      action.remove();
+    };
+  }, [tryAutoAccept, startIncomingRingtone]);
+
+  // Keep mic / camera alive if the screen is locked mid-call.
+  useEffect(() => {
+    if (callState === "idle") {
+      IncomingCall.stopOngoing();
+    } else if (callState === "connecting" && isForeground()) {
+      IncomingCall.startOngoing(callTypeRef.current === "video");
+    }
+  }, [callState]);
 
   // -------------------------------------------------------
   // REJECT INCOMING CALL
@@ -1116,7 +1220,8 @@ export function useWebRTC(socket, currentUser) {
   // -------------------------------------------------------
 
   useEffect(() => {
-    const liveSocket = getChatSocket();
+    // `socket` changes after logout/login, so listeners must be re-attached.
+    const liveSocket = socket || getChatSocket();
 
     if (
       !liveSocket ||
@@ -1135,17 +1240,27 @@ export function useWebRTC(socket, currentUser) {
       if (!isValidUserId(fromId)) return;
 
       if (callStateRef.current !== "idle") {
-        liveSocket.emit("call:reject", {
-          to: fromId,
-        });
+        const samePeer = Number(peerRef.current?.id) === fromId;
 
-        return;
+        // `call:sync` can deliver the call we are already showing.
+        if (samePeer && peerRef.current?.callId === payload.callId) return;
+
+        if (samePeer && callStateRef.current === "ringing") {
+          endCallRef.current?.(false);
+        } else {
+          liveSocket.emit("call:reject", {
+            to: fromId,
+          });
+
+          return;
+        }
       }
 
       const incomingPeer = {
         id: fromId,
         name: payload.fromName || "Unknown",
         photo: payload.fromPhoto || null,
+        callId: payload.callId,
       };
 
       updatePeer(incomingPeer);
@@ -1161,22 +1276,29 @@ export function useWebRTC(socket, currentUser) {
       setIsIncoming(true);
       setError(null);
 
-      startIncomingRingtone();
+      if (isForeground() || !IncomingCall.isAvailable) {
+        startIncomingRingtone();
+      } else {
+        // Locked / backgrounded: ring through the system call notification.
+        IncomingCall.show({
+          call_id: String(payload.callId),
+          call_type: callTypeRef.current,
+          caller_id: String(fromId),
+          caller_name: incomingPeer.name,
+        });
+      }
 
+      // The server records the missed call; this only clears our screen.
       ringTimerRef.current = setTimeout(() => {
         if (
           callStateRef.current === "ringing" &&
           Number(peerRef.current?.id) === fromId
         ) {
-          liveSocket.emit("call:reject", {
-            to: fromId,
-          });
-
           endCallRef.current?.(false);
         }
       }, payload.ringTimeout
-        ? Number(payload.ringTimeout) * 1000
-        : CALL_RING_TIMEOUT_MS);
+        ? Number(payload.ringTimeout) * 1000 + 2000
+        : CALL_RING_TIMEOUT_MS + 2000);
     };
 
     // -----------------------------------------------------
@@ -1432,11 +1554,18 @@ export function useWebRTC(socket, currentUser) {
       onIceCandidate
     );
 
+    // Ask for a call that started ringing before this app instance connected.
+    const syncCall = () => liveSocket.emit("call:sync");
+
+    liveSocket.on("connect", syncCall);
+    if (liveSocket.connected) syncCall();
+
     // -----------------------------------------------------
     // CLEANUP EVENTS
     // -----------------------------------------------------
 
     return () => {
+      liveSocket.off("connect", syncCall);
       liveSocket.off("call:incoming", onIncoming);
       liveSocket.off("call:accepted", onAccepted);
       liveSocket.off("call:rejected", onRejected);
@@ -1451,6 +1580,7 @@ export function useWebRTC(socket, currentUser) {
       );
     };
   }, [
+    socket,
     updatePeer,
     updateCallType,
     updateCallState,

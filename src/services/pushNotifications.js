@@ -44,6 +44,26 @@ async function configureAndroidNotificationChannel() {
   );
 }
 
+let registeredToken = null;
+let tokenSubscription = null;
+
+/** Call before the session is cleared, so this phone stops ringing. */
+export function unregisterPushNotifications() {
+  tokenSubscription?.remove();
+  tokenSubscription = null;
+
+  if (!registeredToken) return Promise.resolve();
+
+  const fcm_token = registeredToken;
+  registeredToken = null;
+
+  return api("/api/notifications/remove-token", {
+    method: "DELETE",
+    body: { fcm_token, device_type: Platform.OS },
+    silent401: true,
+  });
+}
+
 // =====================================================
 // REGISTER PUSH NOTIFICATIONS
 // =====================================================
@@ -124,6 +144,20 @@ export async function registerForPushNotifications() {
       );
       return null;
     }
+
+    registeredToken = fcmToken;
+
+    // FCM can rotate the token; keep the backend up to date.
+    tokenSubscription?.remove();
+    tokenSubscription = Notifications.addPushTokenListener(({ data }) => {
+      if (typeof data !== "string" || data === registeredToken) return;
+      registeredToken = data;
+      api("/api/notifications/register-token", {
+        method: "POST",
+        body: { fcm_token: data, device_type: Platform.OS },
+        silent401: true,
+      }).catch(() => {});
+    });
 
     // Register token with backend.
     await api(
