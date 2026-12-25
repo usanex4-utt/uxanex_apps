@@ -34,7 +34,7 @@ import { Avatar } from "../../components/ui";
 import SearchSkeleton from "../../components/home/SearchSkeleton";
 import ReelGridSkeleton from "../../components/ReelGridSkeleton";
 
-const HINT = "Search people by name, username, user ID or mobile";
+const HINT = "Search people";
 
 const TILE_RATIO = 1.33;
 const GRID_COLS = 3;

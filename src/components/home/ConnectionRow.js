@@ -1,9 +1,18 @@
 import React, { memo, useEffect, useRef, useState } from "react";
-import { View, Text, Pressable, Image } from "react-native";
+import { View, Text, Pressable, Image, useWindowDimensions } from "react-native";
 import { Avatar } from "../ui";
 import { api } from "../../api/client";
 import { EP } from "../../api/endpoints";
 
+const MAX_LETTERS = 12;
+
+// 12 letters se lamba ho to ".." lagao (emoji beech se nahi katega)
+const shortName = (value, max = MAX_LETTERS) => {
+  const clean = String(value ?? "").trim();
+  const letters = Array.from(clean);
+  if (letters.length <= max) return clean;
+  return `${letters.slice(0, max).join("").trimEnd()}..`;
+};
 
 // Normalize IDs to avoid number/string mismatch
 const normalizeId = (id) => {
@@ -11,11 +20,54 @@ const normalizeId = (id) => {
   return String(id).trim();
 };
 
-const ConnectionRow = ({ item, user, navigation, onLongPress, isSelected = false, selectionMode = false, onPressSelect }) => {
+const parseDate = (value) => {
+  const normalized =
+    typeof value === "string" && !/(Z|[+-]\d{2}:\d{2})$/i.test(value)
+      ? `${value}Z`
+      : value;
+  return new Date(normalized);
+};
+
+const getLastMessageTime = (dateValue) => {
+  if (!dateValue) return "";
+
+  const date = parseDate(dateValue);
+  if (Number.isNaN(date.getTime())) return "";
+
+  const now = new Date();
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
+
+  if (date.toDateString() === now.toDateString()) {
+    return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  }
+
+  if (date.toDateString() === yesterday.toDateString()) return "Yesterday";
+
+  return date.toLocaleDateString([], { day: "numeric", month: "short" });
+};
+
+const ConnectionRow = ({
+  item,
+  user,
+  navigation,
+  onLongPress,
+  isSelected = false,
+  selectionMode = false,
+  onPressSelect,
+}) => {
   const [isFollowing, setIsFollowing] = useState(false);
   const [followLoading, setFollowLoading] = useState(false);
   const longPressTimerRef = useRef(null);
   const longPressTriggeredRef = useRef(false);
+
+  // Responsive sizes
+  const { width } = useWindowDimensions();
+  const isNarrow = width < 360;
+  const avatarSize = isNarrow ? 44 : 50;
+  const nameSize = isNarrow ? 14 : 16;
+  const aiSize = isNarrow ? 30 : 36;
+  const aiIconSize = isNarrow ? 24 : 29;
 
   const startCardLongPress = () => {
     if (selectionMode || !onLongPress) return;
@@ -35,70 +87,35 @@ const ConnectionRow = ({ item, user, navigation, onLongPress, isSelected = false
     }
   };
 
-  useEffect(() => () => {
-    if (longPressTimerRef.current) clearTimeout(longPressTimerRef.current);
-  }, []);
-
-
-  // Support both user_id and id
-  const currentUserId = normalizeId(
-    user?.user_id ?? user?.id
+  useEffect(
+    () => () => {
+      if (longPressTimerRef.current) clearTimeout(longPressTimerRef.current);
+    },
+    []
   );
 
-  const targetUserId = normalizeId(
-    item?.user_id ?? item?.id
-  );
+  // Long press ke baad wala tap ignore karo
+  const handlePress = (action) => () => {
+    if (longPressTriggeredRef.current) {
+      longPressTriggeredRef.current = false;
+      return;
+    }
+    if (selectionMode) onPressSelect?.();
+    else action();
+  };
 
-  // True when this row belongs to the logged-in user
+  const currentUserId = normalizeId(user?.user_id ?? user?.id);
+  const targetUserId = normalizeId(item?.user_id ?? item?.id);
+
   const isOwnProfile =
     currentUserId !== null &&
     targetUserId !== null &&
     currentUserId === targetUserId;
 
   const fam = item?.category === "family";
-
-  const getLastMessageTime = (dateValue) => {
-    if (!dateValue) return "";
-
-    const normalizedDate =
-      typeof dateValue === "string" &&
-        !/(Z|[+-]\d{2}:\d{2})$/i.test(dateValue)
-        ? `${dateValue}Z`
-        : dateValue;
-
-    const date = new Date(normalizedDate);
-
-    if (Number.isNaN(date.getTime())) return "";
-
-    const now = new Date();
-
-    const isToday =
-      date.getDate() === now.getDate() &&
-      date.getMonth() === now.getMonth() &&
-      date.getFullYear() === now.getFullYear();
-
-    const yesterday = new Date();
-    yesterday.setDate(yesterday.getDate() - 1);
-
-    const isYesterday =
-      date.getDate() === yesterday.getDate() &&
-      date.getMonth() === yesterday.getMonth() &&
-      date.getFullYear() === yesterday.getFullYear();
-
-    if (isToday) {
-      return date.toLocaleTimeString([], {
-        hour: "numeric",
-        minute: "2-digit",
-      });
-    }
-
-    if (isYesterday) return "Yesterday";
-
-    return date.toLocaleDateString([], {
-      day: "numeric",
-      month: "short",
-    });
-  };
+  const fullName = item.name || item.username;
+  const unread = Number(item.unread_count) || 0;
+  const isUnread = item._reactionAt >= 0 ? !item._reactionIsRead : unread > 0;
 
   // Fetch follow status only for other users
   useEffect(() => {
@@ -113,9 +130,7 @@ const ConnectionRow = ({ item, user, navigation, onLongPress, isSelected = false
 
     api(EP.followStatus(encodeURIComponent(targetUserId)))
       .then((data) => {
-        if (active) {
-          setIsFollowing(Boolean(data?.is_following));
-        }
+        if (active) setIsFollowing(Boolean(data?.is_following));
       })
       .catch((error) => {
         console.warn("Follow status error:", error?.message);
@@ -132,14 +147,10 @@ const ConnectionRow = ({ item, user, navigation, onLongPress, isSelected = false
     setFollowLoading(true);
 
     try {
-      await api(
-        isFollowing ? EP.unfollow : EP.follow,
-        {
-          method: "POST",
-          body: { user_id: targetUserId },
-        }
-      );
-
+      await api(isFollowing ? EP.unfollow : EP.follow, {
+        method: "POST",
+        body: { user_id: targetUserId },
+      });
       setIsFollowing((previous) => !previous);
     } catch (error) {
       console.warn("Follow action failed:", error?.message);
@@ -150,201 +161,172 @@ const ConnectionRow = ({ item, user, navigation, onLongPress, isSelected = false
 
   const openProfile = () => {
     if (isOwnProfile) {
-      navigation.navigate("Tabs", {
-        screen: "Profile",
-      });
+      navigation.navigate("Tabs", { screen: "Profile" });
     } else {
-      navigation.navigate("UserProfile", {
-        userId: targetUserId,
-      });
+      navigation.navigate("UserProfile", { userId: targetUserId });
     }
   };
+
   const openChat = () => {
     if (!targetUserId) return;
 
     navigation.navigate("Chat", {
-      user_id: String(targetUserId),
-      user: {
-        ...item,
-        user_id: String(targetUserId),
-      },
-      ...(item._reactionMessageId ? { targetMessageId: String(item._reactionMessageId) } : {}),
-      ...(item._reactionNotificationId ? { reactionNotificationId: item._reactionNotificationId } : {}),
+      user_id: targetUserId,
+      user: { ...item, user_id: targetUserId },
+      ...(item._reactionMessageId
+        ? { targetMessageId: String(item._reactionMessageId) }
+        : {}),
+      ...(item._reactionNotificationId
+        ? { reactionNotificationId: item._reactionNotificationId }
+        : {}),
     });
   };
 
-
+  const openAiSpirit = () => {
+    navigation.navigate("AiSpirit", {
+      ownerId: item.id,
+      ownerName: fullName,
+      isOwner: false,
+    });
+  };
 
   return (
-    <Pressable
-      onPress={() => {
-        if (longPressTriggeredRef.current) {
-          longPressTriggeredRef.current = false;
-          return;
-        }
-        if (selectionMode) onPressSelect?.();
-        else openChat();
-      }}
+   <Pressable
+      onPress={handlePress(openChat)}
       onPressIn={startCardLongPress}
       onPressOut={endCardLongPress}
-      className="flex-row items-center mx-0 mb-0.5 p-3.5 rounded-3xl"
-      style={({ pressed }) => ({
-        backgroundColor: isSelected ? "rgba(255,255,255,0.07)" : pressed ? "rgba(255,255,255,0.035)" : "transparent",
-        borderWidth: 0,
-        borderColor: "transparent",
-        transform: [{ scale: 1 }],
-        opacity: 1,
-      })}
+      className={`flex-row items-center mb-0.5 py-3.5 rounded-3xl ${
+        isNarrow ? "px-3" : "px-5"
+      } ${isSelected ? "bg-white/10" : "active:bg-white/5"}`}
     >
-      {/* Profile Avatar */}
+      {/* Avatar */}
       <Pressable
-        onPress={() => {
-          if (longPressTriggeredRef.current) {
-            longPressTriggeredRef.current = false;
-            return;
-          }
-          if (selectionMode) onPressSelect?.();
-          else openProfile();
-        }}
+        onPress={handlePress(openProfile)}
         onPressIn={startCardLongPress}
         onPressOut={endCardLongPress}
         className="active:opacity-80"
         hitSlop={5}
       >
-        <Avatar
-          uri={item.profile_photo}
-          name={item.name || item.username}
-          size={50}
-        />
+        <Avatar uri={item.profile_photo} name={fullName} size={avatarSize} />
       </Pressable>
 
-     {/* User Information */}
-<View className="flex-1 ml-3.5">
-  <View className="flex-row items-center">
-    <Text
-      className="text-ink text-[16px] font-bold"
-      numberOfLines={1}
-    >
-      {item.name || item.username}
-    </Text>
+      {/* User Information */}
+      <View className={`flex-1 min-w-0 ${isNarrow ? "ml-2.5" : "ml-3.5"}`}>
+        <View className="flex-row items-center">
+          <Text
+            className="text-ink font-bold shrink"
+            style={{ fontSize: nameSize }}
+            numberOfLines={1}
+            maxFontSizeMultiplier={1.3}
+          >
+            {shortName(fullName)}
+          </Text>
 
-    {!!item.ai_spirit_available && (
-     <Pressable
-  onPress={() => {
-    if (longPressTriggeredRef.current) {
-      longPressTriggeredRef.current = false;
-      return;
-    }
-    if (selectionMode) onPressSelect?.();
-    else navigation.navigate("AiSpirit", {
-      ownerId: item.id,
-      ownerName: item.name || item.username,
-      isOwner: false,
-    });
-  }}
-  onPressIn={startCardLongPress}
-  onPressOut={endCardLongPress}
-  hitSlop={10}
-  className="ml-2 w-9 h-9 rounded-full items-center justify-center"
-  style={{
-    backgroundColor: "rgba(139,92,246,0.16)",
-    borderWidth: 1,
-    borderColor: "rgba(167,139,250,0.65)",
-    shadowColor: "#a78bfa",
-    shadowOpacity: 0.7,
-    shadowRadius: 9,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 7,
-    overflow: "visible",
-    marginRight: 10,
-  }}
->
-  <Image
-    source={require("../../../assets/loading.gif")}
-    style={{
-      width: 29,
-      height: 29,
-    }}
-    resizeMode="contain"
-  />
+          {!!item.ai_spirit_available && (
+            <Pressable
+              onPress={handlePress(openAiSpirit)}
+              onPressIn={startCardLongPress}
+              onPressOut={endCardLongPress}
+              hitSlop={10}
+              className="ml-2 rounded-full items-center justify-center"
+              style={{
+                width: aiSize,
+                height: aiSize,
+                marginRight: 16,
+                backgroundColor: "rgba(139,92,246,0.16)",
+                borderWidth: 1,
+                borderColor: "rgba(167,139,250,0.65)",
+                shadowColor: "#a78bfa",
+                shadowOpacity: 0.7,
+                shadowRadius: 9,
+                shadowOffset: { width: 0, height: 0 },
+                elevation: 7,
+                overflow: "visible",
+              }}
+            >
+              <Image
+                source={require("../../../assets/loading.gif")}
+                style={{ width: aiIconSize, height: aiIconSize }}
+                resizeMode="contain"
+              />
 
-  <Text
-    style={{
-      position: "absolute",
-      right: -16,
-      top: 8,
-      fontSize: 9,
-      fontWeight: "900",
-      color: "#ffffff",
-      backgroundColor: "#8b5cf6",
-      paddingHorizontal: 4,
-      paddingVertical: 2,
-      borderRadius: 6,
-      borderWidth: 1,
-      borderColor: "#c4b5fd",
-    }}
-  >
-    AI
-  </Text>
-</Pressable>
-    )}
-  </View>
+              <Text
+                allowFontScaling={false}
+                style={{
+                  position: "absolute",
+                  right: -16,
+                  top: 8,
+                  fontSize: 9,
+                  fontWeight: "900",
+                  color: "#ffffff",
+                  backgroundColor: "#8b5cf6",
+                  paddingHorizontal: 4,
+                  paddingVertical: 2,
+                  borderRadius: 6,
+                  borderWidth: 1,
+                  borderColor: "#c4b5fd",
+                  overflow: "hidden",
+                }}
+              >
+                AI
+              </Text>
+            </Pressable>
+          )}
+        </View>
 
-  <View className="flex-row items-center mt-1">
-    <Text
-      className="text-muted text-[12px] flex-shrink"
-      numberOfLines={1}
-    >
-      @{item.username}
-    </Text>
+        <View className="flex-row items-center mt-1">
+          <Text
+            className="text-muted text-[12px] shrink"
+            numberOfLines={1}
+            maxFontSizeMultiplier={1.3}
+          >
+            @{shortName(item.username)}
+          </Text>
 
-    {item.category ? (
-      <View
-        className={`ml-2 px-2 py-0.5 rounded-full border ${
-          fam
-            ? "bg-[#ed80dc]/12 border-[#ed80dc]/30"
-            : "bg-brand/12 border-brand/30"
-        }`}
-      >
-        <Text
-          className={`text-[10px] font-bold capitalize ${
-            fam ? "text-[#f29be4]" : "text-[#6aa8ff]"
-          }`}
-        >
-          {item.category}
-        </Text>
+          {item.category ? (
+            <View
+              className={`ml-2 px-2 py-0.5 rounded-full border ${
+                fam
+                  ? "bg-[#ed80dc]/12 border-[#ed80dc]/30"
+                  : "bg-brand/12 border-brand/30"
+              }`}
+            >
+              <Text
+                className={`text-[10px] font-bold capitalize ${
+                  fam ? "text-[#f29be4]" : "text-[#6aa8ff]"
+                }`}
+                maxFontSizeMultiplier={1.2}
+              >
+                {item.category}
+              </Text>
+            </View>
+          ) : null}
+        </View>
       </View>
-    ) : null}
-  </View>
-</View>
-      {/* Right Side: Time, Unread Count & Follow */}
-      <View className="items-end ml-2">
 
+      {/* Right Side: Time, Unread Count & Follow */}
+      <View className="items-end ml-2 shrink-0">
         <View className="flex-row items-center mb-2">
           {!!item.last_message_at && (
             <Text
+              maxFontSizeMultiplier={1.2}
               style={{
-                color:
-                  (item._reactionAt >= 0 ? !item._reactionIsRead : Number(item.unread_count) > 0)
-                    ? "#168BFF"
-                    : "#8B93A3",
+                color: isUnread ? "#168BFF" : "#8B93A3",
                 fontSize: 10,
-                fontWeight:
-                  (item._reactionAt >= 0 ? !item._reactionIsRead : Number(item.unread_count) > 0)
-                    ? "800"
-                    : "400",
+                fontWeight: isUnread ? "800" : "400",
               }}
             >
               {getLastMessageTime(item.last_message_at)}
             </Text>
           )}
 
-          {Number(item.unread_count) > 0 && (
+          {unread > 0 && (
             <View
               style={{
                 marginLeft: 6,
-                width: Number(item.unread_count) > 9 ? 22 : 18,
+                minWidth: 18,
                 height: 18,
+                paddingHorizontal: 4,
                 borderRadius: 10,
                 backgroundColor: "#2F7CFF",
                 alignItems: "center",
@@ -352,6 +334,7 @@ const ConnectionRow = ({ item, user, navigation, onLongPress, isSelected = false
               }}
             >
               <Text
+                allowFontScaling={false}
                 style={{
                   color: "#FFFFFF",
                   fontSize: 9,
@@ -359,50 +342,32 @@ const ConnectionRow = ({ item, user, navigation, onLongPress, isSelected = false
                   lineHeight: 11,
                 }}
               >
-                {Number(item.unread_count) > 99
-                  ? "99+"
-                  : item.unread_count}
+                {unread > 99 ? "99+" : unread}
               </Text>
             </View>
           )}
         </View>
 
-
-        {/* Never show Follow button on own profile */}
-        {!isOwnProfile && targetUserId && (
+        {!isOwnProfile && !!targetUserId && (
           <Pressable
-            onPress={() => {
-              if (longPressTriggeredRef.current) {
-                longPressTriggeredRef.current = false;
-                return;
-              }
-              if (selectionMode) onPressSelect?.();
-              else handleFollowToggle();
-            }}
+            onPress={handlePress(handleFollowToggle)}
             onPressIn={startCardLongPress}
             onPressOut={endCardLongPress}
             disabled={followLoading}
-            className="min-w-0 h-9 px-3 rounded-[12px] items-center justify-center self-end active:opacity-80"
-            style={
-              isFollowing
-                ? {
-                  backgroundColor: "transparent",
-                  borderWidth: 1.5,
-                  borderColor: "#F3F4F6",
-                }
-                : {
-                  backgroundColor: "#247DFE",
-                  borderWidth: 1.5,
-                  borderColor: "#247DFE",
-                }
-            }
+            className={`h-9 rounded-[12px] items-center justify-center self-end active:opacity-80 ${
+              isNarrow ? "px-2" : "px-3"
+            }`}
+            style={{
+              backgroundColor: isFollowing ? "transparent" : "#247DFE",
+              borderWidth: 1.5,
+              borderColor: isFollowing ? "#F3F4F6" : "#247DFE",
+            }}
           >
-            <Text className="text-white text-[12px] font-semibold">
-              {followLoading
-                ? "..."
-                : isFollowing
-                  ? "Following"
-                  : "Follow"}
+            <Text
+              className="text-white text-[12px] font-semibold"
+              maxFontSizeMultiplier={1.2}
+            >
+              {followLoading ? "..." : isFollowing ? "Following" : "Follow"}
             </Text>
           </Pressable>
         )}
