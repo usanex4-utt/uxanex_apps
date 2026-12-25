@@ -1,5 +1,4 @@
-
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -7,6 +6,7 @@ import {
   ScrollView,
   ActivityIndicator,
   StyleSheet,
+  useWindowDimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -27,11 +27,7 @@ const METRICS = [
   { key: "likes", label: "Likes", icon: "heart-outline" },
   { key: "comments", label: "Comments", icon: "chatbubble-outline" },
   { key: "interested", label: "Interested", icon: "thumbs-up-outline" },
-  {
-    key: "not_interested",
-    label: "Not Interested",
-    icon: "thumbs-down-outline",
-  },
+  { key: "not_interested", label: "Not Interested", icon: "thumbs-down-outline" },
 ];
 
 const COLORS = {
@@ -41,9 +37,10 @@ const COLORS = {
   blue: "#247cff",
   white: "#ffffff",
   muted: "#8492a6",
+  activeBg: "#142b4b",
 };
 
-const emptyData = {
+const EMPTY = {
   summary: {
     total_watch_time_seconds: 0,
     views: 0,
@@ -52,194 +49,289 @@ const emptyData = {
     interested: 0,
     not_interested: 0,
   },
-  graph: {
-    labels: [],
-    values: [],
-  },
+  graph: { labels: [], values: [] },
 };
 
-function formatNumber(value) {
-  return Number(value || 0).toLocaleString("en-IN");
+const PAD = { left: 40, right: 10, top: 12, bottom: 10 };
+
+const formatNumber = (v) => Number(v || 0).toLocaleString("en-IN");
+
+// Short form so Y-axis labels never overflow
+function formatShort(v) {
+  const short = (n) => Number(n.toFixed(1)).toString();
+  if (v >= 1e7) return `${short(v / 1e7)}Cr`;
+  if (v >= 1e5) return `${short(v / 1e5)}L`;
+  if (v >= 1e3) return `${short(v / 1e3)}K`;
+  return String(Math.round(v));
 }
 
 function formatWatchTime(seconds) {
   const total = Math.floor(Number(seconds || 0));
-  const hours = Math.floor(total / 3600);
-  const minutes = Math.floor((total % 3600) / 60);
-  const secs = total % 60;
-
-  if (hours) return `${hours}h ${minutes}m`;
-  if (minutes) return `${minutes}m ${secs}s`;
-  return `${secs}s`;
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  if (h) return `${h}h ${m}m`;
+  if (m) return `${m}m ${s}s`;
+  return `${s}s`;
 }
 
 function formatLabel(value, period) {
   if (!value) return "";
-
-  const date = new Date(value);
+  // iOS cannot reliably parse "YYYY-MM-DD HH:mm:ss", so add the "T"
+  const safe =
+    typeof value === "string"
+      ? value.replace(/^(\d{4}-\d{2}-\d{2}) /, "$1T")
+      : value;
+  const date = new Date(safe);
   if (Number.isNaN(date.getTime())) return String(value);
 
   if (period === "hour") {
-    return date.toLocaleTimeString("en-IN", {
-      hour: "2-digit",
-      minute: "2-digit",
-    });
+    return date.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
   }
-
   if (period === "24_hours") {
-    return date.toLocaleTimeString("en-IN", {
-      hour: "2-digit",
-    });
+    return date.toLocaleTimeString("en-IN", { hour: "2-digit" });
   }
-
   if (period === "6_months" || period === "total") {
-    return date.toLocaleDateString("en-IN", {
-      month: "short",
-      year: "2-digit",
-    });
+    return date.toLocaleDateString("en-IN", { month: "short", year: "2-digit" });
   }
+  return date.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+}
 
-  return date.toLocaleDateString("en-IN", {
-    day: "numeric",
-    month: "short",
-  });
+function LineChart({ values, labels, period, height }) {
+  const [width, setWidth] = useState(0);
+  const [selected, setSelected] = useState(null);
+
+  const count = values.length;
+  const usableW = Math.max(0, width - PAD.left - PAD.right);
+  const usableH = height - PAD.top - PAD.bottom;
+  // Multiple of 3 keeps the four Y labels unique whole numbers
+  const maxValue = Math.max(3, Math.ceil(Math.max(0, ...values) / 3) * 3);
+  const step = count > 1 ? usableW / (count - 1) : usableW;
+
+  const points = values.map((value, i) => ({
+    value,
+    x: PAD.left + (count <= 1 ? usableW / 2 : i * step),
+    y: PAD.top + usableH - (value / maxValue) * usableH,
+  }));
+
+  const xIndexes = [
+    ...new Set([0, 0.33, 0.67, 1].map((f) => Math.round((count - 1) * f))),
+  ];
+  const point = selected !== null ? points[selected] : null;
+  const dotSize = count > 20 ? 7 : 11;
+
+  return (
+    <View>
+      <View style={{ height }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+        {width > 0 && (
+          <>
+            {[0, 1, 2, 3].map((line) => {
+              const y = PAD.top + (usableH / 3) * line;
+              return (
+                <React.Fragment key={line}>
+                  <View
+                    style={[styles.gridLine, { top: y, left: PAD.left, right: PAD.right }]}
+                  />
+                  <Text allowFontScaling={false} style={[styles.axisText, { top: y - 6 }]}>
+                    {formatShort((maxValue * (3 - line)) / 3)}
+                  </Text>
+                </React.Fragment>
+              );
+            })}
+
+            {/* Each line is centred on its midpoint, so rotation is exact */}
+            {points.slice(0, -1).map((p, i) => {
+              const next = points[i + 1];
+              const dx = next.x - p.x;
+              const dy = next.y - p.y;
+              const length = Math.hypot(dx, dy);
+              return (
+                <View
+                  key={`line-${i}`}
+                  style={[
+                    styles.line,
+                    {
+                      width: length,
+                      left: (p.x + next.x) / 2 - length / 2,
+                      top: (p.y + next.y) / 2 - 1,
+                      transform: [{ rotate: `${Math.atan2(dy, dx)}rad` }],
+                    },
+                  ]}
+                />
+              );
+            })}
+
+            {points.map((p, i) => {
+              const size = selected === i ? 15 : dotSize;
+              return (
+                <View
+                  key={`dot-${i}`}
+                  style={[
+                    styles.dot,
+                    {
+                      width: size,
+                      height: size,
+                      borderRadius: size / 2,
+                      left: p.x - size / 2,
+                      top: p.y - size / 2,
+                    },
+                    selected === i && { backgroundColor: COLORS.white },
+                  ]}
+                />
+              );
+            })}
+
+            {/* Full-height touch columns: much easier to tap than tiny dots */}
+            {points.map((p, i) => (
+              <Pressable
+                key={`hit-${i}`}
+                accessibilityLabel={`${formatLabel(labels[i], period)}: ${p.value}`}
+                onPress={() => setSelected(selected === i ? null : i)}
+                style={[styles.hit, { left: p.x - step / 2, width: step }]}
+              />
+            ))}
+
+            {point && (
+              <View
+                pointerEvents="none"
+                style={[
+                  styles.tooltip,
+                  {
+                    left: Math.max(PAD.left, Math.min(point.x - 50, width - 100)),
+                    top: point.y > 55 ? point.y - 52 : point.y + 12,
+                  },
+                ]}
+              >
+                <Text style={styles.tooltipValue}>{formatNumber(point.value)}</Text>
+                <Text style={styles.tooltipLabel}>
+                  {formatLabel(labels[selected], period)}
+                </Text>
+              </View>
+            )}
+          </>
+        )}
+      </View>
+
+      <View style={styles.xAxis}>
+        {width > 0 &&
+          xIndexes.map((i) => (
+            <Text
+              key={i}
+              allowFontScaling={false}
+              numberOfLines={1}
+              style={[
+                styles.xLabel,
+                { left: Math.max(0, Math.min(points[i].x - 28, width - 56)) },
+              ]}
+            >
+              {formatLabel(labels[i], period)}
+            </Text>
+          ))}
+      </View>
+    </View>
+  );
 }
 
 export default function ReelAnalysisScreen({ navigation }) {
   const [period, setPeriod] = useState("24_hours");
   const [metric, setMetric] = useState("views");
-  const [data, setData] = useState(emptyData);
+  const [data, setData] = useState(EMPTY);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [chartWidth, setChartWidth] = useState(0);
-  const [selectedPoint, setSelectedPoint] = useState(null);
+  const requestId = useRef(0);
+
+  const { width, height } = useWindowDimensions();
+  const compact = width < 380; // iPhone SE and mini
+  const gutter = compact ? 12 : 16;
+  const chartHeight = Math.round(Math.min(240, Math.max(160, height * 0.23)));
 
   const loadAnalytics = useCallback(async () => {
+    const id = ++requestId.current;
     setLoading(true);
     setError("");
-    setSelectedPoint(null);
 
     try {
-      const result = await api(
-        `/api/reels/analytics?period=${period}&metric=${metric}`
-      );
-
-      if (!result?.success) {
-        throw new Error("Analytics data could not be loaded.");
-      }
+      const result = await api(`/api/reels/analytics?period=${period}&metric=${metric}`);
+      if (id !== requestId.current) return; // ignore outdated responses
+      if (!result?.success) throw new Error("Analytics data could not be loaded.");
 
       setData({
-        summary: {
-          ...emptyData.summary,
-          ...(result.summary || {}),
-        },
+        summary: { ...EMPTY.summary, ...(result.summary || {}) },
         graph: {
           labels: result.graph?.labels || [],
-          values: result.graph?.values || [],
+          values: (result.graph?.values || []).map((v) => Number(v) || 0),
         },
       });
     } catch (e) {
-      setError(e.message || "Something went wrong.");
+      if (id === requestId.current) setError(e.message || "Something went wrong.");
     } finally {
-      setLoading(false);
+      if (id === requestId.current) setLoading(false);
     }
   }, [period, metric]);
 
   useEffect(() => {
     loadAnalytics();
+    return () => {
+      requestId.current += 1;
+    };
   }, [loadAnalytics]);
 
-  const summary = data.summary || emptyData.summary;
-  const labels = data.graph?.labels || [];
-  const values = data.graph?.values || [];
-
-  const maxValue = Math.max(1, ...values.map((v) => Number(v || 0)));
-  const chartHeight = 170;
-  const leftSpace = 34;
-  const rightSpace = 12;
-  const topSpace = 14;
-  const bottomSpace = 12;
-  const usableWidth = Math.max(
-    0,
-    chartWidth - leftSpace - rightSpace
-  );
-  const usableHeight = chartHeight - topSpace - bottomSpace;
-
-  const points = values.map((value, index) => {
-    const x =
-      leftSpace +
-      (values.length <= 1
-        ? usableWidth / 2
-        : (index / (values.length - 1)) * usableWidth);
-
-    const y =
-      topSpace +
-      usableHeight -
-      (Number(value || 0) / maxValue) * usableHeight;
-
-    return { x, y, value: Number(value || 0), index };
-  });
-
-  const totalMetric = Number(summary[metric] || 0);
-  const hasData = values.some((v) => Number(v || 0) > 0);
+  const { summary, graph } = data;
+  const hasData = graph.values.some((v) => v > 0);
+  const metricLabel = METRICS.find((m) => m.key === metric).label;
+  const periodLabel = PERIODS.find((p) => p.key === period).label;
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <View style={styles.header}>
+    <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
+      <View style={[styles.header, { paddingHorizontal: gutter }]}>
         <Pressable
-          onPress={() => navigation.goBack()}
-          style={styles.backButton}
+          onPress={() => navigation.canGoBack() && navigation.goBack()}
+          style={styles.back}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
         >
-          <Ionicons name="arrow-back" size={23} color="#fff" />
+          <Ionicons name="arrow-back" size={23} color={COLORS.white} />
         </Pressable>
-
-        <Text style={styles.headerTitle}>Reel Analysis</Text>
-
-        <View style={{ width: 40 }} />
+        <Text style={styles.headerTitle} maxFontSizeMultiplier={1.2}>
+          Reel Analysis
+        </Text>
+        <View style={{ width: 44 }} />
       </View>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, { padding: gutter }]}
       >
-        {/* Watch Time */}
         <View style={styles.watchCard}>
           <View style={styles.watchIcon}>
             <Ionicons name="time-outline" size={25} color={COLORS.blue} />
           </View>
-
           <View style={{ flex: 1 }}>
-            <Text style={styles.smallLabel}>Total Watch Time</Text>
-            <Text style={styles.watchValue}>
+            <Text style={styles.muted}>Total Watch Time</Text>
+            <Text style={styles.watchValue} numberOfLines={1} adjustsFontSizeToFit>
               {formatWatchTime(summary.total_watch_time_seconds)}
             </Text>
-            <Text style={styles.watchHint}>
-              Selected period
-            </Text>
+            <Text style={styles.hint}>Selected period</Text>
           </View>
         </View>
 
-        {/* Period filters */}
-        <Text style={styles.sectionTitle}>Select Period</Text>
-
+        <Text style={styles.section}>Select Period</Text>
         <View style={styles.periodGrid}>
           {PERIODS.map((item) => {
             const active = period === item.key;
-
             return (
               <Pressable
                 key={item.key}
                 onPress={() => setPeriod(item.key)}
-                style={[
-                  styles.periodButton,
-                  active && styles.activePeriod,
-                ]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                style={[styles.periodButton, active && styles.activePeriod]}
               >
                 <Text
-                  style={[
-                    styles.periodText,
-                    active && styles.activePeriodText,
-                  ]}
+                  style={[styles.periodText, active && { color: COLORS.white }]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
                 >
                   {item.label}
                 </Text>
@@ -248,21 +340,16 @@ export default function ReelAnalysisScreen({ navigation }) {
           })}
         </View>
 
-        {/* Summary metrics */}
-        <Text style={styles.sectionTitle}>Performance Overview</Text>
-
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.metricRow}
-        >
+        <Text style={styles.section}>Performance Overview</Text>
+        <View style={styles.metricGrid}>
           {METRICS.map((item) => {
             const active = metric === item.key;
-
             return (
               <Pressable
                 key={item.key}
                 onPress={() => setMetric(item.key)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
                 style={[
                   styles.metricCard,
                   active && styles.activeMetric,
@@ -273,497 +360,196 @@ export default function ReelAnalysisScreen({ navigation }) {
                   size={21}
                   color={active ? COLORS.blue : COLORS.muted}
                 />
-
-                <Text style={styles.metricLabel}>
+                <Text style={styles.metricLabel} numberOfLines={1} adjustsFontSizeToFit>
                   {item.label}
                 </Text>
-
-                <Text style={styles.metricValue}>
+                <Text style={styles.metricValue} numberOfLines={1} adjustsFontSizeToFit>
                   {formatNumber(summary[item.key])}
                 </Text>
-
-                {active && <View style={styles.metricIndicator} />}
+                {active && <View style={styles.indicator} />}
               </Pressable>
             );
           })}
-        </ScrollView>
+        </View>
 
-        {/* Graph */}
-        <View style={styles.chartCard}>
+        <View style={[styles.chartCard, { padding: compact ? 12 : 15 }]}>
           <View style={styles.chartHeading}>
-            <View>
-              <Text style={styles.chartTitle}>
-                {METRICS.find((m) => m.key === metric)?.label || "Views"}
-              </Text>
-              <Text style={styles.chartSubtitle}>
-                {PERIODS.find((p) => p.key === period)?.label}
-              </Text>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.chartTitle}>{metricLabel}</Text>
+              <Text style={styles.hint}>{periodLabel}</Text>
             </View>
-
-            <Text style={styles.chartTotal}>
-              {formatNumber(totalMetric)}
-            </Text>
+            <Text style={styles.chartTotal}>{formatNumber(summary[metric])}</Text>
           </View>
 
           {loading ? (
-            <View style={styles.stateBox}>
+            <View style={[styles.stateBox, { minHeight: chartHeight }]}>
               <ActivityIndicator size="large" color={COLORS.blue} />
               <Text style={styles.stateText}>Loading analytics...</Text>
             </View>
           ) : error ? (
-            <View style={styles.stateBox}>
-              <Ionicons
-                name="alert-circle-outline"
-                size={30}
-                color="#ff6464"
-              />
+            <View style={[styles.stateBox, { minHeight: chartHeight }]}>
+              <Ionicons name="alert-circle-outline" size={30} color="#ff6464" />
               <Text style={styles.stateText}>{error}</Text>
-              <Pressable onPress={loadAnalytics} style={styles.retryButton}>
+              <Pressable onPress={loadAnalytics} style={styles.retry}>
                 <Text style={styles.retryText}>Try Again</Text>
               </Pressable>
             </View>
           ) : !hasData ? (
-            <View style={styles.stateBox}>
-              <Ionicons
-                name="analytics-outline"
-                size={34}
-                color={COLORS.muted}
-              />
+            <View style={[styles.stateBox, { minHeight: chartHeight }]}>
+              <Ionicons name="analytics-outline" size={34} color={COLORS.muted} />
               <Text style={styles.stateText}>No data for this period</Text>
-              <Text style={styles.emptyHint}>
+              <Text style={[styles.hint, { textAlign: "center" }]}>
                 Your analytics will appear here when activity is recorded.
               </Text>
             </View>
           ) : (
             <>
-              <View
-                style={styles.chartArea}
-                onLayout={(event) =>
-                  setChartWidth(event.nativeEvent.layout.width)
-                }
-              >
-                {/* Y-axis grid */}
-                {[0, 1, 2, 3].map((line) => {
-                  const y =
-                    topSpace + (usableHeight / 3) * line;
-
-                  return (
-                    <View
-                      key={line}
-                      style={[
-                        styles.gridLine,
-                        {
-                          top: y,
-                          left: leftSpace,
-                          right: rightSpace,
-                        },
-                      ]}
-                    />
-                  );
-                })}
-
-                {/* Y-axis labels */}
-                {[1, 2 / 3, 1 / 3, 0].map((fraction, index) => (
-                  <Text
-                    key={index}
-                    style={[
-                      styles.axisText,
-                      {
-                        top:
-                          topSpace +
-                          (usableHeight / 3) * index -
-                          7,
-                        left: 0,
-                      },
-                    ]}
-                  >
-                    {formatNumber(Math.round(maxValue * fraction))}
-                  </Text>
-                ))}
-
-                {/* Line segments */}
-                {points.slice(0, -1).map((point, index) => {
-                  const next = points[index + 1];
-                  const dx = next.x - point.x;
-                  const dy = next.y - point.y;
-                  const length = Math.sqrt(dx * dx + dy * dy);
-                  const angle = Math.atan2(dy, dx);
-
-                  return (
-                    <View
-                      key={`line-${index}`}
-                      style={[
-                        styles.lineSegment,
-                        {
-                          left: point.x,
-                          top: point.y,
-                          width: length,
-                          transform: [{ rotate: `${angle}rad` }],
-                        },
-                      ]}
-                    />
-                  );
-                })}
-
-                {/* Interactive points */}
-                {points.map((point) => (
-                  <Pressable
-                    key={point.index}
-                    onPress={() =>
-                      setSelectedPoint(
-                        selectedPoint?.index === point.index
-                          ? null
-                          : point
-                      )
-                    }
-                    style={[
-                      styles.chartPoint,
-                      {
-                        left: point.x - 6,
-                        top: point.y - 6,
-                      },
-                      selectedPoint?.index === point.index &&
-                        styles.selectedChartPoint,
-                    ]}
-                  />
-                ))}
-
-                {/* Selected tooltip */}
-                {selectedPoint && (
-                  <View
-                    style={[
-                      styles.tooltip,
-                      {
-                        left: Math.max(
-                          35,
-                          Math.min(
-                            selectedPoint.x - 45,
-                            chartWidth - 105
-                          )
-                        ),
-                        top: Math.max(0, selectedPoint.y - 45),
-                      },
-                    ]}
-                  >
-                    <Text style={styles.tooltipValue}>
-                      {formatNumber(selectedPoint.value)}
-                    </Text>
-                    <Text style={styles.tooltipLabel}>
-                      {formatLabel(
-                        labels[selectedPoint.index],
-                        period
-                      )}
-                    </Text>
-                  </View>
-                )}
-              </View>
-
-              {/* X-axis labels */}
-              <View style={styles.xLabels}>
-                {[0, 0.25, 0.5, 0.75, 1].map((fraction, index) => {
-                  const labelIndex =
-                    Math.round((labels.length - 1) * fraction);
-
-                  return (
-                    <Text
-                      key={index}
-                      style={styles.xLabel}
-                      numberOfLines={1}
-                    >
-                      {formatLabel(labels[labelIndex], period)}
-                    </Text>
-                  );
-                })}
-              </View>
-
-              <Text style={styles.tapHint}>
-                Tap any graph point to see its exact count.
+              <LineChart
+                key={`${period}-${metric}`}
+                values={graph.values}
+                labels={graph.labels}
+                period={period}
+                height={chartHeight}
+              />
+              <Text style={[styles.hint, styles.tapHint]}>
+                Tap the graph to see exact counts.
               </Text>
             </>
           )}
         </View>
-
-        <View style={styles.footerSpace} />
       </ScrollView>
     </SafeAreaView>
   );
 }
 
+const card = {
+  backgroundColor: COLORS.card,
+  borderWidth: 1,
+  borderColor: COLORS.border,
+};
+
 const styles = StyleSheet.create({
-  safe: {
-    flex: 1,
-    backgroundColor: COLORS.bg,
-  },
+  safe: { flex: 1, backgroundColor: COLORS.bg },
   header: {
-    height: 58,
+    minHeight: 56,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 16,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.border,
   },
-  backButton: {
-    width: 40,
-    height: 40,
-    justifyContent: "center",
-  },
-  headerTitle: {
-    color: COLORS.white,
-    fontSize: 19,
-    fontWeight: "700",
-  },
-  content: {
-    padding: 16,
-  },
+  back: { width: 44, height: 44, justifyContent: "center" },
+  headerTitle: { color: COLORS.white, fontSize: 19, fontWeight: "700" },
+  content: { width: "100%", maxWidth: 600, alignSelf: "center", paddingBottom: 45 },
   watchCard: {
+    ...card,
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: COLORS.card,
-    borderWidth: 1,
-    borderColor: COLORS.border,
     borderRadius: 17,
-    padding: 17,
-    marginBottom: 25,
+    padding: 16,
+    marginBottom: 24,
   },
   watchIcon: {
-    width: 49,
-    height: 49,
+    width: 48,
+    height: 48,
     borderRadius: 14,
-    backgroundColor: "#142b4b",
+    backgroundColor: COLORS.activeBg,
     alignItems: "center",
     justifyContent: "center",
     marginRight: 14,
   },
-  smallLabel: {
-    color: COLORS.muted,
-    fontSize: 13,
-  },
-  watchValue: {
-    color: COLORS.white,
-    fontSize: 25,
-    fontWeight: "800",
-    marginTop: 3,
-  },
-  watchHint: {
-    color: COLORS.muted,
-    fontSize: 11,
-    marginTop: 3,
-  },
-  sectionTitle: {
-    color: COLORS.white,
-    fontSize: 16,
-    fontWeight: "700",
-    marginBottom: 12,
-  },
+  muted: { color: COLORS.muted, fontSize: 13 },
+  hint: { color: COLORS.muted, fontSize: 11, marginTop: 4 },
+  watchValue: { color: COLORS.white, fontSize: 25, fontWeight: "800", marginTop: 3 },
+  section: { color: COLORS.white, fontSize: 16, fontWeight: "700", marginBottom: 12 },
   periodGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
     justifyContent: "space-between",
-    marginBottom: 25,
+    marginBottom: 16,
   },
   periodButton: {
+    ...card,
     width: "31.5%",
-    minHeight: 43,
+    minHeight: 44,
     borderRadius: 11,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.card,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 9,
-    paddingHorizontal: 4,
+    paddingHorizontal: 5,
   },
-  activePeriod: {
-    backgroundColor: "#142b4b",
-    borderColor: COLORS.blue,
-  },
-  periodText: {
-    color: COLORS.muted,
-    fontSize: 12,
-    fontWeight: "600",
-  },
-  activePeriodText: {
-    color: COLORS.white,
-  },
-  metricRow: {
-    paddingBottom: 8,
-    paddingRight: 8,
+  activePeriod: { backgroundColor: COLORS.activeBg, borderColor: COLORS.blue },
+  periodText: { color: COLORS.muted, fontSize: 12, fontWeight: "600" },
+  metricGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
   },
   metricCard: {
-    width: 125,
-    height: 112,
+    ...card,
+    width: "48.5%", // same size for all cards, including the 5th
+    minHeight: 112,
     padding: 12,
-    marginRight: 10,
+    marginBottom: 10,
     borderRadius: 13,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.card,
     justifyContent: "space-between",
     overflow: "hidden",
   },
-  activeMetric: {
-    borderColor: COLORS.blue,
-    backgroundColor: "#101e32",
-  },
-  metricLabel: {
-    color: COLORS.muted,
-    fontSize: 11,
-    fontWeight: "600",
-  },
-  metricValue: {
-    color: COLORS.white,
-    fontSize: 20,
-    fontWeight: "800",
-  },
-  metricIndicator: {
-    height: 3,
-    backgroundColor: COLORS.blue,
+  activeMetric: { borderColor: COLORS.blue, backgroundColor: "#101e32" },
+  metricLabel: { color: COLORS.muted, fontSize: 11, fontWeight: "600", marginTop: 8 },
+  metricValue: { color: COLORS.white, fontSize: 20, fontWeight: "800", marginTop: 6 },
+  indicator: {
     position: "absolute",
-    bottom: 0,
     left: 0,
     right: 0,
-  },
-  chartCard: {
-    marginTop: 17,
-    backgroundColor: COLORS.card,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 17,
-    padding: 15,
-  },
-  chartHeading: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 20,
-  },
-  chartTitle: {
-    color: COLORS.white,
-    fontSize: 16,
-    fontWeight: "700",
-  },
-  chartSubtitle: {
-    color: COLORS.muted,
-    fontSize: 11,
-    marginTop: 4,
-  },
-  chartTotal: {
-    color: COLORS.blue,
-    fontSize: 21,
-    fontWeight: "800",
-  },
-  chartArea: {
-    height: 170,
-    width: "100%",
-    position: "relative",
-  },
-  gridLine: {
-    position: "absolute",
-    height: 1,
-    backgroundColor: "#1c2939",
-  },
-  axisText: {
-    position: "absolute",
-    color: COLORS.muted,
-    fontSize: 9,
-    width: 30,
-  },
-  lineSegment: {
-    position: "absolute",
-    height: 2,
+    bottom: 0,
+    height: 3,
     backgroundColor: COLORS.blue,
-    transformOrigin: "left center",
   },
-  chartPoint: {
+  chartCard: { ...card, marginTop: 10, borderRadius: 17 },
+  chartHeading: { flexDirection: "row", alignItems: "center", marginBottom: 18 },
+  chartTitle: { color: COLORS.white, fontSize: 16, fontWeight: "700" },
+  chartTotal: { color: COLORS.blue, fontSize: 21, fontWeight: "800" },
+  gridLine: { position: "absolute", height: 1, backgroundColor: "#1c2939" },
+  axisText: { position: "absolute", left: 0, width: 36, color: COLORS.muted, fontSize: 9 },
+  line: { position: "absolute", height: 2, backgroundColor: COLORS.blue },
+  dot: {
     position: "absolute",
-    width: 12,
-    height: 12,
-    borderRadius: 6,
     backgroundColor: COLORS.blue,
     borderWidth: 2,
     borderColor: "#dceaff",
   },
-  selectedChartPoint: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    marginLeft: -2,
-    marginTop: -2,
-    backgroundColor: "#ffffff",
-  },
+  hit: { position: "absolute", top: 0, bottom: 0 },
   tooltip: {
     position: "absolute",
-    minWidth: 82,
-    backgroundColor: "#18365c",
+    width: 100,
+    paddingVertical: 6,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: COLORS.blue,
-    borderRadius: 8,
-    paddingHorizontal: 9,
-    paddingVertical: 6,
-    zIndex: 5,
-  },
-  tooltipValue: {
-    color: COLORS.white,
-    fontWeight: "800",
-    fontSize: 13,
-    textAlign: "center",
-  },
-  tooltipLabel: {
-    color: "#c5d8f3",
-    fontSize: 9,
-    textAlign: "center",
-    marginTop: 2,
-  },
-  xLabels: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginLeft: 34,
-    marginRight: 8,
-    marginTop: 8,
-  },
-  xLabel: {
-    color: COLORS.muted,
-    fontSize: 9,
-    maxWidth: 55,
-  },
-  tapHint: {
-    color: COLORS.muted,
-    fontSize: 10,
-    textAlign: "center",
-    marginTop: 15,
-  },
-  stateBox: {
-    minHeight: 180,
+    backgroundColor: "#18365c",
     alignItems: "center",
-    justifyContent: "center",
-    padding: 15,
   },
-  stateText: {
-    color: COLORS.white,
-    fontSize: 13,
-    marginTop: 12,
+  tooltipValue: { color: COLORS.white, fontSize: 13, fontWeight: "800" },
+  tooltipLabel: { color: "#c5d8f3", fontSize: 9, marginTop: 2 },
+  xAxis: { height: 16, marginTop: 6 },
+  xLabel: {
+    position: "absolute",
+    width: 56,
     textAlign: "center",
-  },
-  emptyHint: {
     color: COLORS.muted,
-    fontSize: 11,
-    marginTop: 7,
-    textAlign: "center",
+    fontSize: 9,
   },
-  retryButton: {
-    backgroundColor: COLORS.blue,
+  tapHint: { textAlign: "center", marginTop: 12 },
+  stateBox: { alignItems: "center", justifyContent: "center", padding: 15 },
+  stateText: { color: COLORS.white, fontSize: 13, marginTop: 12, textAlign: "center" },
+  retry: {
+    minHeight: 44,
+    justifyContent: "center",
     paddingHorizontal: 20,
-    paddingVertical: 9,
     borderRadius: 9,
     marginTop: 13,
+    backgroundColor: COLORS.blue,
   },
-  retryText: {
-    color: COLORS.white,
-    fontWeight: "700",
-  },
-  footerSpace: {
-    height: 25,
-  },
+  retryText: { color: COLORS.white, fontWeight: "700" },
 });
-    
