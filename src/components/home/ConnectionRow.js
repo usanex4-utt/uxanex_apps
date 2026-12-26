@@ -376,4 +376,14 @@ const ConnectionRow = ({
   );
 };
 
-export default memo(ConnectionRow);
+// Callback props are ignored on purpose: they only close over `item` and a
+// stable toggle function, so a new function identity changes nothing on screen.
+export default memo(
+  ConnectionRow,
+  (prev, next) =>
+    prev.item === next.item &&
+    prev.user === next.user &&
+    prev.navigation === next.navigation &&
+    prev.isSelected === next.isSelected &&
+    prev.selectionMode === next.selectionMode
+);

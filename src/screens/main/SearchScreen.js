@@ -223,7 +223,7 @@ const ReelCell = React.memo(function ReelCell({
       className="active:opacity-80"
     >
       <View className="flex-1 bg-[#0d1729] overflow-hidden">
-        {videoUrl && !videoErr ? (
+        {videoUrl && !videoErr && (shouldPlay || !thumb) ? (
           <Video
             ref={videoRef}
             source={{ uri: videoUrl }}
