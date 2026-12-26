@@ -270,7 +270,7 @@ function Tabs() {
       screenOptions={{
         headerShown: false,
         lazy: true,
-        lazyPreloadDistance: 1,
+        lazyPreloadDistance: 0,
         swipeEnabled: true,
       }}
     >

@@ -740,7 +740,7 @@ const Message = memo(
                 measureReactionPopup();
                 setReactionPopupOpen(true);
                 setFullEmojiPickerOpen(false);
-                onReactionPickerOpen?.();
+                onReactionPickerOpen?.(m);
               }
             }}
             delayLongPress={350}
@@ -1272,6 +1272,7 @@ const Message = memo(
     prev.message === next.message &&
     prev.isMine === next.isMine &&
     prev.me?.id === next.me?.id &&
+    prev.peerName === next.peerName &&
     prev.onDelete === next.onDelete &&
     prev.onPin === next.onPin &&
     prev.replyMessage === next.replyMessage &&

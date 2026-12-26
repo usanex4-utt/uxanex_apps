@@ -515,7 +515,7 @@ function ReelItem(props) {
   const isVisible = isActive && focused;
 
   const shouldLoadVideo =
-    index >= active && index <= active + 3;
+    index >= active - 1 && index <= active + 1;
 
   // CONTAINER HEIGHT
   const containerHeight = h > 0 ? h : 546;
