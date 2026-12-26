@@ -6,6 +6,7 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useCallback,
 } from "react";
 
 import {
@@ -110,69 +111,106 @@ export function CallProvider({ children }) {
   // =========================================================
 
   const rtc = useWebRTC(socket, user);
-// =========================================================
-// CALL TIMEOUT LISTENER
-// =========================================================
+  // =========================================================
+  // CALL TIMEOUT LISTENER
+  // =========================================================
 
-useEffect(() => {
-  if (!socket) return;
+  useEffect(() => {
+    if (!socket) return;
 
-  const onCallTimeout = (payload = {}) => {
-    const peerId = Number(payload.from);
+    const onCallTimeout = (payload = {}) => {
+      const peerId = Number(payload.from);
 
-    if (
-      !Number.isSafeInteger(peerId) ||
-      peerId <= 0
-    ) {
-      return;
-    }
+      if (
+        !Number.isSafeInteger(peerId) ||
+        peerId <= 0
+      ) {
+        return;
+      }
 
-    const currentPeerId = Number(rtc.peer?.id);
+      const currentPeerId = Number(rtc.peer?.id);
 
-    if (
-      !Number.isSafeInteger(currentPeerId) ||
-      currentPeerId !== peerId
-    ) {
-      return;
-    }
+      if (
+        !Number.isSafeInteger(currentPeerId) ||
+        currentPeerId !== peerId
+      ) {
+        return;
+      }
 
-    const isRingingCall =
-      rtc.callState === "calling" ||
-      rtc.callState === "ringing";
+      const isRingingCall =
+        rtc.callState === "calling" ||
+        rtc.callState === "ringing";
 
-    if (!isRingingCall) return;
+      if (!isRingingCall) return;
 
-    console.log(
-      "[CallContext] Call timeout received:",
-      peerId
-    );
+      console.log(
+        "[CallContext] Call timeout received:",
+        peerId
+      );
 
-    // Server already cleared the call.
-    // false = do not emit call:end again.
-    rtc.endCall?.(false);
-  };
+      // Server already cleared the call.
+      // false = do not emit call:end again.
+      rtc.endCall?.(false);
+    };
 
-  socket.on("call:timeout", onCallTimeout);
+    socket.on("call:timeout", onCallTimeout);
 
-  return () => {
-    socket.off("call:timeout", onCallTimeout);
-  };
-}, [
-  socket,
-  rtc.callState,
-  rtc.peer?.id,
-  rtc.endCall,
-]);
+    return () => {
+      socket.off("call:timeout", onCallTimeout);
+    };
+  }, [
+    socket,
+    rtc.callState,
+    rtc.peer?.id,
+    rtc.endCall,
+  ]);
 
+
+  // =========================================================
+  // CALL HISTORY
+  // =========================================================
+
+  const getCallHistory = useCallback(
+    (limit = 100) =>
+      new Promise((resolve, reject) => {
+        if (!socket?.connected) {
+          reject(new Error("Chat socket is not connected."));
+          return;
+        }
+
+        socket.timeout(15000).emit(
+          "call:history",
+          { limit },
+          (error, response) => {
+            if (error) {
+              reject(new Error("Call history request timed out."));
+              return;
+            }
+
+            if (response?.status !== "ok") {
+              reject(
+                new Error(
+                  response?.message || "Could not load call history."
+                )
+              );
+              return;
+            }
+
+            resolve(Array.isArray(response.items) ? response.items : []);
+          }
+        );
+      }),
+    [socket]
+  );
   // =========================================================
   // CONTEXT VALUE
   // =========================================================
-
   const value = useMemo(
     () => ({
       ...rtc,
+      getCallHistory,
     }),
-    [rtc]
+    [rtc, getCallHistory]
   );
 
   // =========================================================
@@ -201,8 +239,8 @@ useEffect(() => {
           rtc.callState === "connecting" ||
           rtc.callState === "connected"
         ) && (
-          <CallScreen rtc={rtc} />
-        )}
+            <CallScreen rtc={rtc} />
+          )}
 
         {/* Call Errors */}
         {rtc.error ? (

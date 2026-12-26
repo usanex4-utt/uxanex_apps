@@ -17,7 +17,6 @@ import {
   Modal,
   Animated,
   PanResponder,
-  Dimensions,
   Alert,
   useWindowDimensions,
 } from "react-native";
@@ -78,57 +77,24 @@ const CATEGORY_OPTIONS = [
 
 // Moment types shown in the "Create Moment" sheet
 const MOMENT_OPTIONS = [
-  {
-    type: "text",
-    icon: "text-outline",
-    label: "Text",
-    subtitle: "Your thoughts",
-    color: "#A78BFA",
-    bg: "#30264A",
-  },
-  {
-    type: "image",
-    icon: "image-outline",
-    label: "Photo",
-    subtitle: "Capture life",
-    color: "#F472B6",
-    bg: "#48283F",
-  },
-  {
-    type: "video",
-    icon: "videocam-outline",
-    label: "Video",
-    subtitle: "Moving stories",
-    color: "#60A5FA",
-    bg: "#243A55",
-  },
-  {
-    type: "gif",
-    icon: "film-outline",
-    label: "GIF",
-    subtitle: "Express yourself",
-    color: "#34D399",
-    bg: "#20483F",
-  },
-  {
-    type: "countdown",
-    icon: "timer-outline",
-    label: "Countdown",
-    subtitle: "Something exciting",
-    color: "#FBBF24",
-    bg: "#493D24",
-  },
-  {
-    type: "emoji_slider",
-    icon: "happy-outline",
-    label: "Emoji",
-    subtitle: "Show your mood",
-    color: "#FB923C",
-    bg: "#493126",
-  },
+  { type: "text", icon: "text-outline", label: "Text", subtitle: "Your thoughts", color: "#A78BFA", bg: "#30264A" },
+  { type: "image", icon: "image-outline", label: "Photo", subtitle: "Capture life", color: "#F472B6", bg: "#48283F" },
+  { type: "video", icon: "videocam-outline", label: "Video", subtitle: "Moving stories", color: "#60A5FA", bg: "#243A55" },
+  { type: "gif", icon: "film-outline", label: "GIF", subtitle: "Express yourself", color: "#34D399", bg: "#20483F" },
+  { type: "countdown", icon: "timer-outline", label: "Countdown", subtitle: "Something exciting", color: "#FBBF24", bg: "#493D24" },
+  { type: "emoji_slider", icon: "happy-outline", label: "Emoji", subtitle: "Show your mood", color: "#FB923C", bg: "#493126" },
 ];
 
 const PAGE_FETCH_THRESHOLD = 0.5;
+const MAX_LETTERS = 12;
+
+// 12 letters se lamba ho to ".." lagao
+const shortName = (value, max = MAX_LETTERS) => {
+  const clean = String(value ?? "").trim();
+  const letters = Array.from(clean);
+  if (letters.length <= max) return clean;
+  return `${letters.slice(0, max).join("").trimEnd()}..`;
+};
 
 // Fast, no-bounce spring used everywhere for camera open/close
 const FAST_SPRING = {
@@ -161,7 +127,7 @@ export default function HomeScreen({ navigation }) {
   const { width: winW, height: winH } = useWindowDimensions();
   const insets = useSafeAreaInsets();
 
-  // ---------- Responsive values for the Create Moment sheet ----------
+  // ---------- Responsive values ----------
   const isNarrow = winW < 360;
   const isShort = winH < 700;
   const sheetPadH = isNarrow ? 16 : 22;
@@ -210,8 +176,12 @@ export default function HomeScreen({ navigation }) {
   const [picked, setPicked] = useState(null);
   const [selectedConnectionIds, setSelectedConnectionIds] = useState([]);
   const selectionMode = selectedConnectionIds.length > 0;
-  const cameraWidth = Dimensions.get("window").width;
   const [cameraVisible, setCameraVisible] = useState(false);
+
+  // PanResponder ek hi baar banta hai, isliye width ref mein rakhi hai
+  const cameraWidth = winW;
+  const cameraWidthRef = useRef(winW);
+  cameraWidthRef.current = winW;
 
   // Camera open state in a ref too, so gestures never wait on a state update
   const cameraOpenRef = useRef(false);
@@ -235,6 +205,11 @@ export default function HomeScreen({ navigation }) {
     outputRange: [-cameraWidth, 0],
     extrapolate: "clamp",
   });
+
+  // Rotation / fold par open camera ko sahi jagah rakho
+  useEffect(() => {
+    if (cameraOpenRef.current) cameraSwipeProgress.setValue(winW);
+  }, [winW, cameraSwipeProgress]);
 
   const closeCamera = useCallback(() => {
     Animated.spring(cameraSwipeProgress, {
@@ -294,16 +269,17 @@ export default function HomeScreen({ navigation }) {
       // Finger ke saath 1:1 follow
       onPanResponderMove: (_, gesture) => {
         cameraSwipeProgress.setValue(
-          Math.max(0, Math.min(cameraWidth, gesture.dx))
+          Math.max(0, Math.min(cameraWidthRef.current, gesture.dx))
         );
       },
 
       onPanResponderRelease: (_, gesture) => {
         // Kam distance ya halka flick bhi enough hai
-        const open = gesture.dx > cameraWidth * 0.15 || gesture.vx > 0.35;
+        const width = cameraWidthRef.current;
+        const open = gesture.dx > width * 0.15 || gesture.vx > 0.35;
 
         Animated.spring(cameraSwipeProgress, {
-          toValue: open ? cameraWidth : 0,
+          toValue: open ? width : 0,
           ...FAST_SPRING,
           velocity: gesture.vx,
         }).start(({ finished }) => {
@@ -406,10 +382,12 @@ export default function HomeScreen({ navigation }) {
     const socket = getChatSocket();
     const handleReactionNotification = (item) => {
       if (!item?.id) return;
-      setReactionNotifications((current) => [
-        item,
-        ...current.filter((entry) => String(entry.id) !== String(item.id)),
-      ].slice(0, 30));
+      setReactionNotifications((current) =>
+        [
+          item,
+          ...current.filter((entry) => String(entry.id) !== String(item.id)),
+        ].slice(0, 30)
+      );
     };
     const loadPending = () => {
       chatController.loadReactionNotifications().then((items) => {
@@ -431,20 +409,24 @@ export default function HomeScreen({ navigation }) {
       chatController.loadReactionNotifications().then((items) => {
         if (active) setReactionNotifications(items);
       });
-      return () => { active = false; };
+      return () => {
+        active = false;
+      };
     }, [])
   );
 
-  const openReactionNotification = useCallback((item) => {
-    if (!item?.actor?.id || !item?.message_id) return;
-    navigation.navigate("Chat", {
-      user: item.actor,
-      user_id: String(item.actor.user_id || ""),
-      targetMessageId: String(item.message_id),
-      reactionNotificationId: item.id,
-    });
-  }, [navigation]);
-
+  const openReactionNotification = useCallback(
+    (item) => {
+      if (!item?.actor?.id || !item?.message_id) return;
+      navigation.navigate("Chat", {
+        user: item.actor,
+        user_id: String(item.actor.user_id || ""),
+        targetMessageId: String(item.message_id),
+        reactionNotificationId: item.id,
+      });
+    },
+    [navigation]
+  );
 
   // ===================================================
   // LOAD MORE
@@ -464,9 +446,10 @@ export default function HomeScreen({ navigation }) {
 
   const shown = useMemo(() => {
     const connections = Array.isArray(all) ? all : [];
-    const filtered = filter === "all"
-      ? connections
-      : connections.filter((person) => person.category === filter);
+    const filtered =
+      filter === "all"
+        ? connections
+        : connections.filter((person) => person.category === filter);
 
     // A reaction moves that existing connection row to the top.
     // Keep the normal ConnectionRow design; only its activity time changes.
@@ -475,11 +458,14 @@ export default function HomeScreen({ navigation }) {
       const peerKey = String(notification?.actor?.user_id || "");
       if (!peerKey) return;
       const current = latestByPeer.get(peerKey);
-      const stamp = new Date(notification.updated_at || notification.created_at || 0).getTime();
+      const stamp = new Date(
+        notification.updated_at || notification.created_at || 0
+      ).getTime();
       const currentStamp = current
         ? new Date(current.updated_at || current.created_at || 0).getTime()
         : -1;
-      if (!current || stamp > currentStamp) latestByPeer.set(peerKey, notification);
+      if (!current || stamp > currentStamp)
+        latestByPeer.set(peerKey, notification);
     });
 
     return filtered
@@ -487,10 +473,24 @@ export default function HomeScreen({ navigation }) {
         const key = String(person?.user_id || "");
         const reaction = latestByPeer.get(key);
         return reaction
-          ? { ...person, last_message_at: reaction.updated_at || reaction.created_at, _reactionAt: new Date(reaction.updated_at || reaction.created_at || 0).getTime(), _reactionIsRead: !!Number(reaction.is_read), _reactionMessageId: reaction.message_id, _reactionNotificationId: reaction.id, _originalIndex: index }
+          ? {
+              ...person,
+              last_message_at: reaction.updated_at || reaction.created_at,
+              _reactionAt: new Date(
+                reaction.updated_at || reaction.created_at || 0
+              ).getTime(),
+              _reactionIsRead: !!Number(reaction.is_read),
+              _reactionMessageId: reaction.message_id,
+              _reactionNotificationId: reaction.id,
+              _originalIndex: index,
+            }
           : { ...person, _reactionAt: -1, _originalIndex: index };
       })
-      .sort((a, b) => b._reactionAt - a._reactionAt || a._originalIndex - b._originalIndex);
+      .sort(
+        (a, b) =>
+          b._reactionAt - a._reactionAt ||
+          a._originalIndex - b._originalIndex
+      );
   }, [all, filter, reactionNotifications]);
 
   const title =
@@ -519,7 +519,10 @@ export default function HomeScreen({ navigation }) {
       if (type === "reel") {
         navigation.navigate("ReelUpload");
       } else if (type === "post") {
-        navigation.navigate("MomentCreate", { initialType: "image", publishAs: "post" });
+        navigation.navigate("MomentCreate", {
+          initialType: "image",
+          publishAs: "post",
+        });
       } else if (type === "moment") {
         navigation.navigate("MomentCreate", { initialType: "image" });
       } else if (type === "edit-profile") {
@@ -611,10 +614,11 @@ export default function HomeScreen({ navigation }) {
               <Pressable
                 key={item.key}
                 onPress={() => setFilter(item.key)}
-                className={`flex-row items-center h-10 pl-3.5 pr-3 rounded-full border active:opacity-80 ${active
-                  ? "bg-brand border-brand"
-                  : "bg-white/5 border-white/10"
-                  }`}
+                className={`flex-row items-center h-10 pl-3.5 pr-3 rounded-full border active:opacity-80 ${
+                  active
+                    ? "bg-brand border-brand"
+                    : "bg-white/5 border-white/10"
+                }`}
               >
                 <Ionicons
                   name={item.icon}
@@ -623,21 +627,24 @@ export default function HomeScreen({ navigation }) {
                 />
 
                 <Text
-                  className={`ml-2 text-[13px] ${active
-                    ? "text-white font-bold"
-                    : "text-[#9aa7bb] font-medium"
-                    }`}
+                  className={`ml-2 text-[13px] ${
+                    active
+                      ? "text-white font-bold"
+                      : "text-[#9aa7bb] font-medium"
+                  }`}
                 >
                   {item.chip}
                 </Text>
 
                 <View
-                  className={`ml-2 min-w-[20px] h-5 px-1.5 rounded-full items-center justify-center ${active ? "bg-white/25" : "bg-white/10"
-                    }`}
+                  className={`ml-2 min-w-[20px] h-5 px-1.5 rounded-full items-center justify-center ${
+                    active ? "bg-white/25" : "bg-white/10"
+                  }`}
                 >
                   <Text
-                    className={`text-[11px] font-bold ${active ? "text-white" : "text-[#9aa7bb]"
-                      }`}
+                    className={`text-[11px] font-bold ${
+                      active ? "text-white" : "text-[#9aa7bb]"
+                    }`}
                   >
                     {countOf(item.key)}
                   </Text>
@@ -660,7 +667,7 @@ export default function HomeScreen({ navigation }) {
         ) : null}
 
         <View className="flex-row justify-between items-end px-5 mt-5 mb-3">
-          <View>
+          <View className="flex-1 mr-3">
             <Text className="text-ink text-[20px] font-extrabold tracking-tight">
               {title}
             </Text>
@@ -721,7 +728,11 @@ export default function HomeScreen({ navigation }) {
         <SafeAreaView className="flex-1 bg-bg" edges={["top"]}>
           {/* TOP NAVIGATION */}
 
-          <View className="h-16 flex-row items-center justify-between px-4">
+          <View
+            className={`h-16 flex-row items-center justify-between ${
+              isNarrow ? "px-3" : "px-4"
+            }`}
+          >
             <Pressable
               onPress={() => setMenu(true)}
               className="w-10 h-10 items-center justify-center active:opacity-70"
@@ -734,36 +745,25 @@ export default function HomeScreen({ navigation }) {
                   alignItems: "flex-start",
                 }}
               >
-                <View
-                  style={{
-                    width: 22,
-                    height: 2,
-                    borderRadius: 2,
-                    backgroundColor: "#fff",
-                  }}
-                />
-                <View
-                  style={{
-                    width: 16,
-                    height: 2,
-                    borderRadius: 2,
-                    backgroundColor: "#fff",
-                  }}
-                />
-                <View
-                  style={{
-                    width: 11,
-                    height: 2,
-                    borderRadius: 2,
-                    backgroundColor: "#fff",
-                  }}
-                />
+                {[22, 16, 11].map((lineWidth) => (
+                  <View
+                    key={lineWidth}
+                    style={{
+                      width: lineWidth,
+                      height: 2,
+                      borderRadius: 2,
+                      backgroundColor: "#fff",
+                    }}
+                  />
+                ))}
               </View>
             </Pressable>
+
             <Text
+              maxFontSizeMultiplier={1.2}
               style={{
-                marginLeft: 32,
-                fontSize: 22,
+                marginLeft: isNarrow ? 24 : 32,
+                fontSize: isNarrow ? 19 : 22,
                 fontWeight: "800",
                 letterSpacing: -0.5,
               }}
@@ -771,6 +771,7 @@ export default function HomeScreen({ navigation }) {
               <Text className="text-brand">UTA</Text>
               <Text className="text-white">NEXA</Text>
             </Text>
+
             <View className="flex-row items-center gap-2">
               {/* NOTIFICATION BELL */}
               <Pressable
@@ -801,6 +802,7 @@ export default function HomeScreen({ navigation }) {
                     }}
                   >
                     <Text
+                      allowFontScaling={false}
                       style={{
                         color: "#FFFFFF",
                         fontSize: 10,
@@ -874,15 +876,11 @@ export default function HomeScreen({ navigation }) {
             />
           )}
 
-          {/* NEXA AI BUTTON — shifted up */}
           {/* NEXA AI BUTTON */}
 
           <View
             className="absolute right-4"
-            style={{
-              bottom: 35,
-              zIndex: 50,
-            }}
+            style={{ bottom: 35, zIndex: 50 }}
           >
             {/* Subtle outer glow */}
             <View
@@ -915,15 +913,12 @@ export default function HomeScreen({ navigation }) {
             >
               <Image
                 source={require("../../../assets/loading.gif")}
-                style={{
-                  width: 29,
-                  height: 29,
-                  marginRight: 6,
-                }}
+                style={{ width: 29, height: 29, marginRight: 6 }}
                 resizeMode="contain"
               />
 
               <Text
+                maxFontSizeMultiplier={1.2}
                 style={{
                   color: "#EDE9FE",
                   fontSize: 12,
@@ -1034,18 +1029,13 @@ export default function HomeScreen({ navigation }) {
                   bounces={false}
                   overScrollMode="never"
                 >
-                  {/* Section Label */}
                   <Text
                     className="text-[11px] font-bold mb-3"
-                    style={{
-                      color: "#777F90",
-                      letterSpacing: 1.5,
-                    }}
+                    style={{ color: "#777F90", letterSpacing: 1.5 }}
                   >
                     CHOOSE YOUR MOMENT
                   </Text>
 
-                  {/* Creative Options */}
                   <View
                     style={{
                       flexDirection: "row",
@@ -1116,13 +1106,9 @@ export default function HomeScreen({ navigation }) {
                     ))}
                   </View>
 
-                  {/* Footer */}
                   <View
                     className="flex-row items-center justify-center mt-1 pt-3"
-                    style={{
-                      borderTopWidth: 1,
-                      borderTopColor: "#292D37",
-                    }}
+                    style={{ borderTopWidth: 1, borderTopColor: "#292D37" }}
                   >
                     <Ionicons name="sparkles" size={14} color="#A78BFA" />
                     <Text
@@ -1159,7 +1145,7 @@ export default function HomeScreen({ navigation }) {
             >
               <Pressable
                 className="bg-[#0b1424] border border-white/10 rounded-[28px] p-5"
-                onPress={() => { }}
+                onPress={() => {}}
               >
                 <View className="items-center mb-4">
                   <Avatar
@@ -1169,10 +1155,11 @@ export default function HomeScreen({ navigation }) {
                   />
 
                   <Text
-                    className="text-white text-[17px] font-bold"
+                    className="text-white text-[17px] font-bold mt-2"
                     numberOfLines={1}
+                    maxFontSizeMultiplier={1.3}
                   >
-                    {picked?.name || picked?.username}
+                    {shortName(picked?.name || picked?.username)}
                   </Text>
 
                   <Text className="text-muted text-[12px] mt-0.5">
@@ -1188,10 +1175,11 @@ export default function HomeScreen({ navigation }) {
                     <Pressable
                       key={String(key)}
                       onPress={() => setCategory(picked, key)}
-                      className={`py-3 flex-row items-center px-3 rounded-2xl mb-1.5 active:opacity-70 ${active
-                        ? "bg-[#102f4b] border border-brand/40"
-                        : "bg-white/4"
-                        }`}
+                      className={`py-3 flex-row items-center px-3 rounded-2xl mb-1.5 active:opacity-70 ${
+                        active
+                          ? "bg-[#102f4b] border border-brand/40"
+                          : "bg-white/4"
+                      }`}
                     >
                       <Ionicons
                         name={icon}
@@ -1202,8 +1190,9 @@ export default function HomeScreen({ navigation }) {
                       />
 
                       <Text
-                        className={`flex-1 ml-3 text-[14px] font-medium ${remove ? "text-danger" : "text-ink"
-                          }`}
+                        className={`flex-1 ml-3 text-[14px] font-medium ${
+                          remove ? "text-danger" : "text-ink"
+                        }`}
                       >
                         {label}
                       </Text>
@@ -1237,7 +1226,7 @@ export default function HomeScreen({ navigation }) {
               onPress={() => setLogoutConfirmOpen(false)}
             >
               <Pressable
-                onPress={() => { }}
+                onPress={() => {}}
                 className="w-full rounded-[26px] p-5"
                 style={{
                   backgroundColor: "#1A1E21",

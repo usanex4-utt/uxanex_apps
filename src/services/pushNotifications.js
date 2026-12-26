@@ -44,6 +44,26 @@ async function configureAndroidNotificationChannel() {
   );
 }
 
+let registeredToken = null;
+let tokenSubscription = null;
+
+/** Call before the session is cleared, so this phone stops ringing. */
+export function unregisterPushNotifications() {
+  tokenSubscription?.remove();
+  tokenSubscription = null;
+
+  if (!registeredToken) return Promise.resolve();
+
+  const fcm_token = registeredToken;
+  registeredToken = null;
+
+  return api("/api/notifications/remove-token", {
+    method: "DELETE",
+    body: { fcm_token, device_type: Platform.OS },
+    silent401: true,
+  });
+}
+
 // =====================================================
 // REGISTER PUSH NOTIFICATIONS
 // =====================================================
@@ -125,6 +145,20 @@ export async function registerForPushNotifications() {
       return null;
     }
 
+    registeredToken = fcmToken;
+
+    // FCM can rotate the token; keep the backend up to date.
+    tokenSubscription?.remove();
+    tokenSubscription = Notifications.addPushTokenListener(({ data }) => {
+      if (typeof data !== "string" || data === registeredToken) return;
+      registeredToken = data;
+      api("/api/notifications/register-token", {
+        method: "POST",
+        body: { fcm_token: data, device_type: Platform.OS },
+        silent401: true,
+      }).catch(() => {});
+    });
+
     // Register token with backend.
     await api(
       "/api/notifications/register-token",
@@ -194,43 +228,6 @@ async function acknowledgeMessageDelivery(pushData) {
 }
 
 // =====================================================
-// SHOW ANDROID LOCAL NOTIFICATION
-// =====================================================
-
-async function showLocalPushNotification(pushData) {
-  try {
-    const title =
-      typeof pushData?.title === "string"
-        ? pushData.title
-        : "UtaNexa";
-
-    const body =
-      typeof pushData?.body === "string"
-        ? pushData.body
-        : "";
-
-    if (!body) return;
-
-    await Notifications.scheduleNotificationAsync({
-      content: {
-        title,
-        body,
-        data: pushData || {},
-        sound: "notification.wav",
-        channelId: ANDROID_CHANNEL_ID,
-      },
-      trigger: null,
-    });
-
-  } catch (error) {
-    console.warn(
-      "[push] Local notification display failed:",
-      error?.message || error
-    );
-  }
-}
-
-// =====================================================
 // ANDROID BACKGROUND MESSAGE DELIVERY TASK
 // =====================================================
 
@@ -277,9 +274,7 @@ if (Platform.OS === "android") {
 
       // Confirm receipt by the app.
       await acknowledgeMessageDelivery(pushData);
-
-      // Display the received data as a local notification.
-      await showLocalPushNotification(pushData);
+      // The notification itself is shown natively (modules/incoming-call).
     }
   );
 }

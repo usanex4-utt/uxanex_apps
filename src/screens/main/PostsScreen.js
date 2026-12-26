@@ -1,7 +1,7 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
-    View, Text, Image, Pressable, FlatList, RefreshControl,
-    ActivityIndicator, Share, Alert, useWindowDimensions,
+    View, Text, Image, Pressable, FlatList,
+    ActivityIndicator, Share, Alert, useWindowDimensions, Animated, Modal,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect } from "@react-navigation/native";
@@ -10,6 +10,10 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { api, absUrl } from "../../api/client";
 import { EP } from "../../api/endpoints";
 import PostSkeleton from "./PostSkeleton";
+
+const MAX_WIDTH = 600;
+const REPORT_REASONS = ["Spam", "Nudity or sexual content", "Violence", "Hate or harassment", "False information", "Other"];
+
 const getPosts = (res) => {
     if (Array.isArray(res)) return res;
     return [res?.posts, res?.items, res?.results, res?.feed, res?.data?.posts, res?.data]
@@ -64,32 +68,47 @@ const getAuthor = (post) => {
     return {
         ...nested,
         id: nested.id ?? post?.user_id,
-        user_id: nested.user_id ?? post?.user_id,
+        user_id: nested.user_id ?? post?.author_user_id ?? post?.user_id,
         username: nested.username || nested.user_name || post?.username,
         name: nested.name || post?.name,
         profile_photo: nested.profile_photo || post?.profile_photo,
+        is_following: nested.is_following ?? post?.is_following,
+        has_status: nested.has_status ?? nested.has_story ?? nested.has_active_moment ?? post?.has_status ?? post?.has_story ?? post?.has_active_moment ?? false,
     };
 };
 
 const getPostId = (post) => post?.id ?? post?.post_id ?? post?.uuid;
+const isLiked = (post) => Boolean(post?.is_liked ?? post?.liked_by_me ?? post?.has_liked ?? false);
+const isSaved = (post) => Boolean(post?.is_saved ?? false);
+const isReposted = (post) => Boolean(post?.is_reposted ?? false);
+const getLikes = (post) => Number(post?.likes_count ?? post?.like_count ?? post?.total_likes ?? 0);
+const formatCount = (value) => Number(value ?? 0).toLocaleString("en-IN");
 
-const isLiked = (post) =>
-    Boolean(post?.is_liked ?? post?.liked_by_me ?? post?.has_liked ?? false);
-
-const getLikes = (post) =>
-    Number(post?.likes_count ?? post?.like_count ?? post?.total_likes ?? 0);
-
-const formatDate = (value) => {
-    const date = value ? new Date(value) : null;
-    if (!date || Number.isNaN(date.getTime())) return "";
-    return date.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+const timeAgo = (value) => {
+    const hasTimezone = typeof value === "string" && (value.toUpperCase().endsWith("Z") || value.slice(10).includes("+") || value.slice(10).includes("-"));
+    const normalized = typeof value === "string" && !hasTimezone ? `${value}Z` : value;
+    const timestamp = normalized ? new Date(normalized).getTime() : NaN;
+    if (!Number.isFinite(timestamp)) return "";
+    const minutes = Math.max(0, Math.floor((Date.now() - timestamp) / 60000));
+    if (minutes < 1) return "Just now";
+    if (minutes < 60) return `${minutes} minutes ago`;
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return `${hours} ${hours === 1 ? "hour" : "hours"} ago`;
+    const days = Math.floor(hours / 24);
+    if (days < 7) return `${days} ${days === 1 ? "day" : "days"} ago`;
+    const weeks = Math.floor(days / 7);
+    if (weeks < 5) return `${weeks} ${weeks === 1 ? "week" : "weeks"} ago`;
+    const months = Math.floor(days / 30);
+    if (months < 12) return `${months} ${months === 1 ? "month" : "months"} ago`;
+    const years = Math.floor(days / 365);
+    return `${years} ${years === 1 ? "year" : "years"} ago`;
 };
 
 function PostMedia({ media }) {
-    const { width: screen } = useWindowDimensions();
+    const { width: screenWidth, height: screenHeight } = useWindowDimensions();
     // Fixed pixel size: "100%" height can collapse to 0 inside a horizontal list
-    const width = screen - 24;
-    const height = Math.min(screen * 1.02, 480);
+    const width = Math.min(screenWidth, MAX_WIDTH) - 24;
+    const height = Math.min(width * 1.25, screenHeight * 0.6);
     const [active, setActive] = useState(0);
     const [failed, setFailed] = useState({});
 
@@ -104,9 +123,7 @@ function PostMedia({ media }) {
                 <View className="items-center px-5">
                     <Ionicons name="image-outline" size={42} color="#8792A5" />
                     <Text className="text-[#929BAA] text-xs mt-3">Unable to load image</Text>
-                    <Text className="text-[#697386] text-[10px] mt-1" numberOfLines={3}>
-                        {item.url}
-                    </Text>
+                    <Text className="text-[#697386] text-[10px] mt-1" numberOfLines={3}>{item.url}</Text>
                     <Pressable
                         onPress={() => setFailed((old) => ({ ...old, [item.url]: false }))}
                         className="mt-3 px-4 py-2 rounded-full bg-white/10"
@@ -129,7 +146,7 @@ function PostMedia({ media }) {
     );
 
     return (
-        <View className="mx-3 rounded-[22px] overflow-hidden bg-[#111827]" style={{ width, height }}>
+        <View className="self-center rounded-[22px] overflow-hidden bg-[#111827]" style={{ width, height }}>
             {media.length ? (
                 <FlatList
                     data={media}
@@ -140,9 +157,7 @@ function PostMedia({ media }) {
                     keyExtractor={(item) => item.url}
                     renderItem={renderItem}
                     extraData={failed}
-                    onMomentumScrollEnd={(e) =>
-                        setActive(Math.round(e.nativeEvent.contentOffset.x / width))
-                    }
+                    onMomentumScrollEnd={(e) => setActive(Math.round(e.nativeEvent.contentOffset.x / width))}
                 />
             ) : (
                 <View className="flex-1 items-center justify-center">
@@ -154,16 +169,11 @@ function PostMedia({ media }) {
             {media.length > 1 && (
                 <>
                     <View className="absolute top-3 right-3 px-3 py-1.5 rounded-full bg-black/65">
-                        <Text className="text-white text-[11px] font-bold">
-                            {active + 1}/{media.length}
-                        </Text>
+                        <Text className="text-white text-[11px] font-bold">{active + 1}/{media.length}</Text>
                     </View>
                     <View className="absolute bottom-3 self-center flex-row gap-1.5">
                         {media.map((item, i) => (
-                            <View
-                                key={item.url}
-                                className={`h-1.5 rounded-full ${active === i ? "w-4 bg-white" : "w-1.5 bg-white/50"}`}
-                            />
+                            <View key={item.url} className={`h-1.5 rounded-full ${active === i ? "w-4 bg-white" : "w-1.5 bg-white/50"}`} />
                         ))}
                     </View>
                 </>
@@ -172,181 +182,363 @@ function PostMedia({ media }) {
     );
 }
 
-function PostCard({ post, navigation, onLike, liking }) {
+function PostsHeader({ activeFeed, onChangeFeed }) {
+    return (
+        <View className="w-full self-center px-4 pt-2" style={{ maxWidth: MAX_WIDTH }}>
+            <View className="flex-row items-center justify-center">
+                {[["following", "Following"], ["for_you", "For You"]].map(([key, label], index) => (
+                    <Pressable
+                        key={key}
+                        onPress={() => onChangeFeed(key)}
+                        className={index === 0 ? "mr-7 py-2" : "py-2"}
+                        accessibilityRole="tab"
+                        accessibilityState={{ selected: activeFeed === key }}
+                    >
+                        <Text className={"text-[15px] font-bold " + (activeFeed === key ? "text-white" : "text-[#858B98]")}>{label}</Text>
+                    </Pressable>
+                ))}
+            </View>
+        </View>
+    );
+}
+
+function PostActions({ post, onLike, onComment, onShare, onRepost, onSave, liking, interactionBusy }) {
+    const { width } = useWindowDimensions();
+    const gap = width < 360 ? 10 : 20;
+    const id = getPostId(post);
+    const actions = [
+        { key: "like", icon: isLiked(post) ? "heart" : "heart-outline", color: isLiked(post) ? "#F43F5E" : "#FFFFFF", count: getLikes(post), onPress: () => onLike(post), disabled: liking },
+        { key: "comment", icon: "chatbubble-outline", color: "#FFFFFF", count: post?.comments_count ?? post?.comment_count ?? post?.total_comments, onPress: onComment },
+        { key: "share", icon: "paper-plane-outline", color: "#FFFFFF", count: post?.share_count, onPress: onShare },
+        { key: "repost", icon: "repeat-outline", color: isReposted(post) ? "#22C55E" : "#FFFFFF", count: post?.repost_count, onPress: () => onRepost(post), disabled: interactionBusy === `repost-${id}` },
+    ];
+
+    return (
+        <View className="flex-row items-center justify-between px-4 mt-3">
+            <View className="flex-row items-center flex-1" style={{ gap }}>
+                {actions.map((action) => (
+                    <Pressable key={action.key} onPress={action.onPress} disabled={action.disabled} hitSlop={6} accessibilityLabel={action.key} className="flex-row items-center py-1">
+                        <Ionicons name={action.icon} size={23} color={action.color} />
+                        <Text className="text-white text-[12px] ml-1">{formatCount(action.count)}</Text>
+                    </Pressable>
+                ))}
+            </View>
+            <Pressable onPress={() => onSave(post)} disabled={interactionBusy === `save-${id}`} hitSlop={6} accessibilityLabel="save" className="flex-row items-center py-1 pl-3">
+                <Ionicons name={isSaved(post) ? "bookmark" : "bookmark-outline"} size={22} color={isSaved(post) ? "#FBBF24" : "#FFFFFF"} />
+                <Text className="text-white text-[12px] ml-1">{formatCount(post?.save_count ?? post?.saved_count)}</Text>
+            </Pressable>
+        </View>
+    );
+}
+
+function BottomSheet({ visible, onClose, children }) {
+    return (
+        <Modal visible={visible} transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
+            <Pressable className="flex-1 justify-end" style={{ backgroundColor: "rgba(0,0,0,0.48)" }} onPress={onClose}>
+                <Pressable
+                    onPress={() => {}}
+                    className="w-full self-center rounded-t-[26px] px-5 pt-3 pb-7"
+                    style={{ maxWidth: MAX_WIDTH, backgroundColor: "rgba(26,26,26,0.97)", borderTopWidth: 1, borderColor: "rgba(255,255,255,0.10)" }}
+                >
+                    <View className="self-center w-10 h-1 rounded-full bg-white/30 mb-4" />
+                    {children}
+                </Pressable>
+            </Pressable>
+        </Modal>
+    );
+}
+
+function SheetRow({ icon, label, onPress, color = "#FFFFFF" }) {
+    return (
+        <Pressable onPress={onPress} className="h-[52px] flex-row items-center">
+            <Ionicons name={icon} size={21} color={color} />
+            <Text className="text-[15px] font-semibold ml-3" style={{ color }}>{label}</Text>
+        </Pressable>
+    );
+}
+
+function PostCard({ post, navigation, onLike, onSave, onRepost, onShare, onFeedback, onReport, liking, interactionBusy }) {
     const author = getAuthor(post);
     const username = author.username || author.name || "UtaNexa User";
-    const avatar = normalizeUrl(
-        author.profile_photo || author.profile_image || author.avatar || author.photo_url
-    );
+    const userId = author.user_id || author.id;
+    const avatar = normalizeUrl(author.profile_photo || author.profile_image || author.avatar || author.photo_url);
     const caption = post?.caption || post?.content || post?.description || "";
-    const comments = Number(
-        post?.comments_count ?? post?.comment_count ?? post?.total_comments ?? 0
-    );
-    const liked = isLiked(post);
-    const location = post?.location || post?.place_name || "";
-    const date = formatDate(post?.created_at || post?.createdAt);
+    const isOwnPost = Boolean(post?.is_own_post || post?.is_owner || author?.is_me);
+    const hasStatus = Boolean(author.has_status);
+    const [following, setFollowing] = useState(Boolean(author.is_following));
+    const [followBusy, setFollowBusy] = useState(false);
+    const [menuVisible, setMenuVisible] = useState(false);
+    const [reportVisible, setReportVisible] = useState(false);
+    const ticker = useRef(new Animated.Value(0)).current;
+    const userIdLabel = String(author.user_id || author.id || "");
+    const tickerText = userIdLabel ? `@${userIdLabel}` : "";
+    const tickerWidth = Math.max(0, tickerText.length * 7);
 
+    useEffect(() => { setFollowing(Boolean(author.is_following)); }, [author.is_following]);
+    useEffect(() => {
+        if (tickerWidth <= 0) { ticker.setValue(0); return undefined; }
+        ticker.setValue(130);
+        const animation = Animated.loop(Animated.sequence([
+            Animated.delay(350),
+            Animated.timing(ticker, { toValue: -tickerWidth, duration: Math.max(3500, tickerWidth * 35), useNativeDriver: true }),
+            Animated.delay(250),
+            Animated.timing(ticker, { toValue: 130, duration: 0, useNativeDriver: true }),
+        ]));
+        animation.start();
+        return () => animation.stop();
+    }, [ticker, tickerWidth]);
+
+    const toggleFollow = async () => {
+        if (!userId || isOwnPost || followBusy) return;
+        const previous = following;
+        setFollowing(!previous);
+        setFollowBusy(true);
+        try {
+            await api(previous ? EP.unfollow : EP.follow, { method: "POST", body: { user_id: userId } });
+        } catch (error) {
+            setFollowing(previous);
+            Alert.alert("Follow failed", error?.message || "Please try again.");
+        } finally {
+            setFollowBusy(false);
+        }
+    };
+
+    const chooseFeedback = (value) => {
+        setMenuVisible(false);
+        onFeedback(post, post?.recommendation_feedback === value ? "none" : value);
+    };
+    const chooseReport = async (reason) => {
+        setReportVisible(false);
+        setMenuVisible(false);
+        await onReport(post, reason);
+    };
     const sharePost = async () => {
         try {
-            await Share.share({
-                message: caption
-                    ? `${username}: ${caption}`
-                    : `Check out this post by ${username} on UtaNexa!`,
-            });
+            const result = await Share.share({ message: caption ? username + ": " + caption : "Check out this post by " + username + " on UtaNexa!" });
+            if (result?.action === Share.sharedAction) await onShare(post);
         } catch (error) {
             console.log("Post share error:", error);
         }
     };
-
-    const openComments = () => {
-        const id = getPostId(post);
-        if (id) navigation.navigate("PostComments", { postId: id });
-    };
-
-    const openProfile = () => {
-        const userId = author.user_id || author.id;
-        if (userId) navigation.navigate("Profile", { userId, user: author });
-    };
+    const openComments = () => { const id = getPostId(post); if (id) navigation.navigate("PostComments", { postId: id }); };
+    const openProfile = () => { if (userId) navigation.navigate("Profile", { userId, user: author }); };
 
     return (
-        <View className="mb-7">
+        <View className="mb-7 w-full self-center" style={{ maxWidth: MAX_WIDTH }}>
             <View className="flex-row items-center px-4 mb-3">
-                <Pressable
-                    onPress={openProfile}
-                    className="w-10 h-10 rounded-full overflow-hidden bg-[#202632] border border-white/10 items-center justify-center"
-                >
-                    {avatar ? (
-                        <Image source={{ uri: avatar }} style={{ width: 40, height: 40 }} />
-                    ) : (
-                        <Ionicons name="person" size={20} color="#AAB3C2" />
-                    )}
+                <Pressable onPress={openProfile} className="w-10 h-10 rounded-full overflow-visible items-center justify-center">
+                    {hasStatus && <View className="absolute -inset-[3px] rounded-full border-[2px] border-[#4D8DFF]" />}
+                    <View className="w-10 h-10 rounded-full overflow-hidden bg-[#202632] items-center justify-center">
+                        {avatar ? <Image source={{ uri: avatar }} style={{ width: 40, height: 40 }} /> : <Ionicons name="person" size={20} color="#AAB3C2" />}
+                    </View>
                 </Pressable>
-                <View className="flex-1 ml-3">
-                    <Text className="text-white font-bold text-[14px]" numberOfLines={1}>
-                        {username}
-                    </Text>
-                    <Text className="text-[#929BAA] text-[11px] mt-0.5">
-                        {location || date || "UtaNexa"}
-                    </Text>
+                <View className="flex-1 ml-3 min-w-0">
+                    <Text className="text-white font-bold text-[14px]" numberOfLines={1}>{username}</Text>
+                    <View style={{ height: 16, overflow: "hidden", maxWidth: 130, justifyContent: "center" }}>
+                        <Animated.Text numberOfLines={1} style={{ color: "#929BAA", fontSize: 11, transform: [{ translateX: ticker }], width: tickerWidth > 120 ? tickerWidth : undefined }}>
+                            {tickerText}
+                        </Animated.Text>
+                    </View>
                 </View>
-                <Pressable
-                    onPress={() => Alert.alert("Post options", "More post options coming soon.")}
-                    className="w-9 h-9 items-center justify-center"
-                >
-                    <Ionicons name="ellipsis-horizontal" size={22} color="#FFFFFF" />
+                {!isOwnPost && !!userId && (
+                    <Pressable
+                        onPress={toggleFollow}
+                        disabled={followBusy}
+                        className="px-3 py-2 mr-2 rounded-[12px] items-center justify-center active:opacity-75"
+                        style={{ backgroundColor: "transparent", borderWidth: 1.5, borderColor: "#F3F4F6" }}
+                    >
+                        <Text className="text-white text-[12px] font-semibold">{followBusy ? "..." : following ? "Following" : "Follow"}</Text>
+                    </Pressable>
+                )}
+                <Pressable onPress={() => setMenuVisible(true)} className="w-9 h-9 items-center justify-center" accessibilityLabel="Post menu">
+                    <View className="w-[21px] items-start">
+                        <View className="h-[2px] w-[21px] rounded-full bg-white" />
+                        <View className="h-[2px] w-[11px] rounded-full bg-white mt-[5px]" />
+                    </View>
                 </Pressable>
             </View>
 
             <PostMedia media={getMedia(post)} />
+            <PostActions
+                post={post}
+                onLike={onLike}
+                onComment={openComments}
+                onShare={sharePost}
+                onRepost={onRepost}
+                onSave={onSave}
+                liking={liking}
+                interactionBusy={interactionBusy}
+            />
+            {!!caption && <Text className="text-white text-[13px] px-4 mt-2" numberOfLines={1} ellipsizeMode="tail">{caption}</Text>}
+            <Text className="text-[#858B98] text-[11px] px-4 mt-1">{timeAgo(post?.created_at)}</Text>
 
-            <View className="flex-row items-center px-4 mt-3">
-                <Pressable
-                    onPress={() => onLike(post)}
-                    disabled={liking}
-                    className="flex-row items-center mr-5"
-                >
-                    <Ionicons
-                        name={liked ? "heart" : "heart-outline"}
-                        size={25}
-                        color={liked ? "#F43F5E" : "#FFFFFF"}
-                    />
-                    <Text className="text-white text-[12px] ml-1.5">
-                        {getLikes(post).toLocaleString("en-IN")}
-                    </Text>
-                </Pressable>
-                <Pressable onPress={openComments} className="flex-row items-center mr-5">
-                    <Ionicons name="chatbubble-outline" size={23} color="#FFFFFF" />
-                    <Text className="text-white text-[12px] ml-1.5">
-                        {comments.toLocaleString("en-IN")}
-                    </Text>
-                </Pressable>
-                <Pressable onPress={sharePost} className="w-9 h-9 items-center justify-center">
-                    <Ionicons name="paper-plane-outline" size={23} color="#FFFFFF" />
-                </Pressable>
-                <View className="flex-1" />
-                <Ionicons name="globe-outline" size={20} color="#929BAA" />
-            </View>
+            <BottomSheet visible={menuVisible} onClose={() => setMenuVisible(false)}>
+                <SheetRow icon="person-circle-outline" label="Visit Profile" onPress={() => { setMenuVisible(false); openProfile(); }} />
+                {!isOwnPost && (
+                    <>
+                        <SheetRow icon="thumbs-up-outline" label={post?.recommendation_feedback === "interested" ? "Remove Interested" : "Interested"} onPress={() => chooseFeedback("interested")} />
+                        <SheetRow icon="eye-off-outline" label={post?.recommendation_feedback === "not_interested" ? "Undo Not Interested" : "Not Interested"} onPress={() => chooseFeedback("not_interested")} />
+                        <SheetRow icon="flag-outline" label="Report" color="#FF7777" onPress={() => { setMenuVisible(false); setReportVisible(true); }} />
+                    </>
+                )}
+            </BottomSheet>
 
-            {!!caption && (
-                <Text className="text-white text-[13px] leading-[20px] px-4 mt-2" numberOfLines={4}>
-                    <Text className="font-bold">{username} </Text>
-                    {caption}
-                </Text>
-            )}
-            {!!date && (
-                <Text className="text-[#697386] text-[10px] px-4 mt-2">{date.toUpperCase()}</Text>
-            )}
+            <BottomSheet visible={reportVisible} onClose={() => setReportVisible(false)}>
+                <Text className="text-white text-[17px] font-bold mb-1">Report Post</Text>
+                <Text className="text-[#A3A3A3] text-[12px] mb-3">Why are you reporting this post?</Text>
+                {REPORT_REASONS.map((reason) => (
+                    <SheetRow key={reason} icon="flag-outline" label={reason} onPress={() => chooseReport(reason)} />
+                ))}
+            </BottomSheet>
         </View>
     );
 }
 
 export default function PostsScreen({ navigation }) {
     const [posts, setPosts] = useState([]);
+    const [activeFeed, setActiveFeed] = useState("for_you");
     const [loading, setLoading] = useState(true);
-    const [refreshing, setRefreshing] = useState(false);
     const [likingId, setLikingId] = useState(null);
+    const [interactionBusy, setInteractionBusy] = useState(null);
+    const [loadingMore, setLoadingMore] = useState(false);
+    const [hasMore, setHasMore] = useState(true);
+    const [nextOffset, setNextOffset] = useState(0);
     const [error, setError] = useState("");
+
+    const updatePost = (id, changes) =>
+        setPosts((current) => current.map((item) =>
+            String(getPostId(item)) === String(id) ? { ...item, ...changes(item) } : item
+        ));
 
     const loadPosts = useCallback(async () => {
         try {
             setError("");
-            const list = getPosts(await api(EP.postsFeed));
-            list.forEach((post) =>
-                console.log("[Posts] Media:", getPostId(post), getMedia(post).map((m) => m.url))
-            );
+            const list = getPosts(await api(`${EP.postsFeed}?feed_type=${activeFeed}&limit=30&offset=0`));
+            list.forEach((post) => console.log("[Posts] Media:", getPostId(post), getMedia(post).map((m) => m.url)));
             setPosts(list);
+            setNextOffset(list.length);
+            setHasMore(list.length === 30);
         } catch (err) {
             console.log("Posts feed error:", err?.message || err);
             setError(err?.message || "Unable to load posts.");
         } finally {
             setLoading(false);
-            setRefreshing(false);
         }
-    }, []);
+    }, [activeFeed]);
+
+    const loadMorePosts = useCallback(async () => {
+        if (loadingMore || !hasMore) return;
+        setLoadingMore(true);
+        try {
+            const list = getPosts(await api(`${EP.postsFeed}?feed_type=${activeFeed}&limit=30&offset=${nextOffset}`));
+            setPosts((current) => {
+                const seen = new Set(current.map((post) => String(getPostId(post))));
+                return [...current, ...list.filter((post) => !seen.has(String(getPostId(post))))];
+            });
+            setNextOffset((current) => current + list.length);
+            setHasMore(list.length === 30);
+        } catch (err) {
+            Alert.alert("Couldn't load more posts", err?.message || "Please try again.");
+        } finally {
+            setLoadingMore(false);
+        }
+    }, [activeFeed, hasMore, loadingMore, nextOffset]);
 
     useFocusEffect(useCallback(() => { loadPosts(); }, [loadPosts]));
 
-    const refresh = useCallback(() => {
-        setRefreshing(true);
-        loadPosts();
-    }, [loadPosts]);
+    const changeFeed = (feed) => {
+        if (feed === activeFeed) return;
+        setActiveFeed(feed);
+        setPosts([]);
+        setNextOffset(0);
+        setHasMore(true);
+        setLoading(true);
+    };
 
-    const setLike = (id, liked, count) =>
-        setPosts((current) =>
-            current.map((item) =>
-                String(getPostId(item)) === String(id)
-                    ? { ...item, is_liked: liked, like_count: count, likes_count: count }
-                    : item
-            )
-        );
+    const handleLike = useCallback(async (post) => {
+        const id = getPostId(post);
+        if (!id || likingId) return;
+        setLikingId(id);
+        const wasLiked = isLiked(post);
+        const oldCount = getLikes(post);
+        const newCount = Math.max(0, oldCount + (wasLiked ? -1 : 1));
+        const setLike = (liked, count) => updatePost(id, () => ({ is_liked: liked, like_count: count, likes_count: count }));
+        setLike(!wasLiked, newCount);
+        try {
+            const result = await api(EP.postLike(id), { method: "POST" });
+            setLike(result?.is_liked ?? !wasLiked, result?.likes_count ?? result?.like_count ?? newCount);
+        } catch (err) {
+            setLike(wasLiked, oldCount);
+            Alert.alert("Like failed", err?.message || "Please try again.");
+        } finally {
+            setLikingId(null);
+        }
+    }, [likingId]);
 
-    const handleLike = useCallback(
-        async (post) => {
-            const id = getPostId(post);
-            if (!id || likingId) return;
-            setLikingId(id);
-
-            const wasLiked = isLiked(post);
-            const oldCount = getLikes(post);
-            const newCount = Math.max(0, oldCount + (wasLiked ? -1 : 1));
-            setLike(id, !wasLiked, newCount);
-
-            try {
-                const result = await api(EP.postLike(id), { method: "POST" });
-                setLike(
-                    id,
-                    result?.is_liked ?? !wasLiked,
-                    result?.likes_count ?? result?.like_count ?? newCount
-                );
-            } catch (err) {
-                setLike(id, wasLiked, oldCount);
-                Alert.alert("Like failed", err?.message || "Please try again.");
-            } finally {
-                setLikingId(null);
+    const handlePostAction = useCallback(async (post, action) => {
+        const id = getPostId(post);
+        if (!id || interactionBusy) return;
+        const field = action === "save" ? "is_saved" : "is_reposted";
+        const previous = Boolean(post?.[field]);
+        setInteractionBusy(`${action}-${id}`);
+        if (action !== "share") updatePost(id, () => ({ [field]: !previous }));
+        try {
+            const result = await api(EP.postInteraction(id, action), { method: "POST" });
+            if (action !== "share") {
+                updatePost(id, () => ({ [field]: Boolean(result?.active) }));
+            } else if (result?.created) {
+                updatePost(id, (item) => ({ share_count: Number(item?.share_count ?? 0) + 1 }));
             }
-        },
-        [likingId]
-    );
+        } catch (err) {
+            if (action !== "share") updatePost(id, () => ({ [field]: previous }));
+            Alert.alert("Post action failed", err?.message || "Please try again.");
+        } finally {
+            setInteractionBusy(null);
+        }
+    }, [interactionBusy]);
+
+    const handleRecommendationFeedback = useCallback(async (post, feedback) => {
+        const id = getPostId(post);
+        if (!id) return;
+        const previous = post?.recommendation_feedback ?? null;
+        updatePost(id, () => ({ recommendation_feedback: feedback === "none" ? null : feedback }));
+        try {
+            await api(EP.postRecommendationFeedback(id), { method: "POST", body: { feedback } });
+            if (feedback !== "not_interested") return;
+            setPosts((current) => current.filter((item) => String(getPostId(item)) !== String(id)));
+            Alert.alert("Post hidden", "You can undo this preference now.", [
+                {
+                    text: "Undo",
+                    onPress: async () => {
+                        try {
+                            await api(EP.postRecommendationFeedback(id), { method: "POST", body: { feedback: previous || "none" } });
+                            setPosts((current) => [
+                                { ...post, recommendation_feedback: previous },
+                                ...current.filter((item) => String(getPostId(item)) !== String(id)),
+                            ]);
+                        } catch (undoError) {
+                            Alert.alert("Undo failed", undoError?.message || "Please try again.");
+                        }
+                    },
+                },
+                { text: "OK", style: "cancel" },
+            ]);
+        } catch (err) {
+            updatePost(id, () => ({ recommendation_feedback: previous }));
+            Alert.alert("Preference not saved", err?.message || "Please try again.");
+        }
+    }, []);
+
+    const handlePostReport = useCallback(async (post, reason) => {
+        const id = getPostId(post);
+        if (!id) return;
+        try {
+            await api(EP.postReport(id), { method: "POST", body: { reason, description: "" } });
+            Alert.alert("Report submitted", "Thank you. Our team will review this post.");
+        } catch (err) {
+            Alert.alert("Could not report", err?.message || "Please try again.");
+        }
+    }, []);
 
     const renderPost = useCallback(
         ({ item }) => (
@@ -354,28 +546,23 @@ export default function PostsScreen({ navigation }) {
                 post={item}
                 navigation={navigation}
                 onLike={handleLike}
+                onSave={(post) => handlePostAction(post, "save")}
+                onRepost={(post) => handlePostAction(post, "repost")}
+                onShare={(post) => handlePostAction(post, "share")}
+                onFeedback={handleRecommendationFeedback}
+                onReport={handlePostReport}
                 liking={String(likingId) === String(getPostId(item))}
+                interactionBusy={interactionBusy}
             />
         ),
-        [navigation, handleLike, likingId]
+        [navigation, handleLike, handlePostAction, handleRecommendationFeedback, handlePostReport, likingId, interactionBusy]
     );
 
     const createPost = () => navigation.navigate("PostCreate");
 
     return (
         <SafeAreaView className="flex-1 bg-[#05070B]" style={{ backgroundColor: "#05070B" }} edges={["top"]}>
-            <View className="h-[58px] px-5 flex-row items-center justify-between border-b border-white/[0.06]">
-                <Text className="text-white text-[24px] font-extrabold tracking-tight">Posts</Text>
-                <View className="flex-row items-center gap-3">
-                    <Pressable
-                        onPress={createPost}
-                        className="w-10 h-10 rounded-full items-center justify-center bg-[#1685FF] border border-[#1685FF]"
-                    >
-                        <Ionicons name="add" size={25} color="#FFFFFF" />
-                    </Pressable>
-
-                </View>
-            </View>
+            <PostsHeader activeFeed={activeFeed} onChangeFeed={changeFeed} onCreate={createPost} />
 
             {loading && !posts.length ? (
                 <PostSkeleton />
@@ -393,9 +580,11 @@ export default function PostsScreen({ navigation }) {
                     data={posts}
                     keyExtractor={(item, index) => String(getPostId(item) ?? index)}
                     renderItem={renderPost}
+                    onEndReached={loadMorePosts}
+                    onEndReachedThreshold={0.5}
                     showsVerticalScrollIndicator={false}
-                    contentContainerStyle={{ paddingTop: 16, paddingBottom: 35, flexGrow: posts.length ? 0 : 1 }}
-
+                    contentContainerStyle={{ paddingTop: 12, paddingBottom: 35, flexGrow: posts.length ? 0 : 1 }}
+                    ListFooterComponent={loadingMore ? <ActivityIndicator color="#FFFFFF" style={{ paddingVertical: 18 }} /> : null}
                     ListEmptyComponent={
                         <View className="flex-1 items-center justify-center px-8 py-20">
                             <View className="w-20 h-20 rounded-full bg-white/[0.05] items-center justify-center">

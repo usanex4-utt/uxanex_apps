@@ -10,6 +10,7 @@ import {
   Platform,
   Animated,
   PanResponder,
+  StyleSheet,
   useWindowDimensions,
   AppState,
   KeyboardAvoidingView,
@@ -70,7 +71,7 @@ function AnimatedPressable({ children, className = "", wrapperClassName = "", st
   );
 }
 
-export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onBackSwipeEnd }) {
+export default function CameraScreen({ navigation, isActive, onClose, onBackSwipeMove, onBackSwipeEnd }) {
   // ─── Responsive metrics ────────────────────────────────────────────
   // useWindowDimensions updates on rotation, split-screen, foldables and web resize.
   const { width, height } = useWindowDimensions();
@@ -101,7 +102,10 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
   layoutRef.current = { width, height, isLandscape, panelW };
 
   const backSwipeX = useRef(new Animated.Value(0)).current;
-  const closeScreen = () => (onClose ? onClose() : navigation.goBack());
+  const closeScreen = () => {
+    setCameraOn(false); // never leave the camera running behind Home
+    return onClose ? onClose() : navigation.goBack();
+  };
   const closeRef = useRef(closeScreen);
   closeRef.current = closeScreen;
 
@@ -117,19 +121,32 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
   // value of cameraOn (false) forever. Read the latest value from a ref instead.
   const cameraOnRef = useRef(cameraOn);
   cameraOnRef.current = cameraOn;
+  const recordingRef = useRef(false);
+
+  // On Home this screen stays mounted while hidden.
+  useEffect(() => {
+    if (isActive === false) setCameraOn(false);
+  }, [isActive]);
 
   // ─── Swipe gestures ────────────────────────────────────────────────
   // Left → Right  = Camera ON
-  // Right → Left  = Camera OFF + close
+  // Right → Left  = Camera OFF, and when already off, close
   // Gestures that start over the controls area are ignored so the filter
-  // carousel can scroll horizontally without closing the screen.
+  // carousel can scroll horizontally.
+  const snapBack = () => {
+    Animated.spring(backSwipeX, { toValue: 0, useNativeDriver: true }).start();
+    propsRef.current.onBackSwipeEnd?.(false);
+  };
+
   const backSwipe = useRef(
     PanResponder.create({
-      onMoveShouldSetPanResponderCapture: (_, g) => {
+      onMoveShouldSetPanResponderCapture: (event, g) => {
+        if (recordingRef.current) return false;
         const L = layoutRef.current;
+        // g.x0 / g.y0 are still 0 here, so work out where the touch began.
         const inControls = L.isLandscape
-          ? g.x0 > L.width - L.panelW
-          : g.y0 > L.height * 0.72;
+          ? event.nativeEvent.pageX - g.dx > L.width - L.panelW
+          : event.nativeEvent.pageY - g.dy > L.height * 0.72;
         if (inControls) return false;
         return Math.abs(g.dx) > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.25;
       },
@@ -137,23 +154,23 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
       onPanResponderTerminationRequest: () => false,
 
       onPanResponderMove: (_, g) => {
-        const cameraOn = cameraOnRef.current;
-        if (!cameraOn && g.dx < 0) return;
-        if (cameraOn && g.dx > 0) return;
-        const dx = Math.min(0, g.dx);
-        backSwipeX.setValue(dx);
-        propsRef.current.onBackSwipeMove?.(dx);
+        // The screen only follows the finger when the swipe would close it.
+        if (cameraOnRef.current || g.dx > 0) return;
+        backSwipeX.setValue(g.dx);
+        propsRef.current.onBackSwipeMove?.(g.dx);
       },
 
       onPanResponderRelease: (_, g) => {
-        const cameraOn = cameraOnRef.current;
-        const { onBackSwipeEnd } = propsRef.current;
         const w = layoutRef.current.width;
+        const right = g.dx > w * 0.12 || (g.dx > 20 && g.vx > 0.3);
+        const left = g.dx < -w * 0.12 || (g.dx < -20 && g.vx < -0.3);
 
-        // Right → Left = Camera OFF + close (only if camera is ON)
-        if (cameraOn && (g.dx < -w * 0.22 || g.vx < -0.65)) {
+        if (right && !cameraOnRef.current) {
+          setCameraOn(true);
+        } else if (left && cameraOnRef.current) {
           setCameraOn(false);
-
+        } else if (left) {
+          const { onBackSwipeEnd } = propsRef.current;
           if (onBackSwipeEnd) onBackSwipeEnd(true);
           Animated.spring(backSwipeX, {
             toValue: -w,
@@ -167,22 +184,10 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
           return;
         }
 
-        // Left → Right = Camera ON (only if camera is OFF)
-        if (!cameraOn && (g.dx > w * 0.18 || g.vx > 0.55)) {
-          setCameraOn(true);
-          Animated.spring(backSwipeX, { toValue: 0, useNativeDriver: true }).start();
-          onBackSwipeEnd?.(false);
-          return;
-        }
-
-        Animated.spring(backSwipeX, { toValue: 0, useNativeDriver: true }).start();
-        onBackSwipeEnd?.(false);
+        snapBack();
       },
 
-      onPanResponderTerminate: () => {
-        Animated.spring(backSwipeX, { toValue: 0, useNativeDriver: true }).start();
-        propsRef.current.onBackSwipeEnd?.(false);
-      },
+      onPanResponderTerminate: snapBack,
     })
   ).current;
 
@@ -201,6 +206,7 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
   const [mode, setMode] = useState("photo");
   const [selectedMode, setSelectedMode] = useState("moment");
   const [recording, setRecording] = useState(false);
+  recordingRef.current = recording;
   const [captured, setCaptured] = useState(null);
   const [capturedType, setCapturedType] = useState("image");
   const [recentGalleryPhoto, setRecentGalleryPhoto] = useState(null);
@@ -745,7 +751,7 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
         </SafeAreaView>
 
         {zoomPreview && (
-          <Pressable className="absolute inset-0 z-20 items-center justify-center bg-black" onPress={() => setZoomPreview(false)}>
+          <Pressable className="absolute top-0 right-0 bottom-0 left-0 z-20 items-center justify-center bg-black" onPress={() => setZoomPreview(false)}>
             <Pressable className="absolute right-4 top-12 z-[21] h-11 w-11 items-center justify-center" onPress={() => setZoomPreview(false)}>
               <Ionicons name="close" size={26} color="#fff" />
             </Pressable>
@@ -1009,7 +1015,8 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
               >
                 <Text
                   numberOfLines={1}
-                  className={`p-2 font-extrabold tracking-[1.5px] ${selectedMode === item ? "text-white" : "text-[#b9b9b9]"
+                  adjustsFontSizeToFit // "MOMENT" was cut off on narrow phones
+                  className={`px-0.5 py-2 font-extrabold tracking-wide ${selectedMode === item ? "text-white" : "text-[#b9b9b9]"
                     }`}
                   style={{ fontSize: selectedMode === item ? fs(14) : fs(12) }}
                 >
@@ -1040,7 +1047,7 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
 
         {!cameraOn && (
           <Text className="mt-2 text-center text-white/30" style={{ fontSize: fs(11) }}>
-            Swipe right to turn camera on • Swipe left to close
+            Swipe right: camera on • Swipe left: close
           </Text>
         )}
       </>
@@ -1098,24 +1105,33 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
               >
                 {/* Camera OFF state */}
                 {!cameraOn ? (
-                  <View className="absolute inset-0 items-center justify-center bg-neutral-950">
-                    <View className="h-20 w-20 items-center justify-center rounded-full border border-white/10 bg-white/5">
-                      <Ionicons name="camera-outline" size={36} color="#666" />
-                    </View>
+                  <View
+                    style={StyleSheet.absoluteFill}
+                    className="items-center justify-center bg-neutral-950"
+                  >
+                    {/* Tap works too, in case a swipe is not picked up. */}
+                    <Pressable
+                      onPress={() => setCameraOn(true)}
+                      accessibilityRole="button"
+                      accessibilityLabel="Turn camera on"
+                      className="h-20 w-20 items-center justify-center rounded-full border border-white/10 bg-white/5 active:opacity-60"
+                    >
+                      <Ionicons name="camera-outline" size={36} color="#aaa" />
+                    </Pressable>
                     <Text className="mt-4 font-medium text-white/40" style={{ fontSize: fs(14) }}>Camera is off</Text>
-                    <Text className="mt-1 text-white/25" style={{ fontSize: fs(12) }}>Swipe right to turn on</Text>
+                    <Text className="mt-1 text-white/25" style={{ fontSize: fs(12) }}>Swipe right or tap the icon</Text>
                   </View>
                 ) : captured ? (
                   capturedType === "video" ? (
                     <Video
                       source={{ uri: captured.uri }}
-                      className="absolute inset-0 bg-black"
+                      className="absolute top-0 right-0 bottom-0 left-0 bg-black"
                       resizeMode={ResizeMode.CONTAIN}
                       useNativeControls
                       shouldPlay
                     />
                   ) : (
-                    <View className="absolute inset-0 items-center justify-center bg-black">
+                    <View className="absolute top-0 right-0 bottom-0 left-0 items-center justify-center bg-black">
                       <Image source={{ uri: captured.uri }} className="h-full w-full" resizeMode="contain" />
                     </View>
                   )
@@ -1138,7 +1154,7 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
                   <CameraView
                     key={facing}
                     ref={cameraRef}
-                    className="absolute inset-0"
+                    style={StyleSheet.absoluteFill}
                     facing={facing}
                     mode={mode === "video" ? "video" : "picture"}
                     enableTorch={flashOn && facing === "back"}
@@ -1150,7 +1166,7 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
 
                 {/* Filter overlay (native) */}
                 {cameraOn && Platform.OS !== "web" && activeFilter.overlay ? (
-                  <View pointerEvents="none" className={`absolute inset-0 ${activeFilter.overlay}`} />
+                  <View pointerEvents="none" className={`absolute top-0 right-0 bottom-0 left-0 ${activeFilter.overlay}`} />
                 ) : null}
 
                 {/* Filter name */}
@@ -1160,6 +1176,18 @@ export default function CameraScreen({ navigation, onClose, onBackSwipeMove, onB
                     className="absolute bottom-3 self-center rounded-full bg-black/50 px-3 py-1"
                   >
                     <Text className="font-semibold text-white" style={{ fontSize: fs(12) }}>{activeFilter.name}</Text>
+                  </View>
+                )}
+
+                {/* Camera off (tap alternative to swiping left) */}
+                {cameraOn && !captured && !recording && (
+                  <View className="absolute left-3 top-3">
+                    <AnimatedPressable
+                      onPress={() => setCameraOn(false)}
+                      className="h-10 w-10 items-center justify-center rounded-full bg-black/45"
+                    >
+                      <Ionicons name="power" size={19} color="#fff" />
+                    </AnimatedPressable>
                   </View>
                 )}
 

@@ -1,16 +1,28 @@
-// src/screens/detail/CallScreen.js
-import React from "react";
-import { View, Text, Pressable, StyleSheet, Image } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+// src/screens/detail/CallScreen.native.js
+import React, { useEffect, useRef, useState } from "react";
+import {
+  View,
+  Text,
+  Pressable,
+  StyleSheet,
+  Image,
+  PanResponder,
+  BackHandler,
+  useWindowDimensions,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { RTCView } from "react-native-webrtc";
 import { absUrl } from "../../api/client";
 
 const fmtDuration = (s) => {
-  const m = Math.floor(s / 60);
-  const sec = s % 60;
-  return `${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
+  const h = Math.floor(s / 3600);
+  const mm = String(Math.floor((s % 3600) / 60)).padStart(2, "0");
+  const ss = String(s % 60).padStart(2, "0");
+  return h ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
 };
+
+const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
 
 export default function CallScreen({ rtc }) {
   const {
@@ -21,149 +33,207 @@ export default function CallScreen({ rtc }) {
     remoteStream,
     isMuted,
     isVideoEnabled,
+    isSpeakerOn,
     callDuration,
     endCall,
     toggleMute,
     toggleVideo,
+    toggleSpeaker,
     switchCamera,
-    acceptCall,
-    rejectCall,
-    isIncoming,
   } = rtc;
+
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
 
   const isVideo = callType === "video";
   const connected = callState === "connected";
-  const incoming = callState === "ringing" && isIncoming;
+  const landscape = width > height;
+  const shortSide = Math.min(width, height);
+
+  // Sizes follow the screen: small phones, large phones, tablets, split screen.
+  const buttonCount = isVideo ? 5 : 3;
+  const gap = clamp(Math.round(width * 0.035), 8, 24);
+  const buttonSize = clamp(
+    Math.floor((Math.min(width, 520) - 32 - gap * (buttonCount - 1)) / buttonCount),
+    40,
+    64
+  );
+  const iconSize = Math.round(buttonSize * 0.42);
+  const avatarSize = clamp(Math.round(shortSide * 0.34), 88, 200);
+  const pipWidth = clamp(Math.round(shortSide * 0.28), 90, 180);
+  const pipHeight = Math.round(pipWidth * (landscape ? 0.75 : 1.36));
 
   const peerPhoto = peer?.photo ? absUrl(peer.photo) : null;
   const peerInitial = (peer?.name || "U").charAt(0).toUpperCase();
 
+  // Back must not navigate the app underneath an active call.
+  useEffect(() => {
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => true);
+    return () => sub.remove();
+  }, []);
+
+  // ---- Draggable local preview ----------------------------------------
+  const bounds = {
+    minX: insets.left + 12,
+    maxX: Math.max(insets.left + 12, width - insets.right - pipWidth - 12),
+    minY: insets.top + 56,
+    maxY: Math.max(insets.top + 56, height - insets.bottom - pipHeight - buttonSize - 48),
+  };
+  const boundsRef = useRef(bounds);
+  boundsRef.current = bounds;
+
+  const [pip, setPip] = useState(null); // null = default top-right corner
+  const pipX = clamp(pip?.x ?? bounds.maxX, bounds.minX, bounds.maxX);
+  const pipY = clamp(pip?.y ?? bounds.minY, bounds.minY, bounds.maxY);
+  const positionRef = useRef({ x: pipX, y: pipY });
+  positionRef.current = { x: pipX, y: pipY };
+  const dragStart = useRef({ x: 0, y: 0 });
+
+  const panResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onPanResponderGrant: () => {
+        dragStart.current = { ...positionRef.current };
+      },
+      onPanResponderMove: (_event, gesture) => {
+        const b = boundsRef.current;
+        setPip({
+          x: clamp(dragStart.current.x + gesture.dx, b.minX, b.maxX),
+          y: clamp(dragStart.current.y + gesture.dy, b.minY, b.maxY),
+        });
+      },
+    })
+  ).current;
+
+  const status = connected
+    ? fmtDuration(callDuration)
+    : callState === "calling"
+      ? "Calling…"
+      : "Connecting…";
+
+  const showRemoteVideo = isVideo && connected && !!remoteStream;
+  // While dialling a video call, preview your own camera full screen.
+  const showSelfPreview = isVideo && !connected && !!localStream;
+
+  const button = (icon, onPress, { active, danger, label, rotate } = {}) => (
+    <Pressable
+      onPress={onPress}
+      hitSlop={6}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => [
+        styles.button,
+        { width: buttonSize, height: buttonSize, borderRadius: buttonSize / 2 },
+        active && styles.buttonActive,
+        danger && styles.buttonDanger,
+        pressed && styles.pressed,
+      ]}
+    >
+      <Ionicons
+        name={icon}
+        size={iconSize}
+        color={active ? "#05070b" : "#fff"}
+        style={rotate ? styles.hangupIcon : null}
+      />
+    </Pressable>
+  );
+
   return (
     <View style={styles.root}>
-      {/* Remote video / avatar */}
-      {remoteStream && isVideo ? (
+      {showRemoteVideo || showSelfPreview ? (
         <RTCView
-          streamURL={remoteStream.toURL()}
+          streamURL={(showRemoteVideo ? remoteStream : localStream).toURL()}
           style={StyleSheet.absoluteFill}
           objectFit="cover"
-          mirror={false}
+          mirror={showSelfPreview}
+          zOrder={0}
         />
-      ) : (
-        <View style={styles.audioFallback}>
+      ) : null}
+
+      {!showRemoteVideo && (
+        <View
+          style={[styles.center, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + buttonSize + 40 }]}
+          pointerEvents="none"
+        >
           {peerPhoto ? (
-            <Image source={{ uri: peerPhoto }} style={styles.bigAvatar} />
+            <Image
+              source={{ uri: peerPhoto }}
+              style={{ width: avatarSize, height: avatarSize, borderRadius: avatarSize / 2 }}
+            />
           ) : (
-            <View style={[styles.bigAvatar, styles.avatarFallback]}>
-              <Text style={styles.bigInitial}>{peerInitial}</Text>
+            <View style={[styles.avatarFallback, { width: avatarSize, height: avatarSize, borderRadius: avatarSize / 2 }]}>
+              <Text style={[styles.initial, { fontSize: avatarSize * 0.4 }]}>{peerInitial}</Text>
             </View>
           )}
-          <Text style={styles.peerName}>{peer?.name || "Unknown"}</Text>
-          <Text style={styles.stateLabel}>
-            {connected
-              ? fmtDuration(callDuration)
-              : callState === "calling"
-              ? "Calling…"
-              : callState === "connecting"
-              ? "Connecting…"
-              : "Ringing…"}
+          <Text style={[styles.name, landscape && styles.nameCompact]} numberOfLines={1}>
+            {peer?.name || "Unknown"}
+          </Text>
+          <Text style={styles.status}>{status}</Text>
+        </View>
+      )}
+
+      {showRemoteVideo && (
+        <View style={[styles.topBar, { top: insets.top + 8 }]} pointerEvents="none">
+          <Text style={styles.pill} numberOfLines={1}>
+            {peer?.name || "Unknown"} · {status}
           </Text>
         </View>
       )}
 
-      {/* Local pip */}
-      {isVideo && localStream && connected && (
-        <View style={styles.pip}>
-          <RTCView
-            streamURL={localStream.toURL()}
-            style={{ flex: 1 }}
-            objectFit="cover"
-            mirror
-          />
+      {isVideo && connected && localStream && isVideoEnabled && (
+        <View
+          {...panResponder.panHandlers}
+          style={[styles.pip, { left: pipX, top: pipY, width: pipWidth, height: pipHeight }]}
+        >
+          {/* zOrder keeps the preview above the remote video on Android. */}
+          <RTCView streamURL={localStream.toURL()} style={styles.fill} objectFit="cover" mirror zOrder={1} />
         </View>
       )}
 
-      {/* Top bar */}
-      <SafeAreaView edges={["top"]} style={styles.topBar}>
-        {connected && isVideo && (
-          <Text style={styles.durationTop}>{fmtDuration(callDuration)}</Text>
+      <View
+        style={[
+          styles.controls,
+          { gap, bottom: insets.bottom + (landscape ? 10 : 24), paddingHorizontal: 16 },
+        ]}
+      >
+        {callState !== "calling" && (
+          <>
+            {button(isMuted ? "mic-off" : "mic", toggleMute, { active: isMuted, label: "Mute" })}
+            {button(isSpeakerOn ? "volume-high" : "volume-medium", toggleSpeaker, {
+              active: isSpeakerOn,
+              label: "Speaker",
+            })}
+            {isVideo &&
+              button(isVideoEnabled ? "videocam" : "videocam-off", toggleVideo, {
+                active: !isVideoEnabled,
+                label: "Camera",
+              })}
+            {isVideo && button("camera-reverse", switchCamera, { label: "Switch camera" })}
+          </>
         )}
-      </SafeAreaView>
-
-      {/* Bottom controls */}
-      <SafeAreaView edges={["bottom"]} style={styles.bottomBar}>
-        {incoming ? (
-          <View style={styles.row}>
-            <Pressable style={[styles.circle, styles.circleRed]} onPress={rejectCall}>
-              <Ionicons name="call" size={26} color="#fff" style={{ transform: [{ rotate: "135deg" }] }} />
-            </Pressable>
-            <Pressable style={[styles.circle, styles.circleGreen]} onPress={acceptCall}>
-              <Ionicons name="call" size={26} color="#fff" />
-            </Pressable>
-          </View>
-        ) : connected ? (
-          <View style={styles.row}>
-            <Pressable style={[styles.smallCircle, isMuted && styles.smallActive]} onPress={toggleMute}>
-              <Ionicons name={isMuted ? "mic-off" : "mic"} size={22} color="#fff" />
-            </Pressable>
-
-            {isVideo && (
-              <Pressable
-                style={[styles.smallCircle, !isVideoEnabled && styles.smallActive]}
-                onPress={toggleVideo}
-              >
-                <Ionicons name={isVideoEnabled ? "videocam" : "videocam-off"} size={22} color="#fff" />
-              </Pressable>
-            )}
-
-            {isVideo && (
-              <Pressable style={styles.smallCircle} onPress={switchCamera}>
-                <Ionicons name="camera-reverse" size={22} color="#fff" />
-              </Pressable>
-            )}
-
-            <Pressable style={[styles.smallCircle, styles.circleRed]} onPress={endCall}>
-              <Ionicons name="call" size={22} color="#fff" style={{ transform: [{ rotate: "135deg" }] }} />
-            </Pressable>
-          </View>
-        ) : (
-          <View style={styles.row}>
-            <Pressable style={[styles.circle, styles.circleRed]} onPress={endCall}>
-              <Ionicons name="call" size={26} color="#fff" style={{ transform: [{ rotate: "135deg" }] }} />
-            </Pressable>
-          </View>
-        )}
-      </SafeAreaView>
+        {/* Wrapped so the press event is not passed to endCall as notifyPeer. */}
+        {button("call", () => endCall(), { danger: true, rotate: true, label: "End call" })}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   root: { ...StyleSheet.absoluteFillObject, backgroundColor: "#05070b", zIndex: 9998, elevation: 9998 },
-  audioFallback: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
-  bigAvatar: { width: 140, height: 140, borderRadius: 70, backgroundColor: "#1e2534" },
-  avatarFallback: { alignItems: "center", justifyContent: "center" },
-  bigInitial: { color: "#fff", fontSize: 56, fontWeight: "800" },
-  peerName: { color: "#fff", fontSize: 24, fontWeight: "800", marginTop: 20 },
-  stateLabel: { color: "#9aa7bb", fontSize: 15, marginTop: 8 },
-  pip: {
-    position: "absolute",
-    top: 72,
-    right: 16,
-    width: 110,
-    height: 150,
-    borderRadius: 14,
-    overflow: "hidden",
-    borderWidth: 2,
-    borderColor: "rgba(255,255,255,0.4)",
-    backgroundColor: "#000",
-  },
-  topBar: { position: "absolute", top: 0, left: 0, right: 0, alignItems: "center", paddingVertical: 12 },
-  durationTop: { color: "#fff", fontSize: 14, fontWeight: "700", backgroundColor: "rgba(0,0,0,0.45)", paddingHorizontal: 12, paddingVertical: 5, borderRadius: 12 },
-  bottomBar: { position: "absolute", left: 0, right: 0, bottom: 0, paddingVertical: 24 },
-  row: { flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 18 },
-  circle: { width: 68, height: 68, borderRadius: 34, alignItems: "center", justifyContent: "center" },
-  smallCircle: { width: 54, height: 54, borderRadius: 27, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.18)" },
-  smallActive: { backgroundColor: "rgba(255,255,255,0.5)" },
-  circleRed: { backgroundColor: "#e53950" },
-  circleGreen: { backgroundColor: "#22c55e" },
+  fill: { flex: 1 },
+  center: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center", paddingHorizontal: 24 },
+  avatarFallback: { alignItems: "center", justifyContent: "center", backgroundColor: "#1e2534" },
+  initial: { color: "#fff", fontWeight: "800" },
+  name: { color: "#fff", fontSize: 24, fontWeight: "800", marginTop: 20, textShadowColor: "#000", textShadowRadius: 6 },
+  nameCompact: { fontSize: 20, marginTop: 10 },
+  status: { color: "#cbd5e1", fontSize: 15, marginTop: 8, textShadowColor: "#000", textShadowRadius: 6 },
+  topBar: { position: "absolute", left: 16, right: 16, alignItems: "center" },
+  pill: { color: "#fff", fontSize: 14, fontWeight: "700", backgroundColor: "rgba(0,0,0,0.45)", paddingHorizontal: 14, paddingVertical: 6, borderRadius: 14, overflow: "hidden" },
+  pip: { position: "absolute", borderRadius: 14, overflow: "hidden", borderWidth: 2, borderColor: "rgba(255,255,255,0.4)", backgroundColor: "#000", zIndex: 20, elevation: 20 },
+  controls: { position: "absolute", left: 0, right: 0, flexDirection: "row", justifyContent: "center", alignItems: "center", zIndex: 30, elevation: 30 },
+  button: { alignItems: "center", justifyContent: "center", backgroundColor: "rgba(40,48,64,0.85)" },
+  buttonActive: { backgroundColor: "rgba(255,255,255,0.92)" },
+  buttonDanger: { backgroundColor: "#e53950" },
+  pressed: { opacity: 0.7 },
+  hangupIcon: { transform: [{ rotate: "135deg" }] },
 });

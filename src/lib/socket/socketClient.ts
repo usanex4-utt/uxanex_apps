@@ -4,11 +4,10 @@ import { getSocketIOUrl, loadSession } from "../../api/client";
 import type { ChatSocket } from "./types";
 
 // =========================================================
-// SOCKET INSTANCES
+// SOCKET INSTANCE
 // =========================================================
 
 let chatSocket: ChatSocket | null = null;
-let notifySocket: ChatSocket | null = null;
 
 // =========================================================
 // SESSION
@@ -148,46 +147,11 @@ export function getCallSocket(): ChatSocket {
 
 // =========================================================
 // NOTIFICATION SOCKET
+// Uses the same authenticated /chat namespace.
 // =========================================================
 
 export function getNotifySocket(): ChatSocket {
-  if (notifySocket) {
-    return notifySocket;
-  }
-
-  const url = `${getSocketIOUrl()}/notifications`;
-
-  notifySocket = io(url, {
-    ...socketOptions,
-  }) as ChatSocket;
-
-  console.log(
-    "[Socket] Notification socket created:",
-    url
-  );
-
-  notifySocket.on("connect", () => {
-    console.log(
-      "[Notification Socket] Connected:",
-      notifySocket?.id
-    );
-  });
-
-  notifySocket.on("disconnect", (reason) => {
-    console.log(
-      "[Notification Socket] Disconnected:",
-      reason
-    );
-  });
-
-  notifySocket.on("connect_error", (error) => {
-    console.warn(
-      "[Notification Socket] Connection error:",
-      error.message
-    );
-  });
-
-  return notifySocket;
+  return getChatSocket();
 }
 
 // =========================================================
@@ -205,18 +169,11 @@ export function connectChatSocket(): ChatSocket {
 }
 
 export function connectCallSocket(): ChatSocket {
-  // Calling and chat share the same socket connection.
   return connectChatSocket();
 }
 
 export function connectNotifySocket(): ChatSocket {
-  const socket = getNotifySocket();
-
-  if (!socket.connected) {
-    socket.connect();
-  }
-
-  return socket;
+  return connectChatSocket();
 }
 
 // =========================================================
@@ -230,9 +187,8 @@ export function disconnectChatSocket(): void {
 }
 
 export function disconnectNotifySocket(): void {
-  if (notifySocket) {
-    notifySocket.disconnect();
-  }
+  // Shared socket: do not disconnect independently.
+  // Logout is handled by disconnectAll().
 }
 
 // =========================================================
@@ -244,12 +200,6 @@ export function disconnectAll(): void {
     chatSocket.removeAllListeners();
     chatSocket.disconnect();
     chatSocket = null;
-  }
-
-  if (notifySocket) {
-    notifySocket.removeAllListeners();
-    notifySocket.disconnect();
-    notifySocket = null;
   }
 
   console.log("[Socket] All sockets disconnected");

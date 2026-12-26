@@ -362,9 +362,9 @@ export default function ReelsScreen({ navigation }) {
                   feed.fetchPage(false);
                 }
               }}
-              windowSize={7}
-              initialNumToRender={4}
-              maxToRenderPerBatch={4}
+              windowSize={5}
+              initialNumToRender={2}
+              maxToRenderPerBatch={2}
               removeClippedSubviews={false}
               onScrollToIndexFailed={(info) => {
                 playback.listRef.current?.scrollToOffset({

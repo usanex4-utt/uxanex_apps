@@ -7,12 +7,17 @@ import {
   Image,
   Animated,
   StyleSheet,
+  useWindowDimensions,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { absUrl } from "../../api/client";
 
 export default function IncomingCallModal({ peer, callType, onAccept, onReject }) {
   const pulse = useRef(new Animated.Value(1)).current;
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const compact = width < 360;
 
   useEffect(() => {
     const loop = Animated.loop(
@@ -29,8 +34,18 @@ export default function IncomingCallModal({ peer, callType, onAccept, onReject }
   const initial = (peer?.name || "U").charAt(0).toUpperCase();
 
   return (
-    <View style={styles.wrap} pointerEvents="box-none">
-      <View style={styles.card}>
+    <View
+      style={[
+        styles.wrap,
+        {
+          paddingTop: insets.top + 8,
+          paddingLeft: insets.left + (compact ? 8 : 16),
+          paddingRight: insets.right + (compact ? 8 : 16),
+        },
+      ]}
+      pointerEvents="box-none"
+    >
+      <View style={[styles.card, compact && styles.cardCompact]}>
         <Animated.View style={[styles.avatarBox, { transform: [{ scale: pulse }] }]}>
           {photo ? (
             <Image source={{ uri: photo }} style={styles.avatar} />
@@ -41,11 +56,11 @@ export default function IncomingCallModal({ peer, callType, onAccept, onReject }
           )}
         </Animated.View>
 
-        <View style={{ flex: 1, marginLeft: 14 }}>
+        <View style={{ flex: 1, minWidth: 0, marginLeft: compact ? 8 : 14 }}>
           <Text style={styles.name} numberOfLines={1}>
             {peer?.name || "Unknown"}
           </Text>
-          <Text style={styles.subtitle}>
+          <Text style={styles.subtitle} numberOfLines={2}>
             Incoming {callType === "video" ? "video" : "voice"} call…
           </Text>
         </View>
@@ -68,12 +83,14 @@ const styles = StyleSheet.create({
     top: 0,
     left: 0,
     right: 0,
-    padding: 16,
-    paddingTop: 56,
+    alignItems: "center",
     zIndex: 9999,
     elevation: 9999,
   },
+  cardCompact: { padding: 8 },
   card: {
+    width: "100%",
+    maxWidth: 520,
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: "rgba(20,26,38,0.96)",

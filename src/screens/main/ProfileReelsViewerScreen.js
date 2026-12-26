@@ -69,6 +69,7 @@ function ActionButton({
 function ProfileReelItem({
   item,
   active,
+  near,
   height,
   profileUser,
   muted,
@@ -129,7 +130,16 @@ function ProfileReelItem({
       className="bg-black"
     >
       {/* Video */}
-      {videoUrl ? (
+      {videoUrl && !near ? (
+        // Far-off reels keep only a poster, so no video decoder is allocated
+        thumbnailUrl ? (
+          <Image
+            source={{ uri: thumbnailUrl }}
+            style={{ position: "absolute", width: "100%", height: "100%" }}
+            resizeMode="cover"
+          />
+        ) : null
+      ) : videoUrl ? (
         <Video
           ref={videoRef}
           source={{ uri: videoUrl }}
@@ -1332,6 +1342,7 @@ const handleDownload = useCallback(
           <ProfileReelItem
             item={item}
             active={index === activeIndex}
+            near={Math.abs(index - activeIndex) <= 1}
             height={height}
             profileUser={profileUser}
             muted={muted}
@@ -1378,6 +1389,9 @@ const handleDownload = useCallback(
         onViewableItemsChanged={onViewableItemsChanged}
         viewabilityConfig={viewabilityConfig}
         removeClippedSubviews
+        windowSize={5}
+        initialNumToRender={1}
+        maxToRenderPerBatch={2}
       />
 
       {/* Header */}

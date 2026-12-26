@@ -16,6 +16,7 @@ import {
   Easing,
   Pressable,
   PanResponder,
+  Modal,
   useWindowDimensions,
 } from "react-native";
 
@@ -411,6 +412,8 @@ export default function ProfileGrid({
   const window = useWindowDimensions();
 
   const [measured, setMeasured] = useState(0);
+  const [selectedPost, setSelectedPost] = useState(null);
+  const [postMenuVisible, setPostMenuVisible] = useState(false);
 
   // Normalize incoming tabs.
   const validTabs = useMemo(
@@ -422,6 +425,13 @@ export default function ProfileGrid({
   const activeTab = validTabs.includes(tab)
     ? tab
     : validTabs[0];
+
+  useEffect(() => {
+    if (activeTab !== "posts") {
+      setSelectedPost(null);
+      setPostMenuVisible(false);
+    }
+  }, [activeTab]);
 
   const width =
     measured ||
@@ -571,6 +581,8 @@ export default function ProfileGrid({
   const onPressItem = useCallback(
     (item) => {
       if (activeTab === "posts") {
+        setSelectedPost(item);
+        setPostMenuVisible(false);
         onPressPost?.(item);
       } else {
         setPlayer?.(item);
@@ -712,6 +724,66 @@ export default function ProfileGrid({
         )}
 
       </Animated.View>
+
+      <Modal
+        visible={!!selectedPost && activeTab === "posts"}
+        transparent
+        animationType="slide"
+        statusBarTranslucent
+        onRequestClose={() => { setSelectedPost(null); setPostMenuVisible(false); }}
+      >
+        <Pressable
+          className="flex-1 justify-end bg-black/65"
+          onPress={() => { setSelectedPost(null); setPostMenuVisible(false); }}
+        >
+          <Pressable
+            onPress={() => {}}
+            className="w-full self-center rounded-t-[26px] px-5 pt-4 pb-8 bg-[#1A1A1A] border-t border-white/10"
+            style={{ maxWidth: MAX_WIDTH }}
+          >
+            <View className="flex-row items-center justify-between mb-4">
+              <Text className="flex-1 text-white text-[16px] font-bold mr-3" numberOfLines={2}>
+                {selectedPost?.title || selectedPost?.caption || selectedPost?.content || selectedPost?.description || "Post"}
+              </Text>
+              <Pressable
+                onPress={() => setPostMenuVisible((value) => !value)}
+                hitSlop={10}
+                className="w-9 h-9 items-center justify-center"
+                accessibilityLabel="Post options"
+              >
+                <Ionicons name="ellipsis-vertical" size={21} color="#FFFFFF" />
+              </Pressable>
+            </View>
+
+            {postMenuVisible && (
+              <View className="mb-3 rounded-xl bg-white/10 px-4 py-2">
+                <Pressable onPress={() => { setSelectedPost(null); setPostMenuVisible(false); }} className="py-2">
+                  <Text className="text-white text-sm font-semibold">Close post details</Text>
+                </Pressable>
+              </View>
+            )}
+
+            <View className="flex-row items-center justify-between">
+              {[
+                ["heart-outline", "Like", selectedPost?.likes_count ?? selectedPost?.like_count ?? selectedPost?.total_likes],
+                ["paper-plane-outline", "Share", selectedPost?.share_count],
+                ["chatbubble-outline", "Comment", selectedPost?.comments_count ?? selectedPost?.comment_count ?? selectedPost?.total_comments],
+                ["repeat-outline", "Repost", selectedPost?.repost_count],
+                ["bookmark-outline", "Save", selectedPost?.save_count ?? selectedPost?.saved_count],
+              ].map(([icon, label, count]) => (
+                <View key={label} className="items-center flex-1">
+                  <Ionicons name={icon} size={21} color="#FFFFFF" />
+                  <Text className="text-white text-[10px] font-semibold mt-1">{label}</Text>
+                  <Text className="text-[#A3A3A3] text-[11px] mt-0.5">{Number(count ?? 0).toLocaleString("en-IN")}</Text>
+                </View>
+              ))}
+            </View>
+            <Pressable onPress={() => { setSelectedPost(null); setPostMenuVisible(false); }} className="mt-5 h-10 items-center justify-center rounded-xl bg-white/10">
+              <Text className="text-white text-sm font-semibold">Close</Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
 
     </View>
   );

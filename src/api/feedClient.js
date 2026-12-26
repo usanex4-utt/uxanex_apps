@@ -84,8 +84,7 @@ async function fastapi(path) {
     });
   } catch (error) {
     throw new Error(
-      `[FeedClient] FastAPI request failed: ${
-        error?.message || path
+      `[FeedClient] FastAPI request failed: ${error?.message || path
       }`
     );
   }
@@ -113,7 +112,7 @@ export const feedApi = {
     }
 
     return fastapi(
-      `/api/reels/feed?cursor=${encode(cursor)}`
+      `/api/reels/user/${userId}/list`
     );
   },
 
@@ -141,7 +140,7 @@ export const feedApi = {
 
     // Other user's profile.
     return fastapi(
-      `/api/reels/user/${userId}`
+      `/api/reels/user/${userId}/reposts`
     );
   },
 
@@ -150,32 +149,32 @@ export const feedApi = {
   // -------------------------------------------------------
 
   search: async (uid, q) => {
-  const userId = encode(uid);
-  const query = String(q || "").trim();
+    const userId = encode(uid);
+    const query = String(q || "").trim();
 
-  // Empty search: API request mat bhejo
-  if (!query) {
-    return {
-      reels: [],
-      count: 0,
-      cached: false,
-    };
-  }
+    // Empty search: API request mat bhejo
+    if (!query) {
+      return {
+        reels: [],
+        count: 0,
+        cached: false,
+      };
+    }
 
-  const encodedQuery = encode(query);
+    const encodedQuery = encode(query);
 
-  const cached = await tryFeed(
-    `/feed/search/${userId}?q=${encodedQuery}`
-  );
+    const cached = await tryFeed(
+      `/feed/search/${userId}?q=${encodedQuery}`
+    );
 
-  if (cached !== null) {
-    return cached;
-  }
+    if (cached !== null) {
+      return cached;
+    }
 
-  return fastapi(
-    `/api/reels/search?q=${encodedQuery}`
-  );
-},
+    return fastapi(
+      `/api/reels/search?q=${encodedQuery}`
+    );
+  },
 
   // -------------------------------------------------------
   // REPOSTS
@@ -193,7 +192,7 @@ export const feedApi = {
     }
 
     return fastapi(
-      `/api/reels/reposts/${userId}`
+      `/api/reels/user/${userId}/reposts`
     );
   },
 

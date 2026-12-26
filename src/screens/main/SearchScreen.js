@@ -34,7 +34,7 @@ import { Avatar } from "../../components/ui";
 import SearchSkeleton from "../../components/home/SearchSkeleton";
 import ReelGridSkeleton from "../../components/ReelGridSkeleton";
 
-const HINT = "Search people by name, username, user ID or mobile";
+const HINT = "Search people";
 
 const TILE_RATIO = 1.33;
 const GRID_COLS = 3;
@@ -223,7 +223,7 @@ const ReelCell = React.memo(function ReelCell({
       className="active:opacity-80"
     >
       <View className="flex-1 bg-[#0d1729] overflow-hidden">
-        {videoUrl && !videoErr ? (
+        {videoUrl && !videoErr && (shouldPlay || !thumb) ? (
           <Video
             ref={videoRef}
             source={{ uri: videoUrl }}

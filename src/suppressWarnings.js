@@ -28,3 +28,9 @@ console.error = (...args) => {
   if (isSuppressed(args)) return;
   _origError.apply(console, args);
 };
+
+// Release builds: debug logging costs time on the JS thread.
+// warn/error are left untouched.
+if (!__DEV__) {
+  console.log = console.info = console.debug = () => {};
+}
