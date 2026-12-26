@@ -228,43 +228,6 @@ async function acknowledgeMessageDelivery(pushData) {
 }
 
 // =====================================================
-// SHOW ANDROID LOCAL NOTIFICATION
-// =====================================================
-
-async function showLocalPushNotification(pushData) {
-  try {
-    const title =
-      typeof pushData?.title === "string"
-        ? pushData.title
-        : "UtaNexa";
-
-    const body =
-      typeof pushData?.body === "string"
-        ? pushData.body
-        : "";
-
-    if (!body) return;
-
-    await Notifications.scheduleNotificationAsync({
-      content: {
-        title,
-        body,
-        data: pushData || {},
-        sound: "notification.wav",
-        channelId: ANDROID_CHANNEL_ID,
-      },
-      trigger: null,
-    });
-
-  } catch (error) {
-    console.warn(
-      "[push] Local notification display failed:",
-      error?.message || error
-    );
-  }
-}
-
-// =====================================================
 // ANDROID BACKGROUND MESSAGE DELIVERY TASK
 // =====================================================
 
@@ -311,9 +274,7 @@ if (Platform.OS === "android") {
 
       // Confirm receipt by the app.
       await acknowledgeMessageDelivery(pushData);
-
-      // Display the received data as a local notification.
-      await showLocalPushNotification(pushData);
+      // The notification itself is shown natively (modules/incoming-call).
     }
   );
 }
