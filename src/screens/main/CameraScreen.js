@@ -751,7 +751,7 @@ export default function CameraScreen({ navigation, isActive, onClose, onBackSwip
         </SafeAreaView>
 
         {zoomPreview && (
-          <Pressable className="absolute inset-0 z-20 items-center justify-center bg-black" onPress={() => setZoomPreview(false)}>
+          <Pressable className="absolute top-0 right-0 bottom-0 left-0 z-20 items-center justify-center bg-black" onPress={() => setZoomPreview(false)}>
             <Pressable className="absolute right-4 top-12 z-[21] h-11 w-11 items-center justify-center" onPress={() => setZoomPreview(false)}>
               <Ionicons name="close" size={26} color="#fff" />
             </Pressable>
@@ -1125,13 +1125,13 @@ export default function CameraScreen({ navigation, isActive, onClose, onBackSwip
                   capturedType === "video" ? (
                     <Video
                       source={{ uri: captured.uri }}
-                      className="absolute inset-0 bg-black"
+                      className="absolute top-0 right-0 bottom-0 left-0 bg-black"
                       resizeMode={ResizeMode.CONTAIN}
                       useNativeControls
                       shouldPlay
                     />
                   ) : (
-                    <View className="absolute inset-0 items-center justify-center bg-black">
+                    <View className="absolute top-0 right-0 bottom-0 left-0 items-center justify-center bg-black">
                       <Image source={{ uri: captured.uri }} className="h-full w-full" resizeMode="contain" />
                     </View>
                   )
@@ -1154,7 +1154,7 @@ export default function CameraScreen({ navigation, isActive, onClose, onBackSwip
                   <CameraView
                     key={facing}
                     ref={cameraRef}
-                    className="absolute inset-0"
+                    style={StyleSheet.absoluteFill}
                     facing={facing}
                     mode={mode === "video" ? "video" : "picture"}
                     enableTorch={flashOn && facing === "back"}
@@ -1166,7 +1166,7 @@ export default function CameraScreen({ navigation, isActive, onClose, onBackSwip
 
                 {/* Filter overlay (native) */}
                 {cameraOn && Platform.OS !== "web" && activeFilter.overlay ? (
-                  <View pointerEvents="none" className={`absolute inset-0 ${activeFilter.overlay}`} />
+                  <View pointerEvents="none" className={`absolute top-0 right-0 bottom-0 left-0 ${activeFilter.overlay}`} />
                 ) : null}
 
                 {/* Filter name */}
