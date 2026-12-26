@@ -426,6 +426,13 @@ export default function ProfileGrid({
     ? tab
     : validTabs[0];
 
+  useEffect(() => {
+    if (activeTab !== "posts") {
+      setSelectedPost(null);
+      setPostMenuVisible(false);
+    }
+  }, [activeTab]);
+
   const width =
     measured ||
     Math.min(window.width, MAX_WIDTH);
