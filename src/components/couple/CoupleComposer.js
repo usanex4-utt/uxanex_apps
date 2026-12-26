@@ -1,7 +1,6 @@
 import React from "react";
 import { View, Text, TextInput, Pressable, ActivityIndicator } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { BlurView } from "expo-blur";
 import { mmss } from "./coupleUtils";
 
 export default function CoupleComposer({
@@ -18,17 +17,7 @@ export default function CoupleComposer({
         borderTopColor: "rgba(255,255,255,0.34)",
       }}
     >
-      <BlurView
-        intensity={48}
-        tint="light"
-        style={{
-          position: "absolute",
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-        }}
-      />      {recording ? (
+      {recording ? (
         <View className="flex-row items-center gap-2">
           <Pressable onPress={() => onStopRec(false)} className="w-11 h-11 rounded-full bg-black/70 items-center justify-center active:opacity-70">
             <Ionicons name="trash-outline" size={20} color="#ffffff" />

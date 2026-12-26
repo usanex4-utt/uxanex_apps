@@ -1,7 +1,6 @@
 import React from "react";
 import { View, Text, Pressable } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
 import { Avatar } from "../ui";
 import { parseTime } from "../chat/chatUtils";
@@ -25,7 +24,6 @@ export default function CoupleHeader({ partner, onBack, conn, typing, online, la
 
   return (
     <View className="h-[64px] flex-row items-center px-3 overflow-hidden" style={{ backgroundColor: "rgba(255,255,255,0.10)", borderBottomWidth: 1, borderBottomColor: "rgba(255,255,255,0.20)" }}>
-      <BlurView intensity={42} tint="light" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
       <View pointerEvents="none" style={{ position: "absolute", left: -30, top: -38, width: 150, height: 130, borderRadius: 90, overflow: "hidden" }}>
         <LinearGradient colors={["rgba(255,90,190,0.52)", "rgba(255,105,190,0.20)", "rgba(255,105,190,0.00)"]} start={{ x: 0, y: 0.2 }} end={{ x: 1, y: 1 }} style={{ flex: 1 }} />
       </View>
