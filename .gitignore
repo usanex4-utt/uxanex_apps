@@ -22,3 +22,5 @@ dist/
 /android
 
 /android-backup
+
+local.properties
