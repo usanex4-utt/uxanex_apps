@@ -42,6 +42,8 @@ export default function ProfileScreen({ navigation, route }) {
   const [reposts, setReposts] = useState([]);
   const [postItems, setPostItems] = useState([]);
   const thumbnailBackfillRequested = useRef(false);
+  const loadedProfileKey = useRef(null);
+  const profileRequestKey = useRef(null);
 
   const [err, setErr] = useState("");
   const [menu, setMenu] = useState(false);
@@ -85,9 +87,14 @@ export default function ProfileScreen({ navigation, route }) {
   useFocusEffect(useCallback(() => { loadProfileMoments(); return () => {}; }, [loadProfileMoments]));
 
   /* ── Load profile ── */
-  const load = useCallback(async () => {
+  const load = useCallback(async (force = false) => {
     if (!uid) { setLoading(false); return; }
-    setLoading(true);
+    const profileKey = `${isMe ? "me" : "user"}:${uid}`;
+    if (!force && loadedProfileKey.current === profileKey) return;
+    if (profileRequestKey.current === profileKey) return;
+    profileRequestKey.current = profileKey;
+    // Keep the existing profile visible during background refreshes.
+    setLoading(loadedProfileKey.current !== profileKey);
     try {
       const d = await api(isMe ? EP.myProfile : EP.profile(uid));
       const profileUser = d?.user || d;
@@ -103,6 +110,7 @@ export default function ProfileScreen({ navigation, route }) {
         content: Array.isArray(d?.content) ? d.content : [],
       };
       setP(normalizedProfile);
+      loadedProfileKey.current = profileKey;
       setErr("");
       setIsPrivate(!!profileUser?.is_private);
 
@@ -151,6 +159,7 @@ export default function ProfileScreen({ navigation, route }) {
     } catch (e) {
       setErr(e.message || "Failed to load profile");
     } finally {
+      if (profileRequestKey.current === profileKey) profileRequestKey.current = null;
       setLoading(false);
     }
   }, [uid, isMe]);
@@ -267,7 +276,7 @@ useEffect(() => {
       setEditing(false);
       setToast({ type: "success", msg: "Profile updated!" });
       setTimeout(() => setToast(null), 1500);
-      await load();
+      await load(true);
     } catch (e) {
       const msg = e.message || "Could not save";
       if (Platform.OS === "web") window.alert(msg);
@@ -333,7 +342,7 @@ useEffect(() => {
 
       const d = await api(EP.myPhoto, { method: "POST", form: fd });
       patchUser?.({ profile_photo: d.profile_photo });
-      await load();
+      await load(true);
       setToast({ type: "success", msg: "Photo updated!" });
       setTimeout(() => setToast(null), 1500);
     } catch (e) {
@@ -388,7 +397,7 @@ useEffect(() => {
     setFollowing(next);
     try {
       await api(next ? EP.follow : EP.unfollow, { method: "POST", body: { user_id: uid } });
-      load();
+      load(true);
     } catch (e) {
       setFollowing(!next);
       Alert.alert("Failed", e.message);
@@ -417,7 +426,7 @@ useEffect(() => {
         ...prev,
         users: prev.users.map((x) => x.user_id === user.user_id ? { ...x, is_following: true } : x),
       }));
-      load();
+      load(true);
     } catch (e) {
       Alert.alert("Failed", e.message || "Could not follow");
     }
@@ -430,7 +439,7 @@ useEffect(() => {
         ...prev,
         users: prev.users.filter((x) => x.user_id !== user.user_id),
       }));
-      load();
+      load(true);
     } catch (e) {
       Alert.alert("Failed", e.message || "Could not unfollow");
     }
@@ -470,7 +479,7 @@ const openReelInFeed = useCallback((reel) => {
       setDeleteTarget(null);
       setToast({ type: "success", msg: "Reel deleted!" });
       setTimeout(() => setToast(null), 1500);
-      load();
+      load(true);
     } catch (e) {
       setToast({ type: "error", msg: e.message || "Delete failed" });
       setTimeout(() => setToast(null), 3000);
