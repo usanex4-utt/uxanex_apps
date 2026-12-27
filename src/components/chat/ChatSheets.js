@@ -96,7 +96,7 @@ export const MediaSheet = ({ visible, onClose, messages }) => {
 const MenuRow = ({ icon, title, onPress, danger = false }) => (
   <Pressable
     onPress={onPress}
-    className="flex-row items-center px-4 py-2.5 active:bg-white/5"
+    className="flex-row items-center px-4 py-4 active:bg-white/5"
   >
     <Ionicons name={icon} size={23} color={danger ? "#ff7777" : "#e5e5e5"} />
     <View className="ml-4 flex-1">
@@ -110,9 +110,9 @@ export const MenuList = ({
   onExportChat, onShareContact, name, peer,
 }) => (
   <View
-    className="absolute right-3 rounded-2xl overflow-hidden"
+    className="absolute right-3 rounded-md overflow-hidden"
     style={{
-      top: 70,
+      top: 76,
       width: 255,
       backgroundColor: "rgba(26,26,26,0.90)",
       elevation: 14,
