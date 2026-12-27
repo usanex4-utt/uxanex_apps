@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { View, Text, Image, Pressable, ScrollView, FlatList, ActivityIndicator, StyleSheet, Modal, Alert, Share, Platform, Dimensions } from "react-native";
+import { View, Text, Image, Pressable, ScrollView, ActivityIndicator, StyleSheet, Modal, Alert, Share, Platform } from "react-native";
 import * as Clipboard from "expo-clipboard";
 import * as FileSystem from "expo-file-system";
 import * as MediaLibrary from "expo-media-library";
@@ -63,14 +63,6 @@ function BarGraph({ points = [] }) {
 export default function ReelDetailsScreen({ route, navigation }) {
   const [post, setPost] = useState(route.params?.reel || {});
   const postId = post.id;
-  const reelSequence = route.params?.reels?.length ? route.params.reels : [route.params?.reel || post];
-  const [fullScreenIndex, setFullScreenIndex] = useState(() => {
-    const startId = route.params?.reel?.id;
-    const found = reelSequence.findIndex(item => String(item?.id) === String(startId));
-    return found >= 0 ? found : 0;
-  });
-  const fullScreenHeight = Dimensions.get("window").height;
-  const videoListRef = useRef(null);
   const [metric, setMetric] = useState("views");
   const [range, setRange] = useState("all");
   const [analytics, setAnalytics] = useState(null);
@@ -423,85 +415,54 @@ export default function ReelDetailsScreen({ route, navigation }) {
 
       {showVideo && (
         <View style={styles.videoOverlay}>
-          <View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { backgroundColor: "rgba(0,0,0,0.94)" }]} />
-          <FlatList
-            ref={videoListRef}
-            style={StyleSheet.absoluteFillObject}
-            contentContainerStyle={{ flexGrow: 1 }}
-            data={reelSequence}
-            extraData={fullScreenIndex}
-            keyExtractor={(item, index) => String(item?.id || index)}
-            initialScrollIndex={fullScreenIndex}
-            initialNumToRender={Math.min(3, reelSequence.length)}
-            maxToRenderPerBatch={2}
-            updateCellsBatchingPeriod={16}
-            windowSize={3}
-            removeClippedSubviews={false}
-            getItemLayout={(_, index) => ({ length: fullScreenHeight, offset: fullScreenHeight * index, index })}
-            onScrollToIndexFailed={({ index }) => {
-              setTimeout(() => {
-                try { videoListRef.current?.scrollToIndex({ index, animated: false }); } catch (_) {}
-              }, 80);
-            }}
-            pagingEnabled
-            showsVerticalScrollIndicator={false}
-            decelerationRate="fast"
-            snapToInterval={fullScreenHeight}
-            snapToAlignment="start"
-            disableIntervalMomentum
-            onMomentumScrollEnd={(event) => {
-              const nextIndex = Math.max(0, Math.min(reelSequence.length - 1, Math.round(event.nativeEvent.contentOffset.y / fullScreenHeight)));
-              const nextReel = reelSequence[nextIndex];
-              if (!nextReel?.id) return;
-              setFullScreenIndex(nextIndex);
-              setPost(nextReel);
-              setViewsCount(Number(nextReel.views_count ?? nextReel.view_count ?? nextReel.views ?? 0));
-              setMetric("views");
-              setShowComments(false);
-              setVideoPosition(0);
-              setVideoDuration(0);
-              setVideoPlaying(true);
-            }}
-            renderItem={({ item, index }) => {
-              const source = item?.video_url || item?.processed_video_url;
-              return (
-                <View style={{ height: fullScreenHeight, width: "100%", flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#080808" }}>
-                  <View style={[styles.videoPlayer, { height: Math.min(fullScreenHeight * 0.82, 760), width: Math.min(Dimensions.get("window").width * 0.88, (Math.min(fullScreenHeight * 0.82, 760)) * 9 / 16) }]}>
-                    {source ? (
-                      <Video
-                        source={{ uri: source }}
-                        style={StyleSheet.absoluteFillObject}
-                        resizeMode={videoFit ? ResizeMode.CONTAIN : ResizeMode.COVER}
-                        useNativeControls={false}
-                        shouldPlay={videoPlaying && index === fullScreenIndex}
-                        isLooping={videoLoop}
-                        isMuted={videoMuted}
-                        rate={videoRate}
-                        onPlaybackStatusUpdate={(status) => {
-                          if (index === fullScreenIndex && status.isLoaded) {
-                            setVideoPosition(status.positionMillis || 0);
-                            setVideoDuration(status.durationMillis || 0);
-                            if (status.didJustFinish && !videoLoop) setVideoPlaying(false);
-                          }
-                        }}
-                      />
-                    ) : <View style={[StyleSheet.absoluteFillObject, { backgroundColor: "#050505", alignItems: "center", justifyContent: "center" }]}><Text style={{ color: "#ddd" }}>Video unavailable</Text></View>}
-                    {index === fullScreenIndex && (
-                      <>
-                        <Pressable style={styles.videoTapSurface} onPress={() => setVideoPlaying(value => !value)} />
-                        <View style={styles.playerTopControls}>
-                          <Pressable style={styles.playerIconButton} onPress={() => setVideoMuted(value => !value)}>
-                            <Ionicons name={videoMuted ? "volume-mute" : "volume-high"} size={22} color="#fff" />
-                          </Pressable>
-                        </View>
-                        <View style={styles.playerBottomControls}>
-                          <View style={styles.videoTimeRow}>
-                            <Text style={styles.videoTime}>{formatVideoTime(videoPosition)}</Text>
-                            <Text style={styles.videoTime}>{formatVideoTime(videoDuration)}</Text>
-                          </View>
-                        </View>
-                      </>
-                    )}
+          <BlurView intensity={85} tint="dark" style={StyleSheet.absoluteFillObject} />
+          <View style={styles.videoPlayer}>
+            <Video
+              ref={videoRef}
+              source={{ uri: videoUri }}
+              style={StyleSheet.absoluteFillObject}
+              resizeMode={videoFit ? ResizeMode.CONTAIN : ResizeMode.COVER}
+              useNativeControls={false}
+              shouldPlay={videoPlaying}
+              isLooping={videoLoop}
+              isMuted={videoMuted}
+              rate={videoRate}
+              onPlaybackStatusUpdate={(status) => {
+                if (status.isLoaded) {
+                  setVideoPosition(status.positionMillis || 0);
+                  setVideoDuration(status.durationMillis || 0);
+                  if (status.didJustFinish && !videoLoop) setVideoPlaying(false);
+                }
+              }}
+            />
+            <Pressable style={styles.videoTapSurface} onPress={async () => {
+              const next = !videoPlaying;
+              setVideoPlaying(next);
+              if (next) await videoRef.current?.playAsync();
+              else await videoRef.current?.pauseAsync();
+            }} />
+            <View style={styles.playerTopControls}>
+              <Pressable style={styles.playerIconButton} onPress={() => setVideoMuted(value => !value)}>
+                <Ionicons name={videoMuted ? "volume-mute" : "volume-high"} size={22} color="#fff" />
+              </Pressable>
+            </View>
+            <View style={styles.playerBottomControls}>
+              <View style={styles.videoTimeRow}>
+                <Text style={styles.videoTime}>{formatVideoTime(videoPosition)}</Text>
+                <Text style={styles.videoTime}>{formatVideoTime(videoDuration)}</Text>
+              </View>
+            </View>
+          </View>
+          <Pressable style={styles.videoDismiss} onPress={() => {
+            videoRef.current?.pauseAsync();
+            setVideoPlaying(false);
+            setVideoMenuOpen(false);
+            setShowVideo(false);
+          }}>
+            <Ionicons name="close" size={28} color="#fff" />
+          </Pressable>
+        </View>
+      )}
                   </View>
                 </View>
               );
