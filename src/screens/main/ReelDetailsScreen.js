@@ -370,7 +370,7 @@ const styles = StyleSheet.create({
   action: { flex: 1, alignItems: "center", minWidth: 0, paddingVertical: 2 },
   actionTop: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4 },
   actionCount: { color: "#e5e5e5", fontSize: 11, fontWeight: "600" },
-  actionLabel: { color: "#999", fontSize: 10, marginTop: 4 },
+  actionLabel: { color: "#bfc2c8", fontSize: 10, marginTop: 4 },
   actionLabelActive: { color: "#d49aff" },
   performance: { paddingTop: 4 },
   performanceHeading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 15 },
