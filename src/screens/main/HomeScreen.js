@@ -562,20 +562,12 @@ export default function HomeScreen({ navigation }) {
   }, [dispatch]);
 
   // ===================================================
-  // EMPTY COMPONENT
+  // EMPTY COMPONENT  (circle removed — clean text only)
   // ===================================================
 
   const EmptyComponent = useMemo(
     () => (
       <View className="items-center pt-16 px-10">
-        <View className="w-20 h-20 rounded-full bg-white/5 border border-white/10 items-center justify-center mb-5">
-          <Ionicons
-            name={filter === "all" ? "people-outline" : "heart-outline"}
-            size={34}
-            color="#8f9bb0"
-          />
-        </View>
-
         <Text className="text-ink text-[17px] font-bold mb-1.5">
           {filter === "all" ? "No connections yet" : "Nobody here yet"}
         </Text>
