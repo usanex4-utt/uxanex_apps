@@ -50,11 +50,13 @@ export default function ReelDetailsScreen({ route, navigation }) {
   const [showComments, setShowComments] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
   const reelMenuItems = [
-    ["share-social-outline", "Share"], ["repeat-outline", "Repost"],
-    ["bookmark-outline", "Save"], ["create-outline", "Edit Reel"],
-    ["infinite-outline", "Auto Scroll"], ["expand-outline", "View Full Screen"],
-    ["download-outline", "Turn Off Downloading"], ["cloud-download-outline", "Download Reel"],
-    ["eye-off-outline", "Hide Count"], ["link-outline", "Copy Link"],
+    ["share-outline", "Share"],
+    ["create-outline", "Edit Reel"],
+    ["expand-outline", "View Full Screen"],
+    ["lock-closed-outline", "Turn Off Downloading"],
+    ["download-outline", "Download Reel"],
+    ["eye-off-outline", "Hide Count"],
+    ["link-outline", "Copy Link"],
     ["trash-outline", "Delete Reel"],
   ];
 
