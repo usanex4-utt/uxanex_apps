@@ -132,16 +132,10 @@ export default function ReelDetailsScreen({ route, navigation }) {
         <View style={styles.menuModalRoot}>
           <Pressable style={styles.menuBackdrop} onPress={() => setShowMenu(false)} />
           <View style={styles.menuPanel}>
-            <View style={styles.menuPanelHeader}>
-              <Text style={styles.menuPanelTitle}>Reel Options</Text>
-              <Pressable onPress={() => setShowMenu(false)} hitSlop={12}>
-                <Ionicons name="close" size={23} color="#fff" />
-              </Pressable>
-            </View>
             <ScrollView showsVerticalScrollIndicator={false}>
               {reelMenuItems.map(([icon, label]) => (
                 <Pressable key={label} style={styles.menuOption} onPress={() => setShowMenu(false)}>
-                  <Ionicons name={icon} size={19} color={label === "Delete Reel" ? "#ff7777" : "#eee"} />
+                  <Ionicons name={icon} size={23} color={label === "Delete Reel" ? "#ef6666" : "#eee"} />
                   <Text style={[styles.menuOptionText, label === "Delete Reel" && styles.deleteOptionText]}>{label}</Text>
                 </Pressable>
               ))}
@@ -243,11 +237,9 @@ const styles = StyleSheet.create({
   headerTitle: { color: "#fff", fontSize: 17, fontWeight: "600" },
   menuModalRoot: { flex: 1, flexDirection: "row", justifyContent: "flex-end" },
   menuBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(0,0,0,0.42)" },
-  menuPanel: { width: "76%", maxWidth: 360, height: "100%", backgroundColor: "rgba(26,26,26,0.97)", paddingTop: 54, paddingHorizontal: 15, paddingBottom: 22, elevation: 18, shadowColor: "#000", shadowOpacity: 0.35, shadowRadius: 14 },
-  menuPanelHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingBottom: 18, marginBottom: 5, borderBottomWidth: 1, borderBottomColor: "rgba(255,255,255,0.10)" },
-  menuPanelTitle: { color: "#fff", fontSize: 18, fontWeight: "700" },
-  menuOption: { minHeight: 49, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 3, borderBottomWidth: 1, borderBottomColor: "rgba(255,255,255,0.055)" },
-  menuOptionText: { color: "#f1f1f1", fontSize: 14, fontWeight: "500", flex: 1, flexShrink: 1 },
+  menuPanel: { width: "76%", maxWidth: 360, maxHeight: "78%", alignSelf: "flex-start", marginTop: 62, marginRight: 12, backgroundColor: "rgba(31,31,31,0.97)", borderRadius: 22, borderWidth: 1, borderColor: "rgba(255,255,255,0.13)", paddingHorizontal: 17, paddingTop: 10, paddingBottom: 10, elevation: 18, shadowColor: "#000", shadowOpacity: 0.35, shadowRadius: 14 },
+  menuOption: { minHeight: 65, flexDirection: "row", alignItems: "center", gap: 15, paddingHorizontal: 2, borderBottomWidth: 1, borderBottomColor: "rgba(255,255,255,0.10)" },
+  menuOptionText: { color: "#f1f1f1", fontSize: 17, fontWeight: "500", flex: 1, flexShrink: 1 },
   deleteOptionText: { color: "#ff7777" },
   page: { paddingHorizontal: 15, paddingTop: 8, paddingBottom: 34 },
   postCard: { borderWidth: 0, borderColor: "transparent", borderRadius: 20, padding: 15, backgroundColor: "#111" },
