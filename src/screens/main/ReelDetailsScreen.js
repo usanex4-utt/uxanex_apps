@@ -279,7 +279,7 @@ export default function ReelDetailsScreen({ route, navigation }) {
                 if (next) await videoRef.current?.playAsync();
                 else await videoRef.current?.pauseAsync();
               }}>
-                <Ionicons name={videoPlaying ? "pause" : "play"} size={23} color="#fff" />
+                <Ionicons name="pause" size={23} color="#fff" />
               </Pressable>
               <Pressable style={styles.playerIconButton} onPress={() => setVideoMenuOpen(v => !v)}>
                 <Ionicons name="ellipsis-vertical" size={23} color="#fff" />
