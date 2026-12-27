@@ -73,7 +73,7 @@ export default function ReelDetailsScreen({ route, navigation }) {
     if (!postId) return;
     setCommentsLoading(true);
     try {
-      const data = await api(`/api/posts/${postId}/comments`);
+      const data = await api(`/api/reels/${postId}/comments`);
       setComments(Array.isArray(data.comments) ? data.comments : Array.isArray(data) ? data : []);
     } catch (e) {
       setError(e.message || "Comments could not be loaded");
