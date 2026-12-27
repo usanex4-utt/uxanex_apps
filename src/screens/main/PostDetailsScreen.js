@@ -58,6 +58,8 @@ export default function PostDetailsScreen({ route, navigation }) {
   const [commentsLoading, setCommentsLoading] = useState(false);
   const [error, setError] = useState("");
   const [showComments, setShowComments] = useState(false);
+  const detailsScrollRef = useRef(null);
+  const graphOffset = useRef(0);
   const scrollRef = useRef(null);
   const performanceRef = useRef(null);
   const openViewsGraph = () => {
@@ -219,6 +221,9 @@ const styles = StyleSheet.create({
   noPhoto: { alignItems: "center", justifyContent: "center" },
   caption: { color: "#f4f4f4", fontSize: 16, lineHeight: 22, marginTop: 15, fontWeight: "500" },
   uploaded: { color: "#999", fontSize: 13, marginTop: 9, marginBottom: 15 },
+  viewsTap: { alignSelf: "flex-start", paddingVertical: 5, paddingRight: 18 },
+  metaLabel: { color: "#888", fontSize: 10, letterSpacing: 0.8, fontWeight: "700" },
+  metaViews: { color: "#fff", fontSize: 23, lineHeight: 28, fontWeight: "700" },
   postViewsTap: { alignSelf: "flex-start", paddingVertical: 5, marginBottom: 4 },
   metaViews: { color: "#fff", fontSize: 21, lineHeight: 27, fontWeight: "700" },
   separator: { height: 1, backgroundColor: "#343434", marginVertical: 13 },
