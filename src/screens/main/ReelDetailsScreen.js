@@ -317,7 +317,7 @@ const styles = StyleSheet.create({
   previewPlay: { position: "absolute", alignSelf: "center", top: "43%", width: 58, height: 58, borderRadius: 29, backgroundColor: "rgba(255,255,255,0.86)", alignItems: "center", justifyContent: "center" },
   videoOverlay: { ...StyleSheet.absoluteFillObject, zIndex: 50, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.22)", paddingHorizontal: 18 },
   videoPlayer: { width: "88%", aspectRatio: 9 / 16, maxHeight: "82%", borderRadius: 14, overflow: "hidden", backgroundColor: "#000" },
-  playerTopControls: { position: "absolute", top: 10, left: 10, right: 10, zIndex: 3, flexDirection: "row", alignItems: "center", justifyContent: "flex-end" },
+  playerTopControls: { position: "absolute", top: 10, left: 10, right: 10, zIndex: 3, flexDirection: "row", alignItems: "center", justifyContent: "flex-start" },
   playerIconButton: { width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.62)" },
   videoTapSurface: { ...StyleSheet.absoluteFillObject, zIndex: 1, alignItems: "center", justifyContent: "center" },
   centerPlayIcon: { position: "absolute", top: 10, left: 10, width: 42, height: 42, borderRadius: 21, backgroundColor: "rgba(0,0,0,0.62)", alignItems: "center", justifyContent: "center" },
