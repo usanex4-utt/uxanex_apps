@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { View, Text, Image, Pressable, ScrollView, ActivityIndicator, StyleSheet, Modal } from "react-native";
 import { Video, ResizeMode } from "expo-av";
 import { BlurView } from "expo-blur";
@@ -15,6 +15,13 @@ const ACTIONS = [
   ["share", "Shares", "share-social-outline"],
 ];
 const RANGES = [["all", "Since upload"], ["7", "7 days"], ["30", "30 days"], ["90", "90 days"]];
+
+function formatVideoTime(ms = 0) {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const minutes = Math.floor(total / 60);
+  const seconds = total % 60;
+  return minutes + ':' + String(seconds).padStart(2, '0');
+}
 
 function BarGraph({ points = [] }) {
   const max = Math.max(1, ...points.map(p => Number(p.value) || 0));
@@ -50,6 +57,16 @@ export default function ReelDetailsScreen({ route, navigation }) {
   const [showComments, setShowComments] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
   const [showVideo, setShowVideo] = useState(false);
+  const [videoPlaying, setVideoPlaying] = useState(false);
+  const [videoMenuOpen, setVideoMenuOpen] = useState(false);
+  const [videoMuted, setVideoMuted] = useState(false);
+  const [videoLoop, setVideoLoop] = useState(true);
+  const [videoFit, setVideoFit] = useState(false);
+  const [videoRate, setVideoRate] = useState(1);
+  const [videoPosition, setVideoPosition] = useState(0);
+  const [videoDuration, setVideoDuration] = useState(0);
+  const [videoTrackWidth, setVideoTrackWidth] = useState(1);
+  const videoRef = useRef(null);
   const reelMenuItems = [
     ["share-outline", "Share"],
     ["create-outline", "Edit Reel"],
@@ -150,7 +167,7 @@ export default function ReelDetailsScreen({ route, navigation }) {
           <View style={styles.reelSummaryRow}>
             <View style={styles.reelMediaColumn}>
               {videoUri ? (
-                <Pressable style={styles.videoPreviewFrame} onPress={() => setShowVideo(true)}>
+                <Pressable style={styles.videoPreviewFrame} onPress={() => { setShowVideo(true); setVideoPlaying(true); }}>
                   <Video source={{ uri: videoUri }} style={StyleSheet.absoluteFillObject} resizeMode={ResizeMode.COVER} useNativeControls={false} shouldPlay={false} isLooping={false} />
                   <View style={styles.previewPlay}><Ionicons name="play" size={30} color="#111" /></View>
                 </Pressable>
@@ -231,10 +248,88 @@ export default function ReelDetailsScreen({ route, navigation }) {
       {showVideo && (
         <View style={styles.videoOverlay}>
           <BlurView intensity={85} tint="dark" style={StyleSheet.absoluteFillObject} />
-          <View style={styles.fullVideoFrame}>
-            <Video source={{ uri: videoUri }} style={StyleSheet.absoluteFillObject} resizeMode={ResizeMode.CONTAIN} useNativeControls={false} shouldPlay={true} isLooping={true} />
+          <View style={styles.videoPlayer}>
+            <Video ref={videoRef} source={{ uri: videoUri }} style={StyleSheet.absoluteFillObject}
+              resizeMode={videoFit ? ResizeMode.CONTAIN : ResizeMode.COVER} useNativeControls={false}
+              shouldPlay={videoPlaying} isLooping={videoLoop} isMuted={videoMuted} rate={videoRate}
+              onPlaybackStatusUpdate={(status) => {
+                if (status.isLoaded) {
+                  setVideoPosition(status.positionMillis || 0);
+                  setVideoDuration(status.durationMillis || 0);
+                  if (status.didJustFinish && !videoLoop) setVideoPlaying(false);
+                }
+              }}
+            />
+            <View style={styles.playerTopControls}>
+              <Pressable style={styles.playerControlButton} onPress={async () => {
+                const next = !videoPlaying;
+                setVideoPlaying(next);
+                if (next) await videoRef.current?.playAsync();
+                else await videoRef.current?.pauseAsync();
+              }}>
+                <Ionicons name={videoPlaying ? "pause" : "play"} size={22} color="#fff" />
+                <Text style={styles.playerControlText}>{videoPlaying ? "ON" : "OFF"}</Text>
+              </Pressable>
+              <Pressable style={styles.playerControlButton} onPress={() => setVideoMenuOpen(v => !v)}>
+                <Ionicons name="ellipsis-vertical" size={23} color="#fff" />
+              </Pressable>
+            </View>
+            <View style={styles.playerBottomControls}>
+              <Pressable style={styles.seekTrack}
+                onLayout={e => setVideoTrackWidth(Math.max(1, e.nativeEvent.layout.width))}
+                onPress={e => {
+                  const x = Math.max(0, Math.min(videoTrackWidth, e.nativeEvent.locationX));
+                  const nextPosition = videoDuration * x / videoTrackWidth;
+                  setVideoPosition(nextPosition);
+                  videoRef.current?.setPositionAsync(nextPosition);
+                }}>
+                <View style={styles.seekTrackBg} />
+                <View style={[styles.seekProgress, { width: (videoDuration ? videoPosition / videoDuration * 100 : 0) + "%" }]} />
+                <View style={[styles.seekThumb, { left: (videoDuration ? videoPosition / videoDuration * 100 : 0) + "%" }]} />
+              </Pressable>
+              <View style={styles.videoTimeRow}>
+                <Text style={styles.videoTime}>{formatVideoTime(videoPosition)}</Text>
+                <Text style={styles.videoTime}>{formatVideoTime(videoDuration)}</Text>
+              </View>
+            </View>
+            {videoMenuOpen && (
+              <View style={styles.videoOptionsMenu}>
+                <Text style={styles.videoOptionsHeading}>Video Options</Text>
+                <Pressable style={styles.videoOption} onPress={() => setVideoMuted(v => !v)}>
+                  <Ionicons name={videoMuted ? "volume-mute" : "volume-high"} size={18} color="#fff" />
+                  <Text style={styles.videoOptionText}>{videoMuted ? "Unmute" : "Mute"}</Text>
+                </Pressable>
+                <Pressable style={styles.videoOption} onPress={() => setVideoLoop(v => !v)}>
+                  <Ionicons name="repeat" size={18} color="#fff" />
+                  <Text style={styles.videoOptionText}>Loop: {videoLoop ? "On" : "Off"}</Text>
+                </Pressable>
+                <Pressable style={styles.videoOption} onPress={() => setVideoFit(v => !v)}>
+                  <Ionicons name="scan-outline" size={18} color="#fff" />
+                  <Text style={styles.videoOptionText}>{videoFit ? "Fill Screen" : "Fit Screen"}</Text>
+                </Pressable>
+                <View style={styles.videoOption}>
+                  <Ionicons name="speedometer-outline" size={18} color="#fff" />
+                  <Text style={styles.videoOptionText}>Speed</Text>
+                  <View style={styles.speedChoices}>
+                    {[0.5, 1, 1.5, 2].map(rate => (
+                      <Pressable key={rate} onPress={() => {
+                        setVideoRate(rate);
+                        videoRef.current?.setRateAsync(rate, true);
+                      }}>
+                        <Text style={[styles.speedChoice, videoRate === rate && styles.speedChoiceActive]}>{rate}x</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                </View>
+              </View>
+            )}
           </View>
-          <Pressable style={styles.videoDismiss} onPress={() => setShowVideo(false)}>
+          <Pressable style={styles.videoDismiss} onPress={() => {
+            videoRef.current?.pauseAsync();
+            setVideoPlaying(false);
+            setVideoMenuOpen(false);
+            setShowVideo(false);
+          }}>
             <Ionicons name="close" size={28} color="#fff" />
           </Pressable>
         </View>
@@ -265,9 +360,26 @@ const styles = StyleSheet.create({
   photo: { width: "100%", aspectRatio: 0.52, borderRadius: 12, backgroundColor: "#1b1b1b" },
   videoPreviewFrame: { width: "100%", aspectRatio: 0.52, borderRadius: 12, backgroundColor: "#000", overflow: "hidden", position: "relative" },
   previewPlay: { position: "absolute", alignSelf: "center", top: "43%", width: 58, height: 58, borderRadius: 29, backgroundColor: "rgba(255,255,255,0.86)", alignItems: "center", justifyContent: "center" },
-  videoOverlay: { ...StyleSheet.absoluteFillObject, zIndex: 50, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.22)" },
+  videoOverlay: { ...StyleSheet.absoluteFillObject, zIndex: 50, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.22)", paddingHorizontal: 18 },
+  videoPlayer: { width: "88%", aspectRatio: 9 / 16, maxHeight: "82%", borderRadius: 14, overflow: "hidden", backgroundColor: "#000" },
+  playerTopControls: { position: "absolute", top: 10, left: 10, right: 10, zIndex: 3, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  playerControlButton: { minWidth: 42, height: 40, borderRadius: 20, paddingHorizontal: 11, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, backgroundColor: "rgba(0,0,0,0.62)" },
+  playerControlText: { color: "#fff", fontSize: 11, fontWeight: "700" },
+  playerBottomControls: { position: "absolute", bottom: 10, left: 12, right: 12, zIndex: 3 },
+  seekTrack: { height: 22, justifyContent: "center" },
+  seekTrackBg: { height: 4, borderRadius: 4, backgroundColor: "rgba(255,255,255,0.45)" },
+  seekProgress: { position: "absolute", left: 0, height: 4, borderRadius: 4, backgroundColor: "#fff" },
+  seekThumb: { position: "absolute", width: 12, height: 12, borderRadius: 6, marginLeft: -6, backgroundColor: "#fff" },
+  videoTimeRow: { flexDirection: "row", justifyContent: "space-between", marginTop: 2 },
+  videoTime: { color: "#fff", fontSize: 10, fontVariant: ["tabular-nums"], textShadowColor: "#000", textShadowRadius: 3 },
+  videoOptionsMenu: { position: "absolute", top: 56, right: 10, width: 205, zIndex: 5, backgroundColor: "rgba(25,25,25,0.97)", borderRadius: 13, paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: "rgba(255,255,255,0.14)" },
+  videoOptionsHeading: { color: "#aaa", fontSize: 11, fontWeight: "700", paddingVertical: 6 },
+  videoOption: { minHeight: 37, flexDirection: "row", alignItems: "center", gap: 9 },
+  videoOptionText: { color: "#fff", fontSize: 12, flex: 1 },
+  speedChoices: { flexDirection: "row", gap: 7 },
+  speedChoice: { color: "#aaa", fontSize: 11, paddingVertical: 5, paddingHorizontal: 4 },
+  speedChoiceActive: { color: "#e0a2ff", fontWeight: "800" },
   videoDismiss: { position: "absolute", top: 18, right: 18, zIndex: 55, width: 42, height: 42, borderRadius: 21, backgroundColor: "rgba(20,20,20,0.82)", alignItems: "center", justifyContent: "center" },
-  fullVideoFrame: { width: "88%", aspectRatio: 9 / 16, maxHeight: "82%", borderRadius: 14, overflow: "hidden", backgroundColor: "#000" },
   noPhoto: { alignItems: "center", justifyContent: "center" },
   reelMetaColumn: { flex: 1, justifyContent: "space-between", minWidth: 0, paddingVertical: 2 },
   metaBlock: { gap: 5 },
