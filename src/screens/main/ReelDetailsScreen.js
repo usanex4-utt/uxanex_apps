@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { View, Text, Image, Pressable, ScrollView, ActivityIndicator, StyleSheet } from "react-native";
+import { View, Text, Image, Pressable, ScrollView, ActivityIndicator, StyleSheet, Modal } from "react-native";
 import { Video, ResizeMode } from "expo-av";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -47,6 +47,15 @@ export default function ReelDetailsScreen({ route, navigation }) {
   const [commentsLoading, setCommentsLoading] = useState(false);
   const [error, setError] = useState("");
   const [showComments, setShowComments] = useState(false);
+  const [showMenu, setShowMenu] = useState(false);
+  const reelMenuItems = [
+    ["share-social-outline", "Share"], ["repeat-outline", "Repost"],
+    ["bookmark-outline", "Save"], ["create-outline", "Edit Reel"],
+    ["infinite-outline", "Auto Scroll"], ["expand-outline", "View Full Screen"],
+    ["download-outline", "Turn Off Downloading"], ["cloud-download-outline", "Download Reel"],
+    ["eye-off-outline", "Hide Count"], ["link-outline", "Copy Link"],
+    ["trash-outline", "Delete Reel"],
+  ];
 
   const loadAnalytics = useCallback(async () => {
     if (!postId) return;
@@ -111,10 +120,32 @@ export default function ReelDetailsScreen({ route, navigation }) {
           <Ionicons name="arrow-back" size={23} color="#fff" />
         </Pressable>
         <Text style={styles.headerTitle}>Reel Details</Text>
-        <Pressable onPress={() => {}} hitSlop={10} style={styles.headerSide}>
+        <Pressable onPress={() => setShowMenu(true)} hitSlop={14} style={styles.headerSide}>
           <View style={styles.menuLines}><View style={styles.menuLineLong} /><View style={styles.menuLineMedium} /><View style={styles.menuLineShort} /></View>
         </Pressable>
       </View>
+
+      <Modal visible={showMenu} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setShowMenu(false)}>
+        <View style={styles.menuModalRoot}>
+          <Pressable style={styles.menuBackdrop} onPress={() => setShowMenu(false)} />
+          <View style={styles.menuPanel}>
+            <View style={styles.menuPanelHeader}>
+              <Text style={styles.menuPanelTitle}>Reel Options</Text>
+              <Pressable onPress={() => setShowMenu(false)} hitSlop={12}>
+                <Ionicons name="close" size={23} color="#fff" />
+              </Pressable>
+            </View>
+            <ScrollView showsVerticalScrollIndicator={false}>
+              {reelMenuItems.map(([icon, label]) => (
+                <Pressable key={label} style={styles.menuOption} onPress={() => setShowMenu(false)}>
+                  <Ionicons name={icon} size={19} color={label === "Delete Reel" ? "#ff7777" : "#eee"} />
+                  <Text style={[styles.menuOptionText, label === "Delete Reel" && styles.deleteOptionText]}>{label}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
 
       <ScrollView contentContainerStyle={styles.page}>
         <View style={styles.postCard}>
@@ -189,6 +220,14 @@ const styles = StyleSheet.create({
   menuLineMedium: { width: 17, height: 2, borderRadius: 2, backgroundColor: "#fff" },
   menuLineShort: { width: 12, height: 2, borderRadius: 2, backgroundColor: "#fff" },
   headerTitle: { color: "#fff", fontSize: 17, fontWeight: "600" },
+  menuModalRoot: { flex: 1, flexDirection: "row", justifyContent: "flex-end" },
+  menuBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(0,0,0,0.42)" },
+  menuPanel: { width: "78%", maxWidth: 330, height: "100%", backgroundColor: "rgba(26,26,26,0.97)", paddingTop: 54, paddingHorizontal: 18, paddingBottom: 22, elevation: 18, shadowColor: "#000", shadowOpacity: 0.35, shadowRadius: 14 },
+  menuPanelHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingBottom: 18, marginBottom: 5, borderBottomWidth: 1, borderBottomColor: "rgba(255,255,255,0.10)" },
+  menuPanelTitle: { color: "#fff", fontSize: 18, fontWeight: "700" },
+  menuOption: { minHeight: 52, flexDirection: "row", alignItems: "center", gap: 15, paddingHorizontal: 5, borderBottomWidth: 1, borderBottomColor: "rgba(255,255,255,0.055)" },
+  menuOptionText: { color: "#f1f1f1", fontSize: 15, fontWeight: "500" },
+  deleteOptionText: { color: "#ff7777" },
   page: { paddingHorizontal: 15, paddingTop: 8, paddingBottom: 34 },
   postCard: { borderWidth: 0, borderColor: "transparent", borderRadius: 20, padding: 15, backgroundColor: "#111" },
   photo: { width: "100%", aspectRatio: 1.14, borderRadius: 15, backgroundColor: "#1b1b1b" },
