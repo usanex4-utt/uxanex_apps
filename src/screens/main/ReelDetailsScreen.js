@@ -266,11 +266,6 @@ export default function ReelDetailsScreen({ route, navigation }) {
               if (next) await videoRef.current?.playAsync();
               else await videoRef.current?.pauseAsync();
             }}>
-              {!videoPlaying && (
-                <View style={styles.centerPlayIcon}>
-                  <Ionicons name="play" size={34} color="#fff" />
-                </View>
-              )}
             </Pressable>
             <View style={styles.playerTopControls}>
               <Pressable style={styles.playerIconButton} onPress={() => setVideoMenuOpen(v => !v)}>
