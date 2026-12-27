@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { View, Text, Image, Pressable, ScrollView, ActivityIndicator, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -58,6 +58,17 @@ export default function PostDetailsScreen({ route, navigation }) {
   const [commentsLoading, setCommentsLoading] = useState(false);
   const [error, setError] = useState("");
   const [showComments, setShowComments] = useState(false);
+  const scrollRef = useRef(null);
+  const performanceRef = useRef(null);
+  const openViewsGraph = () => {
+    setShowComments(false);
+    setMetric("views");
+    requestAnimationFrame(() => performanceRef.current?.measureLayout(
+      scrollRef.current,
+      (_x, y) => scrollRef.current?.scrollTo({ y: Math.max(0, y - 12), animated: true }),
+      () => {}
+    ));
+  };
 
   const loadAnalytics = useCallback(async () => {
     if (!postId) return;
@@ -126,12 +137,15 @@ export default function PostDetailsScreen({ route, navigation }) {
         </Pressable>
       </View>
 
-      <ScrollView contentContainerStyle={styles.page}>
+      <ScrollView ref={scrollRef} contentContainerStyle={styles.page}>
         <View style={styles.postCard}>
           {imageUri ? <Image source={{ uri: imageUri }} style={styles.photo} resizeMode="cover" /> : <View style={[styles.photo, styles.noPhoto]}><Ionicons name="image-outline" size={38} color="#777" /></View>}
 
           <Text style={styles.caption}>{caption}</Text>
           <Text style={styles.uploaded}>Uploaded: {post.created_at ? new Date(post.created_at).toLocaleString("en-IN", { dateStyle: "long", timeStyle: "short" }) : "Date unavailable"}</Text>
+          <Pressable onPress={openViewsGraph} accessibilityRole="button" accessibilityLabel={`Show views graph, ${totalViews} views`} style={styles.postViewsTap}>
+            <Text style={styles.metaViews}>VIEWS  {totalViews}</Text>
+          </Pressable>
 
           <View style={styles.separator} />
           <View style={styles.actionsRow}>
@@ -167,10 +181,10 @@ export default function PostDetailsScreen({ route, navigation }) {
                 )) : <Text style={styles.empty}>No comments yet.</Text>}
             </View>
           ) : (
-            <View style={styles.performance}>
+            <View ref={performanceRef} collapsable={false} style={styles.performance}>
               <View style={styles.performanceHeading}>
                 <Text style={styles.sectionTitle}>Post Performance & {metric === "views" ? "Views" : ACTIONS.find(a => a[0] === metric)?.[1] || "Views"}</Text>
-                <Text style={styles.viewsTotal}>{metric === "views" ? `Views: ${totalViews}` : countFor(metric)}</Text>
+                <Pressable onPress={metric === "views" ? openViewsGraph : undefined} disabled={metric !== "views"} hitSlop={8}><Text style={styles.viewsTotal}>{metric === "views" ? `Views: ${totalViews}` : countFor(metric)}</Text></Pressable>
               </View>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.rangeRow}>
                 {RANGES.map(([key, label]) => (
@@ -205,6 +219,8 @@ const styles = StyleSheet.create({
   noPhoto: { alignItems: "center", justifyContent: "center" },
   caption: { color: "#f4f4f4", fontSize: 16, lineHeight: 22, marginTop: 15, fontWeight: "500" },
   uploaded: { color: "#999", fontSize: 13, marginTop: 9, marginBottom: 15 },
+  postViewsTap: { alignSelf: "flex-start", paddingVertical: 5, marginBottom: 4 },
+  metaViews: { color: "#fff", fontSize: 21, lineHeight: 27, fontWeight: "700" },
   separator: { height: 1, backgroundColor: "#343434", marginVertical: 13 },
   actionsRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   action: { flex: 1, alignItems: "center", minWidth: 0, paddingVertical: 2 },
