@@ -191,7 +191,7 @@ export default function PostDetailsScreen({ route, navigation }) {
             <View ref={performanceRef} collapsable={false} style={styles.performance}>
               <View style={styles.performanceHeading}>
                 <Text style={styles.sectionTitle}>Post Performance & {metric === "views" ? "Views" : ACTIONS.find(a => a[0] === metric)?.[1] || "Views"}</Text>
-                <Pressable onPress={metric === "views" ? openViewsGraph : undefined} disabled={metric !== "views"} hitSlop={8}><Text style={styles.viewsTotal}>{metric === "views" ? `Views: ${totalViews}` : countFor(metric)}</Text></Pressable>
+                <Pressable onPress={openViewsGraph} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Show views graph, ${totalViews} views`}><Text style={styles.viewsTotal}>{`Views: ${totalViews}`}</Text></Pressable>
               </View>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.rangeRow}>
                 {RANGES.map(([key, label]) => (
