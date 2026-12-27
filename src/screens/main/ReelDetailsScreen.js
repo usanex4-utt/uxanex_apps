@@ -1,10 +1,14 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { View, Text, Image, Pressable, ScrollView, ActivityIndicator, StyleSheet, Modal } from "react-native";
+import { View, Text, Image, Pressable, ScrollView, ActivityIndicator, StyleSheet, Modal, Alert, Share, Platform } from "react-native";
+import * as Clipboard from "expo-clipboard";
+import * as FileSystem from "expo-file-system";
+import * as MediaLibrary from "expo-media-library";
 import { Video, ResizeMode } from "expo-av";
 import { BlurView } from "expo-blur";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { api, getSessionToken } from "../../api/client";
+import { EP } from "../../api/endpoints";
 
 const CPP_API = "https://utanexa-cpp-api-204j.onrender.com";
 const ACTIONS = [
@@ -69,6 +73,9 @@ export default function ReelDetailsScreen({ route, navigation }) {
   const [error, setError] = useState("");
   const [showComments, setShowComments] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
+  const [hideCounts, setHideCounts] = useState(!!post.hide_counts);
+  const [disableDownloads, setDisableDownloads] = useState(!!post.disable_download);
+  const [downloading, setDownloading] = useState(false);
   const [showVideo, setShowVideo] = useState(false);
   const [videoPlaying, setVideoPlaying] = useState(false);
   const [videoMenuOpen, setVideoMenuOpen] = useState(false);
@@ -93,16 +100,143 @@ export default function ReelDetailsScreen({ route, navigation }) {
       () => {}
     ));
   };
+  const isOwner = !!(route.params?.isOwner || post.is_owner || post.is_mine);
   const reelMenuItems = [
     ["share-outline", "Share"],
-    ["create-outline", "Edit Reel"],
+    ...(isOwner ? [["create-outline", "Edit Reel"]] : []),
     ["expand-outline", "View Full Screen"],
-    ["lock-closed-outline", "Turn Off Downloading"],
+    ...(isOwner ? [[disableDownloads ? "lock-open-outline" : "lock-closed-outline", disableDownloads ? "Allow Downloading" : "Turn Off Downloading"]] : []),
     ["download-outline", "Download Reel"],
-    ["eye-off-outline", "Hide Count"],
+    ...(isOwner ? [[hideCounts ? "eye-outline" : "eye-off-outline", hideCounts ? "Show Count" : "Hide Count"]] : []),
     ["link-outline", "Copy Link"],
-    ["trash-outline", "Delete Reel"],
+    ...(isOwner ? [["trash-outline", "Delete Reel"]] : []),
   ];
+
+  const getReelLink = () => post.share_url || post.url || videoUri || `https://uxanexapps.vercel.app/reels/${encodeURIComponent(String(postId || ""))}`;
+
+  const handleReelMenuAction = async (label) => {
+    setShowMenu(false);
+    try {
+      if (label === "Share") {
+        await Share.share({ message: `Check out this Reel on UtaNexa: ${getReelLink()}` });
+        return;
+      }
+      if (label === "Copy Link") {
+        await Clipboard.setStringAsync(getReelLink());
+        Alert.alert("Copied", "Reel link copied.");
+        return;
+      }
+      if (label === "View Full Screen") {
+        if (!videoUri) {
+          Alert.alert("Unavailable", "This Reel has no playable video.");
+          return;
+        }
+        setShowVideo(true);
+        setVideoPlaying(true);
+        return;
+      }
+      if (label === "Edit Reel") {
+        if (!isOwner) throw new Error("Only the Reel owner can edit this Reel.");
+        navigation.navigate("MyReelEditor", { reel: post });
+        return;
+      }
+      if (label === "Turn Off Downloading" || label === "Allow Downloading") {
+        if (!isOwner) throw new Error("Only the Reel owner can change this setting.");
+        const next = !disableDownloads;
+        const data = await api(EP.reelDownloadPreference(postId), {
+          method: "PATCH",
+          body: { disable_download: next },
+        });
+        if (!data?.success) throw new Error("Download setting could not be saved.");
+        setDisableDownloads(!!data.disable_download);
+        Alert.alert("Download setting", next ? "Downloading is turned off." : "Downloading is allowed.");
+        return;
+      }
+      if (label === "Hide Count" || label === "Show Count") {
+        if (!isOwner) throw new Error("Only the Reel owner can change count visibility.");
+        const next = !hideCounts;
+        const data = await api(EP.reelPreferences, {
+          method: "PATCH",
+          body: { hide_reel_counts: next },
+        });
+        if (!data?.success) throw new Error("Count visibility could not be saved.");
+        setHideCounts(next);
+        Alert.alert("Count visibility", next ? "Reel counts are now hidden." : "Reel counts are now visible.");
+        return;
+      }
+      if (label === "Download Reel") {
+        if (!postId || downloading) return;
+        if (disableDownloads && !isOwner) throw new Error("The owner has turned off Reel downloads.");
+        setDownloading(true);
+        const request = await api(EP.reelDownload(postId), { method: "POST" });
+        if (!request?.success) throw new Error(request?.detail || "Download request failed.");
+        let downloadUrl = request.download_url;
+        let filename = request.filename || `utanexa-reel-${postId}.mp4`;
+        if (request.status === "pending") {
+          if (!request.download_id) throw new Error("Download ID was not returned.");
+          let ready = false;
+          for (let attempt = 0; attempt < 60; attempt++) {
+            await new Promise(resolve => setTimeout(resolve, 2000));
+            const status = await api(EP.reelDownloadStatus(request.download_id));
+            if (status.status === "completed" && status.download_url) {
+              downloadUrl = status.download_url;
+              filename = status.filename || filename;
+              ready = true;
+              break;
+            }
+            if (status.status === "failed") throw new Error(status.error || "Reel processing failed.");
+          }
+          if (!ready) throw new Error("Download is taking longer than expected. Please try again.");
+        }
+        if (!downloadUrl) throw new Error("Download URL was not received.");
+        if (Platform.OS === "web") {
+          const response = await fetch(downloadUrl);
+          if (!response.ok) throw new Error("Could not download Reel.");
+          const blob = await response.blob();
+          const blobUrl = URL.createObjectURL(blob);
+          const anchor = document.createElement("a");
+          anchor.href = blobUrl;
+          anchor.download = filename;
+          document.body.appendChild(anchor);
+          anchor.click();
+          document.body.removeChild(anchor);
+          setTimeout(() => URL.revokeObjectURL(blobUrl), 3000);
+        } else {
+          const permission = await MediaLibrary.requestPermissionsAsync();
+          if (!permission.granted) throw new Error("Allow gallery access to save the Reel.");
+          const directory = FileSystem.cacheDirectory || FileSystem.documentDirectory;
+          if (!directory) throw new Error("Device storage is unavailable.");
+          const result = await FileSystem.downloadAsync(downloadUrl, `${directory}${filename}`);
+          if (result.status !== 200) throw new Error("Reel download failed.");
+          const asset = await MediaLibrary.createAssetAsync(result.uri);
+          await MediaLibrary.createAlbumAsync("UtaNexa", asset, false).catch(async () => {
+            const album = await MediaLibrary.getAlbumAsync("UtaNexa");
+            if (album) await MediaLibrary.addAssetsToAlbumAsync([asset], album, false);
+          });
+        }
+        Alert.alert("Download complete", "Reel saved successfully.");
+        return;
+      }
+      if (label === "Delete Reel") {
+        if (!isOwner) throw new Error("Only the Reel owner can delete this Reel.");
+        Alert.alert("Delete Reel?", "This Reel will be permanently deleted. This cannot be undone.", [
+          { text: "Cancel", style: "cancel" },
+          { text: "Delete", style: "destructive", onPress: async () => {
+            try {
+              await api(EP.reelDelete(postId), { method: "DELETE" });
+              navigation.goBack();
+            } catch (error) {
+              Alert.alert("Delete failed", error.message || "Please try again.");
+            }
+          }},
+        ]);
+      }
+    } catch (error) {
+      Alert.alert("Reel action failed", error?.message || "Please try again.");
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   const loadAnalytics = useCallback(async () => {
     if (!postId) return;
@@ -182,7 +316,7 @@ export default function ReelDetailsScreen({ route, navigation }) {
           <View style={styles.menuPanel}>
             <ScrollView showsVerticalScrollIndicator={false}>
               {reelMenuItems.map(([icon, label]) => (
-                <Pressable key={label} style={styles.menuOption} onPress={() => setShowMenu(false)}>
+                <Pressable key={label} style={styles.menuOption} disabled={downloading && label === "Download Reel"} onPress={() => handleReelMenuAction(label)}>
                   <Ionicons name={icon} size={23} color={label === "Delete Reel" ? "#ef6666" : "#eee"} />
                   <Text style={[styles.menuOptionText, label === "Delete Reel" && styles.deleteOptionText]}>{label}</Text>
                 </Pressable>
