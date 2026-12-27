@@ -53,6 +53,7 @@ export default function PostDetailsScreen({ route, navigation }) {
   const [metric, setMetric] = useState("views");
   const [range, setRange] = useState("all");
   const [analytics, setAnalytics] = useState(null);
+  const [viewsCount, setViewsCount] = useState(() => Number(post.views_count ?? post.view_count ?? post.views ?? 0));
   const [comments, setComments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [commentsLoading, setCommentsLoading] = useState(false);
@@ -85,6 +86,10 @@ export default function PostDetailsScreen({ route, navigation }) {
       const data = await response.json();
       if (!response.ok) throw new Error(data.detail || "Analytics could not be loaded");
       setAnalytics(data);
+      const reportedViews = data?.summary?.views ?? data?.views ?? data?.total_views;
+      if (reportedViews !== undefined && reportedViews !== null && Number.isFinite(Number(reportedViews))) {
+        setViewsCount(Number(reportedViews));
+      }
     } catch (e) {
       setError(e.message || "Analytics unavailable");
       setAnalytics(null);
@@ -125,7 +130,7 @@ export default function PostDetailsScreen({ route, navigation }) {
   const caption = post.title || post.caption || post.content || "Post";
   const summary = analytics?.summary || {};
   const countFor = key => Number(summary[key] ?? post[`${key}_count`] ?? (key === "likes" ? post.like_count : key === "comments" ? post.comment_count : 0) ?? 0).toLocaleString("en-IN");
-  const totalViews = Number(summary.views ?? analytics?.views ?? 0).toLocaleString("en-IN");
+  const totalViews = Number(viewsCount).toLocaleString("en-IN");
 
   return (
     <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
