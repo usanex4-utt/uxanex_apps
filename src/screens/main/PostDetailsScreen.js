@@ -4,7 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { api, getSessionToken } from "../../api/client";
 
-const CPP_API = "https://utanexa-cpp-api.onrender.com";
+const CPP_API = "https://utanexa-cpp-api-204j.onrender.com";
 const METRICS = [
   ["views", "Views", "eye-outline"],
   ["likes", "Like", "heart-outline"],
