@@ -426,6 +426,8 @@ export default function ReelDetailsScreen({ route, navigation }) {
           <View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { backgroundColor: "rgba(0,0,0,0.94)" }]} />
           <FlatList
             ref={videoListRef}
+            style={StyleSheet.absoluteFillObject}
+            contentContainerStyle={{ flexGrow: 1 }}
             data={reelSequence}
             extraData={fullScreenIndex}
             keyExtractor={(item, index) => String(item?.id || index)}
@@ -463,8 +465,8 @@ export default function ReelDetailsScreen({ route, navigation }) {
             renderItem={({ item, index }) => {
               const source = item?.video_url || item?.processed_video_url;
               return (
-                <View style={{ height: fullScreenHeight, width: "100%", alignItems: "center", justifyContent: "center" }}>
-                  <View style={styles.videoPlayer}>
+                <View style={{ height: fullScreenHeight, width: "100%", flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#080808" }}>
+                  <View style={[styles.videoPlayer, { height: Math.min(fullScreenHeight * 0.82, 760), width: Math.min(Dimensions.get("window").width * 0.88, (Math.min(fullScreenHeight * 0.82, 760)) * 9 / 16) }]}>
                     {source ? (
                       <Video
                         source={{ uri: source }}
