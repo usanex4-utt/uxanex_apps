@@ -110,7 +110,7 @@ export default function PostDetailsScreen({ route, navigation }) {
         </Pressable>
         <Text style={styles.headerTitle}>Post Details</Text>
         <Pressable onPress={() => {}} hitSlop={10} style={styles.headerSide}>
-          <Ionicons name="ellipsis-horizontal" size={23} color="#fff" />
+          <View style={styles.menuLines}><View style={styles.menuLineLong} /><View style={styles.menuLineMedium} /><View style={styles.menuLineShort} /></View>
         </Pressable>
       </View>
 
@@ -182,6 +182,10 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: "#090909" },
   header: { height: 54, paddingHorizontal: 17, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   headerSide: { width: 34, alignItems: "center", justifyContent: "center" },
+  menuLines: { width: 24, height: 22, alignItems: "flex-end", justifyContent: "center", gap: 4 },
+  menuLineLong: { width: 24, height: 2, borderRadius: 2, backgroundColor: "#fff" },
+  menuLineMedium: { width: 17, height: 2, borderRadius: 2, backgroundColor: "#fff" },
+  menuLineShort: { width: 12, height: 2, borderRadius: 2, backgroundColor: "#fff" },
   headerTitle: { color: "#fff", fontSize: 17, fontWeight: "600" },
   page: { paddingHorizontal: 15, paddingTop: 8, paddingBottom: 34 },
   postCard: { borderWidth: 0, borderColor: "transparent", borderRadius: 20, padding: 15, backgroundColor: "#111" },
