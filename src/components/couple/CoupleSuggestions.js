@@ -10,17 +10,17 @@ export function SuggestionsStrip({ suggestions, accent, onPick, onClose }) {
       <View className="flex-row items-center justify-between mb-2 px-0.5">
         <View className="flex-row items-center">
           <Ionicons name="sparkles" size={13} color={accent} />
-          <Text className="text-[#968b98] text-[12px] font-semibold ml-1.5">Suggestions</Text>
+          <Text className="text-[#A5ADBA] text-[12px] font-semibold ml-1.5">Suggestions</Text>
         </View>
-        <Pressable onPress={onClose} hitSlop={10} className="w-6 h-6 rounded-full bg-black/5 items-center justify-center">
-          <Ionicons name="close" size={14} color="#968b98" />
+        <Pressable onPress={onClose} hitSlop={10} className="w-6 h-6 rounded-full bg-white/8 items-center justify-center">
+          <Ionicons name="close" size={14} color="#A5ADBA" />
         </Pressable>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
         {suggestions.map((s, i) => (
           <Pressable key={i} onPress={() => onPick(s)}
-            className="px-4 py-2.5 rounded-2xl bg-white border active:opacity-70" style={{ borderColor: accent }}>
-            <Text className="text-[#382b3b] text-[13px]">{s}</Text>
+            className="px-4 py-2.5 rounded-2xl bg-[#171C25] border active:opacity-70" style={{ borderColor: accent }}>
+            <Text className="text-[#E6EAF0] text-[13px]">{s}</Text>
           </Pressable>
         ))}
       </ScrollView>
@@ -31,14 +31,14 @@ export function SuggestionsStrip({ suggestions, accent, onPick, onClose }) {
 export function CoupleAssistantModal({ visible, onClose, accent, onAction }) {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable className="flex-1 bg-black/50 justify-center px-6" onPress={onClose}>
-        <Pressable className="bg-white rounded-[28px] p-5" onPress={() => {}}>
+      <Pressable className="flex-1 bg-black/65 justify-center px-6" onPress={onClose}>
+        <Pressable className="bg-[#151922] border border-white/10 rounded-[28px] p-5" onPress={() => {}}>
           <View className="items-center mb-4">
             <View className="w-14 h-14 rounded-full items-center justify-center mb-3" style={{ backgroundColor: `${accent}1F` }}>
               <Ionicons name="sparkles" size={26} color={accent} />
             </View>
-            <Text className="text-[#382b3b] text-[20px] font-extrabold tracking-tight">Couple assistant</Text>
-            <Text className="text-[#968b98] text-[12px] mt-1">What would you like help with?</Text>
+            <Text className="text-[#F2F4F8] text-[20px] font-extrabold tracking-tight">Couple assistant</Text>
+            <Text className="text-[#A5ADBA] text-[12px] mt-1">What would you like help with?</Text>
           </View>
           <View className="gap-2.5">
             {AI_ACTIONS.map(([k, l, d, ic]) => (
@@ -49,8 +49,8 @@ export function CoupleAssistantModal({ visible, onClose, accent, onAction }) {
                   <Ionicons name={ic} size={20} color="#fff" />
                 </View>
                 <View className="flex-1 ml-3">
-                  <Text className="text-[#382b3b] text-[14px] font-bold">{l}</Text>
-                  <Text className="text-[#968b98] text-[11px] mt-0.5">{d}</Text>
+                  <Text className="text-[#F2F4F8] text-[14px] font-bold">{l}</Text>
+                  <Text className="text-[#A5ADBA] text-[11px] mt-0.5">{d}</Text>
                 </View>
                 <Ionicons name="chevron-forward" size={16} color={accent} />
               </Pressable>
