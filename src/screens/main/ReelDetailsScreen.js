@@ -356,7 +356,7 @@ const styles = StyleSheet.create({
   playerTopControls: { position: "absolute", top: 10, left: 10, right: 10, zIndex: 3, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   playerIconButton: { width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.62)" },
   videoTapSurface: { ...StyleSheet.absoluteFillObject, zIndex: 1, alignItems: "center", justifyContent: "center" },
-  centerPlayIcon: { width: 64, height: 64, borderRadius: 32, backgroundColor: "rgba(0,0,0,0.48)", alignItems: "center", justifyContent: "center" },
+  centerPlayIcon: { position: "absolute", top: 10, left: 10, width: 42, height: 42, borderRadius: 21, backgroundColor: "rgba(0,0,0,0.62)", alignItems: "center", justifyContent: "center" },
   playerBottomControls: { position: "absolute", bottom: 12, left: 12, right: 12, zIndex: 3 },
   videoTimeRow: { flexDirection: "row", justifyContent: "space-between", marginTop: 2 },
   videoTime: { color: "#fff", fontSize: 10, fontVariant: ["tabular-nums"], textShadowColor: "#000", textShadowRadius: 3 },
