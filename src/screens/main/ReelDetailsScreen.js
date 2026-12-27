@@ -511,7 +511,7 @@ const styles = StyleSheet.create({
   deleteConfirmIcon: { width: 52, height: 52, borderRadius: 26, backgroundColor: "rgba(255,100,100,0.12)", alignItems: "center", justifyContent: "center", marginBottom: 14 },
   deleteConfirmTitle: { color: "#fff", fontSize: 17, fontWeight: "700" },
   deleteConfirmMessage: { color: "#c4c4c4", fontSize: 13, lineHeight: 19, marginTop: 7 },
-  deleteConfirmActions: { flexDirection: "row", justifyContent: "flex-end", gap: 8, marginTop: 16 },
+  deleteConfirmActions: { flexDirection: "row", justifyContent: "space-between", gap: 8, marginTop: 16 },
   deleteCancelButton: { minWidth: 88, paddingHorizontal: 16, height: 42, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: "#353535" },
   deleteCancelText: { color: "#eee", fontSize: 14, fontWeight: "600" },
   deleteConfirmButton: { minWidth: 86, paddingHorizontal: 13, height: 38, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: "#b83d48" },
