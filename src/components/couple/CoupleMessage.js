@@ -27,7 +27,7 @@ export default function CoupleMessage({ item, user, accent, isMine }) {
     <View
       className={`max-w-[80%] rounded-[22px] overflow-hidden ${hasMedia && !item?.content ? "p-1" : "px-4 pt-2.5 pb-2"} ${isMine ? "rounded-br-md" : "rounded-bl-md"} ${isPending ? "opacity-70" : ""}`}
       style={{
-        backgroundColor: isMine ? "rgba(31,105,205,0.96)" : "#202630",
+        backgroundColor: isMine ? "rgba(31,105,205,0.96)" : "#191F29",
         borderWidth: 1,
         borderColor: isMine ? "rgba(135,190,255,0.55)" : "rgba(255,255,255,0.10)",
         shadowColor: "#000",
