@@ -79,6 +79,17 @@ export default function ReelDetailsScreen({ route, navigation }) {
   const [videoDuration, setVideoDuration] = useState(0);
   const [videoTrackWidth, setVideoTrackWidth] = useState(1);
   const videoRef = useRef(null);
+  const scrollRef = useRef(null);
+  const performanceRef = useRef(null);
+  const openViewsGraph = () => {
+    setShowComments(false);
+    setMetric("views");
+    requestAnimationFrame(() => performanceRef.current?.measureLayout(
+      scrollRef.current,
+      (_x, y) => scrollRef.current?.scrollTo({ y: Math.max(0, y - 12), animated: true }),
+      () => {}
+    ));
+  };
   const reelMenuItems = [
     ["share-outline", "Share"],
     ["create-outline", "Edit Reel"],
@@ -174,7 +185,7 @@ export default function ReelDetailsScreen({ route, navigation }) {
         </View>
       </Modal>
 
-      <ScrollView contentContainerStyle={styles.page}>
+      <ScrollView ref={scrollRef} contentContainerStyle={styles.page}>
         <View style={styles.postCard}>
           <View style={styles.reelSummaryRow}>
             <View style={styles.reelMediaColumn}>
@@ -198,7 +209,7 @@ export default function ReelDetailsScreen({ route, navigation }) {
               <View style={styles.metaDivider} />
               <View style={styles.metaBlock}>
                 <Text style={styles.metaLabel}>VIEWS</Text>
-                <Text style={styles.metaViews}>{totalViews}</Text>
+                <Pressable onPress={openViewsGraph} accessibilityRole="button" accessibilityLabel={`Show views graph, ${totalViews} views`} hitSlop={10}><Text style={styles.metaViews}>{totalViews}</Text></Pressable>
               </View>
             </View>
           </View>
@@ -237,10 +248,10 @@ export default function ReelDetailsScreen({ route, navigation }) {
                 )) : <Text style={styles.empty}>No comments yet.</Text>}
             </View>
           ) : (
-            <View style={styles.performance}>
+            <View ref={performanceRef} collapsable={false} style={styles.performance}>
               <View style={styles.performanceHeading}>
                 <Text style={styles.sectionTitle}>Reel Performance & {metric === "views" ? "Views" : ACTIONS.find(a => a[0] === metric)?.[1] || "Views"}</Text>
-                <Text style={styles.viewsTotal}>{metric === "views" ? `Views: ${totalViews}` : countFor(metric)}</Text>
+                <Pressable onPress={metric === "views" ? openViewsGraph : undefined} disabled={metric !== "views"} hitSlop={8}><Text style={styles.viewsTotal}>{metric === "views" ? `Views: ${totalViews}` : countFor(metric)}</Text></Pressable>
               </View>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.rangeRow}>
                 {RANGES.map(([key, label]) => (
