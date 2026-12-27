@@ -184,7 +184,7 @@ const styles = StyleSheet.create({
   headerSide: { width: 34, alignItems: "center", justifyContent: "center" },
   headerTitle: { color: "#fff", fontSize: 17, fontWeight: "600" },
   page: { paddingHorizontal: 15, paddingTop: 8, paddingBottom: 34 },
-  postCard: { borderWidth: 1, borderColor: "#343434", borderRadius: 20, padding: 15, backgroundColor: "#111" },
+  postCard: { borderWidth: 0, borderColor: "transparent", borderRadius: 20, padding: 15, backgroundColor: "#111" },
   photo: { width: "100%", aspectRatio: 1.14, borderRadius: 15, backgroundColor: "#1b1b1b" },
   noPhoto: { alignItems: "center", justifyContent: "center" },
   caption: { color: "#f4f4f4", fontSize: 16, lineHeight: 22, marginTop: 15, fontWeight: "500" },
