@@ -67,6 +67,7 @@ import FollowersScreen from "../screens/main/FollowersScreen";
 import ProfileReelsViewerScreen from "../screens/main/ProfileReelsViewerScreen";
 import MyReelEditorScreen from "../screens/main/MyReelEditorScreen";
 import ReelAnalysisScreen from "../screens/main/ReelAnalysisScreen";
+import PostDetailsScreen from "../screens/main/PostDetailsScreen";
 import CreatorComingSoonScreen from "../screens/main/CreatorComingSoonScreen";
 
 // DETAIL SCREENS
@@ -312,6 +313,7 @@ function MainNavigation() {
       />
       <MainStack.Screen name="MyReelEditor" component={MyReelEditorScreen} />
       <MainStack.Screen name="ReelAnalysis" component={ReelAnalysisScreen} />
+      <MainStack.Screen name="PostDetails" component={PostDetailsScreen} />
       <MainStack.Screen name="Settings" component={SettingsScreen} />
       <MainStack.Screen
         name="Camera"
