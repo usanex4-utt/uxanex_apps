@@ -12,6 +12,7 @@ const ACTIONS = [
   ["repost", "Reposts", "repeat-outline"],
   ["save", "Saved", "bookmark-outline"],
   ["share", "Shares", "share-social-outline"],
+  ["boost", "Boost", "trending-up-outline"],
 ];
 const RANGES = [["all", "Since upload"], ["7", "7 days"], ["30", "30 days"], ["90", "90 days"]];
 
@@ -149,15 +150,33 @@ export default function ReelDetailsScreen({ route, navigation }) {
 
       <ScrollView contentContainerStyle={styles.page}>
         <View style={styles.postCard}>
-          {videoUri ? <Video source={{ uri: videoUri }} style={styles.photo} resizeMode={ResizeMode.CONTAIN} useNativeControls shouldPlay={false} isLooping={false} /> : imageUri ? <Image source={{ uri: imageUri }} style={styles.photo} resizeMode="cover" /> : <View style={[styles.photo, styles.noPhoto]}><Ionicons name="videocam-outline" size={38} color="#777" /></View>}
-
-          <Text style={styles.caption}>{caption}</Text>
-          <Text style={styles.uploaded}>Uploaded: {post.created_at ? new Date(post.created_at).toLocaleString("en-IN", { dateStyle: "long", timeStyle: "short" }) : "Date unavailable"}</Text>
+          <View style={styles.reelSummaryRow}>
+            <View style={styles.reelMediaColumn}>
+              {videoUri ? <Video source={{ uri: videoUri }} style={styles.photo} resizeMode={ResizeMode.CONTAIN} useNativeControls shouldPlay={false} isLooping={false} /> : imageUri ? <Image source={{ uri: imageUri }} style={styles.photo} resizeMode="cover" /> : <View style={[styles.photo, styles.noPhoto]}><Ionicons name="videocam-outline" size={30} color="#777" /></View>}
+            </View>
+            <View style={styles.reelMetaColumn}>
+              <View style={styles.metaBlock}>
+                <Text style={styles.metaLabel}>CAPTION</Text>
+                <Text style={styles.caption}>{caption}</Text>
+              </View>
+              <View style={styles.metaDivider} />
+              <View style={styles.metaBlock}>
+                <Text style={styles.metaLabel}>UPLOADED</Text>
+                <Text style={styles.metaValue}>{post.created_at ? new Date(post.created_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "Date unavailable"}</Text>
+              </View>
+              <View style={styles.metaDivider} />
+              <View style={styles.metaBlock}>
+                <Text style={styles.metaLabel}>VIEWS</Text>
+                <Text style={styles.metaViews}>{totalViews}</Text>
+              </View>
+            </View>
+          </View>
 
           <View style={styles.separator} />
           <View style={styles.actionsRow}>
             {ACTIONS.map(([key, label, icon]) => (
               <Pressable key={key} style={styles.action} onPress={() => {
+                if (key === "boost") return; // Boost is display-only until its feature is implemented.
                 if (key === "comments") {
                   setShowComments(true);
                   return;
@@ -230,10 +249,17 @@ const styles = StyleSheet.create({
   deleteOptionText: { color: "#ff7777" },
   page: { paddingHorizontal: 15, paddingTop: 8, paddingBottom: 34 },
   postCard: { borderWidth: 0, borderColor: "transparent", borderRadius: 20, padding: 15, backgroundColor: "#111" },
-  photo: { width: "100%", aspectRatio: 1.14, borderRadius: 15, backgroundColor: "#1b1b1b" },
+  reelSummaryRow: { flexDirection: "row", alignItems: "stretch", gap: 13 },
+  reelMediaColumn: { width: "38%" },
+  photo: { width: "100%", aspectRatio: 0.52, borderRadius: 12, backgroundColor: "#1b1b1b" },
   noPhoto: { alignItems: "center", justifyContent: "center" },
-  caption: { color: "#f4f4f4", fontSize: 16, lineHeight: 22, marginTop: 15, fontWeight: "500" },
-  uploaded: { color: "#999", fontSize: 13, marginTop: 9, marginBottom: 15 },
+  reelMetaColumn: { flex: 1, justifyContent: "space-between", minWidth: 0, paddingVertical: 2 },
+  metaBlock: { gap: 5 },
+  metaLabel: { color: "#888", fontSize: 9, letterSpacing: 0.8, fontWeight: "700" },
+  caption: { color: "#f4f4f4", fontSize: 14, lineHeight: 19, fontWeight: "500" },
+  metaValue: { color: "#c7c7c7", fontSize: 11, lineHeight: 15 },
+  metaViews: { color: "#fff", fontSize: 23, lineHeight: 28, fontWeight: "700" },
+  metaDivider: { height: 1, backgroundColor: "#303030", marginVertical: 7 },
   separator: { height: 1, backgroundColor: "#343434", marginVertical: 13 },
   actionsRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   action: { flex: 1, alignItems: "center", minWidth: 0, paddingVertical: 2 },
