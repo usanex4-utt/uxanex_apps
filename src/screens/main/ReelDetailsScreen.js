@@ -79,6 +79,8 @@ export default function ReelDetailsScreen({ route, navigation }) {
   const [videoDuration, setVideoDuration] = useState(0);
   const [videoTrackWidth, setVideoTrackWidth] = useState(1);
   const videoRef = useRef(null);
+  const detailsScrollRef = useRef(null);
+  const graphOffset = useRef(0);
   const scrollRef = useRef(null);
   const performanceRef = useRef(null);
   const openViewsGraph = () => {
