@@ -581,7 +581,7 @@ export default function ProfileGrid({
   const onPressItem = useCallback(
     (item) => {
       if (activeTab === "posts") {
-        setSelectedPost(item);
+        setSelectedPost(null);
         setPostMenuVisible(false);
         onPressPost?.(item);
       } else {
