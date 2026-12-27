@@ -70,6 +70,7 @@ export default function ReelDetailsScreen({ route, navigation }) {
     return found >= 0 ? found : 0;
   });
   const fullScreenHeight = Dimensions.get("window").height;
+  const videoListRef = useRef(null);
   const [metric, setMetric] = useState("views");
   const [range, setRange] = useState("all");
   const [analytics, setAnalytics] = useState(null);
@@ -422,15 +423,30 @@ export default function ReelDetailsScreen({ route, navigation }) {
 
       {showVideo && (
         <View style={styles.videoOverlay}>
-          <BlurView intensity={85} tint="dark" style={StyleSheet.absoluteFillObject} />
+          <View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { backgroundColor: "rgba(0,0,0,0.94)" }]} />
           <FlatList
+            ref={videoListRef}
             data={reelSequence}
+            extraData={fullScreenIndex}
             keyExtractor={(item, index) => String(item?.id || index)}
             initialScrollIndex={fullScreenIndex}
+            initialNumToRender={Math.min(3, reelSequence.length)}
+            maxToRenderPerBatch={2}
+            updateCellsBatchingPeriod={16}
+            windowSize={3}
+            removeClippedSubviews={false}
             getItemLayout={(_, index) => ({ length: fullScreenHeight, offset: fullScreenHeight * index, index })}
+            onScrollToIndexFailed={({ index }) => {
+              setTimeout(() => {
+                try { videoListRef.current?.scrollToIndex({ index, animated: false }); } catch (_) {}
+              }, 80);
+            }}
             pagingEnabled
             showsVerticalScrollIndicator={false}
             decelerationRate="fast"
+            snapToInterval={fullScreenHeight}
+            snapToAlignment="start"
+            disableIntervalMomentum
             onMomentumScrollEnd={(event) => {
               const nextIndex = Math.max(0, Math.min(reelSequence.length - 1, Math.round(event.nativeEvent.contentOffset.y / fullScreenHeight)));
               const nextReel = reelSequence[nextIndex];
