@@ -12,7 +12,6 @@ const ACTIONS = [
   ["repost", "Reposts", "repeat-outline"],
   ["save", "Saved", "bookmark-outline"],
   ["share", "Shares", "share-social-outline"],
-  ["boost", "Boost", "trending-up-outline"],
 ];
 const RANGES = [["all", "Since upload"], ["7", "7 days"], ["30", "30 days"], ["90", "90 days"]];
 
@@ -148,7 +147,7 @@ export default function ReelDetailsScreen({ route, navigation }) {
         <View style={styles.postCard}>
           <View style={styles.reelSummaryRow}>
             <View style={styles.reelMediaColumn}>
-              {videoUri ? <Video source={{ uri: videoUri }} style={styles.photo} resizeMode={ResizeMode.CONTAIN} useNativeControls={false} shouldPlay={false} isLooping={false} /> : imageUri ? <Image source={{ uri: imageUri }} style={styles.photo} resizeMode="cover" /> : <View style={[styles.photo, styles.noPhoto]}><Ionicons name="videocam-outline" size={30} color="#777" /></View>}
+              {videoUri ? <Video source={{ uri: videoUri }} style={styles.photo} resizeMode={ResizeMode.COVER} useNativeControls={false} shouldPlay={false} isLooping={false} /> : imageUri ? <Image source={{ uri: imageUri }} style={styles.photo} resizeMode="cover" /> : <View style={[styles.photo, styles.noPhoto]}><Ionicons name="videocam-outline" size={30} color="#777" /></View>}
             </View>
             <View style={styles.reelMetaColumn}>
               <View style={styles.metaBlock}>
@@ -172,7 +171,6 @@ export default function ReelDetailsScreen({ route, navigation }) {
           <View style={styles.actionsRow}>
             {ACTIONS.map(([key, label, icon]) => (
               <Pressable key={key} style={styles.action} onPress={() => {
-                if (key === "boost") return; // Boost is display-only until its feature is implemented.
                 if (key === "comments") {
                   setShowComments(true);
                   return;
