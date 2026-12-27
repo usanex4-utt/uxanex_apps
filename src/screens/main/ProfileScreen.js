@@ -440,18 +440,8 @@ useEffect(() => {
 const openReelInFeed = useCallback((reel) => {
   if (!reel?.id) return;
 
-  if (tab === "reels" || tab === "reposts") {
-  const activeList = tab === "reposts" ? reposts : reels;
-
-  navigation.navigate("ProfileReelsViewer", {
-    userId: uid,
-    reels: activeList,
-    startReelId: reel.id,
-    isOwner: isMe,
-    profileUser: u || {},
-  });
+  navigation.navigate("ReelDetails", { reel, isOwner: isMe, profileUser: u || {} });
   return;
-  }
 
   navigation.navigate("Tabs", {
     screen: "Reels",
