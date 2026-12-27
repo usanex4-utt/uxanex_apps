@@ -148,7 +148,7 @@ export default function ReelDetailsScreen({ route, navigation }) {
         <View style={styles.postCard}>
           <View style={styles.reelSummaryRow}>
             <View style={styles.reelMediaColumn}>
-              {videoUri ? <Video source={{ uri: videoUri }} style={styles.photo} resizeMode={ResizeMode.CONTAIN} useNativeControls shouldPlay={false} isLooping={false} /> : imageUri ? <Image source={{ uri: imageUri }} style={styles.photo} resizeMode="cover" /> : <View style={[styles.photo, styles.noPhoto]}><Ionicons name="videocam-outline" size={30} color="#777" /></View>}
+              {videoUri ? <Video source={{ uri: videoUri }} style={styles.photo} resizeMode={ResizeMode.CONTAIN} useNativeControls={false} shouldPlay={false} isLooping={false} /> : imageUri ? <Image source={{ uri: imageUri }} style={styles.photo} resizeMode="cover" /> : <View style={[styles.photo, styles.noPhoto]}><Ionicons name="videocam-outline" size={30} color="#777" /></View>}
             </View>
             <View style={styles.reelMetaColumn}>
               <View style={styles.metaBlock}>
