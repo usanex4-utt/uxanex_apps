@@ -15,18 +15,30 @@ const ACTIONS = [
 const RANGES = [["all", "Since upload"], ["7", "7 days"], ["30", "30 days"], ["90", "90 days"]];
 
 function BarGraph({ points = [] }) {
-  const max = Math.max(1, ...points.map(p => Number(p.value) || 0));
+  const maxValue = Math.max(1, ...points.map(p => Number(p.value) || 0));
+  const axisMax = Math.ceil(maxValue / 4) * 4 || 4;
+  const ticks = [axisMax, axisMax * 0.75, axisMax * 0.5, axisMax * 0.25, 0];
   if (!points.length) return <Text style={styles.empty}>No recorded activity in this period.</Text>;
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chartScroll}>
       <View style={styles.chart}>
-        {[0, 1, 2, 3].map(i => <View key={i} style={[styles.gridLine, { bottom: 24 + i * 34 }]} />)}
+        <View style={styles.chartAxis}>
+          {ticks.map((tick, i) => (
+            <Text key={i} style={[styles.axisValue, { bottom: 24 + i * 34 - 6 }]}>{Math.round(tick).toLocaleString("en-IN")}</Text>
+          ))}
+        </View>
+        {[0, 1, 2, 3, 4].map(i => <View key={i} style={[styles.gridLine, { bottom: 24 + i * 34 }]} />)}
         {points.map((point, index) => {
           const value = Number(point.value) || 0;
+          const rawDate = String(point.date || "");
+          const date = rawDate.length >= 10
+            ? new Date(rawDate + "T00:00:00").toLocaleDateString("en-IN", { day: "2-digit", month: "short" })
+            : rawDate;
           return (
             <View key={point.date || index} style={styles.barColumn}>
-              <View style={[styles.bar, { height: Math.max(3, 132 * value / max) }]} />
-              <Text style={styles.barLabel}>{String(point.date || "").slice(5)}</Text>
+              <Text style={styles.barValue}>{value.toLocaleString("en-IN")}</Text>
+              <View style={[styles.bar, { height: Math.max(3, 136 * value / axisMax) }]} />
+              <Text style={styles.barLabel}>{date}</Text>
             </View>
           );
         })}
@@ -210,11 +222,14 @@ const styles = StyleSheet.create({
   rangeText: { color: "#aaa", fontSize: 11 },
   rangeTextSelected: { color: "#f0d8ff" },
   chartScroll: { paddingTop: 8, paddingBottom: 2 },
-  chart: { minHeight: 176, flexDirection: "row", alignItems: "flex-end", paddingHorizontal: 3, paddingBottom: 24, position: "relative" },
+  chart: { minHeight: 190, flexDirection: "row", alignItems: "flex-end", paddingLeft: 38, paddingRight: 4, paddingBottom: 24, position: "relative" },
+  chartAxis: { position: "absolute", left: 0, top: 0, bottom: 24, width: 32, zIndex: 2 },
+  axisValue: { position: "absolute", left: 0, color: "#aaa", fontSize: 9, fontVariant: ["tabular-nums"] },
   gridLine: { position: "absolute", left: 0, right: 0, height: 1, backgroundColor: "#303030" },
-  barColumn: { width: 27, height: 158, marginRight: 7, alignItems: "center", justifyContent: "flex-end" },
-  bar: { width: 17, backgroundColor: "#bd69ed", borderTopLeftRadius: 3, borderTopRightRadius: 3 },
-  barLabel: { color: "#999", fontSize: 9, marginTop: 7, position: "absolute", bottom: -20 },
+  barColumn: { width: 31, height: 166, marginRight: 9, alignItems: "center", justifyContent: "flex-end" },
+  barValue: { color: "#e2e2e2", fontSize: 9, marginBottom: 4, fontVariant: ["tabular-nums"] },
+  bar: { width: 17, backgroundColor: "#bd69ed", borderTopLeftRadius: 4, borderTopRightRadius: 4 },
+  barLabel: { color: "#b5b5b5", fontSize: 9, marginTop: 7, position: "absolute", bottom: -20, textAlign: "center", width: 42 },
   empty: { color: "#929292", fontSize: 12, paddingVertical: 20 },
   note: { color: "#777", fontSize: 10, lineHeight: 15, marginTop: 10 },
   error: { color: "#ff9292", fontSize: 12, paddingVertical: 16 },
