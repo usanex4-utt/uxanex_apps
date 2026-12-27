@@ -65,6 +65,17 @@ export default function PostDetailsScreen({ route, navigation }) {
     finally { setCommentsLoading(false); }
   }, [postId]);
 
+  useEffect(() => {
+    (async () => {
+      try {
+        const token = await getSessionToken();
+        await fetch(CPP_API + "/api/posts/" + encodeURIComponent(postId) + "/view", {
+          method: "POST",
+          headers: { Accept: "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) }
+        });
+      } catch (_) { /* View tracking must not block the details page. */ }
+    })();
+  }, [postId]);
   useEffect(() => { loadAnalytics(); }, [loadAnalytics]);
   useEffect(() => { if (showComments) loadComments(); }, [showComments, loadComments]);
 
