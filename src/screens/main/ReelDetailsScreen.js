@@ -463,22 +463,6 @@ export default function ReelDetailsScreen({ route, navigation }) {
           </Pressable>
         </View>
       )}
-                  </View>
-                </View>
-              );
-            }}
-          />
-          <Pressable style={styles.videoDismiss} onPress={() => {
-            videoRef.current?.pauseAsync();
-            setVideoPlaying(false);
-            setVideoMenuOpen(false);
-            setShowVideo(false);
-            navigation.setParams({ reel: post });
-          }}>
-            <Ionicons name="close" size={28} color="#fff" />
-          </Pressable>
-        </View>
-      )}
     </SafeAreaView>
   );
 }
