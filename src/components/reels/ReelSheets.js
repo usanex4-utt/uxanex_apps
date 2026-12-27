@@ -13,6 +13,7 @@ import {
 } from "react-native";
 
 import { Ionicons } from "@expo/vector-icons";
+import * as Clipboard from "expo-clipboard";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Avatar } from "../ui";
 import { fmt } from "../../lib/fmt";
@@ -652,7 +653,7 @@ const YourReelOptionRow = ({
 );
 
 // ============================================
-// YOUR REEL OPTIONS SHEET
+// YOUR REEL OPTIONS SIDE PANEL
 // ============================================
 
 export const YourReelOptionsSheet = ({
@@ -676,127 +677,112 @@ export const YourReelOptionsSheet = ({
 }) => {
   const insets = useSafeAreaInsets();
 
+  const copyReelLink = async () => {
+    const link = reel?.share_url || reel?.url || reel?.video_url;
+    if (!link) return;
+    try {
+      await Clipboard.setStringAsync(String(link));
+      onClose?.();
+    } catch (error) {
+      console.warn("Unable to copy Reel link:", error);
+    }
+  };
+
   return (
-    <SheetShell
+    <Modal
       visible={visible}
-      onClose={onClose}
-      panelClassName="max-h-[85%] md:max-h-[80%] bg-[#101827] px-4"
+      transparent
+      animationType="fade"
+      onRequestClose={onClose}
+      statusBarTranslucent
+      supportedOrientations={[
+        "portrait",
+        "portrait-upside-down",
+        "landscape",
+        "landscape-left",
+        "landscape-right",
+      ]}
     >
-      <SheetHandle />
-
-      <View className="h-11 flex-row items-center justify-between border-b border-white/10">
-        <Text className="text-white text-[15px] sm:text-[16px] font-bold">
-          Reel Options
-        </Text>
-
-        <Pressable onPress={onClose} hitSlop={10}>
-          <Ionicons name="close" size={23} color="#cbd5e1" />
-        </Pressable>
-      </View>
-
-      {/* Quick actions */}
-      <View className="flex-row items-center justify-around py-3 border-b border-white/10">
-        <Pressable onPress={onShare} className="items-center flex-1">
-          <Ionicons name="share-social-outline" size={21} color="#dbeafe" />
-          <Text className="text-white text-[11px] mt-1">Share</Text>
-        </Pressable>
-
-        <Pressable onPress={onRepost} className="items-center flex-1">
-          <Ionicons name="repeat-outline" size={21} color="#dbeafe" />
-          <Text className="text-white text-[11px] mt-1">Repost</Text>
-        </Pressable>
-
-        <Pressable onPress={onSave} className="items-center flex-1">
-          <Ionicons name="bookmark-outline" size={21} color="#dbeafe" />
-          <Text className="text-white text-[11px] mt-1">Save</Text>
-        </Pressable>
-      </View>
-
-      {/* Scrollable settings so short screens never clip the list */}
-      <ScrollView
-        className="shrink"
-        showsVerticalScrollIndicator={false}
-        contentContainerClassName="pt-1"
-      >
-        <YourReelOptionRow
-          icon="create-outline"
-          label="Edit Reel"
-          onPress={onEdit}
+      <View className="flex-1 flex-row justify-end">
+        <Pressable
+          className="absolute inset-0 bg-black/35"
+          onPress={onClose}
         />
 
-        <View className="h-px bg-white/5" />
-
-        <YourReelOptionRow
-          icon="play-circle-outline"
-          label="Auto Scroll"
-          toggle
-          value={autoScroll}
-          onPress={onToggleAutoScroll}
-        />
-
-        <YourReelOptionRow
-          icon="scan-outline"
-          label="View Full Screen"
-          onPress={onFullScreen}
-        />
-
-        <View className="h-px bg-white/5" />
-
-        <YourReelOptionRow
-          icon="download-outline"
-          label="Turn Off Downloading"
-          toggle
-          value={disableDownloads}
-          onPress={onToggleDownloads}
-        />
-
-        {!reel?.disable_download && (
-          <Pressable
-            onPress={onDownload}
-            disabled={isDownloading}
-            className="flex-row items-center h-11"
-          >
-            <View className="w-8 items-center justify-center">
-              {isDownloading ? (
-                <ActivityIndicator size="small" color="#3b82f6" />
-              ) : (
-                <Ionicons
-                  name="cloud-download-outline"
-                  size={19}
-                  color="#cbd5e1"
-                />
-              )}
+        <Pressable
+          onPress={() => {}}
+          className="h-full w-[84%] max-w-[390px] border-l border-white/10 bg-[#101827]/90"
+          style={{
+            paddingTop: insets.top + 10,
+            paddingBottom: Math.max(insets.bottom, 14),
+          }}
+        >
+          <View className="flex-row items-center justify-between px-4 pb-4 border-b border-white/10">
+            <View className="flex-row items-center flex-1">
+              <View className="w-11 h-11 rounded-xl bg-white/10 items-center justify-center mr-3">
+                <Ionicons name="film-outline" size={23} color="#e5e7eb" />
+              </View>
+              <View className="flex-1">
+                <Text className="text-white text-[17px] font-bold">Reel Options</Text>
+                <Text className="text-white/55 text-[11px] mt-0.5">Choose an action for this reel</Text>
+              </View>
             </View>
+            <Pressable onPress={onClose} hitSlop={12} className="w-9 h-9 rounded-full bg-white/10 items-center justify-center">
+              <Ionicons name="close" size={21} color="#e5e7eb" />
+            </Pressable>
+          </View>
 
-            <Text className="flex-1 ml-3 text-[13px] font-medium text-white">
-              {isDownloading ? "Downloading..." : "Download Reel"}
-            </Text>
-          </Pressable>
-        )}
+          <ScrollView
+            className="flex-1"
+            showsVerticalScrollIndicator={false}
+            contentContainerClassName="px-4 pt-2 pb-3"
+          >
+            <YourReelOptionRow icon="share-social-outline" label="Share" onPress={onShare} />
+            <View className="h-px bg-white/10" />
+            <YourReelOptionRow icon="repeat-outline" label="Repost" onPress={onRepost} />
+            <View className="h-px bg-white/10" />
+            <YourReelOptionRow icon="bookmark-outline" label="Save" onPress={onSave} />
+            <View className="h-px bg-white/10" />
+            <YourReelOptionRow icon="create-outline" label="Edit Reel" onPress={onEdit} />
+            <View className="h-px bg-white/10" />
+            <YourReelOptionRow icon="play-circle-outline" label="Auto Scroll" toggle value={autoScroll} onPress={onToggleAutoScroll} />
+            <View className="h-px bg-white/10" />
+            <YourReelOptionRow icon="scan-outline" label="View Full Screen" onPress={onFullScreen} />
+            <View className="h-px bg-white/10" />
+            <YourReelOptionRow icon="download-outline" label="Turn Off Downloading" toggle value={disableDownloads} onPress={onToggleDownloads} />
+            {!reel?.disable_download && (
+              <>
+                <View className="h-px bg-white/10" />
+                <Pressable
+                  onPress={onDownload}
+                  disabled={isDownloading}
+                  className="flex-row items-center h-12 active:opacity-60"
+                >
+                  <View className="w-8 items-center justify-center">
+                    {isDownloading ? (
+                      <ActivityIndicator size="small" color="#cbd5e1" />
+                    ) : (
+                      <Ionicons name="cloud-download-outline" size={20} color="#e5e7eb" />
+                    )}
+                  </View>
+                  <Text className="flex-1 ml-3 text-[14px] font-semibold text-white">
+                    {isDownloading ? "Downloading..." : "Download Reel"}
+                  </Text>
+                  <Ionicons name="chevron-forward" size={16} color="#9ca3af" />
+                </Pressable>
+              </>
+            )}
+            <View className="h-px bg-white/10" />
+            <YourReelOptionRow icon="eye-off-outline" label="Hide Count" toggle value={hideCounts} onPress={onToggleHideCounts} />
+            <View className="h-px bg-white/10" />
+            <YourReelOptionRow icon="link-outline" label="Copy Link" onPress={copyReelLink} />
+          </ScrollView>
 
-        <View className="h-px bg-white/5" />
-
-        <YourReelOptionRow
-          icon="eye-off-outline"
-          label="Hide Count"
-          toggle
-          value={hideCounts}
-          onPress={onToggleHideCounts}
-        />
-      </ScrollView>
-
-      {/* Delete Reel */}
-      <View
-        className="border-t border-white/10 pt-2"
-        style={{ paddingBottom: Math.max(insets.bottom, 20) }}
-      >
-        <YourReelOptionRow
-          icon="trash-outline"
-          label="Delete Reel"
-          danger
-          onPress={onDelete}
-        />
+          <View className="px-4 pt-2 border-t border-white/10">
+            <YourReelOptionRow icon="trash-outline" label="Delete Reel" danger onPress={onDelete} />
+          </View>
+        </Pressable>
       </View>
-    </SheetShell>
+    </Modal>
   );
 };
