@@ -78,7 +78,7 @@ export default function PostDetailsScreen({ route, navigation }) {
     <View style={styles.header}>
       <Pressable onPress={() => navigation.goBack()} hitSlop={10}><Ionicons name="arrow-back" size={24} color="#fff"/></Pressable>
       <Text style={styles.headerTitle}>Post Details</Text>
-      <Pressable onPress={() => navigation.navigate("PostOptions", { post })} hitSlop={10}><Ionicons name="ellipsis-vertical" size={22} color="#fff"/></Pressable>
+      <Pressable onPress={() => navigation.goBack()} hitSlop={10}><Ionicons name="ellipsis-vertical" size={22} color="#fff"/></Pressable>
     </View>
     <ScrollView contentContainerStyle={styles.content}>
       {imageUri ? <Image source={{uri:imageUri}} style={styles.photo} resizeMode="cover"/> : null}
