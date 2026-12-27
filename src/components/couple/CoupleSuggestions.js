@@ -19,7 +19,7 @@ export function SuggestionsStrip({ suggestions, accent, onPick, onClose }) {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
         {suggestions.map((s, i) => (
           <Pressable key={i} onPress={() => onPick(s)}
-            className="px-4 py-2.5 rounded-2xl bg-[#171C25] border active:opacity-70" style={{ borderColor: accent }}>
+            className="px-4 py-2.5 rounded-2xl bg-[#121720] border active:opacity-70" style={{ borderColor: accent }}>
             <Text className="text-[#E6EAF0] text-[13px]">{s}</Text>
           </Pressable>
         ))}
@@ -32,7 +32,7 @@ export function CoupleAssistantModal({ visible, onClose, accent, onAction }) {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable className="flex-1 bg-black/65 justify-center px-6" onPress={onClose}>
-        <Pressable className="bg-[#151922] border border-white/10 rounded-[28px] p-5" onPress={() => {}}>
+        <Pressable className="bg-[#10141B] border border-white/10 rounded-[28px] p-5" onPress={() => {}}>
           <View className="items-center mb-4">
             <View className="w-14 h-14 rounded-full items-center justify-center mb-3" style={{ backgroundColor: `${accent}1F` }}>
               <Ionicons name="sparkles" size={26} color={accent} />
