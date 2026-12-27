@@ -1,30 +1,38 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { View, Text, Image, Pressable, ScrollView, ActivityIndicator, TextInput, StyleSheet } from "react-native";
+import React, { useCallback, useEffect, useState } from "react";
+import { View, Text, Image, Pressable, ScrollView, ActivityIndicator, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { api, getSessionToken } from "../../api/client";
 
 const CPP_API = "https://utanexa-cpp-api-204j.onrender.com";
-const METRICS = [
-  ["views", "Views", "eye-outline"],
+const ACTIONS = [
   ["likes", "Like", "heart-outline"],
-  ["share", "Share", "paper-plane-outline"],
-  ["comments", "Comment", "chatbubble-outline"],
-  ["repost", "Repost", "repeat-outline"],
-  ["save", "Save", "bookmark-outline"],
+  ["comments", "Comments", "chatbubble-outline"],
+  ["repost", "Reposts", "repeat-outline"],
+  ["save", "Saved", "bookmark-outline"],
+  ["share", "Shares", "share-social-outline"],
 ];
-const RANGES = [["all","Since upload"],["7","7 days"],["30","30 days"],["90","90 days"]];
+const RANGES = [["all", "Since upload"], ["7", "7 days"], ["30", "30 days"], ["90", "90 days"]];
 
 function BarGraph({ points = [] }) {
   const max = Math.max(1, ...points.map(p => Number(p.value) || 0));
-  if (!points.length) return <Text style={styles.muted}>No recorded activity in this period.</Text>;
-  return <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chart}>
-    {points.map((p, i) => <View key={p.date || i} style={styles.barWrap}>
-      <Text style={styles.barValue}>{Number(p.value || 0).toLocaleString("en-IN")}</Text>
-      <View style={[styles.bar, { height: Math.max(3, 112 * (Number(p.value || 0) / max)) }]} />
-      <Text style={styles.barDate}>{String(p.date || "").slice(5)}</Text>
-    </View>)}
-  </ScrollView>;
+  if (!points.length) return <Text style={styles.empty}>No recorded activity in this period.</Text>;
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chartScroll}>
+      <View style={styles.chart}>
+        {[0, 1, 2, 3].map(i => <View key={i} style={[styles.gridLine, { bottom: 24 + i * 34 }]} />)}
+        {points.map((point, index) => {
+          const value = Number(point.value) || 0;
+          return (
+            <View key={point.date || index} style={styles.barColumn}>
+              <View style={[styles.bar, { height: Math.max(3, 132 * value / max) }]} />
+              <Text style={styles.barLabel}>{String(point.date || "").slice(5)}</Text>
+            </View>
+          );
+        })}
+      </View>
+    </ScrollView>
+  );
 }
 
 export default function PostDetailsScreen({ route, navigation }) {
@@ -41,18 +49,23 @@ export default function PostDetailsScreen({ route, navigation }) {
 
   const loadAnalytics = useCallback(async () => {
     if (!postId) return;
-    setLoading(true); setError("");
+    setLoading(true);
+    setError("");
     try {
       const token = await getSessionToken();
       const qs = new URLSearchParams({ metric, range });
       const response = await fetch(`${CPP_API}/api/posts/${encodeURIComponent(postId)}/analytics?${qs}`, {
-        headers: { Accept: "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) }
+        headers: { Accept: "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.detail || "Analytics could not be loaded");
       setAnalytics(data);
-    } catch (e) { setError(e.message || "Analytics unavailable"); setAnalytics(null); }
-    finally { setLoading(false); }
+    } catch (e) {
+      setError(e.message || "Analytics unavailable");
+      setAnalytics(null);
+    } finally {
+      setLoading(false);
+    }
   }, [postId, metric, range]);
 
   const loadComments = useCallback(async () => {
@@ -61,66 +74,148 @@ export default function PostDetailsScreen({ route, navigation }) {
     try {
       const data = await api(`/api/posts/${postId}/comments`);
       setComments(Array.isArray(data.comments) ? data.comments : Array.isArray(data) ? data : []);
-    } catch (e) { setError(e.message || "Comments could not be loaded"); }
-    finally { setCommentsLoading(false); }
+    } catch (e) {
+      setError(e.message || "Comments could not be loaded");
+    } finally {
+      setCommentsLoading(false);
+    }
   }, [postId]);
 
   useEffect(() => {
     (async () => {
       try {
         const token = await getSessionToken();
-        await fetch(CPP_API + "/api/posts/" + encodeURIComponent(postId) + "/view", {
+        await fetch(`${CPP_API}/api/posts/${encodeURIComponent(postId)}/view`, {
           method: "POST",
-          headers: { Accept: "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) }
+          headers: { Accept: "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         });
       } catch (_) { /* View tracking must not block the details page. */ }
     })();
   }, [postId]);
+
   useEffect(() => { loadAnalytics(); }, [loadAnalytics]);
   useEffect(() => { if (showComments) loadComments(); }, [showComments, loadComments]);
 
   const imageUri = post.media_url || post.media?.[0]?.url || post.image_url;
-  const title = post.title || post.caption || post.content || "Post";
-  const selected = METRICS.find(m => m[0] === metric);
+  const caption = post.title || post.caption || post.content || "Post";
   const summary = analytics?.summary || {};
   const countFor = key => Number(summary[key] ?? post[`${key}_count`] ?? (key === "likes" ? post.like_count : key === "comments" ? post.comment_count : 0) ?? 0).toLocaleString("en-IN");
+  const totalViews = Number(summary.views ?? analytics?.views ?? 0).toLocaleString("en-IN");
 
-  return <SafeAreaView style={styles.safe} edges={["top","left","right"]}>
-    <View style={styles.header}>
-      <Pressable onPress={() => navigation.goBack()} hitSlop={10}><Ionicons name="arrow-back" size={24} color="#fff"/></Pressable>
-      <Text style={styles.headerTitle}>Post Details</Text>
-      <Pressable onPress={() => navigation.goBack()} hitSlop={10}><Ionicons name="ellipsis-vertical" size={22} color="#fff"/></Pressable>
-    </View>
-    <ScrollView contentContainerStyle={styles.content}>
-      {imageUri ? <Image source={{uri:imageUri}} style={styles.photo} resizeMode="cover"/> : null}
-      <Text style={styles.title}>{title}</Text>
-      <Text style={styles.muted}>Uploaded {post.created_at ? new Date(post.created_at).toLocaleString("en-IN") : "date unavailable"}</Text>
-      <View style={styles.metricGrid}>
-        {METRICS.map(([key,label,icon]) => <Pressable key={key} onPress={() => { if (key === "comments") { setShowComments(v=>!v); return; } setShowComments(false); setMetric(key); }} style={[styles.metric, metric===key && key!=="comments" && styles.metricActive, key==="comments" && showComments && styles.metricActive]}>
-          <Ionicons name={icon} size={20} color="#fff"/>
-          <Text style={styles.metricLabel}>{label}</Text>
-          <Text style={styles.metricCount}>{countFor(key)}</Text>
-        </Pressable>)}
+  return (
+    <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
+      <View style={styles.header}>
+        <Pressable onPress={() => navigation.goBack()} hitSlop={10} style={styles.headerSide}>
+          <Ionicons name="arrow-back" size={23} color="#fff" />
+        </Pressable>
+        <Text style={styles.headerTitle}>Post Details</Text>
+        <Pressable onPress={() => {}} hitSlop={10} style={styles.headerSide}>
+          <Ionicons name="ellipsis-horizontal" size={23} color="#fff" />
+        </Pressable>
       </View>
-      {showComments ? <View style={styles.panel}>
-        <Text style={styles.section}>Comments</Text>
-        {commentsLoading ? <ActivityIndicator color="#fff"/> : comments.length ? comments.map((c,i)=><View key={c.id || i} style={styles.comment}>
-          <Text style={styles.commentUser}>{c.username || c.name || c.user_id || "User"}</Text>
-          <Text style={styles.commentText}>{c.content || c.text || ""}</Text>
-          <Text style={styles.muted}>{c.created_at ? new Date(c.created_at).toLocaleString("en-IN") : ""}</Text>
-        </View>) : <Text style={styles.muted}>No comments yet.</Text>}
-      </View> : <View style={styles.panel}>
-        <Text style={styles.section}>{selected?.[1] || "Views"} graph</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.rangeRow}>
-          {RANGES.map(([key,label])=><Pressable key={key} onPress={()=>setRange(key)} style={[styles.rangeChip,range===key && styles.rangeSelected]}><Text style={styles.rangeText}>{label}</Text></Pressable>)}
-        </ScrollView>
-        {loading ? <ActivityIndicator color="#fff" style={{margin:24}}/> : error ? <Text style={styles.error}>{error}</Text> : <BarGraph points={analytics?.graph?.points || []}/>}
-        <Text style={styles.muted}>Only activity recorded in UtaNexa's database is shown. Older view history is not reconstructed.</Text>
-      </View>}
-    </ScrollView>
-  </SafeAreaView>;
+
+      <ScrollView contentContainerStyle={styles.page}>
+        <View style={styles.postCard}>
+          {imageUri ? <Image source={{ uri: imageUri }} style={styles.photo} resizeMode="cover" /> : <View style={[styles.photo, styles.noPhoto]}><Ionicons name="image-outline" size={38} color="#777" /></View>}
+
+          <Text style={styles.caption}>{caption}</Text>
+          <Text style={styles.uploaded}>Uploaded: {post.created_at ? new Date(post.created_at).toLocaleString("en-IN", { dateStyle: "long", timeStyle: "short" }) : "Date unavailable"}</Text>
+
+          <View style={styles.separator} />
+          <View style={styles.actionsRow}>
+            {ACTIONS.map(([key, label, icon]) => (
+              <Pressable key={key} style={styles.action} onPress={() => {
+                if (key === "comments") {
+                  setShowComments(true);
+                  return;
+                }
+                setShowComments(false);
+                setMetric(key);
+              }}>
+                <View style={styles.actionTop}>
+                  <Ionicons name={icon} size={17} color={metric === key && !showComments ? "#c77dff" : "#bfc2c8"} />
+                  <Text style={styles.actionCount}>{countFor(key)}</Text>
+                </View>
+                <Text style={[styles.actionLabel, metric === key && !showComments && styles.actionLabelActive]} numberOfLines={1}>{label}</Text>
+              </Pressable>
+            ))}
+          </View>
+          <View style={styles.separator} />
+
+          {showComments ? (
+            <View style={styles.performance}>
+              <Text style={styles.sectionTitle}>Comments</Text>
+              {commentsLoading ? <ActivityIndicator color="#c77dff" style={{ margin: 22 }} /> :
+                comments.length ? comments.map((comment, index) => (
+                  <View key={comment.id || index} style={styles.comment}>
+                    <Text style={styles.commentUser}>{comment.username || comment.name || comment.user_id || "User"}</Text>
+                    <Text style={styles.commentText}>{comment.content || comment.text || ""}</Text>
+                    <Text style={styles.commentDate}>{comment.created_at ? new Date(comment.created_at).toLocaleString("en-IN") : ""}</Text>
+                  </View>
+                )) : <Text style={styles.empty}>No comments yet.</Text>}
+            </View>
+          ) : (
+            <View style={styles.performance}>
+              <View style={styles.performanceHeading}>
+                <Text style={styles.sectionTitle}>Post Performance & {metric === "views" ? "Views" : ACTIONS.find(a => a[0] === metric)?.[1] || "Views"}</Text>
+                <Text style={styles.viewsTotal}>{metric === "views" ? `Views: ${totalViews}` : countFor(metric)}</Text>
+              </View>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.rangeRow}>
+                {RANGES.map(([key, label]) => (
+                  <Pressable key={key} onPress={() => setRange(key)} style={[styles.rangeChip, range === key && styles.rangeSelected]}>
+                    <Text style={[styles.rangeText, range === key && styles.rangeTextSelected]}>{label}</Text>
+                  </Pressable>
+                ))}
+              </ScrollView>
+              {loading ? <ActivityIndicator color="#c77dff" style={{ margin: 28 }} /> :
+                error ? <Text style={styles.error}>{error}</Text> : <BarGraph points={analytics?.graph?.points || []} />}
+              <Text style={styles.note}>Showing activity recorded in the database since it was tracked. No historical data is generated.</Text>
+            </View>
+          )}
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
 }
 
-const styles=StyleSheet.create({
- safe:{flex:1,backgroundColor:"#05070b"},header:{height:54,paddingHorizontal:16,flexDirection:"row",alignItems:"center",justifyContent:"space-between"},headerTitle:{color:"#fff",fontSize:17,fontWeight:"700"},content:{padding:14,paddingBottom:40},photo:{width:"100%",aspectRatio:1,borderRadius:14,backgroundColor:"#151515"},title:{color:"#fff",fontSize:17,fontWeight:"700",marginTop:14},muted:{color:"#8c96a5",fontSize:12,marginTop:5,lineHeight:18},metricGrid:{flexDirection:"row",flexWrap:"wrap",marginTop:18,marginHorizontal:-4},metric:{width:"31.8%",margin:"0.75%",paddingVertical:13,alignItems:"center",backgroundColor:"#141922",borderRadius:12,borderWidth:1,borderColor:"#222b38"},metricActive:{borderColor:"#fff",backgroundColor:"#202936"},metricLabel:{color:"#d8dee8",fontSize:12,marginTop:5},metricCount:{color:"#fff",fontSize:14,fontWeight:"700",marginTop:3},panel:{marginTop:18,padding:15,borderRadius:14,backgroundColor:"#111720",borderWidth:1,borderColor:"#222b38"},section:{color:"#fff",fontSize:16,fontWeight:"700",marginBottom:12},rangeRow:{flexGrow:0,marginBottom:15},rangeChip:{paddingHorizontal:12,paddingVertical:8,borderRadius:18,backgroundColor:"#252d39",marginRight:8},rangeSelected:{backgroundColor:"#43536a"},rangeText:{color:"#fff",fontSize:12},chart:{alignItems:"flex-end",minHeight:160,paddingTop:10,paddingBottom:4},barWrap:{width:48,alignItems:"center",justifyContent:"flex-end",height:155,marginRight:8},bar:{width:22,backgroundColor:"#72a7ff",borderRadius:5,marginTop:5},barValue:{color:"#dbe7fa",fontSize:10},barDate:{color:"#8c96a5",fontSize:10,marginTop:6},error:{color:"#ff8585",fontSize:13},comment:{paddingVertical:10,borderBottomWidth:1,borderBottomColor:"#26303d"},commentUser:{color:"#fff",fontWeight:"700",fontSize:13},commentText:{color:"#e5e7eb",fontSize:13,marginTop:4}
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: "#090909" },
+  header: { height: 54, paddingHorizontal: 17, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  headerSide: { width: 34, alignItems: "center", justifyContent: "center" },
+  headerTitle: { color: "#fff", fontSize: 17, fontWeight: "600" },
+  page: { paddingHorizontal: 15, paddingTop: 8, paddingBottom: 34 },
+  postCard: { borderWidth: 1, borderColor: "#343434", borderRadius: 20, padding: 15, backgroundColor: "#111" },
+  photo: { width: "100%", aspectRatio: 1.14, borderRadius: 15, backgroundColor: "#1b1b1b" },
+  noPhoto: { alignItems: "center", justifyContent: "center" },
+  caption: { color: "#f4f4f4", fontSize: 16, lineHeight: 22, marginTop: 15, fontWeight: "500" },
+  uploaded: { color: "#999", fontSize: 13, marginTop: 9, marginBottom: 15 },
+  separator: { height: 1, backgroundColor: "#343434", marginVertical: 13 },
+  actionsRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  action: { flex: 1, alignItems: "center", minWidth: 0, paddingVertical: 2 },
+  actionTop: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4 },
+  actionCount: { color: "#e5e5e5", fontSize: 11, fontWeight: "600" },
+  actionLabel: { color: "#999", fontSize: 10, marginTop: 4 },
+  actionLabelActive: { color: "#d49aff" },
+  performance: { paddingTop: 4 },
+  performanceHeading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 15 },
+  sectionTitle: { color: "#f3f3f3", fontSize: 16, fontWeight: "700", flexShrink: 1 },
+  viewsTotal: { color: "#aaa", fontSize: 12, marginLeft: 8 },
+  rangeRow: { flexGrow: 0, marginBottom: 10 },
+  rangeChip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 14, backgroundColor: "#222", marginRight: 7 },
+  rangeSelected: { backgroundColor: "#49315a" },
+  rangeText: { color: "#aaa", fontSize: 11 },
+  rangeTextSelected: { color: "#f0d8ff" },
+  chartScroll: { paddingTop: 8, paddingBottom: 2 },
+  chart: { minHeight: 176, flexDirection: "row", alignItems: "flex-end", paddingHorizontal: 3, paddingBottom: 24, position: "relative" },
+  gridLine: { position: "absolute", left: 0, right: 0, height: 1, backgroundColor: "#303030" },
+  barColumn: { width: 27, height: 158, marginRight: 7, alignItems: "center", justifyContent: "flex-end" },
+  bar: { width: 17, backgroundColor: "#bd69ed", borderTopLeftRadius: 3, borderTopRightRadius: 3 },
+  barLabel: { color: "#999", fontSize: 9, marginTop: 7, position: "absolute", bottom: -20 },
+  empty: { color: "#929292", fontSize: 12, paddingVertical: 20 },
+  note: { color: "#777", fontSize: 10, lineHeight: 15, marginTop: 10 },
+  error: { color: "#ff9292", fontSize: 12, paddingVertical: 16 },
+  comment: { paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: "#292929" },
+  commentUser: { color: "#eee", fontWeight: "700", fontSize: 13 },
+  commentText: { color: "#ddd", fontSize: 13, marginTop: 4 },
+  commentDate: { color: "#888", fontSize: 10, marginTop: 5 },
 });
