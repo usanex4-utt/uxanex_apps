@@ -268,8 +268,8 @@ export default function ReelDetailsScreen({ route, navigation }) {
             }}>
             </Pressable>
             <View style={styles.playerTopControls}>
-              <Pressable style={styles.playerIconButton} onPress={() => setVideoMenuOpen(v => !v)}>
-                <Ionicons name="ellipsis-vertical" size={23} color="#fff" />
+              <Pressable style={styles.playerIconButton} onPress={() => setVideoMuted(v => !v)}>
+                <Ionicons name={videoMuted ? "volume-mute" : "volume-high"} size={22} color="#fff" />
               </Pressable>
             </View>
             <View style={styles.playerBottomControls}>
@@ -278,37 +278,6 @@ export default function ReelDetailsScreen({ route, navigation }) {
                 <Text style={styles.videoTime}>{formatVideoTime(videoDuration)}</Text>
               </View>
             </View>
-            {videoMenuOpen && (
-              <View style={styles.videoOptionsMenu}>
-                <Text style={styles.videoOptionsHeading}>Video Options</Text>
-                <Pressable style={styles.videoOption} onPress={() => setVideoMuted(v => !v)}>
-                  <Ionicons name={videoMuted ? "volume-mute" : "volume-high"} size={18} color="#fff" />
-                  <Text style={styles.videoOptionText}>{videoMuted ? "Unmute" : "Mute"}</Text>
-                </Pressable>
-                <Pressable style={styles.videoOption} onPress={() => setVideoLoop(v => !v)}>
-                  <Ionicons name="repeat" size={18} color="#fff" />
-                  <Text style={styles.videoOptionText}>Loop: {videoLoop ? "On" : "Off"}</Text>
-                </Pressable>
-                <Pressable style={styles.videoOption} onPress={() => setVideoFit(v => !v)}>
-                  <Ionicons name="scan-outline" size={18} color="#fff" />
-                  <Text style={styles.videoOptionText}>{videoFit ? "Fill Screen" : "Fit Screen"}</Text>
-                </Pressable>
-                <View style={styles.videoOption}>
-                  <Ionicons name="speedometer-outline" size={18} color="#fff" />
-                  <Text style={styles.videoOptionText}>Speed</Text>
-                  <View style={styles.speedChoices}>
-                    {[0.5, 1, 1.5, 2].map(rate => (
-                      <Pressable key={rate} onPress={() => {
-                        setVideoRate(rate);
-                        videoRef.current?.setRateAsync(rate, true);
-                      }}>
-                        <Text style={[styles.speedChoice, videoRate === rate && styles.speedChoiceActive]}>{rate}x</Text>
-                      </Pressable>
-                    ))}
-                  </View>
-                </View>
-              </View>
-            )}
           </View>
           <Pressable style={styles.videoDismiss} onPress={() => {
             videoRef.current?.pauseAsync();
