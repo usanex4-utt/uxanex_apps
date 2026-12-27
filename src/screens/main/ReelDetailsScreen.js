@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { View, Text, Image, Pressable, ScrollView, ActivityIndicator, StyleSheet, Modal } from "react-native";
 import { Video, ResizeMode } from "expo-av";
+import { BlurView } from "expo-blur";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { api, getSessionToken } from "../../api/client";
@@ -48,6 +49,7 @@ export default function ReelDetailsScreen({ route, navigation }) {
   const [error, setError] = useState("");
   const [showComments, setShowComments] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
+  const [showVideo, setShowVideo] = useState(false);
   const reelMenuItems = [
     ["share-outline", "Share"],
     ["create-outline", "Edit Reel"],
@@ -147,7 +149,12 @@ export default function ReelDetailsScreen({ route, navigation }) {
         <View style={styles.postCard}>
           <View style={styles.reelSummaryRow}>
             <View style={styles.reelMediaColumn}>
-              {videoUri ? <Video source={{ uri: videoUri }} style={styles.photo} resizeMode={ResizeMode.COVER} useNativeControls={false} shouldPlay={false} isLooping={false} /> : imageUri ? <Image source={{ uri: imageUri }} style={styles.photo} resizeMode="cover" /> : <View style={[styles.photo, styles.noPhoto]}><Ionicons name="videocam-outline" size={30} color="#777" /></View>}
+              {videoUri ? (
+                <Pressable style={styles.videoPreviewFrame} onPress={() => setShowVideo(true)}>
+                  <Video source={{ uri: videoUri }} style={StyleSheet.absoluteFillObject} resizeMode={ResizeMode.COVER} useNativeControls={false} shouldPlay={false} isLooping={false} />
+                  <View style={styles.previewPlay}><Ionicons name="play" size={30} color="#111" /></View>
+                </Pressable>
+              ) : imageUri ? <Image source={{ uri: imageUri }} style={styles.photo} resizeMode="cover" /> : <View style={[styles.photo, styles.noPhoto]}><Ionicons name="videocam-outline" size={30} color="#777" /></View>}
             </View>
             <View style={styles.reelMetaColumn}>
               <View style={styles.metaBlock}>
@@ -220,6 +227,18 @@ export default function ReelDetailsScreen({ route, navigation }) {
           )}
         </View>
       </ScrollView>
+
+      {showVideo && (
+        <View style={styles.videoOverlay}>
+          <BlurView intensity={85} tint="dark" style={StyleSheet.absoluteFillObject} />
+          <View style={styles.fullVideoFrame}>
+            <Video source={{ uri: videoUri }} style={StyleSheet.absoluteFillObject} resizeMode={ResizeMode.CONTAIN} useNativeControls={false} shouldPlay={true} isLooping={true} />
+          </View>
+          <Pressable style={styles.videoDismiss} onPress={() => setShowVideo(false)}>
+            <Ionicons name="close" size={28} color="#fff" />
+          </Pressable>
+        </View>
+      )}
     </SafeAreaView>
   );
 }
@@ -244,6 +263,11 @@ const styles = StyleSheet.create({
   reelSummaryRow: { flexDirection: "row", alignItems: "stretch", gap: 13 },
   reelMediaColumn: { width: "38%" },
   photo: { width: "100%", aspectRatio: 0.52, borderRadius: 12, backgroundColor: "#1b1b1b" },
+  videoPreviewFrame: { width: "100%", aspectRatio: 0.52, borderRadius: 12, backgroundColor: "#000", overflow: "hidden", position: "relative" },
+  previewPlay: { position: "absolute", alignSelf: "center", top: "43%", width: 58, height: 58, borderRadius: 29, backgroundColor: "rgba(255,255,255,0.86)", alignItems: "center", justifyContent: "center" },
+  videoOverlay: { ...StyleSheet.absoluteFillObject, zIndex: 50, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.22)" },
+  videoDismiss: { position: "absolute", top: 18, right: 18, zIndex: 55, width: 42, height: 42, borderRadius: 21, backgroundColor: "rgba(20,20,20,0.82)", alignItems: "center", justifyContent: "center" },
+  fullVideoFrame: { width: "88%", aspectRatio: 9 / 16, maxHeight: "82%", borderRadius: 14, overflow: "hidden", backgroundColor: "#000" },
   noPhoto: { alignItems: "center", justifyContent: "center" },
   reelMetaColumn: { flex: 1, justifyContent: "space-between", minWidth: 0, paddingVertical: 2 },
   metaBlock: { gap: 5 },
