@@ -77,6 +77,8 @@ export default function ReelDetailsScreen({ route, navigation }) {
   const [error, setError] = useState("");
   const [showComments, setShowComments] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deletingReel, setDeletingReel] = useState(false);
   const [hideCounts, setHideCounts] = useState(!!post.hide_counts);
   const [disableDownloads, setDisableDownloads] = useState(!!post.disable_download);
   const [downloading, setDownloading] = useState(false);
@@ -223,17 +225,8 @@ export default function ReelDetailsScreen({ route, navigation }) {
       }
       if (label === "Delete Reel") {
         if (!isOwner) throw new Error("Only the Reel owner can delete this Reel.");
-        Alert.alert("Delete Reel?", "This Reel will be permanently deleted. This cannot be undone.", [
-          { text: "Cancel", style: "cancel" },
-          { text: "Delete", style: "destructive", onPress: async () => {
-            try {
-              await api(EP.reelDelete(postId), { method: "DELETE" });
-              navigation.goBack();
-            } catch (error) {
-              Alert.alert("Delete failed", error.message || "Please try again.");
-            }
-          }},
-        ]);
+        if (!postId) throw new Error("Reel ID is missing. This Reel cannot be deleted.");
+        setShowDeleteConfirm(true);
       }
     } catch (error) {
       Alert.alert("Reel action failed", error?.message || "Please try again.");
@@ -326,6 +319,37 @@ export default function ReelDetailsScreen({ route, navigation }) {
                 </Pressable>
               ))}
             </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal visible={showDeleteConfirm} transparent animationType="fade" statusBarTranslucent onRequestClose={() => !deletingReel && setShowDeleteConfirm(false)}>
+        <View style={styles.deleteConfirmRoot}>
+          <Pressable style={styles.deleteConfirmBackdrop} disabled={deletingReel} onPress={() => setShowDeleteConfirm(false)} />
+          <View style={styles.deleteConfirmCard}>
+            <View style={styles.deleteConfirmIcon}><Ionicons name="trash-outline" size={26} color="#ff7777" /></View>
+            <Text style={styles.deleteConfirmTitle}>Delete this Reel?</Text>
+            <Text style={styles.deleteConfirmMessage}>Are you sure you want to permanently delete this Reel? This action cannot be undone.</Text>
+            <View style={styles.deleteConfirmActions}>
+              <Pressable disabled={deletingReel} style={styles.deleteCancelButton} onPress={() => setShowDeleteConfirm(false)}>
+                <Text style={styles.deleteCancelText}>Cancel</Text>
+              </Pressable>
+              <Pressable disabled={deletingReel} style={styles.deleteConfirmButton} onPress={async () => {
+                if (deletingReel) return;
+                setDeletingReel(true);
+                try {
+                  await api(EP.reelDelete(postId), { method: "DELETE" });
+                  setShowDeleteConfirm(false);
+                  navigation.goBack();
+                } catch (error) {
+                  Alert.alert("Delete failed", error?.message || "Please try again.");
+                } finally {
+                  setDeletingReel(false);
+                }
+              }}>
+                {deletingReel ? <ActivityIndicator color="#fff" size="small" /> : <Text style={styles.deleteConfirmButtonText}>Yes, Delete</Text>}
+              </Pressable>
+            </View>
           </View>
         </View>
       </Modal>
@@ -482,6 +506,17 @@ const styles = StyleSheet.create({
   menuOption: { minHeight: 52, flexDirection: "row", alignItems: "center", gap: 11, paddingHorizontal: 1, borderBottomWidth: 1, borderBottomColor: "rgba(255,255,255,0.10)" },
   menuOptionText: { color: "#f1f1f1", fontSize: 15, fontWeight: "500", flex: 1, flexShrink: 1 },
   deleteOptionText: { color: "#ff7777" },
+  deleteConfirmRoot: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 26 },
+  deleteConfirmBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(0,0,0,0.72)" },
+  deleteConfirmCard: { width: "100%", maxWidth: 360, backgroundColor: "#202020", borderRadius: 20, padding: 22, borderWidth: 1, borderColor: "rgba(255,255,255,0.12)", elevation: 22 },
+  deleteConfirmIcon: { width: 52, height: 52, borderRadius: 26, backgroundColor: "rgba(255,100,100,0.12)", alignItems: "center", justifyContent: "center", marginBottom: 14 },
+  deleteConfirmTitle: { color: "#fff", fontSize: 19, fontWeight: "700" },
+  deleteConfirmMessage: { color: "#c4c4c4", fontSize: 14, lineHeight: 21, marginTop: 9 },
+  deleteConfirmActions: { flexDirection: "row", justifyContent: "flex-end", gap: 10, marginTop: 22 },
+  deleteCancelButton: { minWidth: 88, paddingHorizontal: 16, height: 42, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: "#353535" },
+  deleteCancelText: { color: "#eee", fontSize: 14, fontWeight: "600" },
+  deleteConfirmButton: { minWidth: 112, paddingHorizontal: 16, height: 42, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: "#b83d48" },
+  deleteConfirmButtonText: { color: "#fff", fontSize: 14, fontWeight: "700" },
   page: { paddingHorizontal: 15, paddingTop: 8, paddingBottom: 34 },
   postCard: { borderWidth: 0, borderColor: "transparent", borderRadius: 20, padding: 15, backgroundColor: "#111" },
   reelSummaryRow: { flexDirection: "row", alignItems: "stretch", gap: 13 },
