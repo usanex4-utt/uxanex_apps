@@ -449,9 +449,7 @@ useEffect(() => {
 const openReelInFeed = useCallback((reel) => {
   if (!reel?.id) return;
 
-  const reelSequence = Array.isArray(grid) ? grid : [reel];
-  const startReelIndex = Math.max(0, reelSequence.findIndex((item) => String(item?.id) === String(reel.id)));
-  navigation.navigate("ReelDetails", { reel, reels: reelSequence, startReelIndex, isOwner: isMe, profileUser: u || {} });
+  navigation.navigate("ReelDetails", { reel, isOwner: isMe, profileUser: u || {} });
   return;
 
   navigation.navigate("Tabs", {
