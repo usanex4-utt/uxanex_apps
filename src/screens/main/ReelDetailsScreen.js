@@ -273,14 +273,6 @@ export default function ReelDetailsScreen({ route, navigation }) {
               )}
             </Pressable>
             <View style={styles.playerTopControls}>
-              <Pressable style={styles.playerIconButton} onPress={async () => {
-                const next = !videoPlaying;
-                setVideoPlaying(next);
-                if (next) await videoRef.current?.playAsync();
-                else await videoRef.current?.pauseAsync();
-              }}>
-                <Ionicons name="pause" size={23} color="#fff" />
-              </Pressable>
               <Pressable style={styles.playerIconButton} onPress={() => setVideoMenuOpen(v => !v)}>
                 <Ionicons name="ellipsis-vertical" size={23} color="#fff" />
               </Pressable>
