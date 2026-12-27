@@ -1,10 +1,5 @@
-import React, { useEffect, useRef } from "react";
-import {
-  View,
-  Animated,
-  Platform,
-  useWindowDimensions,
-} from "react-native";
+import { useEffect, useRef } from "react";
+import { View, Animated, Platform, useWindowDimensions } from "react-native";
 
 const Box = ({ w, h, r = 8, style, anim }) => (
   <Animated.View
@@ -50,7 +45,7 @@ export default function ProfileSkeleton() {
           duration: 750,
           useNativeDriver,
         }),
-      ])
+      ]),
     );
 
     animation.start();
@@ -65,42 +60,17 @@ export default function ProfileSkeleton() {
 
   return (
     <View className="flex-1">
-
       {/* Hero */}
       <View className="items-center pt-4 pb-3 px-4">
         <Box w={96} h={96} r={48} anim={pulse} />
 
-        <Box
-          w={140}
-          h={18}
-          r={6}
-          anim={pulse}
-          style={{ marginTop: 14 }}
-        />
+        <Box w={140} h={18} r={6} anim={pulse} style={{ marginTop: 14 }} />
 
-        <Box
-          w={90}
-          h={12}
-          r={5}
-          anim={pulse}
-          style={{ marginTop: 8 }}
-        />
+        <Box w={90} h={12} r={5} anim={pulse} style={{ marginTop: 8 }} />
 
-        <Box
-          w={200}
-          h={12}
-          r={5}
-          anim={pulse}
-          style={{ marginTop: 14 }}
-        />
+        <Box w={200} h={12} r={5} anim={pulse} style={{ marginTop: 14 }} />
 
-        <Box
-          w={160}
-          h={12}
-          r={5}
-          anim={pulse}
-          style={{ marginTop: 6 }}
-        />
+        <Box w={160} h={12} r={5} anim={pulse} style={{ marginTop: 6 }} />
 
         {/* Profile buttons */}
         <View className="flex-row mt-4" style={{ gap: 10 }}>
@@ -115,13 +85,7 @@ export default function ProfileSkeleton() {
           <View key={i} className="items-center">
             <Box w={36} h={16} r={4} anim={pulse} />
 
-            <Box
-              w={48}
-              h={10}
-              r={4}
-              anim={pulse}
-              style={{ marginTop: 6 }}
-            />
+            <Box w={48} h={10} r={4} anim={pulse} style={{ marginTop: 6 }} />
           </View>
         ))}
       </View>
@@ -171,7 +135,6 @@ export default function ProfileSkeleton() {
           </View>
         ))}
       </View>
-
     </View>
   );
 }

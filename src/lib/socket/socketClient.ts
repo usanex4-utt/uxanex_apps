@@ -1,4 +1,3 @@
-
 import { io } from "socket.io-client";
 import { getSocketIOUrl, loadSession } from "../../api/client";
 import type { ChatSocket } from "./types";
@@ -18,9 +17,7 @@ interface SessionData {
   session_token?: string;
 }
 
-export async function getSocketAuth(
-  callback: (data: { token: string | null }) => void
-): Promise<void> {
+async function getSocketAuth(callback: (data: { token: string | null }) => void): Promise<void> {
   try {
     const session: unknown = await loadSession();
 
@@ -28,32 +25,19 @@ export async function getSocketAuth(
 
     if (typeof session === "string") {
       token = session;
-    } else if (
-      session !== null &&
-      typeof session === "object"
-    ) {
+    } else if (session !== null && typeof session === "object") {
       const sessionData = session as SessionData;
 
       if (typeof sessionData.token === "string") {
         token = sessionData.token;
-      } else if (
-        typeof sessionData.session_token === "string"
-      ) {
+      } else if (typeof sessionData.session_token === "string") {
         token = sessionData.session_token;
       }
     }
 
-    console.log(
-      "[Socket Auth]",
-      token ? "Session token available" : "Session token missing"
-    );
-
     callback({ token });
   } catch (error) {
-    console.warn(
-      "[Socket Auth] Failed to load session:",
-      error
-    );
+    console.warn("[Socket Auth] Failed to load session:", error);
 
     callback({ token: null });
   }
@@ -64,10 +48,7 @@ export async function getSocketAuth(
 // =========================================================
 
 const socketOptions = {
-  transports: ["websocket", "polling"] as (
-    | "websocket"
-    | "polling"
-  )[],
+  transports: ["websocket", "polling"] as ("websocket" | "polling")[],
 
   autoConnect: false,
 
@@ -96,42 +77,17 @@ export function getChatSocket(): ChatSocket {
     ...socketOptions,
   }) as ChatSocket;
 
-  console.log("[Socket] Chat socket created:", url);
+  chatSocket.on("connect", () => {});
 
-  chatSocket.on("connect", () => {
-    console.log(
-      "[Chat Socket] Connected:",
-      chatSocket?.id
-    );
-  });
-
-  chatSocket.on("disconnect", (reason) => {
-    console.log(
-      "[Chat Socket] Disconnected:",
-      reason
-    );
-  });
+  chatSocket.on("disconnect", (reason) => {});
 
   chatSocket.on("connect_error", (error) => {
-    console.warn(
-      "[Chat Socket] Connection error:",
-      error.message
-    );
+    console.warn("[Chat Socket] Connection error:", error.message);
   });
 
-  chatSocket.io.on("reconnect_attempt", (attempt) => {
-    console.log(
-      "[Chat Socket] Reconnection attempt:",
-      attempt
-    );
-  });
+  chatSocket.io.on("reconnect_attempt", (attempt) => {});
 
-  chatSocket.io.on("reconnect", (attempt) => {
-    console.log(
-      "[Chat Socket] Reconnected after attempts:",
-      attempt
-    );
-  });
+  chatSocket.io.on("reconnect", (attempt) => {});
 
   return chatSocket;
 }
@@ -140,10 +96,6 @@ export function getChatSocket(): ChatSocket {
 // CALL SOCKET
 // Uses the same /chat namespace.
 // =========================================================
-
-export function getCallSocket(): ChatSocket {
-  return getChatSocket();
-}
 
 // =========================================================
 // NOTIFICATION SOCKET
@@ -158,38 +110,9 @@ export function getNotifySocket(): ChatSocket {
 // CONNECT HELPERS
 // =========================================================
 
-export function connectChatSocket(): ChatSocket {
-  const socket = getChatSocket();
-
-  if (!socket.connected) {
-    socket.connect();
-  }
-
-  return socket;
-}
-
-export function connectCallSocket(): ChatSocket {
-  return connectChatSocket();
-}
-
-export function connectNotifySocket(): ChatSocket {
-  return connectChatSocket();
-}
-
 // =========================================================
 // DISCONNECT HELPERS
 // =========================================================
-
-export function disconnectChatSocket(): void {
-  if (chatSocket) {
-    chatSocket.disconnect();
-  }
-}
-
-export function disconnectNotifySocket(): void {
-  // Shared socket: do not disconnect independently.
-  // Logout is handled by disconnectAll().
-}
 
 // =========================================================
 // DISCONNECT ALL — LOGOUT
@@ -201,6 +124,4 @@ export function disconnectAll(): void {
     chatSocket.disconnect();
     chatSocket = null;
   }
-
-  console.log("[Socket] All sockets disconnected");
 }

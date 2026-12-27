@@ -2,11 +2,12 @@
 // any module (e.g. react-native-tab-view) calls StyleSheet.create with
 // shadow* props and triggers the deprecation warnings.
 import "./src/suppressWarnings";
+import "./src/lib/ignoreFontTimeout";
 
 import "./global.css";
 import "react-native-gesture-handler";
 
-import React, { useEffect } from "react";
+import { useEffect } from "react";
 import { Platform } from "react-native";
 
 import { StatusBar } from "expo-status-bar";
@@ -49,10 +50,10 @@ export default function App() {
       <SafeAreaProvider>
         <AuthProvider>
           <CallProvider>
-          <NotificationProvider>
-            <StatusBar style="light" backgroundColor="#05070b" translucent={false} animated />
-            <Navigation />
-          </NotificationProvider>
+            <NotificationProvider>
+              <StatusBar style="light" backgroundColor="#05070b" translucent={false} animated />
+              <Navigation />
+            </NotificationProvider>
           </CallProvider>
         </AuthProvider>
       </SafeAreaProvider>

@@ -1,4 +1,3 @@
-import React from "react";
 import { View, Text, Pressable, Image, Linking } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Video, ResizeMode } from "expo-av";
@@ -16,7 +15,9 @@ const tick = (item) => {
 export default function CoupleMessage({ item, user, accent, isMine }) {
   const [ti, tc] = isMine ? tick(item) : [null, null];
   const parsedTime = parseTime(item?.created_at);
-  const t = parsedTime ? parsedTime.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+  const t = parsedTime
+    ? parsedTime.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+    : "";
   const url = item?.media_url ? absUrl(item.media_url) : null;
   const isImg = item?.media_type === "image";
   const isVid = item?.media_type === "video";
@@ -39,27 +40,54 @@ export default function CoupleMessage({ item, user, accent, isMine }) {
     >
       {isImg && url ? (
         <Pressable onPress={() => Linking.openURL(url)}>
-          <Image source={{ uri: url }} className="w-[200px] h-[200px] rounded-xl mb-1" resizeMode="cover" />
+          <Image
+            source={{ uri: url }}
+            className="w-[200px] h-[200px] rounded-xl mb-1"
+            resizeMode="cover"
+          />
         </Pressable>
       ) : null}
       {isVid && url ? (
-        <Video source={{ uri: url }} useNativeControls resizeMode={ResizeMode.CONTAIN}
-          style={{ width: 200, height: 200, borderRadius: 12, marginBottom: 4, backgroundColor: "#000" }} />
+        <Video
+          source={{ uri: url }}
+          useNativeControls
+          resizeMode={ResizeMode.CONTAIN}
+          style={{
+            width: 200,
+            height: 200,
+            borderRadius: 12,
+            marginBottom: 4,
+            backgroundColor: "#000",
+          }}
+        />
       ) : null}
       {item?.media_url && !isImg && !isVid ? (
-        <Pressable onPress={() => Linking.openURL(url)} className="flex-row items-center mb-1.5 pr-3 py-2 pl-2 rounded-xl bg-black/20 active:opacity-70">
+        <Pressable
+          onPress={() => Linking.openURL(url)}
+          className="flex-row items-center mb-1.5 pr-3 py-2 pl-2 rounded-xl bg-black/20 active:opacity-70"
+        >
           <View className="w-8 h-8 rounded-lg bg-white/10 items-center justify-center">
-            <Ionicons name={item.media_type === "audio" ? "musical-notes" : "document-text"} size={16} color={isMine ? "#fff" : accent} />
+            <Ionicons
+              name={item.media_type === "audio" ? "musical-notes" : "document-text"}
+              size={16}
+              color={isMine ? "#fff" : accent}
+            />
           </View>
-          <Text className={`text-[13px] font-semibold ml-2.5 ${isMine ? "text-white" : "text-[#E6EAF0]"}`}>
+          <Text
+            className={`text-[13px] font-semibold ml-2.5 ${isMine ? "text-white" : "text-[#E6EAF0]"}`}
+          >
             {item.media_type === "audio" ? "Play audio" : "Open file"}
           </Text>
         </Pressable>
       ) : null}
       {item?.content ? (
-        <Text className={`text-[15px] leading-[21px] ${isMine ? "text-white" : "text-[#F2F4F8]"}`}>{item.content}</Text>
+        <Text className={`text-[15px] leading-[21px] ${isMine ? "text-white" : "text-[#F2F4F8]"}`}>
+          {item.content}
+        </Text>
       ) : null}
-      <View className={`flex-row justify-end items-center gap-1 ${hasMedia && !item?.content ? "pr-2 pb-1" : "mt-0.5"}`}>
+      <View
+        className={`flex-row justify-end items-center gap-1 ${hasMedia && !item?.content ? "pr-2 pb-1" : "mt-0.5"}`}
+      >
         <Text className={`text-[10px] ${isMine ? "text-white/75" : "text-[#A5ADBA]"}`}>{t}</Text>
         {isMine && ti ? <Ionicons name={ti} size={15} color={tc} /> : null}
       </View>

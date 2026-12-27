@@ -1,4 +1,3 @@
-import React from "react";
 import { View, Text, Pressable } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import AiOrb from "./AiOrb";
@@ -37,11 +36,7 @@ export default function AiChatBubble({
           borderRadius: 20,
           borderBottomRightRadius: isUser ? 5 : 20,
           borderBottomLeftRadius: isUser ? 20 : 5,
-          backgroundColor: isUser
-            ? accentColor
-            : isError
-              ? "#351c29"
-              : "#151f32",
+          backgroundColor: isUser ? accentColor : isError ? "#351c29" : "#151f32",
           borderWidth: isUser ? 0 : 1,
           borderColor: isError ? "#7f3345" : "#293449",
           paddingHorizontal: 15,

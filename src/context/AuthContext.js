@@ -1,20 +1,10 @@
 // src/context/AuthContext.js
-import React, {
-  createContext,
-  useContext,
-  useEffect,
-  useCallback,
-  useRef,
-} from "react";
+import { createContext, useContext, useEffect, useCallback, useRef } from "react";
 
 import { Alert } from "react-native";
 import { useDispatch, useSelector } from "react-redux";
 
-import {
-  api,
-  setUnauthorizedHandler,
-  clearSession,
-} from "../api/client";
+import { setUnauthorizedHandler, clearSession } from "../api/client";
 
 import {
   bootstrapAuth,
@@ -43,8 +33,8 @@ export const useAuth = () => useContext(Ctx);
 // =====================================================
 // NORMALIZE USER ID
 // =====================================================
-// ✅ FIXED: Priority `user.id` (Database ID) ko di hai, kyunki backend 
-// `sender_id` me database ID bhejta hai. `user_id` (public string) 
+// ✅ FIXED: Priority `user.id` (Database ID) ko di hai, kyunki backend
+// `sender_id` me database ID bhejta hai. `user_id` (public string)
 // ek secondary identifier hai.
 const normalizeUserId = (user) => {
   const id = user?.id ?? user?.db_id ?? user?.user_id ?? user?.uid;
@@ -88,9 +78,7 @@ export function AuthProvider({ children }) {
     registeredForUser.current = null;
 
     // Must run before logout so the request is still authenticated.
-    unregisterPushNotifications().catch((error) => {
-      console.log("Native push cleanup failed:", error?.message || error);
-    });
+    unregisterPushNotifications().catch((error) => {});
 
     // Start server logout first so it can read the current authenticated session.
     const logoutTask = dispatch(signOutThunk());
@@ -101,18 +89,13 @@ export function AuthProvider({ children }) {
     // Push-token cleanup is best-effort and must not block logout navigation.
     Promise.resolve()
       .then(() => unregisterWebPushNotifications())
-      .catch((error) => {
-        console.log("Push logout cleanup failed:", error?.message || error);
-      });
+      .catch((error) => {});
 
     // Local session is also cleared by signOutThunk without waiting for the server.
     logoutTask.unwrap().catch(async (error) => {
-      console.log("Logout cleanup failed:", error?.message || error);
       try {
         await clearSession();
-      } catch (clearError) {
-        console.log("Local session cleanup failed:", clearError?.message || clearError);
-      }
+      } catch (clearError) {}
     });
   }, [dispatch]);
 
@@ -123,7 +106,7 @@ export function AuthProvider({ children }) {
         signInThunk({
           identifier,
           password,
-        })
+        }),
       );
 
       if (result.meta.requestStatus === "rejected") {
@@ -132,7 +115,7 @@ export function AuthProvider({ children }) {
 
       return result.payload;
     },
-    [dispatch]
+    [dispatch],
   );
 
   // ── Update current user information ───────────────
@@ -140,7 +123,7 @@ export function AuthProvider({ children }) {
     (patch) => {
       dispatch(patchUserAction(patch));
     },
-    [dispatch]
+    [dispatch],
   );
 
   // ── Initialize authentication ─────────────────────
@@ -179,13 +162,12 @@ export function AuthProvider({ children }) {
         [
           { text: "Later", style: "cancel" },
           { text: "Open settings", onPress: IncomingCall.openFullScreenIntentSettings },
-        ]
+        ],
       );
     });
 
     // ✅ ADD — Web (browser) — FCM token via Firebase JS SDK
     registerForWebPushNotifications();
-
   }, [normalizedUserId]);
 
   return (

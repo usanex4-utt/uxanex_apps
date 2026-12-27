@@ -1,6 +1,4 @@
-
-
-import React, { useState } from "react";
+import { useState } from "react";
 import {
   View,
   Text,
@@ -17,13 +15,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { api, absUrl } from "../../api/client";
 import { EP } from "../../api/endpoints";
 
-function EditorField({
-  label,
-  value,
-  onChangeText,
-  placeholder,
-  multiline = false,
-}) {
+function EditorField({ label, value, onChangeText, placeholder, multiline = false }) {
   return (
     <View style={{ marginBottom: 18 }}>
       <Text style={{ color: "#cbd5e1", fontSize: 13, fontWeight: "600", marginBottom: 8 }}>
@@ -62,9 +54,7 @@ export default function MyReelEditorScreen({ navigation, route }) {
   const [language, setLanguage] = useState(reel.language || "");
   const [saving, setSaving] = useState(false);
 
-  const thumbnail = reel.thumbnail_url
-    ? absUrl(reel.thumbnail_url)
-    : null;
+  const thumbnail = reel.thumbnail_url ? absUrl(reel.thumbnail_url) : null;
 
   const saveChanges = async () => {
     if (!reel.id) {
@@ -91,24 +81,17 @@ export default function MyReelEditorScreen({ navigation, route }) {
         throw new Error(result.message || "Could not update Reel.");
       }
 
-      Alert.alert(
-       "Success",
-       "Your Reel has been updated.",
-       [
+      Alert.alert("Success", "Your Reel has been updated.", [
         {
-         text: "OK",
-         onPress: () =>
-          navigation.navigate("ProfileReelsViewer", {
-           updatedReel: result.reel,
-          }),
+          text: "OK",
+          onPress: () =>
+            navigation.navigate("ProfileReelsViewer", {
+              updatedReel: result.reel,
+            }),
         },
-       ]
-      );
+      ]);
     } catch (error) {
-      Alert.alert(
-        "Update failed",
-        error.message || "Please try again."
-      );
+      Alert.alert("Update failed", error.message || "Please try again.");
     } finally {
       setSaving(false);
     }

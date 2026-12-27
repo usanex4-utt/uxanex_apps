@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -42,9 +42,7 @@ const SECTIONS = [
   },
   {
     title: "AI",
-    items: [
-      { icon: "sparkles-outline", label: "Spirit AI Settings", route: "AiSpirit" },
-    ],
+    items: [{ icon: "sparkles-outline", label: "Spirit AI Settings", route: "AiSpirit" }],
   },
   {
     title: "SUPPORT",
@@ -165,14 +163,20 @@ export default function HomeDrawer({ visible, onClose, navigation, onRequestLogo
     Alert.alert(
       "Delete Account",
       "Account deletion is not available from this menu yet. Your account will not be changed.",
-      [{ text: "OK" }]
+      [{ text: "OK" }],
     );
   }
 
   if (!mounted) return null;
 
   return (
-    <Modal visible={mounted} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
+    <Modal
+      visible={mounted}
+      transparent
+      animationType="none"
+      onRequestClose={onClose}
+      statusBarTranslucent
+    >
       <View className="flex-1">
         {/* Full-screen animated panel */}
         <Animated.View

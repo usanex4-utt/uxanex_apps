@@ -1,18 +1,6 @@
+import { createContext, useContext, useState, useCallback, useRef, useEffect } from "react";
 
-import React, {
-  createContext,
-  useContext,
-  useState,
-  useCallback,
-  useRef,
-  useEffect,
-} from "react";
-
-import {
-  View,
-  Platform,
-  StyleSheet,
-} from "react-native";
+import { View, Platform, StyleSheet } from "react-native";
 
 import ToastNotification from "../components/notifications/ToastNotification";
 
@@ -22,8 +10,7 @@ import ToastNotification from "../components/notifications/ToastNotification";
 
 const NotificationCtx = createContext(null);
 
-export const useNotification = () =>
-  useContext(NotificationCtx);
+export const useNotification = () => useContext(NotificationCtx);
 
 // ==================================================
 // NOTIFICATION PROVIDER
@@ -45,7 +32,7 @@ export function NotificationProvider({ children }) {
       timerRef.current = null;
     }
 
-    setToast((current) => current ? { ...current, visible: false } : null);
+    setToast((current) => (current ? { ...current, visible: false } : null));
     timerRef.current = setTimeout(() => {
       setToast(null);
       timerRef.current = null;
@@ -73,7 +60,7 @@ export function NotificationProvider({ children }) {
     });
 
     timerRef.current = setTimeout(() => {
-      setToast((current) => current ? { ...current, visible: false } : null);
+      setToast((current) => (current ? { ...current, visible: false } : null));
       timerRef.current = setTimeout(() => {
         setToast(null);
         timerRef.current = null;
@@ -112,10 +99,7 @@ export function NotificationProvider({ children }) {
   // PLATFORM OVERLAY
   // ==================================================
 
-  const overlayStyle =
-    Platform.OS === "web"
-      ? styles.webOverlay
-      : styles.nativeOverlay;
+  const overlayStyle = Platform.OS === "web" ? styles.webOverlay : styles.nativeOverlay;
 
   // ==================================================
   // RENDER
@@ -131,19 +115,12 @@ export function NotificationProvider({ children }) {
       <View style={styles.container}>
         {/* APP CONTENT */}
 
-        <View style={styles.content}>
-          {children}
-        </View>
+        <View style={styles.content}>{children}</View>
 
         {/* TOAST OVERLAY */}
 
         {toast ? (
-          <View
-            style={[
-              styles.overlay,
-              overlayStyle,
-            ]}
-          >
+          <View style={[styles.overlay, overlayStyle]}>
             <ToastNotification
               key={toast._toastId}
               visible={toast.visible !== false}

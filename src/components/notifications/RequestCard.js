@@ -1,12 +1,5 @@
-
-import React, { memo, useEffect, useState } from "react";
-import {
-  View,
-  Text,
-  Pressable,
-  Image,
-  ActivityIndicator,
-} from "react-native";
+import { memo, useEffect, useState } from "react";
+import { View, Text, Pressable, Image, ActivityIndicator } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Avatar } from "../ui";
 
@@ -14,17 +7,12 @@ const getRequestTime = (createdAt, now) => {
   if (!createdAt) return "";
 
   const raw = String(createdAt);
-  const iso = /Z$|[+-]\d{2}:?\d{2}$/.test(raw)
-    ? raw
-    : `${raw}Z`;
+  const iso = /Z$|[+-]\d{2}:?\d{2}$/.test(raw) ? raw : `${raw}Z`;
 
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
 
-  const seconds = Math.max(
-    0,
-    Math.floor((now - date.getTime()) / 1000)
-  );
+  const seconds = Math.max(0, Math.floor((now - date.getTime()) / 1000));
 
   if (seconds < 60) return "Just now";
 
@@ -38,12 +26,7 @@ const getRequestTime = (createdAt, now) => {
   });
 };
 
-const RequestCard = memo(function RequestCard({
-  request: r,
-  busy = false,
-  onAccept,
-  onReject,
-}) {
+const RequestCard = memo(function RequestCard({ request: r, busy = false, onAccept, onReject }) {
   const [expanded, setExpanded] = useState(false);
   const [now, setNow] = useState(Date.now());
 
@@ -67,50 +50,33 @@ const RequestCard = memo(function RequestCard({
 
   return (
     <View className="mb-2 overflow-hidden">
-
       {/* Collapsed notification */}
       <Pressable
         onPress={() => setExpanded((value) => !value)}
         className="flex-row items-center py-4 active:opacity-75"
       >
         <View className="mr-3">
-          <Avatar
-            uri={r?.sender_profile_photo}
-            name={name}
-            size={45}
-          />
+          <Avatar uri={r?.sender_profile_photo} name={name} size={45} />
         </View>
 
         <View className="flex-1">
-          <Text className="text-white text-[14px] font-extrabold">
-            @{username}
-          </Text>
+          <Text className="text-white text-[14px] font-extrabold">@{username}</Text>
 
-          <Text
-            className="mt-1 text-[#b8c8e3] text-[12px]"
-            numberOfLines={1}
-          >
+          <Text className="mt-1 text-[#b8c8e3] text-[12px]" numberOfLines={1}>
             sent you a connection request
           </Text>
 
-          <Text className="mt-1 text-[#75aaff] text-[11px]">
-            {time}
-          </Text>
+          <Text className="mt-1 text-[#75aaff] text-[11px]">{time}</Text>
         </View>
 
         <View className="ml-2 h-9 w-9 items-center justify-center rounded-full bg-[#173968]">
-          <Ionicons
-            name={expanded ? "chevron-up" : "chevron-down"}
-            size={21}
-            color="#83b8ff"
-          />
+          <Ionicons name={expanded ? "chevron-up" : "chevron-down"} size={21} color="#83b8ff" />
         </View>
       </Pressable>
 
       {/* Expanded notification */}
       {expanded && (
         <View className="pt-3 pb-4">
-
           {/* UtaNexa branding */}
           <View className="mb-4 flex-row items-center justify-between">
             <View className="flex-row items-center">
@@ -120,31 +86,19 @@ const RequestCard = memo(function RequestCard({
                 className="h-7 w-7"
               />
 
-              <Text className="ml-2 text-white text-[15px] font-extrabold">
-                UtaNexa
-              </Text>
+              <Text className="ml-2 text-white text-[15px] font-extrabold">UtaNexa</Text>
             </View>
 
-            <Text className="text-[#82b5ff] text-[11px]">
-              {time}
-            </Text>
+            <Text className="text-[#82b5ff] text-[11px]">{time}</Text>
           </View>
 
           {/* Sender details */}
           <View className="items-center px-3 py-5">
-            <Avatar
-              uri={r?.sender_profile_photo}
-              name={name}
-              size={70}
-            />
+            <Avatar uri={r?.sender_profile_photo} name={name} size={70} />
 
-            <Text className="mt-3 text-[#82b5ff] text-[13px] font-bold">
-              @{username}
-            </Text>
+            <Text className="mt-3 text-[#82b5ff] text-[13px] font-bold">@{username}</Text>
 
-            <Text className="mt-1 text-white text-[18px] font-extrabold">
-              {name}
-            </Text>
+            <Text className="mt-1 text-white text-[18px] font-extrabold">{name}</Text>
 
             <Text className="mt-3 text-center text-[#c5d5ef] text-[14px]">
               Let's connect on UtaNexa!
@@ -163,9 +117,7 @@ const RequestCard = memo(function RequestCard({
               {busy ? (
                 <ActivityIndicator color="#fff" size="small" />
               ) : (
-                <Text className="text-white text-[14px] font-extrabold">
-                  Accept
-                </Text>
+                <Text className="text-white text-[14px] font-extrabold">Accept</Text>
               )}
             </Pressable>
 
@@ -174,9 +126,7 @@ const RequestCard = memo(function RequestCard({
               disabled={busy}
               className="h-12 flex-1 items-center justify-center rounded-full border border-[#64748b]/50 bg-[#202d43]"
             >
-              <Text className="text-[#e1e8f4] text-[14px] font-extrabold">
-                Reject
-              </Text>
+              <Text className="text-[#e1e8f4] text-[14px] font-extrabold">Reject</Text>
             </Pressable>
           </View>
         </View>

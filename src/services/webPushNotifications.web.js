@@ -2,12 +2,7 @@ import { api } from "../api/client";
 
 import { initializeApp, getApps } from "firebase/app";
 
-import {
-  getMessaging,
-  getToken,
-  onMessage,
-  isSupported,
-} from "firebase/messaging";
+import { getMessaging, getToken, onMessage, isSupported } from "firebase/messaging";
 
 // ========================================================
 // FIREBASE CONFIG
@@ -37,9 +32,7 @@ let registeredToken = null;
 // ========================================================
 
 function getFirebaseApp() {
-  const existingApp = getApps().find(
-    (app) => app.options.projectId === firebaseConfig.projectId
-  );
+  const existingApp = getApps().find((app) => app.options.projectId === firebaseConfig.projectId);
 
   return existingApp || initializeApp(firebaseConfig);
 }
@@ -85,16 +78,13 @@ async function registerServiceWorker() {
   }
 
   registrationPromise = (async () => {
-    const registration = await navigator.serviceWorker.register(
-      SERVICE_WORKER_PATH,
-      { scope: "/" }
-    );
+    const registration = await navigator.serviceWorker.register(SERVICE_WORKER_PATH, {
+      scope: "/",
+    });
 
     await navigator.serviceWorker.ready;
 
     serviceWorkerRegistration = registration;
-
-    console.log("[web-push] Service worker ready");
 
     return registration;
   })();
@@ -121,13 +111,9 @@ async function registerTokenOnBackend(token) {
       },
     });
 
-    console.log("[web-push] Token registered successfully");
     return true;
   } catch (error) {
-    console.error(
-      "[web-push] Backend token registration failed:",
-      error?.message || error
-    );
+    console.error("[web-push] Backend token registration failed:", error?.message || error);
 
     return false;
   }
@@ -143,43 +129,32 @@ function setupForegroundNotifications(messaging) {
     unsubscribeForeground = null;
   }
 
-unsubscribeForeground = onMessage(messaging, async (payload) => {
-  const title =
-    payload.notification?.title ||
-    payload.data?.title ||
-    "USANEX";
+  unsubscribeForeground = onMessage(messaging, async (payload) => {
+    const title = payload.notification?.title || payload.data?.title || "USANEX";
 
-  const body =
-    payload.notification?.body ||
-    payload.data?.body ||
-    "You have a new notification.";
+    const body = payload.notification?.body || payload.data?.body || "You have a new notification.";
 
-  if (Notification.permission !== "granted") return;
+    if (Notification.permission !== "granted") return;
 
-  const registration =
-    serviceWorkerRegistration ||
-    (await navigator.serviceWorker.ready);
+    const registration = serviceWorkerRegistration || (await navigator.serviceWorker.ready);
 
-  const isIncomingCall =
-    payload.data?.type === "incoming_call";
+    const isIncomingCall = payload.data?.type === "incoming_call";
 
-  await registration.showNotification(title, {
-    body,
-    icon: "/utanexa-logo.png",
-    badge: "/utanexa-logo.png",
-    tag: isIncomingCall
-      ? `incoming-call-${payload.data?.call_id || "active"}`
-      : payload.data?.notification_id || undefined,
-    vibrate: isIncomingCall
-      ? [500, 300, 500, 300, 1000]
-      : [200],
-    requireInteraction: isIncomingCall,
-    data: {
-      ...payload.data,
-      url: isIncomingCall ? "/call" : "/",
-    },
+    await registration.showNotification(title, {
+      body,
+      icon: "/utanexa-logo.png",
+      badge: "/utanexa-logo.png",
+      tag: isIncomingCall
+        ? `incoming-call-${payload.data?.call_id || "active"}`
+        : payload.data?.notification_id || undefined,
+      vibrate: isIncomingCall ? [500, 300, 500, 300, 1000] : [200],
+      requireInteraction: isIncomingCall,
+      data: {
+        ...payload.data,
+        url: isIncomingCall ? "/call" : "/",
+      },
+    });
   });
-});
 }
 
 // ========================================================
@@ -231,8 +206,6 @@ export async function registerForWebPushNotifications() {
 
     registeredToken = token;
 
-    console.log("[web-push] FCM token received");
-
     const saved = await registerTokenOnBackend(token);
 
     if (!saved) {
@@ -260,6 +233,4 @@ export async function unregisterWebPushNotifications() {
   // Keep the FCM token in Firebase unless your backend
   // unregister endpoint also removes it from the database.
   registeredToken = null;
-
-  console.log("[web-push] Foreground listener stopped");
 }

@@ -1,4 +1,3 @@
-
 export const EP = {
   // =====================================================
   // AUTH
@@ -25,24 +24,20 @@ export const EP = {
   connectionRequests: "/api/connections/requests",
   connectionCancel: "/api/connections/request/cancel",
 
-  connectionAccept: (id) =>
-    `/api/connections/request/${id}/accept`,
+  connectionAccept: (id) => `/api/connections/request/${id}/accept`,
 
-  connectionReject: (id) =>
-    `/api/connections/request/${id}/reject`,
+  connectionReject: (id) => `/api/connections/request/${id}/reject`,
 
   connectionNotifications: "/api/connections/notifications",
   connectionNotificationRead: "/api/connections/notifications/read",
   connectionCategory: "/api/connections/category",
 
-  connectionCategoryRemove: (id) =>
-    `/api/connections/category/${id}`,
+  connectionCategoryRemove: (id) => `/api/connections/category/${id}`,
 
   follow: "/api/connections/follow",
   unfollow: "/api/connections/unfollow",
 
-  followStatus: (id) =>
-    `/api/connections/follow-status/${id}`,
+  followStatus: (id) => `/api/connections/follow-status/${id}`,
 
   // =====================================================
   // PROFILE
@@ -52,17 +47,14 @@ export const EP = {
   myPhoto: "/api/profile/me/photo",
   profilePrivacy: "/api/profile/me/privacy",
 
-  profile: (id) =>
-    `/api/profile/${id}`,
+  profile: (id) => `/api/profile/${id}`,
 
   // =====================================================
   // USERS
   // =====================================================
-  userFollowers: (id) =>
-    `/api/users/${id}/followers`,
+  userFollowers: (id) => `/api/users/${id}/followers`,
 
-  userFollowing: (id) =>
-    `/api/users/${id}/following`,
+  userFollowing: (id) => `/api/users/${id}/following`,
 
   // =====================================================
   // REELS
@@ -72,79 +64,55 @@ export const EP = {
   reelsMine: "/api/reels/me/list",
   reelsSaved: "/api/reels/me/saved",
 
-  reelsOfUser: (id) =>
-    `/api/reels/user/${id}/list`,
+  reelsOfUser: (id) => `/api/reels/user/${id}/list`,
 
-  reelsReposts: (id) =>
-    `/api/reels/user/${id}/reposts`,
+  reelsReposts: (id) => `/api/reels/user/${id}/reposts`,
 
   reelUpload: "/api/reels/upload",
 
-  reelWatch: (id) =>
-    `/api/reels/${id}/watch`,
+  reelWatch: (id) => `/api/reels/${id}/watch`,
 
-  reelLike: (id) =>
-    `/api/reels/${id}/like`,
+  reelLike: (id) => `/api/reels/${id}/like`,
 
-  reelUnlike: (id) =>
-    `/api/reels/${id}/like`,
+  reelUnlike: (id) => `/api/reels/${id}/like`,
 
-  reelLiked: (id) =>
-    `/api/reels/${id}/liked`,
+  reelLiked: (id) => `/api/reels/${id}/liked`,
 
-  reelSave: (id) =>
-    `/api/reels/${id}/save`,
+  reelSave: (id) => `/api/reels/${id}/save`,
 
-  reelUnsave: (id) =>
-    `/api/reels/${id}/save`,
+  reelUnsave: (id) => `/api/reels/${id}/save`,
 
-  reelSavedStatus: (id) =>
-    `/api/reels/${id}/saved`,
+  reelSavedStatus: (id) => `/api/reels/${id}/saved`,
 
-  reelShare: (id) =>
-    `/api/reels/${id}/share`,
+  reelShare: (id) => `/api/reels/${id}/share`,
 
-  reelRepost: (id) =>
-    `/api/reels/${id}/repost`,
+  reelRepost: (id) => `/api/reels/${id}/repost`,
 
-  reelDownload: (id) =>
-    `/api/reels/${id}/download`,
+  reelDownload: (id) => `/api/reels/${id}/download`,
 
-  reelDownloadStatus: (downloadId) =>
-  `/api/reels/downloads/${downloadId}`,
+  reelDownloadStatus: (downloadId) => `/api/reels/downloads/${downloadId}`,
 
-  reelDownloadPreference: (id) =>
-    `/api/reels/${id}/download-preference`,
+  reelDownloadPreference: (id) => `/api/reels/${id}/download-preference`,
 
-  reelInterested: (id) =>
-    `/api/reels/${id}/interested`,
+  reelInterested: (id) => `/api/reels/${id}/interested`,
 
-  reelNotInterested: (id) =>
-    `/api/reels/${id}/not-interested`,
+  reelNotInterested: (id) => `/api/reels/${id}/not-interested`,
 
-  reelComments: (id) =>
-    `/api/reels/${id}/comments`,
+  reelComments: (id) => `/api/reels/${id}/comments`,
 
-  reelCommentDelete: (rid, cid) =>
-    `/api/reels/${rid}/comments/${cid}`,
+  reelCommentDelete: (rid, cid) => `/api/reels/${rid}/comments/${cid}`,
 
-  commentLike: (id) =>
-    `/api/reels/comments/${id}/like`,
+  commentLike: (id) => `/api/reels/comments/${id}/like`,
 
-  reelReport: (id) =>
-    `/api/reels/${id}/report`,
+  reelReport: (id) => `/api/reels/${id}/report`,
 
-  reelStatus: (id) =>
-    `/api/reels/${id}/status`,
+  reelStatus: (id) => `/api/reels/${id}/status`,
 
-  reelAIStatus: (id) =>
-    `/api/reels/${id}/ai-status`,
+  reelAIStatus: (id) => `/api/reels/${id}/ai-status`,
 
-  reelDelete: (id) =>
-    `/api/reels/${id}`,
+  reelDelete: (id) => `/api/reels/${id}`,
 
-  reelUpdate: (id) =>
-    `/api/reels/${id}`,
+  reelUpdate: (id) => `/api/reels/${id}`,
 
   // =====================================================
   // POSTS
@@ -155,7 +123,8 @@ export const EP = {
   postsMine: "/api/posts/mine",
   postsUser: (id) => `/api/posts/user/${encodeURIComponent(String(id))}`,
   postLike: (id) => `/api/posts/${id}/like`,
-  postInteraction: (id, action) => `/api/posts/${id}/interaction/${encodeURIComponent(String(action))}`,
+  postInteraction: (id, action) =>
+    `/api/posts/${id}/interaction/${encodeURIComponent(String(action))}`,
   postRecommendationFeedback: (id) => `/api/posts/${id}/recommendation-feedback`,
   postReport: (id) => `/api/posts/${id}/report`,
   postComments: (id) => `/api/posts/${id}/comments`,
@@ -164,23 +133,17 @@ export const EP = {
   // =====================================================
   // PRIVATE CHAT
   // =====================================================
-  chatHistory: (id) =>
-    `/api/chat/${id}`,
+  chatHistory: (id) => `/api/chat/${id}`,
 
   chatUpload: "/api/chat/upload",
   chatSend: "/api/chat/send",
 
-  chatRead: (id) =>
-    `/api/chat/${id}/read`,
+  chatRead: (id) => `/api/chat/${id}/read`,
 
-  chatDelete: (id) =>
-    `/api/chat/message/${id}/delete`,
-  chatEdit: (id) =>
-    `/api/chat/message/${id}/edit`,
-  chatPin: (id) =>
-    `/api/chat/message/${id}/pin`,
-  chatUnpin: (id) =>
-    `/api/chat/message/${id}/pin`,
+  chatDelete: (id) => `/api/chat/message/${id}/delete`,
+  chatEdit: (id) => `/api/chat/message/${id}/edit`,
+  chatPin: (id) => `/api/chat/message/${id}/pin`,
+  chatUnpin: (id) => `/api/chat/message/${id}/pin`,
 
   chatWs: (id) => {
     if (!id) {
@@ -231,7 +194,6 @@ export const EP = {
   aiSpiritProfile: "/api/ai-spirit/profile",
   aiSpiritChat: "/api/ai-spirit/chat",
   aiSpiritConversations: "/api/ai-spirit/conversations",
-
 
   // =====================================================
   // NEXA AI

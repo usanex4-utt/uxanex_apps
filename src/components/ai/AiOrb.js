@@ -1,10 +1,6 @@
-import React from "react";
 import { View, Image } from "react-native";
 
-export default function AiOrb({
-  size = 44,
-  backgroundColor = "#17152d",
-}) {
+export default function AiOrb({ size = 44, backgroundColor = "#17152d" }) {
   return (
     <View
       style={{

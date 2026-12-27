@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { View, Animated, Easing, Platform } from "react-native";
 
 import { Avatar } from "../ui";
@@ -28,7 +28,7 @@ export default function ReposterAvatar({ uri, name, size = 38 }) {
           easing: Easing.inOut(Easing.ease),
           useNativeDriver: USE_NATIVE,
         }),
-      ])
+      ]),
     );
 
     animation.start();
@@ -48,10 +48,7 @@ export default function ReposterAvatar({ uri, name, size = 38 }) {
 
   // Only the avatar-dependent size stays inline; everything else is Tailwind.
   return (
-    <View
-      className="items-center justify-center"
-      style={{ width: size + 26, height: size + 10 }}
-    >
+    <View className="items-center justify-center" style={{ width: size + 26, height: size + 10 }}>
       {SIDES.map((side) => {
         const left = side === "left";
 
@@ -59,9 +56,7 @@ export default function ReposterAvatar({ uri, name, size = 38 }) {
           <View
             key={side}
             pointerEvents="none"
-            className={`absolute top-[5px] bottom-[5px] w-[13px] ${
-              left ? "left-0" : "right-0"
-            }`}
+            className={`absolute top-[5px] bottom-[5px] w-[13px] ${left ? "left-0" : "right-0"}`}
           >
             {[0, 1, 2, 3].map((i) => {
               const odd = i % 2 === 1;

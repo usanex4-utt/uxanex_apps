@@ -93,7 +93,7 @@ export function useCoupleMedia({ uploadAndSend, closeAttach }) {
       const { recording: rec } = await Audio.Recording.createAsync(
         Audio.RecordingOptionsPresets.HIGH_QUALITY,
         (s) => setRecMs(s.durationMillis || 0),
-        250
+        250,
       );
       recRef.current = rec;
       setRecMs(0);

@@ -1,4 +1,3 @@
-
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import { api, loadSession, clearSession } from "../../api/client";
 import { clearHomeCache } from "../../services/homeCache";
@@ -8,34 +7,28 @@ import { EP } from "../../api/endpoints";
 // BOOTSTRAP AUTH
 // ==========================================
 
-export const bootstrapAuth = createAsyncThunk(
-  "auth/bootstrap",
-  async (_, { rejectWithValue }) => {
-    try {
-      // Load saved session from storage
-      await loadSession();
+export const bootstrapAuth = createAsyncThunk("auth/bootstrap", async (_, { rejectWithValue }) => {
+  try {
+    // Load saved session from storage
+    await loadSession();
 
-      // Verify existing session
-      const d = await api(EP.me, {
-        silent401: true,
-      });
+    // Verify existing session
+    const d = await api(EP.me, {
+      silent401: true,
+    });
 
-      return d.user || null;
-
-    } catch (e) {
-      // Session genuinely expired or invalid
-      if (e?.status === 401 || e?.status === 403) {
-        return null;
-      }
-
-      // Network error, timeout or server error
-      // Do NOT logout the user
-      return rejectWithValue(
-        e?.message || "Unable to verify session. Please retry."
-      );
+    return d.user || null;
+  } catch (e) {
+    // Session genuinely expired or invalid
+    if (e?.status === 401 || e?.status === 403) {
+      return null;
     }
+
+    // Network error, timeout or server error
+    // Do NOT logout the user
+    return rejectWithValue(e?.message || "Unable to verify session. Please retry.");
   }
-);
+});
 
 // ==========================================
 // SIGN IN
@@ -51,49 +44,40 @@ export const signInThunk = createAsyncThunk(
       });
 
       if (!data?.user) {
-        return rejectWithValue(
-          data?.message || "Login response did not include a user."
-        );
+        return rejectWithValue(data?.message || "Login response did not include a user.");
       }
 
       // api() automatically saves the session_token returned by the backend.
       return data.user;
     } catch (error) {
-      return rejectWithValue(
-        error?.message || "Login failed. Please try again."
-      );
+      return rejectWithValue(error?.message || "Login failed. Please try again.");
     }
-  }
+  },
 );
 
-export const signOutThunk = createAsyncThunk(
-  "auth/signOut",
-  async (_, { getState }) => {
-    const userId = getState().auth?.user?.user_id;
+export const signOutThunk = createAsyncThunk("auth/signOut", async (_, { getState }) => {
+  const userId = getState().auth?.user?.user_id;
 
-    // Begin the authenticated server request, then clear local credentials immediately.
-    // A slow/unavailable API must never keep the old account signed in on this device.
-    const serverLogout = api(EP.logout, {
-      method: "POST",
-      silent401: true,
-    }).catch(() => null);
+  // Begin the authenticated server request, then clear local credentials immediately.
+  // A slow/unavailable API must never keep the old account signed in on this device.
+  const serverLogout = api(EP.logout, {
+    method: "POST",
+    silent401: true,
+  }).catch(() => null);
 
-    await clearSession();
+  await clearSession();
 
-    if (userId) {
-      await clearHomeCache(userId);
-    }
-
-    // Do not hold the local logout flow open for a server response.
-    serverLogout.catch(() => null);
+  if (userId) {
+    await clearHomeCache(userId);
   }
-);
+
+  // Do not hold the local logout flow open for a server response.
+  serverLogout.catch(() => null);
+});
 
 // ==========================================
 // SIGN OUT
 // ==========================================
-
-
 
 // ==========================================
 // INITIAL STATE
@@ -152,7 +136,6 @@ const slice = createSlice({
   },
 
   extraReducers: (builder) => {
-
     // ======================================
     // BOOTSTRAP AUTH
     // ======================================
@@ -217,12 +200,6 @@ const slice = createSlice({
 // EXPORT ACTIONS
 // ==========================================
 
-export const {
-  setUser,
-  clearUser,
-  patchUser,
-  clearJustLoggedIn,
-  clearBootError,
-} = slice.actions;
+export const { setUser, clearUser, patchUser, clearJustLoggedIn } = slice.actions;
 
 export default slice.reducer;

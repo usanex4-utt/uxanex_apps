@@ -1,10 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 
-import {
-  fetchReelsFeed,
-  fetchSavedReels,
-} from "../../../store/slices/reelsThunks";
+import { fetchReelsFeed, fetchSavedReels } from "../../../store/slices/reelsThunks";
 
 import {
   selectFeedReels,
@@ -16,27 +13,18 @@ import {
 export function useReelsFeed(user) {
   const dispatch = useDispatch();
 
-  const userId =
-    typeof user?.user_id === "string"
-      ? user.user_id.trim()
-      : "";
+  const userId = typeof user?.user_id === "string" ? user.user_id.trim() : "";
 
   const reels = useSelector(selectFeedReels);
   const liked = useSelector(selectLikedById);
   const saved = useSelector(selectSavedById);
   const followStates = useSelector(selectFollowStates);
 
-  const loading = useSelector(
-    (state) => state.reels.feed.status === "loading"
-  );
+  const loading = useSelector((state) => state.reels.feed.status === "loading");
 
-  const more = useSelector(
-    (state) => state.reels.feed.more
-  );
+  const more = useSelector((state) => state.reels.feed.more);
 
-  const lastFetched = useSelector(
-    (state) => state.reels.feed.lastFetchedAt
-  );
+  const lastFetched = useSelector((state) => state.reels.feed.lastFetchedAt);
 
   const fetching = useRef(false);
   const [hasAttempted, setHasAttempted] = useState(false);
@@ -53,7 +41,7 @@ export function useReelsFeed(user) {
         console.error(
           "[ReelsFeed] user exists but user_id is missing. " +
             "This is a backend auth payload bug. user:",
-          user
+          user,
         );
         return;
       }
@@ -69,17 +57,14 @@ export function useReelsFeed(user) {
           fetchReelsFeed({
             reset,
             userId,
-          })
+          }),
         ).unwrap();
 
         setHasAttempted(true);
 
         return result;
       } catch (error) {
-        console.error(
-          "[ReelsFeed] Fetch failed:",
-          error?.message || error
-        );
+        console.error("[ReelsFeed] Fetch failed:", error?.message || error);
 
         setHasAttempted(true);
 
@@ -88,7 +73,7 @@ export function useReelsFeed(user) {
         fetching.current = false;
       }
     },
-    [dispatch, userId, user]
+    [dispatch, userId, user],
   );
 
   const loadSaved = useCallback(() => {

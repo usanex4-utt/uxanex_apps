@@ -1,4 +1,4 @@
-import React, { memo, useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { View, Text, Pressable, Image, useWindowDimensions } from "react-native";
 import { Avatar } from "../ui";
 import { api } from "../../api/client";
@@ -22,9 +22,7 @@ const normalizeId = (id) => {
 
 const parseDate = (value) => {
   const normalized =
-    typeof value === "string" && !/(Z|[+-]\d{2}:\d{2})$/i.test(value)
-      ? `${value}Z`
-      : value;
+    typeof value === "string" && !/(Z|[+-]\d{2}:\d{2})$/i.test(value) ? `${value}Z` : value;
   return new Date(normalized);
 };
 
@@ -91,7 +89,7 @@ const ConnectionRow = ({
     () => () => {
       if (longPressTimerRef.current) clearTimeout(longPressTimerRef.current);
     },
-    []
+    [],
   );
 
   // Long press ke baad wala tap ignore karo
@@ -108,9 +106,7 @@ const ConnectionRow = ({
   const targetUserId = normalizeId(item?.user_id ?? item?.id);
 
   const isOwnProfile =
-    currentUserId !== null &&
-    targetUserId !== null &&
-    currentUserId === targetUserId;
+    currentUserId !== null && targetUserId !== null && currentUserId === targetUserId;
 
   const fam = item?.category === "family";
   const fullName = item.name || item.username;
@@ -173,9 +169,7 @@ const ConnectionRow = ({
     navigation.navigate("Chat", {
       user_id: targetUserId,
       user: { ...item, user_id: targetUserId },
-      ...(item._reactionMessageId
-        ? { targetMessageId: String(item._reactionMessageId) }
-        : {}),
+      ...(item._reactionMessageId ? { targetMessageId: String(item._reactionMessageId) } : {}),
       ...(item._reactionNotificationId
         ? { reactionNotificationId: item._reactionNotificationId }
         : {}),
@@ -191,7 +185,7 @@ const ConnectionRow = ({
   };
 
   return (
-   <Pressable
+    <Pressable
       onPress={handlePress(openChat)}
       onPressIn={startCardLongPress}
       onPressOut={endCardLongPress}
@@ -286,9 +280,7 @@ const ConnectionRow = ({
           {item.category ? (
             <View
               className={`ml-2 px-2 py-0.5 rounded-full border ${
-                fam
-                  ? "bg-[#ed80dc]/12 border-[#ed80dc]/30"
-                  : "bg-brand/12 border-brand/30"
+                fam ? "bg-[#ed80dc]/12 border-[#ed80dc]/30" : "bg-brand/12 border-brand/30"
               }`}
             >
               <Text
@@ -363,10 +355,7 @@ const ConnectionRow = ({
               borderColor: isFollowing ? "#F3F4F6" : "#247DFE",
             }}
           >
-            <Text
-              className="text-white text-[12px] font-semibold"
-              maxFontSizeMultiplier={1.2}
-            >
+            <Text className="text-white text-[12px] font-semibold" maxFontSizeMultiplier={1.2}>
               {followLoading ? "..." : isFollowing ? "Following" : "Follow"}
             </Text>
           </Pressable>
@@ -385,5 +374,5 @@ export default memo(
     prev.user === next.user &&
     prev.navigation === next.navigation &&
     prev.isSelected === next.isSelected &&
-    prev.selectionMode === next.selectionMode
+    prev.selectionMode === next.selectionMode,
 );

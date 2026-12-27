@@ -1,9 +1,4 @@
-
-import React, {
-  useCallback,
-  useEffect,
-  useState,
-} from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import {
   View,
@@ -28,17 +23,13 @@ import ConfirmDialog from "./ConfirmDialog";
 // Notification helper
 const notify = (title, msg) => {
   if (Platform.OS === "web") {
-    window.alert(
-      `${title}\n\n${msg || ""}`.trim()
-    );
+    window.alert(`${title}\n\n${msg || ""}`.trim());
   } else {
     Alert.alert(title, msg);
   }
 };
 
-export default function MomentArchiveScreen({
-  navigation,
-}) {
+export default function MomentArchiveScreen({ navigation }) {
   const { user } = useAuth();
 
   const userId = user?.user_id;
@@ -66,15 +57,9 @@ export default function MomentArchiveScreen({
 
       setItems(response?.moments || []);
     } catch (error) {
-      console.error(
-        "Moment archive loading failed:",
-        error
-      );
+      console.error("Moment archive loading failed:", error);
 
-      notify(
-        "Error",
-        error?.message || "Unable to load archive."
-      );
+      notify("Error", error?.message || "Unable to load archive.");
     } finally {
       setLoading(false);
     }
@@ -94,26 +79,16 @@ export default function MomentArchiveScreen({
       try {
         await MomentsAPI.restoreOne(moment.id);
 
-        setItems((current) =>
-          current.filter(
-            (item) => item.id !== moment.id
-          )
-        );
+        setItems((current) => current.filter((item) => item.id !== moment.id));
 
-        notify(
-          "Restored",
-          "Moment restored successfully."
-        );
+        notify("Restored", "Moment restored successfully.");
       } catch (error) {
-        notify(
-          "Restore failed",
-          error?.message || "Unable to restore moment."
-        );
+        notify("Restore failed", error?.message || "Unable to restore moment.");
       } finally {
         setRestoringId(null);
       }
     },
-    [userId, restoringId]
+    [userId, restoringId],
   );
 
   // Open delete confirmation.
@@ -130,25 +105,15 @@ export default function MomentArchiveScreen({
     try {
       await MomentsAPI.remove(pending.id);
 
-      setItems((current) =>
-        current.filter(
-          (item) => item.id !== pending.id
-        )
-      );
+      setItems((current) => current.filter((item) => item.id !== pending.id));
 
       setPending(null);
 
-      notify(
-        "Deleted",
-        "Moment permanently deleted."
-      );
+      notify("Deleted", "Moment permanently deleted.");
     } catch (error) {
       setPending(null);
 
-      notify(
-        "Delete failed",
-        error?.message || "Unable to delete moment."
-      );
+      notify("Delete failed", error?.message || "Unable to delete moment.");
     } finally {
       setDeleting(false);
     }
@@ -159,45 +124,28 @@ export default function MomentArchiveScreen({
     ({ item: moment }) => {
       const uri = mediaUri(moment);
 
-      const isRestoring =
-        restoringId === moment.id;
+      const isRestoring = restoringId === moment.id;
 
       return (
-        <View
-          className="flex-row items-center p-3 rounded-2xl bg-white/4 border border-white/8"
-        >
-
+        <View className="flex-row items-center p-3 rounded-2xl bg-white/4 border border-white/8">
           {/* Thumbnail */}
           {uri ? (
-            <Image
-              source={{ uri }}
-              className="w-14 h-14 rounded-xl bg-black"
-              resizeMode="cover"
-            />
+            <Image source={{ uri }} className="w-14 h-14 rounded-xl bg-black" resizeMode="cover" />
           ) : (
             <View className="w-14 h-14 rounded-xl bg-white/8 items-center justify-center">
-              <Ionicons
-                name="text-outline"
-                size={22}
-                color="#8fb4ff"
-              />
+              <Ionicons name="text-outline" size={22} color="#8fb4ff" />
             </View>
           )}
 
           {/* Moment information */}
           <View className="flex-1 ml-3">
-
-            <Text
-              className="text-white text-[13px] font-semibold"
-              numberOfLines={1}
-            >
+            <Text className="text-white text-[13px] font-semibold" numberOfLines={1}>
               {moment.caption || "Moment"}
             </Text>
 
             <Text className="text-[#71809a] text-[11px] mt-0.5">
               {moment.moment_type} · {when(moment.created_at)}
             </Text>
-
           </View>
 
           {/* Restore */}
@@ -208,16 +156,9 @@ export default function MomentArchiveScreen({
             className="w-9 h-9 rounded-full bg-white/8 items-center justify-center active:opacity-70"
           >
             {isRestoring ? (
-              <ActivityIndicator
-                size="small"
-                color="#8fb4ff"
-              />
+              <ActivityIndicator size="small" color="#8fb4ff" />
             ) : (
-              <Ionicons
-                name="refresh-outline"
-                size={16}
-                color="#8fb4ff"
-              />
+              <Ionicons name="refresh-outline" size={16} color="#8fb4ff" />
             )}
           </Pressable>
 
@@ -228,59 +169,40 @@ export default function MomentArchiveScreen({
             hitSlop={6}
             className="w-9 h-9 rounded-full items-center justify-center ml-2 active:opacity-70"
           >
-            <Ionicons
-              name="trash-outline"
-              size={15}
-              color="#ffffff"
-            />
+            <Ionicons name="trash-outline" size={15} color="#ffffff" />
           </Pressable>
-
         </View>
       );
     },
-    [restore, askDelete, restoringId, deleting]
+    [restore, askDelete, restoringId, deleting],
   );
 
   return (
     <SafeAreaView className="flex-1 bg-[#05070b]">
-
       {/* Header */}
       <View className="h-14 flex-row items-center px-3">
-
         <Pressable
           onPress={() => navigation.goBack()}
           hitSlop={8}
           className="w-10 h-10 rounded-full bg-white/8 items-center justify-center"
         >
-          <Ionicons
-            name="chevron-back"
-            size={22}
-            color="#fff"
-          />
+          <Ionicons name="chevron-back" size={22} color="#fff" />
         </Pressable>
 
-        <Text className="flex-1 text-center text-white text-[16px] font-bold">
-          Archive
-        </Text>
+        <Text className="flex-1 text-center text-white text-[16px] font-bold">Archive</Text>
 
         <View className="w-10" />
-
       </View>
 
       {/* Loading */}
       {loading ? (
         <View className="flex-1 items-center justify-center">
-          <ActivityIndicator
-            color="#247cff"
-            size="large"
-          />
+          <ActivityIndicator color="#247cff" size="large" />
         </View>
       ) : (
         <FlatList
           data={items}
-          keyExtractor={(moment) =>
-            String(moment.id)
-          }
+          keyExtractor={(moment) => String(moment.id)}
           renderItem={renderItem}
           contentContainerClassName="px-4 pb-16 gap-3"
           showsVerticalScrollIndicator={false}
@@ -292,21 +214,13 @@ export default function MomentArchiveScreen({
           // Empty state
           ListEmptyComponent={
             <View className="items-center pt-24 px-10">
+              <Ionicons name="archive-outline" size={40} color="#5d6a80" />
 
-              <Ionicons
-                name="archive-outline"
-                size={40}
-                color="#5d6a80"
-              />
-
-              <Text className="text-white text-[16px] font-bold mt-4">
-                Archive is empty
-              </Text>
+              <Text className="text-white text-[16px] font-bold mt-4">Archive is empty</Text>
 
               <Text className="text-[#71809a] text-[12px] text-center mt-2">
                 Archived moments will appear here.
               </Text>
-
             </View>
           }
         />
@@ -315,15 +229,9 @@ export default function MomentArchiveScreen({
       {/* Delete confirmation */}
       <ConfirmDialog
         visible={!!pending}
-        title={
-          deleting
-            ? "Deleting…"
-            : "Delete moment?"
-        }
+        title={deleting ? "Deleting…" : "Delete moment?"}
         message="This moment will be permanently removed. This cannot be undone."
-        confirmText={
-          deleting ? "…" : "Delete"
-        }
+        confirmText={deleting ? "…" : "Delete"}
         cancelText="Cancel"
         danger
         onCancel={() => {
@@ -333,7 +241,6 @@ export default function MomentArchiveScreen({
         }}
         onConfirm={executeDelete}
       />
-
     </SafeAreaView>
   );
 }

@@ -1,0 +1,345 @@
+import {
+  View,
+  Text,
+  Pressable,
+  Image,
+  Modal,
+  Alert,
+  Animated,
+  Platform,
+  StatusBar,
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { Video, ResizeMode } from "expo-av";
+import { hhmm } from "../chatUtils";
+import { COLORS } from "./helpers";
+import { AudioPlayer } from "./AudioPlayer";
+import { renderCallEventMessage } from "./renderCallEventMessage";
+import { textShadow } from "../../../theme/textShadow";
+
+export function renderMessageBubble({
+  swipeX,
+  highlightX,
+  messageBubbleRef,
+  isSelectionMode,
+  onSelect,
+  m,
+  reactionPopupOpen,
+  setReactionPopupOpen,
+  onReactionPickerClose,
+  measureReactionPopup,
+  setFullEmojiPickerOpen,
+  onReactionPickerOpen,
+  bubbleStyle,
+  isMine,
+  hasMedia,
+  replyMessage,
+  onJumpToMessage,
+  me,
+  setImageViewerHeaderVisible,
+  setImageViewerOpen,
+  url,
+  imageViewerOpen,
+  imageViewerHeaderVisible,
+  peerName,
+  onReply,
+  openMedia,
+  isCallEvent,
+  callEvent,
+}) {
+  return (
+    <Animated.View
+      style={{
+        width: "100%",
+        transform: [{ translateX: swipeX }, { translateX: highlightX }],
+      }}
+    >
+      <Pressable
+        ref={messageBubbleRef}
+        onPress={() => {
+          if (isSelectionMode) {
+            onSelect?.(m);
+          } else if (reactionPopupOpen) {
+            setReactionPopupOpen(false);
+            onReactionPickerClose?.();
+          }
+        }}
+        onLongPress={() => {
+          if (isSelectionMode) {
+            onSelect?.(m);
+          } else {
+            measureReactionPopup();
+            setReactionPopupOpen(true);
+            setFullEmojiPickerOpen(false);
+            onReactionPickerOpen?.(m);
+          }
+        }}
+        delayLongPress={350}
+        style={[
+          bubbleStyle,
+          {
+            borderRadius: 22,
+            borderBottomRightRadius: isMine ? 6 : 22,
+            borderBottomLeftRadius: isMine ? 22 : 6,
+            opacity: m.pending ? 0.65 : 1,
+            overflow: "hidden",
+          },
+          hasMedia && !m.content
+            ? { padding: 4 }
+            : isMine
+              ? {
+                  paddingHorizontal: 11,
+                  paddingTop: 7,
+                  paddingBottom: 5,
+                }
+              : {
+                  paddingHorizontal: 14,
+                  paddingTop: 10,
+                  paddingBottom: 8,
+                },
+        ]}
+      >
+        {/* REPLY MESSAGE */}
+
+        {replyMessage ? (
+          <Pressable
+            onPress={() => onJumpToMessage?.(replyMessage)}
+            className="mb-2 px-2 py-1.5 rounded-lg"
+            style={{
+              backgroundColor: "#00000055",
+              borderLeftWidth: 3,
+              borderLeftColor: "#BBBBBB",
+            }}
+          >
+            <Text className="text-[#E0E0E0] text-xs font-semibold">
+              {String(replyMessage.sender_id) === String(me?.id) ? "You" : "Reply"}
+            </Text>
+
+            <Text className="text-[#BBBBBB] text-xs" numberOfLines={2}>
+              {replyMessage.content || "Message"}
+            </Text>
+          </Pressable>
+        ) : null}
+
+        {/* IMAGE MESSAGE */}
+
+        {m.media_url && m.media_type === "image" ? (
+          <>
+            <Pressable
+              onPress={() => {
+                setImageViewerHeaderVisible(true);
+                setImageViewerOpen(true);
+              }}
+            >
+              <Image
+                source={{ uri: url }}
+                className="w-[230px] h-[230px] rounded-xl mb-1"
+                resizeMode="cover"
+              />
+            </Pressable>
+
+            <Modal
+              visible={imageViewerOpen}
+              transparent
+              animationType="fade"
+              statusBarTranslucent
+              onRequestClose={() => setImageViewerOpen(false)}
+            >
+              <View style={{ flex: 1, backgroundColor: "#000000" }}>
+                {imageViewerHeaderVisible ? (
+                  <View
+                    style={{
+                      minHeight:
+                        76 + (Platform.OS === "android" ? StatusBar.currentHeight || 24 : 0),
+                      paddingTop: Platform.OS === "android" ? StatusBar.currentHeight || 24 : 8,
+                      paddingHorizontal: 12,
+                      paddingBottom: 10,
+                      backgroundColor: "#080c16",
+                      flexDirection: "row",
+                      alignItems: "center",
+                    }}
+                  >
+                    <Pressable
+                      onPress={() => setImageViewerOpen(false)}
+                      hitSlop={10}
+                      style={{ width: 38, alignItems: "flex-start", justifyContent: "center" }}
+                    >
+                      <Ionicons name="arrow-back" size={25} color="#FFFFFF" />
+                    </Pressable>
+                    <View style={{ flex: 1, marginLeft: 4 }}>
+                      <Text
+                        numberOfLines={1}
+                        style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "700" }}
+                      >
+                        {isMine ? "You" : peerName || "Chat"}
+                      </Text>
+                      <Text style={{ color: "#A0AEC0", fontSize: 12, marginTop: 2 }}>
+                        {m.created_at
+                          ? new Date(m.created_at).toLocaleString("en-IN", {
+                              day: "numeric",
+                              month: "short",
+                              hour: "2-digit",
+                              minute: "2-digit",
+                              hour12: true,
+                            })
+                          : ""}
+                      </Text>
+                    </View>
+                    <Pressable
+                      onPress={() => {
+                        setImageViewerOpen(false);
+                        onReply?.(m);
+                      }}
+                      hitSlop={8}
+                      style={{ paddingHorizontal: 8, paddingVertical: 8 }}
+                    >
+                      <Ionicons name="arrow-undo-outline" size={22} color="#FFFFFF" />
+                    </Pressable>
+                    <Pressable
+                      onPress={() =>
+                        Alert.alert("Photo", "Choose an action", [
+                          {
+                            text: "Reply",
+                            onPress: () => {
+                              setImageViewerOpen(false);
+                              onReply?.(m);
+                            },
+                          },
+                          { text: "Cancel", style: "cancel" },
+                        ])
+                      }
+                      hitSlop={8}
+                      style={{ paddingLeft: 8, paddingVertical: 8 }}
+                    >
+                      <Ionicons name="ellipsis-vertical" size={22} color="#FFFFFF" />
+                    </Pressable>
+                  </View>
+                ) : null}
+                <Pressable
+                  onPress={() => setImageViewerHeaderVisible((visible) => !visible)}
+                  style={{
+                    flex: 1,
+                    width: "100%",
+                    justifyContent: "center",
+                    alignItems: "center",
+                  }}
+                >
+                  <Image
+                    source={{ uri: url }}
+                    style={{ width: "100%", height: "100%" }}
+                    resizeMode="cover"
+                  />
+                </Pressable>
+              </View>
+            </Modal>
+          </>
+        ) : null}
+
+        {/* VIDEO MESSAGE */}
+
+        {m.media_url && m.media_type === "video" ? (
+          <Video
+            source={{ uri: url }}
+            useNativeControls
+            resizeMode={ResizeMode.CONTAIN}
+            style={{
+              width: 230,
+              height: 230,
+              borderRadius: 12,
+              marginBottom: 4,
+              backgroundColor: "#000",
+            }}
+          />
+        ) : null}
+
+        {/* AUDIO MESSAGE */}
+
+        {m.media_url && m.media_type === "audio" ? <AudioPlayer uri={url} isMine={isMine} /> : null}
+
+        {/* DOCUMENT MESSAGE */}
+
+        {m.media_url && m.media_type === "document" ? (
+          <Pressable
+            onPress={openMedia}
+            className="flex-row items-center mb-1.5 pr-3 py-2 pl-2 rounded-xl active:opacity-70"
+            style={{
+              backgroundColor: isMine ? "#454545" : "#292929",
+            }}
+          >
+            <View
+              className="w-9 h-9 rounded-lg items-center justify-center"
+              style={{
+                backgroundColor: "#555555",
+              }}
+            >
+              <Ionicons name="document-text" size={18} color="#FFFFFF" />
+            </View>
+
+            <Text className="text-white text-[13px] font-semibold ml-2.5">Open file</Text>
+          </Pressable>
+        ) : null}
+
+        {/* TEXT MESSAGE */}
+
+        {/* CALL EVENT MESSAGE */}
+
+        {renderCallEventMessage({ isCallEvent, callEvent, isMine })}
+
+        {/* NORMAL TEXT MESSAGE */}
+
+        {m.content && !isCallEvent ? (
+          <Text
+            style={{
+              color: COLORS.text,
+              fontSize: isMine ? 14 : 15,
+              lineHeight: isMine ? 19 : 21,
+            }}
+          >
+            {m.content}
+          </Text>
+        ) : null}
+        {/* MESSAGE TIME + STATUS */}
+
+        <View
+          className={`flex-row justify-end items-center mt-0.5 gap-1 ${
+            hasMedia && !m.content ? "pr-2 pb-1" : ""
+          }`}
+        >
+          {m.is_edited ? (
+            <Text
+              style={{
+                color: COLORS.muted,
+                fontSize: 10,
+                marginRight: 3,
+              }}
+            >
+              Edited
+            </Text>
+          ) : null}
+          <Text
+            style={{
+              color: COLORS.muted,
+              fontSize: 10,
+            }}
+          >
+            {hhmm(m.created_at)}
+          </Text>
+
+          {isMine && m.pending ? <Ionicons name="time-outline" size={12} color="#BBBBBB" /> : null}
+
+          {isMine && !m.pending ? (
+            <Ionicons
+              name={m.is_read || m.is_delivered ? "checkmark-done" : "checkmark"}
+              size={19}
+              color={m.is_read ? "#8FE1FF" : "#FFFFFF"}
+              style={{
+                marginLeft: 1,
+                ...textShadow(m.is_read ? "#53BDEB" : "#FFFFFF", 2),
+              }}
+            />
+          ) : null}
+        </View>
+      </Pressable>
+    </Animated.View>
+  );
+}

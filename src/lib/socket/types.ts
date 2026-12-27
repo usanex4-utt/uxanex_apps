@@ -1,4 +1,3 @@
-
 import type { Socket } from "socket.io-client";
 
 // =========================================================
@@ -120,11 +119,7 @@ export interface ReadEmitPayload {
 
 export type CallType = "audio" | "video";
 
-export type CallStatus =
-  | "ringing"
-  | "accepted"
-  | "rejected"
-  | "ended";
+export type CallStatus = "ringing" | "accepted" | "rejected" | "ended";
 
 // =========================================================
 // CALL ACKNOWLEDGEMENTS
@@ -142,17 +137,10 @@ export interface CallInitiateAck {
 }
 
 export interface CallInitiateError {
-  error:
-    | "invalid_peer"
-    | "invalid_call_type"
-    | "not_connected"
-    | "user_busy"
-    | "server_error";
+  error: "invalid_peer" | "invalid_call_type" | "not_connected" | "user_busy" | "server_error";
 }
 
-export type CallInitiateAckResponse =
-  | CallInitiateAck
-  | CallInitiateError;
+export type CallInitiateAckResponse = CallInitiateAck | CallInitiateError;
 
 // =========================================================
 // INCOMING CALL
@@ -180,16 +168,10 @@ export interface CallAcceptAck {
 }
 
 export interface CallAcceptError {
-  error:
-    | "invalid_peer"
-    | "not_connected"
-    | "call_not_found_or_expired"
-    | "server_error";
+  error: "invalid_peer" | "not_connected" | "call_not_found_or_expired" | "server_error";
 }
 
-export type CallAcceptAckResponse =
-  | CallAcceptAck
-  | CallAcceptError;
+export type CallAcceptAckResponse = CallAcceptAck | CallAcceptError;
 
 // =========================================================
 // REJECT / END / HEARTBEAT
@@ -329,9 +311,7 @@ export interface ServerToClientEvents {
   // WebRTC signaling
   "webrtc:offer": (p: IncomingWebRTCOffer) => void;
   "webrtc:answer": (p: IncomingWebRTCAnswer) => void;
-  "webrtc:ice-candidate": (
-    p: IncomingWebRTCIceCandidate
-  ) => void;
+  "webrtc:ice-candidate": (p: IncomingWebRTCIceCandidate) => void;
 
   // Notifications
   "notify:global": (p: GlobalNotificationPayload) => void;
@@ -343,10 +323,7 @@ export interface ServerToClientEvents {
 
 export interface ClientToServerEvents {
   // Chat
-  "chat:send": (
-    p: ChatSendPayload,
-    ack?: (r: AckPayload | { error: string }) => void
-  ) => void;
+  "chat:send": (p: ChatSendPayload, ack?: (r: AckPayload | { error: string }) => void) => void;
 
   "chat:read": (p: ReadEmitPayload) => void;
   "chat:typing": (p: TypingEmitPayload) => void;
@@ -359,15 +336,9 @@ export interface ClientToServerEvents {
   }) => void;
 
   // Calling
-  "call:initiate": (
-    p: CallInitiatePayload,
-    ack?: (r: CallInitiateAckResponse) => void
-  ) => void;
+  "call:initiate": (p: CallInitiatePayload, ack?: (r: CallInitiateAckResponse) => void) => void;
 
-  "call:accept": (
-    p: CallAcceptPayload,
-    ack?: (r: CallAcceptAckResponse) => void
-  ) => void;
+  "call:accept": (p: CallAcceptPayload, ack?: (r: CallAcceptAckResponse) => void) => void;
 
   "call:reject": (p: CallPeerPayload) => void;
   "call:end": (p: CallPeerPayload) => void;
@@ -376,9 +347,7 @@ export interface ClientToServerEvents {
   // WebRTC signaling
   "webrtc:offer": (p: WebRTCOfferPayload) => void;
   "webrtc:answer": (p: WebRTCAnswerPayload) => void;
-  "webrtc:ice-candidate": (
-    p: WebRTCIceCandidatePayload
-  ) => void;
+  "webrtc:ice-candidate": (p: WebRTCIceCandidatePayload) => void;
 
   // Generic
   ping: () => void;
@@ -388,7 +357,4 @@ export interface ClientToServerEvents {
 // TYPED SOCKET
 // =========================================================
 
-export type ChatSocket = Socket<
-  ServerToClientEvents,
-  ClientToServerEvents
->;
+export type ChatSocket = Socket<ServerToClientEvents, ClientToServerEvents>;

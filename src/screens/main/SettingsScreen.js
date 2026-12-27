@@ -1,11 +1,4 @@
-import React from "react";
-import {
-  View,
-  Text,
-  Pressable,
-  ScrollView,
-  Alert,
-} from "react-native";
+import { View, Text, Pressable, ScrollView, Alert } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "../../context/AuthContext";
@@ -22,15 +15,11 @@ const SECTIONS = [
   },
   {
     title: "CHAT",
-    items: [
-      { icon: "chatbubble-ellipses-outline", label: "Chat settings", route: "ChatSettings" },
-    ],
+    items: [{ icon: "chatbubble-ellipses-outline", label: "Chat settings", route: "ChatSettings" }],
   },
   {
     title: "PERFORMANCE",
-    items: [
-      { icon: "notifications-outline", label: "Notifications" },
-    ],
+    items: [{ icon: "notifications-outline", label: "Notifications" }],
   },
   {
     title: "SUPPORT",
@@ -46,7 +35,13 @@ function SettingRow({ icon, label, danger = false, onPress }) {
   const content = (
     <>
       <Ionicons name={icon} size={21} color={danger ? "#F87171" : "#E5E7EB"} />
-      <Text className={danger ? "flex-1 text-[15px] font-semibold text-[#F87171]" : "flex-1 text-[15px] font-medium text-white"}>
+      <Text
+        className={
+          danger
+            ? "flex-1 text-[15px] font-semibold text-[#F87171]"
+            : "flex-1 text-[15px] font-medium text-white"
+        }
+      >
         {label}
       </Text>
       <Ionicons name="chevron-forward" size={18} color="#858585" />
@@ -98,7 +93,11 @@ export default function SettingsScreen({ navigation }) {
                   key={item.label}
                   icon={item.icon}
                   label={item.label}
-                  onPress={item.route === "ChatSettings" ? () => navigation.navigate("ChatSettings") : undefined}
+                  onPress={
+                    item.route === "ChatSettings"
+                      ? () => navigation.navigate("ChatSettings")
+                      : undefined
+                  }
                 />
               ))}
             </View>
@@ -122,11 +121,7 @@ export default function SettingsScreen({ navigation }) {
               }
             />
             <View className="h-px bg-white/10 mx-2" />
-            <SettingRow
-              icon="trash-outline"
-              label="Delete account"
-              danger
-            />
+            <SettingRow icon="trash-outline" label="Delete account" danger />
           </View>
         </View>
       </ScrollView>

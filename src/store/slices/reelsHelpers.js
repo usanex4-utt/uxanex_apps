@@ -1,5 +1,4 @@
-const getCreatorId = (creator) =>
-  creator?.user_id ?? creator?.id ?? null;
+const getCreatorId = (creator) => creator?.user_id ?? creator?.id ?? null;
 
 export const normalizeReel = (reel) => {
   if (!reel || reel.id === undefined || reel.id === null) return null;
@@ -30,10 +29,7 @@ export const hydrateReelState = (state, reels) => {
     const userId = getCreatorId(reel.creator);
     if (userId !== null) {
       const following = reel.creator?.is_following ?? reel.creator?.following;
-      if (
-        typeof following !== "undefined" &&
-        typeof state.followStates[userId] === "undefined"
-      ) {
+      if (typeof following !== "undefined" && typeof state.followStates[userId] === "undefined") {
         state.followStates[userId] = following ? "following" : "none";
       }
     }
@@ -53,8 +49,7 @@ export const mergeIncomingReels = (state, reels) => {
     const likePending = Boolean(state.likePendingById[id]);
     const savePending = Boolean(state.savePendingById[id]);
     const creatorId = getCreatorId(incoming.creator ?? existing.creator);
-    const localFollowState =
-      creatorId !== null ? state.followStates[creatorId] : undefined;
+    const localFollowState = creatorId !== null ? state.followStates[creatorId] : undefined;
 
     const mergedCreator = {
       ...(existing.creator ?? {}),
@@ -67,21 +62,13 @@ export const mergeIncomingReels = (state, reels) => {
     return {
       ...existing,
       ...incoming,
-      is_liked: likePending
-        ? existing.is_liked
-        : state.likedById[id] ?? incoming.is_liked,
-      like_count: likePending
-        ? existing.like_count
-        : incoming.like_count ?? existing.like_count,
+      is_liked: likePending ? existing.is_liked : (state.likedById[id] ?? incoming.is_liked),
+      like_count: likePending ? existing.like_count : (incoming.like_count ?? existing.like_count),
       likes_count: likePending
         ? existing.likes_count
-        : incoming.likes_count ?? existing.likes_count,
-      is_saved: savePending
-        ? existing.is_saved
-        : state.savedById[id] ?? incoming.is_saved,
-      save_count: savePending
-        ? existing.save_count
-        : incoming.save_count ?? existing.save_count,
+        : (incoming.likes_count ?? existing.likes_count),
+      is_saved: savePending ? existing.is_saved : (state.savedById[id] ?? incoming.is_saved),
+      save_count: savePending ? existing.save_count : (incoming.save_count ?? existing.save_count),
       creator: mergedCreator,
     };
   });

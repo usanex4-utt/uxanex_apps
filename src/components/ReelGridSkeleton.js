@@ -1,9 +1,8 @@
-import React, { useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { Animated, View, Platform } from "react-native";
 
 const TILE_GAP = 2;
 const SKELETON_COUNT = 12;
-const GRID_COLS = 3;
 
 export default function ReelGridSkeleton({ tileWidth, tileHeight }) {
   const opacity = useRef(new Animated.Value(0.3)).current;
@@ -24,7 +23,7 @@ export default function ReelGridSkeleton({ tileWidth, tileHeight }) {
           duration: 800,
           useNativeDriver,
         }),
-      ])
+      ]),
     );
 
     animation.start();

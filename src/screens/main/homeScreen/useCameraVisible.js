@@ -1,0 +1,281 @@
+import { useCallback, useRef, useState, useEffect } from "react";
+import { Animated, PanResponder, Alert } from "react-native";
+import * as ImagePicker from "expo-image-picker";
+import { useFocusEffect } from "@react-navigation/native";
+import { fetchConnections, hydrateConnections } from "../../../store/slices/connectionsSlice";
+import { readHomeCache } from "../../../services/homeCache";
+import { chatController } from "../../../store/controllers/chatController";
+import { getChatSocket } from "../../../lib/socket/socketClient";
+import { FAST_SPRING } from "./helpers";
+
+export function useCameraVisible({
+  winW,
+  navigation,
+  setSelectedConnectionIds,
+  setMomentCreateOpen,
+  momentSheetY,
+  user,
+  dispatch,
+  setReactionNotifications,
+  hasMore,
+  loadingMore,
+}) {
+  const [cameraVisible, setCameraVisible] = useState(false);
+
+  // PanResponder ek hi baar banta hai, isliye width ref mein rakhi hai
+  const cameraWidth = winW;
+  const cameraWidthRef = useRef(winW);
+  cameraWidthRef.current = winW;
+
+  // Camera open state in a ref too, so gestures never wait on a state update
+  const cameraOpenRef = useRef(false);
+
+  useEffect(() => {
+    navigation.setParams({ cameraOpen: cameraVisible });
+    // Prevent the tab pager from switching to Reels while Camera is open.
+    // CameraScreen owns the horizontal swipe and returns to the underlying Home screen.
+    navigation.setOptions({ swipeEnabled: !cameraVisible });
+    return () => {
+      navigation.setParams({ cameraOpen: false });
+      navigation.setOptions({ swipeEnabled: true });
+    };
+  }, [cameraVisible, navigation]);
+
+  // One shared progress value keeps Home and Camera perfectly synchronized.
+  const cameraSwipeProgress = useRef(new Animated.Value(0)).current;
+  const homeSwipeX = cameraSwipeProgress;
+  const cameraSwipeX = cameraSwipeProgress.interpolate({
+    inputRange: [0, cameraWidth],
+    outputRange: [-cameraWidth, 0],
+    extrapolate: "clamp",
+  });
+
+  // Rotation / fold par open camera ko sahi jagah rakho
+  useEffect(() => {
+    if (cameraOpenRef.current) cameraSwipeProgress.setValue(winW);
+  }, [winW, cameraSwipeProgress]);
+
+  const closeCamera = useCallback(() => {
+    Animated.spring(cameraSwipeProgress, {
+      toValue: 0,
+      ...FAST_SPRING,
+    }).start(() => {
+      cameraOpenRef.current = false;
+      setCameraVisible(false);
+    });
+  }, [cameraSwipeProgress]);
+
+  const handleCameraBackMove = useCallback(
+    (dx) => {
+      cameraSwipeProgress.setValue(Math.max(0, Math.min(cameraWidth, cameraWidth + dx)));
+    },
+    [cameraSwipeProgress, cameraWidth],
+  );
+
+  const handleCameraBackEnd = useCallback(
+    (shouldClose) => {
+      Animated.spring(cameraSwipeProgress, {
+        toValue: shouldClose ? 0 : cameraWidth,
+        ...FAST_SPRING,
+      }).start(({ finished }) => {
+        if (finished && shouldClose) {
+          cameraOpenRef.current = false;
+          setCameraVisible(false);
+        }
+      });
+    },
+    [cameraSwipeProgress, cameraWidth],
+  );
+
+  const cameraSwipe = useRef(
+    PanResponder.create({
+      // Left edge se 2px bhi right drag ho to turant capture
+      onMoveShouldSetPanResponderCapture: (_, gesture) =>
+        gesture.x0 <= 30 && gesture.dx > 2 && Math.abs(gesture.dx) > Math.abs(gesture.dy),
+
+      // Tab pager ya koi aur gesture chheen na sake
+      onPanResponderTerminationRequest: () => false,
+
+      onPanResponderGrant: (_, gesture) => {
+        cameraSwipeProgress.stopAnimation();
+        // Jo thoda move ho chuka hai wahi se start, koi jump nahi
+        cameraSwipeProgress.setValue(Math.max(0, gesture.dx));
+        if (!cameraOpenRef.current) {
+          cameraOpenRef.current = true;
+          setCameraVisible(true);
+        }
+      },
+
+      // Finger ke saath 1:1 follow
+      onPanResponderMove: (_, gesture) => {
+        cameraSwipeProgress.setValue(Math.max(0, Math.min(cameraWidthRef.current, gesture.dx)));
+      },
+
+      onPanResponderRelease: (_, gesture) => {
+        // Kam distance ya halka flick bhi enough hai
+        const width = cameraWidthRef.current;
+        const open = gesture.dx > width * 0.15 || gesture.vx > 0.35;
+
+        Animated.spring(cameraSwipeProgress, {
+          toValue: open ? width : 0,
+          ...FAST_SPRING,
+          velocity: gesture.vx,
+        }).start(({ finished }) => {
+          if (finished && !open) {
+            cameraOpenRef.current = false;
+            setCameraVisible(false);
+          }
+        });
+      },
+
+      onPanResponderTerminate: () => {
+        Animated.timing(cameraSwipeProgress, {
+          toValue: 0,
+          duration: 120,
+          useNativeDriver: true,
+        }).start(() => {
+          cameraOpenRef.current = false;
+          setCameraVisible(false);
+        });
+      },
+    }),
+  ).current;
+
+  const toggleConnectionSelection = useCallback((item) => {
+    const id = String(item?.user_id ?? item?.id ?? "");
+    if (!id) return;
+    setSelectedConnectionIds((current) =>
+      current.includes(id) ? current.filter((value) => value !== id) : [...current, id],
+    );
+  }, []);
+
+  const closeMomentSheet = useCallback(() => {
+    setMomentCreateOpen(false);
+    momentSheetY.setValue(0);
+  }, [momentSheetY]);
+
+  const openMomentVideoPicker = async () => {
+    try {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        Alert.alert("Permission needed", "Allow gallery access to select a video.");
+        return;
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Videos,
+        quality: 0.85,
+      });
+      if (result.canceled || !result.assets?.[0]) return;
+      closeMomentSheet();
+      navigation.navigate("MomentCreate", {
+        initialType: "video",
+        selectedAsset: result.assets[0],
+      });
+    } catch (error) {
+      Alert.alert("Video selection failed", error.message || "Please try again.");
+    }
+  };
+
+  // ===================================================
+  // LOAD FIRST PAGE
+  // ===================================================
+
+  const load = useCallback(async () => {
+    try {
+      if (user?.user_id) {
+        const cached = await readHomeCache(user.user_id, "connections");
+
+        if (cached && Array.isArray(cached.list)) {
+          dispatch(
+            hydrateConnections({
+              list: cached.list,
+              fetchedAt: cached.fetchedAt,
+            }),
+          );
+        }
+      }
+
+      await dispatch(fetchConnections({ reset: false })).unwrap();
+    } catch (e) {}
+  }, [dispatch, user?.user_id]);
+
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load]),
+  );
+
+  useEffect(() => {
+    const socket = getChatSocket();
+    const handleReactionNotification = (item) => {
+      if (!item?.id) return;
+      setReactionNotifications((current) =>
+        [item, ...current.filter((entry) => String(entry.id) !== String(item.id))].slice(0, 30),
+      );
+    };
+    const loadPending = () => {
+      chatController.loadReactionNotifications().then((items) => {
+        setReactionNotifications(items);
+      });
+    };
+    socket.on("chat:reaction:notification", handleReactionNotification);
+    socket.on("connect", loadPending);
+    if (socket.connected) loadPending();
+    return () => {
+      socket.off("chat:reaction:notification", handleReactionNotification);
+      socket.off("connect", loadPending);
+    };
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      chatController.loadReactionNotifications().then((items) => {
+        if (active) setReactionNotifications(items);
+      });
+      return () => {
+        active = false;
+      };
+    }, []),
+  );
+
+  const openReactionNotification = useCallback(
+    (item) => {
+      if (!item?.actor?.id || !item?.message_id) return;
+      navigation.navigate("Chat", {
+        user: item.actor,
+        user_id: String(item.actor.user_id || ""),
+        targetMessageId: String(item.message_id),
+        reactionNotificationId: item.id,
+      });
+    },
+    [navigation],
+  );
+
+  // ===================================================
+  // LOAD MORE
+  // ===================================================
+
+  const loadMore = useCallback(() => {
+    if (!hasMore || loadingMore) return;
+
+    dispatch(fetchConnections({}))
+      .unwrap()
+      .catch((e) => {});
+  }, [dispatch, hasMore, loadingMore]);
+
+  return {
+    openReactionNotification,
+    homeSwipeX,
+    cameraSwipe,
+    loadMore,
+    toggleConnectionSelection,
+    closeMomentSheet,
+    openMomentVideoPicker,
+    cameraVisible,
+    cameraSwipeX,
+    closeCamera,
+    handleCameraBackMove,
+    handleCameraBackEnd,
+  };
+}

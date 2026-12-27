@@ -1,4 +1,3 @@
-
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import { MomentsAPI } from "../../api/moments";
 import { writeHomeCache } from "../../services/homeCache";
@@ -11,23 +10,20 @@ export const fetchStoryRow = createAsyncThunk(
         return rejectWithValue("User ID is required");
       }
 
-const d = await MomentsAPI.storyRow(userId);
-const groups = d?.groups || [];
+      const d = await MomentsAPI.storyRow(userId);
+      const groups = d?.groups || [];
 
-writeHomeCache(userId, "moments", {
-  groups,
-  fetchedAt: Date.now(),
-});
+      writeHomeCache(userId, "moments", {
+        groups,
+        fetchedAt: Date.now(),
+      });
 
-return groups;
+      return groups;
     } catch (error) {
-      return rejectWithValue(
-        error?.message || "Failed to fetch moments"
-      );
+      return rejectWithValue(error?.message || "Failed to fetch moments");
     }
-  }
+  },
 );
-
 
 export const refreshUnhiddenMomentGroup = createAsyncThunk(
   "moments/refreshUnhiddenGroup",
@@ -36,19 +32,19 @@ export const refreshUnhiddenMomentGroup = createAsyncThunk(
       const data = await MomentsAPI.storyRow(userId);
       const groups = data?.groups || [];
       const group = groups.find((item) =>
-        (item.moments || []).some((moment) => String(moment.id) === String(momentId))
+        (item.moments || []).some((moment) => String(moment.id) === String(momentId)),
       );
       if (!group) return rejectWithValue("Unhidden status group not found");
       const current = getState()?.moments?.groups || [];
       const next = current.some((item) => String(item.user_id) === String(group.user_id))
-        ? current.map((item) => String(item.user_id) === String(group.user_id) ? group : item)
+        ? current.map((item) => (String(item.user_id) === String(group.user_id) ? group : item))
         : [...current, group];
       await writeHomeCache(userId, "moments", { groups: next, fetchedAt: Date.now() });
       return group;
     } catch (error) {
       return rejectWithValue(error?.message || "Unable to refresh unhidden status");
     }
-  }
+  },
 );
 
 const slice = createSlice({
@@ -75,7 +71,9 @@ const slice = createSlice({
     upsertMomentGroup(state, action) {
       const group = action.payload;
       if (!group?.user_id) return;
-      const index = state.groups.findIndex((item) => String(item.user_id) === String(group.user_id));
+      const index = state.groups.findIndex(
+        (item) => String(item.user_id) === String(group.user_id),
+      );
       if (index >= 0) state.groups[index] = group;
       else state.groups.push(group);
       state.lastFetchedAt = Date.now();
@@ -103,7 +101,9 @@ const slice = createSlice({
 
       .addCase(refreshUnhiddenMomentGroup.fulfilled, (state, action) => {
         const group = action.payload;
-        const index = state.groups.findIndex((item) => String(item.user_id) === String(group.user_id));
+        const index = state.groups.findIndex(
+          (item) => String(item.user_id) === String(group.user_id),
+        );
         if (index >= 0) state.groups[index] = group;
         else state.groups.push(group);
         state.lastFetchedAt = Date.now();
@@ -115,6 +115,6 @@ const slice = createSlice({
   },
 });
 
-export const { clearMoments, hydrateMoments, upsertMomentGroup } = slice.actions;
+export const { hydrateMoments } = slice.actions;
 
 export default slice.reducer;

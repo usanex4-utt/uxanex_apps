@@ -1,14 +1,20 @@
 import { createSlice, createEntityAdapter } from "@reduxjs/toolkit";
 import {
-  fetchReelsFeed, fetchSavedReels,
-  toggleReelLike, toggleReelSave, toggleReelFollow,
+  fetchReelsFeed,
+  fetchSavedReels,
+  toggleReelLike,
+  toggleReelSave,
+  toggleReelFollow,
 } from "./reelsThunks";
 import {
-  uniqueIds, normalizeReel, getCreatorId, hydrateReelState, mergeIncomingReels,
+  uniqueIds,
+  normalizeReel,
+  getCreatorId,
+  hydrateReelState,
+  mergeIncomingReels,
 } from "./reelsHelpers";
 
-
-export const adapter = createEntityAdapter({ selectId: (reel) => reel.id });
+const adapter = createEntityAdapter({ selectId: (reel) => reel.id });
 
 const initialState = {
   ...adapter.getInitialState(),
@@ -70,9 +76,7 @@ const slice = createSlice({
     },
     removeFeedItem(state, action) {
       const id = action.payload;
-      state.feed.ids = state.feed.ids.filter(
-        (i) => String(i) !== String(id)
-      );
+      state.feed.ids = state.feed.ids.filter((i) => String(i) !== String(id));
       adapter.removeOne(state, id);
       delete state.likedById[id];
       delete state.savedById[id];
@@ -84,8 +88,14 @@ const slice = createSlice({
     },
     resetReelsFeed(state) {
       state.feed = {
-        ids: [], cursor: null, repostOffset: 0, repostMore: true,
-        more: true, status: "idle", error: null, lastFetchedAt: 0,
+        ids: [],
+        cursor: null,
+        repostOffset: 0,
+        repostMore: true,
+        more: true,
+        status: "idle",
+        error: null,
+        lastFetchedAt: 0,
       };
     },
     prependReelToFeed(state, action) {
@@ -105,8 +115,14 @@ const slice = createSlice({
     clearReels(state) {
       adapter.removeAll(state);
       state.feed = {
-        ids: [], cursor: null, repostOffset: 0, repostMore: true,
-        more: true, status: "idle", error: null, lastFetchedAt: 0,
+        ids: [],
+        cursor: null,
+        repostOffset: 0,
+        repostMore: true,
+        more: true,
+        status: "idle",
+        error: null,
+        lastFetchedAt: 0,
       };
       state.likedById = {};
       state.savedById = {};
@@ -128,9 +144,7 @@ const slice = createSlice({
       const safe = mergeIncomingReels(s, list);
       adapter.upsertMany(s, safe);
       const incomingIds = safe.map((r) => r.id);
-      s.feed.ids = reset
-        ? uniqueIds(incomingIds)
-        : uniqueIds([...s.feed.ids, ...incomingIds]);
+      s.feed.ids = reset ? uniqueIds(incomingIds) : uniqueIds([...s.feed.ids, ...incomingIds]);
       s.feed.cursor = cursor;
       s.feed.repostOffset = repostOffset;
       s.feed.repostMore = repostMore;
@@ -213,11 +227,8 @@ const slice = createSlice({
   },
 });
 
-export const {
-  setLiked, setSaved, setFollowState, patchCreatorFollow,
-  patchReel, removeFeedItem, invalidateFeed, resetReelsFeed,
-  prependReelToFeed, appendReelToFeed, clearReels,
-} = slice.actions;
+export const { setLiked, setSaved, setFollowState, patchReel, removeFeedItem, prependReelToFeed } =
+  slice.actions;
 
 export { adapter as reelsAdapter };
 export default slice.reducer;

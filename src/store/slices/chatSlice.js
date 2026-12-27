@@ -2,8 +2,7 @@
 import { createSlice, createEntityAdapter } from "@reduxjs/toolkit";
 
 const adapter = createEntityAdapter({
-  selectId: (m) =>
-    m.id != null ? String(m.id) : String(m.client_message_id),
+  selectId: (m) => (m.id != null ? String(m.id) : String(m.client_message_id)),
   sortComparer: (a, b) => {
     const ta = new Date(a.created_at || 0).getTime();
     const tb = new Date(b.created_at || 0).getTime();
@@ -14,11 +13,11 @@ const adapter = createEntityAdapter({
 const initialState = {
   ...adapter.getInitialState(),
   // per-peer metadata
-  byPeer: {},        // { [peerId]: { order: [msgId], loading, loadedAt } }
-  typing: {},        // { [peerId]: boolean }
-  presence: {},      // { [peerId]: { online, lastSeen } }
-  unread: {},        // { [peerId]: number }
-  pending: {},       // { [clientMessageId]: { peerId, at } }
+  byPeer: {}, // { [peerId]: { order: [msgId], loading, loadedAt } }
+  typing: {}, // { [peerId]: boolean }
+  presence: {}, // { [peerId]: { online, lastSeen } }
+  unread: {}, // { [peerId]: number }
+  pending: {}, // { [clientMessageId]: { peerId, at } }
   chatConnected: false,
   notifyConnected: false,
 };
@@ -38,14 +37,12 @@ const slice = createSlice({
       const m = action.payload;
       const id = String(m.id ?? m.client_message_id);
       const isIncoming = Number(m.receiver_id) === Number(state._me);
-      const peerId = String(
-        isIncoming ? m.sender_id : m.receiver_id
-      );
+      const peerId = String(isIncoming ? m.sender_id : m.receiver_id);
 
       // Replace optimistic message if client_message_id matches
       if (m.client_message_id) {
         const existing = Object.values(state.entities).find(
-          (x) => x.client_message_id === m.client_message_id
+          (x) => x.client_message_id === m.client_message_id,
         );
         if (existing) {
           adapter.removeOne(state, existing.id ?? existing.client_message_id);
@@ -92,11 +89,7 @@ const slice = createSlice({
       // Never discard those newer local messages when history finishes later.
       state.byPeer[pid].order.forEach((id) => {
         const existing = state.entities[id];
-        if (
-          existing &&
-          !existing.is_deleted &&
-          !order.includes(String(id))
-        ) {
+        if (existing && !existing.is_deleted && !order.includes(String(id))) {
           order.push(String(id));
         }
       });
@@ -128,7 +121,7 @@ const slice = createSlice({
       const pid = String(peerId ?? "");
       if (pid && state.byPeer[pid]) {
         state.byPeer[pid].order = state.byPeer[pid].order.filter(
-          (messageId) => String(messageId) !== id
+          (messageId) => String(messageId) !== id,
         );
       }
       adapter.removeOne(state, id);
@@ -138,7 +131,7 @@ const slice = createSlice({
       const { client_message_id, message_id, created_at } = action.payload;
       if (!client_message_id) return;
       const optimistic = Object.values(state.entities).find(
-        (x) => x.client_message_id === client_message_id
+        (x) => x.client_message_id === client_message_id,
       );
       if (!optimistic) return;
 
@@ -166,9 +159,7 @@ const slice = createSlice({
       const m =
         state.entities[id] ||
         (client_message_id &&
-          Object.values(state.entities).find(
-            (x) => x.client_message_id === client_message_id
-          ));
+          Object.values(state.entities).find((x) => x.client_message_id === client_message_id));
       if (!m) return;
 
       if (status === "delivered") {
@@ -181,14 +172,16 @@ const slice = createSlice({
       }
     },
 
-        chatReactionUpdated(state, action) {
+    chatReactionUpdated(state, action) {
       const { message_id, reaction } = action.payload || {};
       if (message_id == null || !reaction) return;
       const message = state.entities[String(message_id)];
       if (!message) return;
       const reactions = Array.isArray(message.reactions) ? [...message.reactions] : [];
       const actorId = String(reaction.actor_id ?? reaction.actor?.id ?? "");
-      const index = reactions.findIndex((item) => String(item.actor_id ?? item.actor?.id) === actorId);
+      const index = reactions.findIndex(
+        (item) => String(item.actor_id ?? item.actor?.id) === actorId,
+      );
       if (index >= 0) reactions[index] = reaction;
       else reactions.push(reaction);
       message.reactions = reactions;
@@ -199,10 +192,14 @@ const slice = createSlice({
       if (message_id == null) return;
       const message = state.entities[String(message_id)];
       if (!message) return;
-      message.reactions = (Array.isArray(message.reactions) ? message.reactions : []).filter((item) => {
-        if (reaction_id != null && String(item.id) === String(reaction_id)) return false;
-        return !(actor_id != null && String(item.actor_id ?? item.actor?.id) === String(actor_id));
-      });
+      message.reactions = (Array.isArray(message.reactions) ? message.reactions : []).filter(
+        (item) => {
+          if (reaction_id != null && String(item.id) === String(reaction_id)) return false;
+          return !(
+            actor_id != null && String(item.actor_id ?? item.actor?.id) === String(actor_id)
+          );
+        },
+      );
     },
 
     chatMessageEdited(state, action) {
@@ -214,9 +211,7 @@ const slice = createSlice({
       const existing = state.entities[id];
 
       const peerId = String(
-        Number(updated.sender_id) === Number(state._me)
-          ? updated.receiver_id
-          : updated.sender_id
+        Number(updated.sender_id) === Number(state._me) ? updated.receiver_id : updated.sender_id,
       );
 
       adapter.upsertOne(state, {
@@ -241,9 +236,7 @@ const slice = createSlice({
 
     chatMessageFailed(state, action) {
       const cid = action.payload;
-      const m = Object.values(state.entities).find(
-        (x) => x.client_message_id === cid
-      );
+      const m = Object.values(state.entities).find((x) => x.client_message_id === cid);
       if (m) {
         m.pending = false;
         m.status = "failed";

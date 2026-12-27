@@ -1,12 +1,4 @@
-import React from "react";
-import {
-  View,
-  Text,
-  Pressable,
-  Modal,
-  FlatList,
-  ActivityIndicator,
-} from "react-native";
+import { View, Text, Pressable, Modal, FlatList, ActivityIndicator } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Avatar } from "../ui";
 
@@ -90,9 +82,7 @@ export default function UserListModal({
                       className="ml-3 h-8 px-3.5 rounded-full border border-[#ff6b6b]/40 bg-[#ff6b6b]/10 flex-row items-center justify-center active:opacity-80"
                     >
                       <Ionicons name="person-remove-outline" size={14} color="#ff6b6b" />
-                      <Text className="text-[#ff6b6b] text-[12px] font-bold ml-1.5">
-                        Unfollow
-                      </Text>
+                      <Text className="text-[#ff6b6b] text-[12px] font-bold ml-1.5">Unfollow</Text>
                     </Pressable>
                   )}
                 </View>

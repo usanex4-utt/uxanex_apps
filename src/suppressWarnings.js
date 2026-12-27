@@ -7,7 +7,6 @@ const SUPPRESSED_PATTERNS = [
   "`useNativeDriver` is not supported",
   '"shadow*" style props are deprecated',
   "style.resizeMode is deprecated",
-  "textShadow* style props are deprecated",
   "Feed service unavailable",
 ];
 

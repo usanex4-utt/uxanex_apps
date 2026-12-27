@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 
 import {
   View,
@@ -18,13 +18,7 @@ import { EP } from "../../api/endpoints";
 
 import useOtpTimer from "../../components/useOtpTimer";
 
-import {
-  Brand,
-  Field,
-  Banner,
-  PrimaryButton,
-  SecondaryButton,
-} from "../../components/ui";
+import { Brand, Field, Banner, PrimaryButton, SecondaryButton } from "../../components/ui";
 
 import Logo from "../../../assets/logo.jpeg";
 
@@ -125,7 +119,6 @@ export default function ForgotPasswordScreen({ navigation }) {
 
       timer.stop();
       setStep(3);
-
     } catch (e) {
       err(e?.message || "Unable to reset password. Please try again.");
     } finally {
@@ -156,11 +149,7 @@ export default function ForgotPasswordScreen({ navigation }) {
       className="items-center justify-center p-2"
       style={{ backgroundColor: "transparent", borderWidth: 0, elevation: 0 }}
     >
-      <Ionicons
-        name="arrow-back"
-        size={27}
-        color="#dce2e8"
-      />
+      <Ionicons name="arrow-back" size={27} color="#dce2e8" />
     </Pressable>
   );
 
@@ -170,12 +159,10 @@ export default function ForgotPasswordScreen({ navigation }) {
 
   return (
     <SafeAreaView className="flex-1 bg-[#090c10]">
-
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         className="flex-1"
       >
-
         {step !== 3 && (
           <View
             style={{
@@ -193,16 +180,11 @@ export default function ForgotPasswordScreen({ navigation }) {
           contentContainerClassName="flex-grow justify-center px-7 py-8"
           keyboardShouldPersistTaps="handled"
         >
-
           {/* LOGO */}
 
           <View className="items-center mb-7">
             {/* ✅ FIX: resizeMode prop mein, style se hata diya */}
-            <Image
-              source={Logo}
-              resizeMode="contain"
-              style={{ width: 55, height: 55 }}
-            />
+            <Image source={Logo} resizeMode="contain" style={{ width: 55, height: 55 }} />
           </View>
 
           {/* BRAND */}
@@ -217,12 +199,8 @@ export default function ForgotPasswordScreen({ navigation }) {
 
           {step === 1 && (
             <>
-
               <Text className="text-[#f4f5f7] text-[32px] font-bold">
-                Forgot{" "}
-                <Text className="text-[#159cff]">
-                  Password?
-                </Text>
+                Forgot <Text className="text-[#159cff]">Password?</Text>
               </Text>
 
               <Text className="text-[#8d96a3] text-[15px] leading-6 mt-3 mb-8">
@@ -230,7 +208,6 @@ export default function ForgotPasswordScreen({ navigation }) {
               </Text>
 
               <View className="gap-5">
-
                 <Field
                   label="Username or Mobile"
                   icon="person-outline"
@@ -240,17 +217,9 @@ export default function ForgotPasswordScreen({ navigation }) {
                   autoCapitalize="none"
                 />
 
-                <Banner
-                  msg={msg.text}
-                  type={msg.type}
-                />
+                <Banner msg={msg.text} type={msg.type} />
 
-                <PrimaryButton
-                  title="Get OTP"
-                  onPress={send}
-                  loading={loading}
-                />
-
+                <PrimaryButton title="Get OTP" onPress={send} loading={loading} />
               </View>
             </>
           )}
@@ -261,12 +230,8 @@ export default function ForgotPasswordScreen({ navigation }) {
 
           {step === 2 && (
             <>
-
               <Text className="text-[#f4f5f7] text-[32px] font-bold">
-                Verify{" "}
-                <Text className="text-[#159cff]">
-                  OTP
-                </Text>
+                Verify <Text className="text-[#159cff]">OTP</Text>
               </Text>
 
               <Text className="text-[#8d96a3] text-[15px] leading-6 mt-3 mb-8">
@@ -274,7 +239,6 @@ export default function ForgotPasswordScreen({ navigation }) {
               </Text>
 
               <View className="gap-5">
-
                 {/* OTP */}
 
                 <Field
@@ -284,16 +248,13 @@ export default function ForgotPasswordScreen({ navigation }) {
                   keyboardType="number-pad"
                   maxLength={6}
                   value={otp}
-                  onChangeText={(v) =>
-                    setOtp(v.replace(/\D/g, ""))
-                  }
+                  onChangeText={(v) => setOtp(v.replace(/\D/g, ""))}
                 />
 
                 {/* DEVELOPMENT OTP */}
 
                 {devOtp ? (
                   <View className="items-center p-4 rounded-2xl border border-[#159cff]/20 bg-[#159cff]/5">
-
                     <Text className="text-[#8da0b3] text-xs font-semibold uppercase">
                       Development OTP
                     </Text>
@@ -304,28 +265,21 @@ export default function ForgotPasswordScreen({ navigation }) {
                     >
                       {devOtp}
                     </Text>
-
                   </View>
                 ) : null}
 
                 {/* OTP TIMER */}
 
                 <View className="flex-row justify-between">
-
-                  <Text className="text-[#747e89] text-[13px]">
-                    OTP expires in
-                  </Text>
+                  <Text className="text-[#747e89] text-[13px]">OTP expires in</Text>
 
                   <Text
                     className={`text-sm font-bold ${
-                      timer.expired
-                        ? "text-[#ff7c88]"
-                        : "text-[#159cff]"
+                      timer.expired ? "text-[#ff7c88]" : "text-[#159cff]"
                     }`}
                   >
                     {timer.text}
                   </Text>
-
                 </View>
 
                 {/* NEW PASSWORD */}
@@ -354,27 +308,15 @@ export default function ForgotPasswordScreen({ navigation }) {
 
                 {/* ERROR MESSAGE */}
 
-                <Banner
-                  msg={msg.text}
-                  type={msg.type}
-                />
+                <Banner msg={msg.text} type={msg.type} />
 
                 {/* RESET BUTTON */}
 
-                <PrimaryButton
-                  title="Reset Password"
-                  onPress={reset}
-                  loading={loading}
-                />
+                <PrimaryButton title="Reset Password" onPress={reset} loading={loading} />
 
                 {/* RESEND OTP */}
 
-                <SecondaryButton
-                  title="Resend OTP"
-                  disabled={!timer.expired}
-                  onPress={send}
-                />
-
+                <SecondaryButton title="Resend OTP" disabled={!timer.expired} onPress={send} />
               </View>
             </>
           )}
@@ -384,44 +326,30 @@ export default function ForgotPasswordScreen({ navigation }) {
           ================================================= */}
 
           {step === 3 && (
-
             <View className="items-center">
-
               <View className="w-[68px] h-[68px] rounded-full items-center justify-center mb-5 border border-success/35 bg-success/10">
-
-                <Text className="text-success text-4xl">
-                  ✓
-                </Text>
-
+                <Text className="text-success text-4xl">✓</Text>
               </View>
 
               <Text className="text-[#f4f5f7] text-[30px] font-bold">
-                Password{" "}
-                <Text className="text-[#159cff]">
-                  Reset!
-                </Text>
+                Password <Text className="text-[#159cff]">Reset!</Text>
               </Text>
 
               <Text className="text-[#8d96a3] text-[15px] text-center mt-3 mb-8">
-                Your password has been changed successfully. You can now login with your new password.
+                Your password has been changed successfully. You can now login with your new
+                password.
               </Text>
 
               <View className="self-stretch">
-
                 <PrimaryButton
                   title="Continue to Login"
                   onPress={() => navigation.navigate("Login")}
                 />
-
               </View>
-
             </View>
           )}
-
         </ScrollView>
-
       </KeyboardAvoidingView>
-
     </SafeAreaView>
   );
 }

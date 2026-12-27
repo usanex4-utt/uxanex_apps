@@ -19,7 +19,7 @@ export function useReelsMenu({ setSheet }) {
         await api(EP.reelNotInterested(reel.id), { method: "POST" });
       } catch {}
     },
-    [dispatch, setSheet]
+    [dispatch, setSheet],
   );
 
   const report = useCallback(
@@ -35,7 +35,7 @@ export function useReelsMenu({ setSheet }) {
         Alert.alert("Could not report", e.message);
       }
     },
-    [setSheet]
+    [setSheet],
   );
 
   const remove = useCallback(
@@ -57,7 +57,7 @@ export function useReelsMenu({ setSheet }) {
         },
       ]);
     },
-    [dispatch, setSheet]
+    [dispatch, setSheet],
   );
 
   return { notInterested, report, remove };

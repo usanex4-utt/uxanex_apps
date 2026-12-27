@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { View, Animated, Easing } from "react-native";
 
 function SmokeBlob({ color, left, top, size, delay = 0 }) {
@@ -20,7 +20,7 @@ function SmokeBlob({ color, left, top, size, delay = 0 }) {
           easing: Easing.inOut(Easing.sin),
           useNativeDriver: true,
         }),
-      ])
+      ]),
     );
     animation.start();
     return () => animation.stop();

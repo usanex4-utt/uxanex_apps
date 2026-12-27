@@ -19,7 +19,7 @@ export function usePulse(min = 0.3, max = 0.75, duration = 750) {
           duration,
           useNativeDriver: useNative,
         }),
-      ])
+      ]),
     );
 
     animation.start();

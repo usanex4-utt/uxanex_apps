@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import {
   View,
   Text,
@@ -95,9 +95,7 @@ function SectionTitle({ children, style }) {
 
 function Divider({ inset }) {
   return (
-    <View
-      style={{ height: 1, backgroundColor: "rgba(255,255,255,0.07)", marginLeft: inset }}
-    />
+    <View style={{ height: 1, backgroundColor: "rgba(255,255,255,0.07)", marginLeft: inset }} />
   );
 }
 

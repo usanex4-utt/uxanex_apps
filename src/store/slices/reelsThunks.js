@@ -22,8 +22,7 @@ export const fetchReelsFeed = createAsyncThunk(
       params.append("cursor", String(cursor));
     }
 
-    const shouldFetchNormal =
-      reset || (cursor !== null && cursor !== undefined);
+    const shouldFetchNormal = reset || (cursor !== null && cursor !== undefined);
     const shouldFetchReposts = reset || feed.repostMore !== false;
 
     const normalPromise = shouldFetchNormal
@@ -31,15 +30,12 @@ export const fetchReelsFeed = createAsyncThunk(
       : Promise.resolve({ reels: [], next_cursor: null });
 
     const repostPromise = shouldFetchReposts
-      ? api(`${EP.reelsFeedReposts}?limit=${PAGE}&offset=${repostOffset}`).catch(
-          () => ({ reposts: [] })
-        )
+      ? api(`${EP.reelsFeedReposts}?limit=${PAGE}&offset=${repostOffset}`).catch(() => ({
+          reposts: [],
+        }))
       : Promise.resolve({ reposts: [] });
 
-    const [normalData, repostData] = await Promise.all([
-      normalPromise,
-      repostPromise,
-    ]);
+    const [normalData, repostData] = await Promise.all([normalPromise, repostPromise]);
 
     const normalList = (normalData.reels || []).map(normalizeReel).filter(Boolean);
     const repostList = (repostData.reposts || [])
@@ -84,14 +80,12 @@ export const fetchReelsFeed = createAsyncThunk(
       if (!reset && !feed.more) return false;
       return true;
     },
-  }
+  },
 );
 
 export const fetchSavedReels = createAsyncThunk("reels/fetchSaved", async () => {
   const data = await api(EP.reelsSaved);
-  return (data.reels || [])
-    .map((r) => r.id)
-    .filter((id) => id !== undefined && id !== null);
+  return (data.reels || []).map((r) => r.id).filter((id) => id !== undefined && id !== null);
 });
 
 // ─── LIKE ──────────────────────────────────────────────
@@ -162,7 +156,7 @@ export const toggleReelLike = createAsyncThunk(
       if (id === undefined || id === null) return false;
       return !getState().reels.likePendingById[id];
     },
-  }
+  },
 );
 
 // ─── SAVE ──────────────────────────────────────────────
@@ -220,7 +214,7 @@ export const toggleReelSave = createAsyncThunk(
       if (id === undefined || id === null) return false;
       return !getState().reels.savePendingById[id];
     },
-  }
+  },
 );
 
 // ─── FOLLOW ────────────────────────────────────────────
@@ -266,5 +260,5 @@ export const toggleReelFollow = createAsyncThunk(
       if (userId === undefined || userId === null) return false;
       return !getState().reels.followPendingByUser[userId];
     },
-  }
+  },
 );

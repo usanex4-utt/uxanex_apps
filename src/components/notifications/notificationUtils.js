@@ -1,4 +1,4 @@
-export const parse = (iso) => {
+const parse = (iso) => {
   if (!iso) return null;
   const d = new Date(iso.endsWith("Z") || /[+-]\d\d:?\d\d$/.test(iso) ? iso : iso + "Z");
   return isNaN(d) ? null : d;
@@ -28,4 +28,5 @@ export const typeIcon = (type = "") => {
 
 export const normType = (n) => String(n?.type ?? n?.notification_type ?? "").toLowerCase();
 export const normPhoto = (n) => n?.sender_profile_picture || n?.sender_profile_photo || null;
-export const normSenderId = (n) => n?.sender_user_id || n?.sender_id || n?.from_user_id || n?.user_id || null;
+export const normSenderId = (n) =>
+  n?.sender_user_id || n?.sender_id || n?.from_user_id || n?.user_id || null;

@@ -1,4 +1,3 @@
-
 import { Platform } from "react-native";
 import * as SecureStore from "expo-secure-store";
 import { API_BASE_URL, WS_URL } from "../config";
@@ -6,26 +5,14 @@ import { API_BASE_URL, WS_URL } from "../config";
 const COOKIE_NAME = "usanex_session";
 const isWeb = Platform.OS === "web";
 
-export const EP = {
-  coupleWs: (partnerUserId) =>
-    `/ws/couple/${encodeURIComponent(partnerUserId)}`,
-};
-
 const store = {
-  get: async (key) =>
-    isWeb
-      ? window.localStorage.getItem(key)
-      : SecureStore.getItemAsync(key),
+  get: async (key) => (isWeb ? window.localStorage.getItem(key) : SecureStore.getItemAsync(key)),
 
   set: async (key, value) =>
-    isWeb
-      ? window.localStorage.setItem(key, value)
-      : SecureStore.setItemAsync(key, value),
+    isWeb ? window.localStorage.setItem(key, value) : SecureStore.setItemAsync(key, value),
 
   del: async (key) =>
-    isWeb
-      ? window.localStorage.removeItem(key)
-      : SecureStore.deleteItemAsync(key),
+    isWeb ? window.localStorage.removeItem(key) : SecureStore.deleteItemAsync(key),
 };
 
 let session = null;
@@ -33,8 +20,7 @@ let sessionLoaded = false;
 let onUnauthorized = () => {};
 
 export function setUnauthorizedHandler(fn) {
-  onUnauthorized =
-    typeof fn === "function" ? fn : () => {};
+  onUnauthorized = typeof fn === "function" ? fn : () => {};
 }
 
 export async function loadSession() {
@@ -65,8 +51,7 @@ export async function clearSession() {
   }
 }
 
-export const cookieHeader = () =>
-  session ? `${COOKIE_NAME}=${session}` : null;
+export const cookieHeader = () => (session ? `${COOKIE_NAME}=${session}` : null);
 
 async function captureCookie(response) {
   if (isWeb) return;
@@ -74,9 +59,7 @@ async function captureCookie(response) {
   const raw = response.headers.get("set-cookie");
   if (!raw) return;
 
-  const match = raw.match(
-    new RegExp(`${COOKIE_NAME}=([^;]*)`)
-  );
+  const match = raw.match(new RegExp(`${COOKIE_NAME}=([^;]*)`));
 
   if (!match) return;
 
@@ -118,12 +101,6 @@ export function getSocketIOUrl() {
   return url.replace(/\/+$/, "");
 }
 
-export async function openSocket() {
-  throw new Error(
-    "[WebSocket] Legacy connection disabled. Use socket.io-client."
-  );
-}
-
 function parseResponseText(raw) {
   if (!raw) return {};
 
@@ -140,9 +117,7 @@ function errorText(data, status) {
   if (typeof detail === "string") return detail;
 
   if (Array.isArray(detail)) {
-    return detail
-      .map((item) => item.msg || JSON.stringify(item))
-      .join(", ");
+    return detail.map((item) => item.msg || JSON.stringify(item)).join(", ");
   }
 
   if (detail && typeof detail === "object") {
@@ -154,14 +129,7 @@ function errorText(data, status) {
 
 export async function api(
   path,
-  {
-    method = "GET",
-    body,
-    form,
-    signal,
-    silent401 = false,
-    headers: extraHeaders = {},
-  } = {}
+  { method = "GET", body, form, signal, silent401 = false, headers: extraHeaders = {} } = {},
 ) {
   if (!sessionLoaded) await loadSession();
 
@@ -210,8 +178,8 @@ export async function api(
       body: isMultipart
         ? form
         : body !== undefined && body !== null
-        ? JSON.stringify(body)
-        : undefined,
+          ? JSON.stringify(body)
+          : undefined,
       signal,
     });
   } catch (error) {
@@ -223,9 +191,7 @@ export async function api(
       message: error?.message,
     });
 
-    throw new Error(
-      `Cannot reach server (${API_BASE_URL}). Check API URL and connection.`
-    );
+    throw new Error(`Cannot reach server (${API_BASE_URL}). Check API URL and connection.`);
   }
 
   await captureCookie(response);
@@ -233,11 +199,7 @@ export async function api(
   const raw = await response.text();
   const data = parseResponseText(raw);
 
-  if (
-    response.ok &&
-    typeof data?.session_token === "string" &&
-    data.session_token
-  ) {
+  if (response.ok && typeof data?.session_token === "string" && data.session_token) {
     session = data.session_token;
     sessionLoaded = true;
 

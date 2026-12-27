@@ -1,5 +1,4 @@
 // src/components/moments/MomentSkeleton.js
-import React from "react";
 import { View, Animated, ScrollView } from "react-native";
 import { usePulse } from "../../hooks/usePulse";
 
@@ -27,12 +26,7 @@ export default function MomentSkeleton() {
       <View className="flex-row items-center justify-between px-4 mb-3">
         <View className="flex-row items-center">
           <SkeletonBox w={13} h={13} br={6.5} animatedValue={pulse} />
-          <SkeletonBox
-            w={60}
-            h={13}
-            style={{ marginLeft: 8 }}
-            animatedValue={pulse}
-          />
+          <SkeletonBox w={60} h={13} style={{ marginLeft: 8 }} animatedValue={pulse} />
         </View>
         <SkeletonBox w={20} h={11} animatedValue={pulse} />
       </View>
@@ -47,19 +41,11 @@ export default function MomentSkeleton() {
         {[...Array(5)].map((_, i) => (
           <View key={i} className="items-center">
             {/* Ring + Avatar */}
-            <View
-              style={{ width: 74, height: 74 }}
-              className="items-center justify-center"
-            >
+            <View style={{ width: 74, height: 74 }} className="items-center justify-center">
               <SkeletonBox w={70} h={70} br={35} animatedValue={pulse} />
             </View>
             {/* Username text below */}
-            <SkeletonBox
-              w={40}
-              h={11}
-              style={{ marginTop: 8 }}
-              animatedValue={pulse}
-            />
+            <SkeletonBox w={40} h={11} style={{ marginTop: 8 }} animatedValue={pulse} />
           </View>
         ))}
       </ScrollView>

@@ -1,5 +1,5 @@
 // src/components/call/IncomingCallModal.js
-import React, { useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import {
   View,
   Text,
@@ -24,7 +24,7 @@ export default function IncomingCallModal({ peer, callType, onAccept, onReject }
       Animated.sequence([
         Animated.timing(pulse, { toValue: 1.08, duration: 600, useNativeDriver: true }),
         Animated.timing(pulse, { toValue: 1, duration: 600, useNativeDriver: true }),
-      ])
+      ]),
     );
     loop.start();
     return () => loop.stop();
@@ -66,7 +66,12 @@ export default function IncomingCallModal({ peer, callType, onAccept, onReject }
         </View>
 
         <Pressable onPress={onReject} style={[styles.btn, styles.btnRed]}>
-          <Ionicons name="call" size={20} color="#fff" style={{ transform: [{ rotate: "135deg" }] }} />
+          <Ionicons
+            name="call"
+            size={20}
+            color="#fff"
+            style={{ transform: [{ rotate: "135deg" }] }}
+          />
         </Pressable>
 
         <Pressable onPress={onAccept} style={[styles.btn, styles.btnGreen]}>

@@ -1,13 +1,16 @@
-import React, { useMemo, useState } from "react";
-import { View, Text, Modal, Pressable, FlatList, Image, Linking, Share, Switch, Alert } from "react-native";
+import { useMemo, useState } from "react";
+import { View, Text, Modal, Pressable, FlatList, Image, Linking } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { absUrl } from "../../api/client";
-import { chatDateLabel, hhmm, seen,  } from "./chatUtils";
+import { chatDateLabel, hhmm } from "./chatUtils";
 
 const Sheet = ({ visible, onClose, title, children }) => (
   <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
     <Pressable className="flex-1 bg-black/60" onPress={onClose} />
-    <View className="bg-[#0f1829] rounded-t-[28px] px-4 pt-2.5 pb-8 border-t border-white/5" style={{ maxHeight: "80%" }}>
+    <View
+      className="bg-[#0f1829] rounded-t-[28px] px-4 pt-2.5 pb-8 border-t border-white/5"
+      style={{ maxHeight: "80%" }}
+    >
       <View className="self-center w-9 h-1 rounded-full bg-white/20 mb-4" />
       <View className="flex-row items-center justify-between px-1 mb-4">
         <Text className="text-white text-[17px] font-bold">{title}</Text>
@@ -20,68 +23,120 @@ const Sheet = ({ visible, onClose, title, children }) => (
   </Modal>
 );
 
-
-export const PrivacySheet = ({ visible, onClose, shareTyping, setShareTyping, online, lastSeen, name }) => (
-  <Sheet visible={visible} onClose={onClose} title="Privacy">
-    <View className="flex-row items-center px-4 py-3.5 mb-2.5 rounded-2xl bg-[#18233a]">
-      <View className="flex-1 pr-3">
-        <Text className="text-white text-[15px] font-medium">Share typing status</Text>
-        <Text className="text-[#8493ab] text-[12px] mt-0.5">Let {name} see when you are typing</Text>
-      </View>
-      <Switch value={shareTyping} onValueChange={setShareTyping} trackColor={{ true: "#43d9a3", false: "#33415c" }} />
-    </View>
-    <View className="px-4 py-3.5 rounded-2xl bg-[#18233a]">
-      <Text className="text-white text-[15px] font-medium">Online & last seen</Text>
-      <Text className="text-[#8493ab] text-[12px] mt-0.5">{online ? "Online now" : seen(lastSeen) || "Not available"}</Text>
-    </View>
-  </Sheet>
-);
-
 export const MediaSheet = ({ visible, onClose, messages }) => {
   const [tab, setTab] = useState("media");
-  const mediaItems = useMemo(() => messages.filter((m) => m.media_url && (m.media_type === "image" || m.media_type === "video")), [messages]);
-  const docItems = useMemo(() => messages.filter((m) => m.media_url && m.media_type !== "image" && m.media_type !== "video"), [messages]);
-  const linkItems = useMemo(() => messages.flatMap((m) => ((m.content || "").match(/(https?:\/\/[^\s]+)/gi) || []).map((u, i) => ({ id: `${m.id}-${i}`, url: u }))), [messages]);
+  const mediaItems = useMemo(
+    () =>
+      messages.filter((m) => m.media_url && (m.media_type === "image" || m.media_type === "video")),
+    [messages],
+  );
+  const docItems = useMemo(
+    () =>
+      messages.filter((m) => m.media_url && m.media_type !== "image" && m.media_type !== "video"),
+    [messages],
+  );
+  const linkItems = useMemo(
+    () =>
+      messages.flatMap((m) =>
+        ((m.content || "").match(/(https?:\/\/[^\s]+)/gi) || []).map((u, i) => ({
+          id: `${m.id}-${i}`,
+          url: u,
+        })),
+      ),
+    [messages],
+  );
 
   return (
     <Sheet visible={visible} onClose={onClose} title="Media, links & documents">
       <View className="flex-row mb-3 p-1 rounded-xl bg-[#18233a]">
-        {[["media", `Media ${mediaItems.length}`], ["links", `Links ${linkItems.length}`], ["docs", `Docs ${docItems.length}`]].map(([k, l]) => (
-          <Pressable key={k} onPress={() => setTab(k)} className={`flex-1 py-2 rounded-lg items-center ${tab === k ? "bg-[#2a4a80]" : ""}`}>
-            <Text className={`text-[13px] font-semibold ${tab === k ? "text-white" : "text-[#8493ab]"}`}>{l}</Text>
+        {[
+          ["media", `Media ${mediaItems.length}`],
+          ["links", `Links ${linkItems.length}`],
+          ["docs", `Docs ${docItems.length}`],
+        ].map(([k, l]) => (
+          <Pressable
+            key={k}
+            onPress={() => setTab(k)}
+            className={`flex-1 py-2 rounded-lg items-center ${tab === k ? "bg-[#2a4a80]" : ""}`}
+          >
+            <Text
+              className={`text-[13px] font-semibold ${tab === k ? "text-white" : "text-[#8493ab]"}`}
+            >
+              {l}
+            </Text>
           </Pressable>
         ))}
       </View>
       {tab === "media" ? (
-        <FlatList key="grid" data={mediaItems} numColumns={3} keyExtractor={(m) => String(m.id)}
-          ListEmptyComponent={<Text className="text-[#8493ab] text-center py-8">No photos or videos yet</Text>}
+        <FlatList
+          key="grid"
+          data={mediaItems}
+          numColumns={3}
+          keyExtractor={(m) => String(m.id)}
+          ListEmptyComponent={
+            <Text className="text-[#8493ab] text-center py-8">No photos or videos yet</Text>
+          }
           renderItem={({ item }) => (
-            <Pressable onPress={() => Linking.openURL(absUrl(item.media_url))} className="w-1/3 aspect-square p-0.5">
-              {item.media_type === "image"
-                ? <Image source={{ uri: absUrl(item.media_url) }} className="flex-1 rounded-lg" resizeMode="cover" />
-                : <View className="flex-1 rounded-lg bg-black items-center justify-center"><Ionicons name="play-circle" size={32} color="#fff" /></View>}
+            <Pressable
+              onPress={() => Linking.openURL(absUrl(item.media_url))}
+              className="w-1/3 aspect-square p-0.5"
+            >
+              {item.media_type === "image" ? (
+                <Image
+                  source={{ uri: absUrl(item.media_url) }}
+                  className="flex-1 rounded-lg"
+                  resizeMode="cover"
+                />
+              ) : (
+                <View className="flex-1 rounded-lg bg-black items-center justify-center">
+                  <Ionicons name="play-circle" size={32} color="#fff" />
+                </View>
+              )}
             </Pressable>
           )}
         />
       ) : tab === "links" ? (
-        <FlatList key="links" data={linkItems} keyExtractor={(l) => l.id}
-          ListEmptyComponent={<Text className="text-[#8493ab] text-center py-8">No links shared yet</Text>}
+        <FlatList
+          key="links"
+          data={linkItems}
+          keyExtractor={(l) => l.id}
+          ListEmptyComponent={
+            <Text className="text-[#8493ab] text-center py-8">No links shared yet</Text>
+          }
           renderItem={({ item }) => (
-            <Pressable onPress={() => Linking.openURL(item.url)} className="flex-row items-center px-3 py-3 mb-2 rounded-xl bg-[#18233a]">
+            <Pressable
+              onPress={() => Linking.openURL(item.url)}
+              className="flex-row items-center px-3 py-3 mb-2 rounded-xl bg-[#18233a]"
+            >
               <Ionicons name="link-outline" size={18} color="#8bb8ff" />
-              <Text className="text-[#8bb8ff] text-[13px] ml-3 flex-1" numberOfLines={1}>{item.url}</Text>
+              <Text className="text-[#8bb8ff] text-[13px] ml-3 flex-1" numberOfLines={1}>
+                {item.url}
+              </Text>
             </Pressable>
           )}
         />
       ) : (
-        <FlatList key="docs" data={docItems} keyExtractor={(m) => String(m.id)}
-          ListEmptyComponent={<Text className="text-[#8493ab] text-center py-8">No documents or audio yet</Text>}
+        <FlatList
+          key="docs"
+          data={docItems}
+          keyExtractor={(m) => String(m.id)}
+          ListEmptyComponent={
+            <Text className="text-[#8493ab] text-center py-8">No documents or audio yet</Text>
+          }
           renderItem={({ item }) => (
-            <Pressable onPress={() => Linking.openURL(absUrl(item.media_url))} className="flex-row items-center px-3 py-3 mb-2 rounded-xl bg-[#18233a]">
-              <Ionicons name={item.media_type === "audio" ? "musical-notes" : "document-text"} size={18} color="#bcd4ff" />
+            <Pressable
+              onPress={() => Linking.openURL(absUrl(item.media_url))}
+              className="flex-row items-center px-3 py-3 mb-2 rounded-xl bg-[#18233a]"
+            >
+              <Ionicons
+                name={item.media_type === "audio" ? "musical-notes" : "document-text"}
+                size={18}
+                color="#bcd4ff"
+              />
               <View className="ml-3 flex-1">
                 <Text className="text-white text-[13px] font-medium" numberOfLines={1}>
-                  {item.media_type === "audio" ? "Audio" : "Document"} · {chatDateLabel(item.created_at)}
+                  {item.media_type === "audio" ? "Audio" : "Document"} ·{" "}
+                  {chatDateLabel(item.created_at)}
                 </Text>
                 <Text className="text-[#8493ab] text-[11px] mt-0.5">{hhmm(item.created_at)}</Text>
               </View>
@@ -94,20 +149,28 @@ export const MediaSheet = ({ visible, onClose, messages }) => {
 };
 
 const MenuRow = ({ icon, title, onPress, danger = false }) => (
-  <Pressable
-    onPress={onPress}
-    className="flex-row items-center px-4 py-4 active:bg-white/5"
-  >
+  <Pressable onPress={onPress} className="flex-row items-center px-4 py-4 active:bg-white/5">
     <Ionicons name={icon} size={23} color={danger ? "#ff7777" : "#e5e5e5"} />
     <View className="ml-4 flex-1">
-      <Text className={`text-[15px] font-normal ${danger ? "text-[#e58f8f]" : "text-[#dedede]"}`}>{title}</Text>
+      <Text className={`text-[15px] font-normal ${danger ? "text-[#e58f8f]" : "text-[#dedede]"}`}>
+        {title}
+      </Text>
     </View>
   </Pressable>
 );
 
 export const MenuList = ({
-  muted, setMuted, closeAll, onSearch, onMedia, onClearChat, onBlock,
-  onExportChat, onShareContact, name, peer,
+  muted,
+  setMuted,
+  closeAll,
+  onSearch,
+  onMedia,
+  onClearChat,
+  onBlock,
+  onExportChat,
+  onShareContact,
+  name,
+  peer,
 }) => (
   <View
     className="absolute right-3 rounded-md overflow-hidden"
@@ -121,7 +184,10 @@ export const MenuList = ({
     <MenuRow
       icon={muted ? "notifications-off-outline" : "notifications-outline"}
       title={muted ? "Unmute notifications" : "Mute notifications"}
-      onPress={() => { setMuted((v) => !v); closeAll(); }}
+      onPress={() => {
+        setMuted((v) => !v);
+        closeAll();
+      }}
     />
     <MenuRow icon="search-outline" title="Search" onPress={onSearch} />
     <MenuRow icon="images-outline" title="Media, links & documents" onPress={onMedia} />

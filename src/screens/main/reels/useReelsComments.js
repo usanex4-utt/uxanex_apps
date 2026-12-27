@@ -27,7 +27,7 @@ export function useReelsComments({ sheet, setSheet }) {
       } catch {}
       setCLoading(false);
     },
-    [setSheet]
+    [setSheet],
   );
 
   const likeComment = useCallback(async (c) => {
@@ -42,8 +42,8 @@ export function useReelsComments({ sheet, setSheet }) {
                 liked: !!d.liked,
                 likes_count: Number(d.likes_count || 0),
               }
-            : item
-        )
+            : item,
+        ),
       );
     } catch (e) {
       Alert.alert("Could not update like", e?.message || "Try again");
@@ -77,14 +77,14 @@ export function useReelsComments({ sheet, setSheet }) {
         patchReel({
           id: reel.id,
           fields: { comment_count: (reel.comment_count || 0) + 1 },
-        })
+        }),
       );
       setSheet(
         (s) =>
           s && {
             ...s,
             reel: { ...s.reel, comment_count: (s.reel.comment_count || 0) + 1 },
-          }
+          },
       );
     } catch (e) {
       Alert.alert("Could not comment", e.message);
@@ -105,13 +105,13 @@ export function useReelsComments({ sheet, setSheet }) {
             fields: {
               comment_count: Math.max(0, (reel.comment_count || 1) - 1),
             },
-          })
+          }),
         );
       } catch (e) {
         Alert.alert("Could not delete", e.message);
       }
     },
-    [sheet, dispatch]
+    [sheet, dispatch],
   );
 
   return {

@@ -23,9 +23,10 @@ export const fetchNotifications = createAsyncThunk("notifications/fetch", async 
     sender_name: x.actor_name,
     sender_username: x.actor_username,
     sender_profile_photo: x.actor_photo,
-    message: x.notification_type === "moment_like"
-      ? `Your status liked by ${x.actor_name || x.actor_username || "someone"}`
-      : (x.message || "New status activity"),
+    message:
+      x.notification_type === "moment_like"
+        ? `Your status liked by ${x.actor_name || x.actor_username || "someone"}`
+        : x.message || "New status activity",
     is_moment_notification: true,
   }));
   const activity = [...(n.notifications || []), ...momentActivity].filter((x) => {
@@ -40,39 +41,46 @@ export const respondToRequest = createAsyncThunk(
   async ({ request, accept }) => {
     await api(
       accept ? EP.connectionAccept(request.request_id) : EP.connectionReject(request.request_id),
-      { method: "POST" }
+      { method: "POST" },
     );
     return { requestId: request.request_id, accepted: accept };
-  }
+  },
 );
 
-export const markNotificationRead = createAsyncThunk("notifications/markRead", async (notification) => {
-  const id = typeof notification === "object" ? notification.id : notification;
-  if (notification?.is_moment_notification) await MomentsAPI.readNotif(notification.moment_notification_id);
-  else await api(EP.connectionNotificationRead, { method: "POST", body: { notification_id: id } });
-  return id;
+export const markNotificationRead = createAsyncThunk(
+  "notifications/markRead",
+  async (notification) => {
+    const id = typeof notification === "object" ? notification.id : notification;
+    if (notification?.is_moment_notification)
+      await MomentsAPI.readNotif(notification.moment_notification_id);
+    else
+      await api(EP.connectionNotificationRead, { method: "POST", body: { notification_id: id } });
+    return id;
+  },
+);
+
+const markAllRead = createAsyncThunk("notifications/markAllRead", async (_, { getState }) => {
+  const unread = Object.values(getState().notifications.activity.entities).filter(
+    (n) => n && !n.is_read,
+  );
+  await Promise.all(
+    unread.map((n) =>
+      (n.is_moment_notification
+        ? MomentsAPI.readNotif(n.moment_notification_id)
+        : api(EP.connectionNotificationRead, { method: "POST", body: { notification_id: n.id } })
+      ).catch(() => {}),
+    ),
+  );
+  return unread.map((n) => n.id);
 });
-
-export const markAllRead = createAsyncThunk(
-  "notifications/markAllRead",
-  async (_, { getState }) => {
-    const unread = Object.values(getState().notifications.activity.entities)
-      .filter((n) => n && !n.is_read);
-    await Promise.all(
-      unread.map((n) =>
-        (n.is_moment_notification ? MomentsAPI.readNotif(n.moment_notification_id) : api(EP.connectionNotificationRead, { method: "POST", body: { notification_id: n.id } })).catch(() => {})
-      )
-    );
-    return unread.map((n) => n.id);
-  }
-);
 
 const slice = createSlice({
   name: "notifications",
   initialState: {
     requests: [],
     activity: actAdapter.getInitialState(),
-    status: "idle", error: null,
+    status: "idle",
+    error: null,
     busyIds: {},
     lastFetchedAt: 0,
   },
@@ -83,15 +91,23 @@ const slice = createSlice({
     },
   },
   extraReducers: (b) => {
-    b.addCase(fetchNotifications.pending, (s) => { s.status = "loading"; });
+    b.addCase(fetchNotifications.pending, (s) => {
+      s.status = "loading";
+    });
     b.addCase(fetchNotifications.fulfilled, (s, a) => {
       s.requests = a.payload.requests;
       actAdapter.setAll(s.activity, a.payload.activity);
-      s.status = "idle"; s.lastFetchedAt = Date.now();
+      s.status = "idle";
+      s.lastFetchedAt = Date.now();
     });
-    b.addCase(fetchNotifications.rejected, (s, a) => { s.status = "idle"; s.error = a.error.message; });
+    b.addCase(fetchNotifications.rejected, (s, a) => {
+      s.status = "idle";
+      s.error = a.error.message;
+    });
 
-    b.addCase(respondToRequest.pending, (s, a) => { s.busyIds[a.meta.arg.request.request_id] = true; });
+    b.addCase(respondToRequest.pending, (s, a) => {
+      s.busyIds[a.meta.arg.request.request_id] = true;
+    });
     b.addCase(respondToRequest.fulfilled, (s, a) => {
       delete s.busyIds[a.payload.requestId];
       s.requests = s.requests.filter((r) => r.request_id !== a.payload.requestId);
@@ -105,7 +121,10 @@ const slice = createSlice({
       if (n) n.is_read = true;
     });
     b.addCase(markAllRead.fulfilled, (s, a) => {
-      a.payload.forEach((id) => { const n = s.activity.entities[id]; if (n) n.is_read = true; });
+      a.payload.forEach((id) => {
+        const n = s.activity.entities[id];
+        if (n) n.is_read = true;
+      });
     });
   },
 });

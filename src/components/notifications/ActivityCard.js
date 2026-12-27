@@ -1,26 +1,12 @@
-
-import React, { memo } from "react";
-import {
-  View,
-  Text,
-  Pressable,
-  Image,
-} from "react-native";
+import { memo } from "react";
+import { View, Text, Pressable, Image } from "react-native";
 
 import { Ionicons } from "@expo/vector-icons";
 import { Avatar } from "../ui";
 
-import {
-  when,
-  typeIcon,
-  normType,
-  normPhoto,
-} from "./notificationUtils";
+import { when, typeIcon, normType, normPhoto } from "./notificationUtils";
 
-const ActivityCard = memo(function ActivityCard({
-  notification: n,
-  onPress,
-}) {
+const ActivityCard = memo(function ActivityCard({ notification: n, onPress }) {
   // Safety check
   if (!n) return null;
 
@@ -31,10 +17,7 @@ const ActivityCard = memo(function ActivityCard({
   const photo = normPhoto(n);
 
   // Sender name fallback
-  const senderName =
-    n.sender_name ||
-    n.sender_username ||
-    "User";
+  const senderName = n.sender_name || n.sender_username || "User";
 
   // Read status
   const isRead = Boolean(n.is_read);
@@ -56,11 +39,7 @@ const ActivityCard = memo(function ActivityCard({
     >
       {/* Avatar and notification icon */}
       <View className="relative">
-        <Avatar
-          uri={photo}
-          name={senderName}
-          size={52}
-        />
+        <Avatar uri={photo} name={senderName} size={52} />
 
         {/* Notification type badge */}
         <View
@@ -88,11 +67,7 @@ const ActivityCard = memo(function ActivityCard({
               backgroundColor: col || "#64748b",
             }}
           >
-            <Ionicons
-              name={ic || "notifications"}
-              size={10}
-              color="#ffffff"
-            />
+            <Ionicons name={ic || "notifications"} size={10} color="#ffffff" />
           </View>
         </View>
       </View>
@@ -103,11 +78,7 @@ const ActivityCard = memo(function ActivityCard({
           className={`
             text-[14px]
             leading-5
-            ${
-              isRead
-                ? "text-[#b4c0d3]"
-                : "text-white font-medium"
-            }
+            ${isRead ? "text-[#b4c0d3]" : "text-white font-medium"}
           `}
         >
           {n.message || "New activity"}
@@ -119,7 +90,17 @@ const ActivityCard = memo(function ActivityCard({
       </View>
 
       {n.is_moment_notification && n.moment_media_url ? (
-        <Image source={{ uri: n.moment_media_url }} style={{ width: 46, height: 58, borderRadius: 8, marginLeft: 8, backgroundColor: "#202630" }} resizeMode="cover" />
+        <Image
+          source={{ uri: n.moment_media_url }}
+          style={{
+            width: 46,
+            height: 58,
+            borderRadius: 8,
+            marginLeft: 8,
+            backgroundColor: "#202630",
+          }}
+          resizeMode="cover"
+        />
       ) : null}
 
       {/* Unread indicator */}

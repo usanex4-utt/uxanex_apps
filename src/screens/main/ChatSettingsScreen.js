@@ -1,11 +1,14 @@
-import React from "react";
 import { View, Text, Pressable } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 
 export default function ChatSettingsScreen({ navigation, onBack }) {
   return (
-    <SafeAreaView className="flex-1" style={{ backgroundColor: "rgba(26, 26, 26, 0.90)" }} edges={["top"]}>
+    <SafeAreaView
+      className="flex-1"
+      style={{ backgroundColor: "rgba(26, 26, 26, 0.90)" }}
+      edges={["top"]}
+    >
       <View className="h-16 flex-row items-center px-4">
         <Pressable
           onPress={onBack || (() => navigation?.goBack())}
@@ -35,12 +38,12 @@ export default function ChatSettingsScreen({ navigation, onBack }) {
           { label: "Block chat", icon: "ban-outline" },
           { label: "Default message timer", icon: "timer-outline" },
         ].map((item) => (
-          <View
-            key={item.label}
-            className="min-h-[54px] flex-row items-center"
-          >
+          <View key={item.label} className="min-h-[54px] flex-row items-center">
             <Ionicons name={item.icon} size={20} color="#BDBDBD" />
-            <Text className="ml-4 text-[15px] text-white" style={{ fontWeight: "300", letterSpacing: 0.25 }}>
+            <Text
+              className="ml-4 text-[15px] text-white"
+              style={{ fontWeight: "300", letterSpacing: 0.25 }}
+            >
               {item.label}
             </Text>
           </View>

@@ -1,13 +1,7 @@
-import React, { useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { View, Animated, Platform } from "react-native";
 
-const SkeletonBox = ({
-  w,
-  h,
-  style,
-  animatedValue,
-  br = 16,
-}) => (
+const SkeletonBox = ({ w, h, style, animatedValue, br = 16 }) => (
   <Animated.View
     style={[
       {
@@ -41,7 +35,7 @@ export default function ChatSkeleton({ isCouple = false }) {
           duration: 700,
           useNativeDriver,
         }),
-      ])
+      ]),
     );
 
     loop.start();
@@ -56,7 +50,6 @@ export default function ChatSkeleton({ isCouple = false }) {
 
   return (
     <View className="flex-1 px-3.5 pt-4 gap-4">
-
       {/* Left Message */}
       <View className="flex-row items-end self-start max-w-[80%]">
         <SkeletonBox
@@ -141,7 +134,6 @@ export default function ChatSkeleton({ isCouple = false }) {
           />
         </View>
       </View>
-
     </View>
   );
 }

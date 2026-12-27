@@ -1,0 +1,143 @@
+import { useEffect, useState } from "react";
+import { View, Pressable, Keyboard } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
+import { useDispatch } from "react-redux";
+import { fetchNotifications } from "../../store/slices/notificationsSlice";
+import HomeScreen from "../../screens/main/HomeScreen";
+import ReelsScreen from "../../screens/main/ReelsScreen";
+import SearchScreen from "../../screens/main/SearchScreen";
+import PostsScreen from "../../screens/main/PostsScreen";
+import ProfileScreen from "../../screens/main/ProfileScreen";
+import { Tab, ICONS } from "./helpers";
+
+// =====================================================
+// BOTTOM TABS + FINGER-FOLLOWING SWIPE PAGER
+// =====================================================
+export function Tabs() {
+  const dispatch = useDispatch();
+  const insets = useSafeAreaInsets();
+  const [keyboardVisible, setKeyboardVisible] = useState(false);
+
+  useEffect(() => {
+    dispatch(fetchNotifications());
+
+    const intervalId = setInterval(() => {
+      dispatch(fetchNotifications());
+    }, 60000);
+
+    return () => clearInterval(intervalId);
+  }, [dispatch]);
+
+  useEffect(() => {
+    const showSubscription = Keyboard.addListener("keyboardDidShow", () => {
+      setKeyboardVisible(true);
+    });
+    const hideSubscription = Keyboard.addListener("keyboardDidHide", () => {
+      setKeyboardVisible(false);
+    });
+
+    return () => {
+      showSubscription.remove();
+      hideSubscription.remove();
+    };
+  }, []);
+
+  return (
+    <Tab.Navigator
+      tabBarPosition="bottom"
+      tabBar={({ state, descriptors, navigation }) => {
+        if (keyboardVisible) return null;
+
+        const activeRoute = state.routes[state.index];
+        if (activeRoute?.name === "Home" && activeRoute?.params?.cameraOpen) return null;
+        const isReelsScreen = activeRoute?.name === "Reels";
+
+        return (
+          <View
+            style={{
+              position: "relative",
+              left: 0,
+              right: 0,
+              bottom: isReelsScreen ? 0 : 10,
+              height: isReelsScreen ? 64 + insets.bottom : 62,
+              flexDirection: "row",
+              alignItems: "stretch",
+              backgroundColor: isReelsScreen ? "#171A1F" : "#171a1f",
+              borderTopWidth: isReelsScreen ? 1 : 0,
+              borderTopColor: "#121923",
+              borderRadius: isReelsScreen ? 0 : 48,
+              paddingTop: isReelsScreen ? 6 : 4,
+              paddingBottom: isReelsScreen ? Math.max(insets.bottom, 6) : 4,
+              boxShadow: isReelsScreen ? undefined : "0px 5px 10px rgba(0,0,0,0.3)",
+              zIndex: 20,
+              elevation: 12,
+            }}
+          >
+            {state.routes.map((route, index) => {
+              const focused = state.index === index;
+              const icons = ICONS[route.name] || ICONS.Home;
+              const iconName = icons[focused ? 0 : 1];
+              const color = focused ? "#ffffff" : "#f1f3f5";
+
+              const onPress = () => {
+                const event = navigation.emit({
+                  type: "tabPress",
+                  target: route.key,
+                  canPreventDefault: true,
+                });
+
+                if (!focused && !event.defaultPrevented) {
+                  navigation.navigate(route.name, route.params);
+                }
+              };
+
+              return (
+                <Pressable
+                  key={route.key}
+                  onPress={onPress}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: focused }}
+                  accessibilityLabel={descriptors[route.key]?.options?.tabBarAccessibilityLabel}
+                  style={
+                    route.name !== "Reels"
+                      ? {
+                          flex: 1,
+                          marginHorizontal: 4,
+                          marginVertical: 5,
+                          borderRadius: 40,
+                          justifyContent: "center",
+                          alignItems: "center",
+                          backgroundColor: focused ? "#252a32" : "transparent",
+                        }
+                      : {
+                          flex: 1,
+                          justifyContent: "center",
+                          alignItems: "center",
+                        }
+                  }
+                >
+                  <View>
+                    <Ionicons name={iconName} size={22} color={color} />
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
+        );
+      }}
+      screenOptions={{
+        headerShown: false,
+        lazy: true,
+        lazyPreloadDistance: 0,
+        swipeEnabled: true,
+      }}
+    >
+      <Tab.Screen name="Home" component={HomeScreen} />
+      <Tab.Screen name="Reels" component={ReelsScreen} />
+      <Tab.Screen name="Search" component={SearchScreen} />
+      <Tab.Screen name="Posts" component={PostsScreen} />
+      <Tab.Screen name="Profile" component={ProfileScreen} initialParams={{ me: true }} />
+    </Tab.Navigator>
+  );
+}

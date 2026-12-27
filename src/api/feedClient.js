@@ -1,4 +1,3 @@
-
 // src/api/feedClient.js
 
 import { FEED_URL, API_BASE_URL } from "../config";
@@ -56,14 +55,10 @@ async function tryFeed(path) {
     }
 
     return data;
-
   } catch (error) {
     // C++ service unavailable.
     // FastAPI fallback will handle the request.
-    console.warn(
-      "[FeedClient] Feed service unavailable:",
-      error?.message || error
-    );
+    console.warn("[FeedClient] Feed service unavailable:", error?.message || error);
 
     return null;
   }
@@ -83,10 +78,7 @@ async function fastapi(path) {
       method: "GET",
     });
   } catch (error) {
-    throw new Error(
-      `[FeedClient] FastAPI request failed: ${error?.message || path
-      }`
-    );
+    throw new Error(`[FeedClient] FastAPI request failed: ${error?.message || path}`);
   }
 }
 
@@ -95,7 +87,6 @@ async function fastapi(path) {
 // =========================================================
 
 export const feedApi = {
-
   // -------------------------------------------------------
   // HOME FEED
   // -------------------------------------------------------
@@ -103,17 +94,13 @@ export const feedApi = {
   home: async (uid, cursor = 0) => {
     const userId = encode(uid);
 
-    const cached = await tryFeed(
-      `/feed/home/${userId}?cursor=${encode(cursor)}`
-    );
+    const cached = await tryFeed(`/feed/home/${userId}?cursor=${encode(cursor)}`);
 
     if (cached !== null) {
       return cached;
     }
 
-    return fastapi(
-      `/api/reels/user/${userId}/list`
-    );
+    return fastapi(`/api/reels/user/${userId}/list`);
   },
 
   // -------------------------------------------------------
@@ -124,9 +111,7 @@ export const feedApi = {
     const userId = encode(uid);
 
     if (!fresh) {
-      const cached = await tryFeed(
-        `/feed/profile/${userId}`
-      );
+      const cached = await tryFeed(`/feed/profile/${userId}`);
 
       if (cached !== null) {
         return cached;
@@ -139,9 +124,7 @@ export const feedApi = {
     }
 
     // Other user's profile.
-    return fastapi(
-      `/api/reels/user/${userId}/reposts`
-    );
+    return fastapi(`/api/reels/user/${userId}/reposts`);
   },
 
   // -------------------------------------------------------
@@ -163,17 +146,13 @@ export const feedApi = {
 
     const encodedQuery = encode(query);
 
-    const cached = await tryFeed(
-      `/feed/search/${userId}?q=${encodedQuery}`
-    );
+    const cached = await tryFeed(`/feed/search/${userId}?q=${encodedQuery}`);
 
     if (cached !== null) {
       return cached;
     }
 
-    return fastapi(
-      `/api/reels/search?q=${encodedQuery}`
-    );
+    return fastapi(`/api/reels/search?q=${encodedQuery}`);
   },
 
   // -------------------------------------------------------
@@ -183,42 +162,18 @@ export const feedApi = {
   reposts: async (uid) => {
     const userId = encode(uid);
 
-    const cached = await tryFeed(
-      `/feed/reposts/${userId}`
-    );
+    const cached = await tryFeed(`/feed/reposts/${userId}`);
 
     if (cached !== null) {
       return cached;
     }
 
-    return fastapi(
-      `/api/reels/user/${userId}/reposts`
-    );
+    return fastapi(`/api/reels/user/${userId}/reposts`);
   },
-
 };
-
 
 // src/api/feedClient.js — existing ke saath
 
-export const momentsApi = {
-
-  storyRow: async (uid) =>
-    (await tryFeed(`/feed/moments_storyrow/${encodeURIComponent(uid)}`)) ??
-    fastapi(`/api/moments/story-row`),
-
-  feed: async (uid) =>
-    (await tryFeed(`/feed/moments_feed/${encodeURIComponent(uid)}`)) ??
-    fastapi(`/api/moments/feed`),
-
-  mine: async (uid) =>
-    (await tryFeed(`/feed/moments_mine/${encodeURIComponent(uid)}`)) ??
-    fastapi(`/api/moments/mine`),
-
-  archive: async (uid) =>
-    (await tryFeed(`/feed/moments_archive/${encodeURIComponent(uid)}`)) ??
-    fastapi(`/api/moments/archive`),
-};
 // =========================================================
 // DEFAULT EXPORT
 // =========================================================

@@ -14,8 +14,6 @@ export const store = configureStore({
     notifications,
     reels,
     moments,
-     chat,
+    chat,
   },
 });
-
-console.log("[store] Store initialized successfully.");

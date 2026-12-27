@@ -1,11 +1,7 @@
-
 import { createSlice, createAsyncThunk, createEntityAdapter } from "@reduxjs/toolkit";
 import { api } from "../../api/client";
 import { EP } from "../../api/endpoints";
-import {
-  readHomeCache,
-  writeHomeCache,
-} from "../../services/homeCache";
+import { writeHomeCache } from "../../services/homeCache";
 
 const PAGE = 20;
 
@@ -14,21 +10,15 @@ const adapter = createEntityAdapter({
 
   sortComparer: (a, b) => {
     const getActivityTime = (person) => {
-      const messageTime = person.last_message_at
-        ? new Date(person.last_message_at).getTime()
-        : 0;
+      const messageTime = person.last_message_at ? new Date(person.last_message_at).getTime() : 0;
 
       const connectionTime = person.connection_created_at
         ? new Date(person.connection_created_at).getTime()
         : 0;
 
-      const safeMessageTime = Number.isFinite(messageTime)
-        ? messageTime
-        : 0;
+      const safeMessageTime = Number.isFinite(messageTime) ? messageTime : 0;
 
-      const safeConnectionTime = Number.isFinite(connectionTime)
-        ? connectionTime
-        : 0;
+      const safeConnectionTime = Number.isFinite(connectionTime) ? connectionTime : 0;
 
       return Math.max(safeMessageTime, safeConnectionTime);
     };
@@ -40,9 +30,7 @@ const adapter = createEntityAdapter({
       return timeB - timeA;
     }
 
-    return (a.name || a.username || "").localeCompare(
-      b.name || b.username || ""
-    );
+    return (a.name || a.username || "").localeCompare(b.name || b.username || "");
   },
 });
 
@@ -57,12 +45,7 @@ export const fetchConnections = createAsyncThunk(
   async ({ cursor, reset = false } = {}, { getState }) => {
     const state = getState().connections;
 
-    if (
-      !reset &&
-      !cursor &&
-      state.lastFetchedAt &&
-      Date.now() - state.lastFetchedAt < 30_000
-    ) {
+    if (!reset && !cursor && state.lastFetchedAt && Date.now() - state.lastFetchedAt < 30_000) {
       return {
         list: [],
         cursor: state.cursor,
@@ -98,7 +81,7 @@ export const fetchConnections = createAsyncThunk(
       reset,
       skipped: false,
     };
-  }
+  },
 );
 
 export const setConnectionCategory = createAsyncThunk(
@@ -108,7 +91,7 @@ export const setConnectionCategory = createAsyncThunk(
       optimisticCategory({
         userId: person.user_id,
         category,
-      })
+      }),
     );
 
     try {
@@ -135,12 +118,12 @@ export const setConnectionCategory = createAsyncThunk(
         optimisticCategory({
           userId: person.user_id,
           category: person.category ?? null,
-        })
+        }),
       );
 
       throw e;
     }
-  }
+  },
 );
 
 const slice = createSlice({
@@ -177,9 +160,7 @@ const slice = createSlice({
       // Chat sockets use the numeric database ID, while this adapter is
       // keyed by the public user_id. Resolve either ID safely.
       const person = Object.values(state.entities).find(
-        (item) =>
-          String(item.id ?? "") === userId ||
-          String(item.user_id ?? "") === userId
+        (item) => String(item.id ?? "") === userId || String(item.user_id ?? "") === userId,
       );
       if (!person) return;
 
@@ -196,14 +177,11 @@ const slice = createSlice({
       if (!userId) return;
 
       const person = Object.values(state.entities).find(
-        (item) =>
-          String(item.id ?? "") === userId ||
-          String(item.user_id ?? "") === userId
+        (item) => String(item.id ?? "") === userId || String(item.user_id ?? "") === userId,
       );
       if (!person) return;
 
-      person.unread_count =
-        (Number(person.unread_count) || 0) + 1;
+      person.unread_count = (Number(person.unread_count) || 0) + 1;
     },
 
     clearUnreadCount(state, action) {
@@ -211,9 +189,7 @@ const slice = createSlice({
       if (!userId) return;
 
       const person = Object.values(state.entities).find(
-        (item) =>
-          String(item.id ?? "") === userId ||
-          String(item.user_id ?? "") === userId
+        (item) => String(item.id ?? "") === userId || String(item.user_id ?? "") === userId,
       );
       if (!person) return;
 
@@ -258,13 +234,7 @@ const slice = createSlice({
     });
 
     builder.addCase(fetchConnections.fulfilled, (state, action) => {
-      const {
-        list,
-        cursor,
-        hasMore,
-        reset,
-        skipped,
-      } = action.payload;
+      const { list, cursor, hasMore, reset, skipped } = action.payload;
 
       if (skipped) {
         state.status = "idle";
@@ -282,12 +252,10 @@ const slice = createSlice({
       state.status = "idle";
       state.loadingMore = false;
 
-      
       if (!cursor) {
         state.lastFetchedAt = Date.now();
-       }
+      }
     });
-      
 
     builder.addCase(fetchConnections.rejected, (state, action) => {
       state.status = "idle";
@@ -304,7 +272,6 @@ export const {
   clearUnreadCount,
   optimisticCategory,
   invalidateConnections,
-  resetConnections,
 } = slice.actions;
 
 export const connectionsAdapter = adapter;

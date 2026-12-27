@@ -1,7 +1,5 @@
 import { API_BASE_URL } from "../../config";
 
-export const MOMENT_TTL_MS = 24 * 60 * 60 * 1000;
-
 export const mediaUri = (m) => {
   if (!m) return null;
   let url = m.signed_media_url || m.media_url;
@@ -35,7 +33,12 @@ export const when = (iso) => {
 export const REACTION_SET = ["❤️", "😂", "😮", "😢", "🔥", "👍", "🙏", "🎉"];
 
 export const THEME_COLORS = [
-  ["#0f172a", "#f8fafc"], ["#7c3aed", "#ffffff"], ["#db2777", "#ffffff"],
-  ["#0891b2", "#ffffff"], ["#ea580c", "#ffffff"], ["#65a30d", "#ffffff"],
-  ["#1e293b", "#f8fafc"], ["#000000", "#ffffff"],
+  ["#0f172a", "#f8fafc"],
+  ["#7c3aed", "#ffffff"],
+  ["#db2777", "#ffffff"],
+  ["#0891b2", "#ffffff"],
+  ["#ea580c", "#ffffff"],
+  ["#65a30d", "#ffffff"],
+  ["#1e293b", "#f8fafc"],
+  ["#000000", "#ffffff"],
 ];

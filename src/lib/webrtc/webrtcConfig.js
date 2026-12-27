@@ -1,4 +1,3 @@
-
 // =========================================================
 // USANEX — WEBRTC CONFIGURATION
 // File: src/lib/webrtc/webrtcConfig.js
@@ -18,12 +17,12 @@ export const ICE_SERVERS = {
     // STUN alone fails on many mobile networks. Set these to add a TURN relay.
     ...(process.env.EXPO_PUBLIC_TURN_URL
       ? [
-        {
-          urls: process.env.EXPO_PUBLIC_TURN_URL.split(","),
-          username: process.env.EXPO_PUBLIC_TURN_USERNAME,
-          credential: process.env.EXPO_PUBLIC_TURN_CREDENTIAL,
-        },
-      ]
+          {
+            urls: process.env.EXPO_PUBLIC_TURN_URL.split(","),
+            username: process.env.EXPO_PUBLIC_TURN_USERNAME,
+            credential: process.env.EXPO_PUBLIC_TURN_CREDENTIAL,
+          },
+        ]
       : []),
   ],
 };

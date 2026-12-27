@@ -1,12 +1,6 @@
-import React, { useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 
-import {
-  View,
-  Text,
-  Animated,
-  Platform,
-  Pressable,
-} from "react-native";
+import { View, Text, Animated, Platform, Pressable } from "react-native";
 
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -41,13 +35,9 @@ export default function ToastNotification({
 }) {
   const insets = useSafeAreaInsets();
 
-  const translateY = useRef(
-    new Animated.Value(-150)
-  ).current;
+  const translateY = useRef(new Animated.Value(-150)).current;
 
-  const opacity = useRef(
-    new Animated.Value(0)
-  ).current;
+  const opacity = useRef(new Animated.Value(0)).current;
 
   // Animation
   useEffect(() => {
@@ -95,17 +85,11 @@ export default function ToastNotification({
   const isReaction = type === "message_reaction";
   const isCouple = type === "couple";
 
-  const iconName = isCouple || isReaction
-    ? "heart"
-    : "chatbubble-ellipses";
+  const iconName = isCouple || isReaction ? "heart" : "chatbubble-ellipses";
 
-  const iconColor = isReaction ? "#FFFFFF" : isCouple
-    ? "#ff4d8d"
-    : "#247cff";
+  const iconColor = isReaction ? "#FFFFFF" : isCouple ? "#ff4d8d" : "#247cff";
 
-  const borderColor = isCouple
-    ? "#ff4d8d"
-    : "#247cff";
+  const borderColor = isCouple ? "#ff4d8d" : "#247cff";
 
   return (
     <Animated.View
@@ -121,14 +105,14 @@ export default function ToastNotification({
           ...containerShadow,
         },
       ]}
-      className={isReaction ? "absolute left-4 right-4 z-[999999] flex-row items-center rounded-2xl p-3.5" : "absolute left-4 right-4 z-[999999] flex-row items-center rounded-2xl border border-slate-800 border-l-4 bg-slate-900 p-3.5"}
+      className={
+        isReaction
+          ? "absolute left-4 right-4 z-[999999] flex-row items-center rounded-2xl p-3.5"
+          : "absolute left-4 right-4 z-[999999] flex-row items-center rounded-2xl border border-slate-800 border-l-4 bg-slate-900 p-3.5"
+      }
     >
       {/* Main Pressable */}
-      <Pressable
-        onPress={onPress}
-        disabled={!visible}
-        className="flex-1 flex-row items-center"
-      >
+      <Pressable onPress={onPress} disabled={!visible} className="flex-1 flex-row items-center">
         {/* Icon */}
         {isReaction ? (
           <View className="mr-3">
@@ -145,38 +129,21 @@ export default function ToastNotification({
 
         {/* Content */}
         <View className="flex-1">
-          <Text
-            className="mb-0.5 text-sm font-bold text-white"
-            numberOfLines={1}
-          >
+          <Text className="mb-0.5 text-sm font-bold text-white" numberOfLines={1}>
             {title || "New Message"}
           </Text>
 
-          <Text
-            className="text-[13px] leading-[18px] text-slate-400"
-            numberOfLines={2}
-          >
+          <Text className="text-[13px] leading-[18px] text-slate-400" numberOfLines={2}>
             {message || "You have a new message"}
           </Text>
         </View>
       </Pressable>
 
-      {isReaction && emoji ? (
-        <Text style={{ fontSize: 25, marginLeft: 8 }}>{emoji}</Text>
-      ) : null}
+      {isReaction && emoji ? <Text style={{ fontSize: 25, marginLeft: 8 }}>{emoji}</Text> : null}
 
       {/* Close Button */}
-      <Pressable
-        onPress={onClose}
-        disabled={!visible}
-        className="ml-2 p-1"
-        hitSlop={10}
-      >
-        <Ionicons
-          name="close"
-          size={18}
-          color="#9ca3af"
-        />
+      <Pressable onPress={onClose} disabled={!visible} className="ml-2 p-1" hitSlop={10}>
+        <Ionicons name="close" size={18} color="#9ca3af" />
       </Pressable>
     </Animated.View>
   );

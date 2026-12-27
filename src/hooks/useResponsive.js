@@ -1,6 +1,6 @@
 import { useWindowDimensions } from "react-native";
 
-export const REEL_MAX_WIDTH = 520;
+const REEL_MAX_WIDTH = 520;
 
 export default function useResponsive() {
   const { width, height } = useWindowDimensions();
