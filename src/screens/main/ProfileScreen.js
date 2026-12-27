@@ -629,7 +629,8 @@ const openReelInFeed = useCallback((reel) => {
             tab={tab}
             setTab={setTab}
             grid={grid}
-            setPlayer={openReelInFeed}          // 👈 tap → Reels tab
+            setPlayer={openReelInFeed}
+            onPressPost={(post) => navigation.navigate("PostDetails", { post })}
             loading={tabLoading}
           />
         </ScrollView>
