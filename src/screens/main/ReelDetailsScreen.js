@@ -260,33 +260,32 @@ export default function ReelDetailsScreen({ route, navigation }) {
                 }
               }}
             />
+            <Pressable style={styles.videoTapSurface} onPress={async () => {
+              const next = !videoPlaying;
+              setVideoPlaying(next);
+              if (next) await videoRef.current?.playAsync();
+              else await videoRef.current?.pauseAsync();
+            }}>
+              {!videoPlaying && (
+                <View style={styles.centerPlayIcon}>
+                  <Ionicons name="play" size={34} color="#fff" />
+                </View>
+              )}
+            </Pressable>
             <View style={styles.playerTopControls}>
-              <Pressable style={styles.playerControlButton} onPress={async () => {
+              <Pressable style={styles.playerIconButton} onPress={async () => {
                 const next = !videoPlaying;
                 setVideoPlaying(next);
                 if (next) await videoRef.current?.playAsync();
                 else await videoRef.current?.pauseAsync();
               }}>
-                <Ionicons name={videoPlaying ? "pause" : "play"} size={22} color="#fff" />
-                <Text style={styles.playerControlText}>{videoPlaying ? "ON" : "OFF"}</Text>
+                <Ionicons name={videoPlaying ? "pause" : "play"} size={23} color="#fff" />
               </Pressable>
-              <Pressable style={styles.playerControlButton} onPress={() => setVideoMenuOpen(v => !v)}>
+              <Pressable style={styles.playerIconButton} onPress={() => setVideoMenuOpen(v => !v)}>
                 <Ionicons name="ellipsis-vertical" size={23} color="#fff" />
               </Pressable>
             </View>
             <View style={styles.playerBottomControls}>
-              <Pressable style={styles.seekTrack}
-                onLayout={e => setVideoTrackWidth(Math.max(1, e.nativeEvent.layout.width))}
-                onPress={e => {
-                  const x = Math.max(0, Math.min(videoTrackWidth, e.nativeEvent.locationX));
-                  const nextPosition = videoDuration * x / videoTrackWidth;
-                  setVideoPosition(nextPosition);
-                  videoRef.current?.setPositionAsync(nextPosition);
-                }}>
-                <View style={styles.seekTrackBg} />
-                <View style={[styles.seekProgress, { width: (videoDuration ? videoPosition / videoDuration * 100 : 0) + "%" }]} />
-                <View style={[styles.seekThumb, { left: (videoDuration ? videoPosition / videoDuration * 100 : 0) + "%" }]} />
-              </Pressable>
               <View style={styles.videoTimeRow}>
                 <Text style={styles.videoTime}>{formatVideoTime(videoPosition)}</Text>
                 <Text style={styles.videoTime}>{formatVideoTime(videoDuration)}</Text>
@@ -363,13 +362,10 @@ const styles = StyleSheet.create({
   videoOverlay: { ...StyleSheet.absoluteFillObject, zIndex: 50, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.22)", paddingHorizontal: 18 },
   videoPlayer: { width: "88%", aspectRatio: 9 / 16, maxHeight: "82%", borderRadius: 14, overflow: "hidden", backgroundColor: "#000" },
   playerTopControls: { position: "absolute", top: 10, left: 10, right: 10, zIndex: 3, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  playerControlButton: { minWidth: 42, height: 40, borderRadius: 20, paddingHorizontal: 11, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, backgroundColor: "rgba(0,0,0,0.62)" },
-  playerControlText: { color: "#fff", fontSize: 11, fontWeight: "700" },
-  playerBottomControls: { position: "absolute", bottom: 10, left: 12, right: 12, zIndex: 3 },
-  seekTrack: { height: 22, justifyContent: "center" },
-  seekTrackBg: { height: 4, borderRadius: 4, backgroundColor: "rgba(255,255,255,0.45)" },
-  seekProgress: { position: "absolute", left: 0, height: 4, borderRadius: 4, backgroundColor: "#fff" },
-  seekThumb: { position: "absolute", width: 12, height: 12, borderRadius: 6, marginLeft: -6, backgroundColor: "#fff" },
+  playerIconButton: { width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.62)" },
+  videoTapSurface: { ...StyleSheet.absoluteFillObject, zIndex: 1, alignItems: "center", justifyContent: "center" },
+  centerPlayIcon: { width: 64, height: 64, borderRadius: 32, backgroundColor: "rgba(0,0,0,0.48)", alignItems: "center", justifyContent: "center" },
+  playerBottomControls: { position: "absolute", bottom: 12, left: 12, right: 12, zIndex: 3 },
   videoTimeRow: { flexDirection: "row", justifyContent: "space-between", marginTop: 2 },
   videoTime: { color: "#fff", fontSize: 10, fontVariant: ["tabular-nums"], textShadowColor: "#000", textShadowRadius: 3 },
   videoOptionsMenu: { position: "absolute", top: 56, right: 10, width: 205, zIndex: 5, backgroundColor: "rgba(25,25,25,0.97)", borderRadius: 13, paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: "rgba(255,255,255,0.14)" },
