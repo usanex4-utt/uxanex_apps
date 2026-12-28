@@ -22,8 +22,6 @@ export function renderSafe({
   navigation,
   setShowMenu,
   showMenu,
-  showBoostPopup,
-  setShowBoostPopup,
   reelMenuItems,
   downloading,
   handleReelMenuAction,
@@ -83,56 +81,6 @@ export function renderSafe({
           </View>
         </Pressable>
       </View>
-
-      <Modal
-        visible={showBoostPopup}
-        transparent
-        animationType="fade"
-        statusBarTranslucent
-        onRequestClose={() => setShowBoostPopup(false)}
-      >
-        <View style={styles.boostPopupRoot}>
-          <Pressable
-            style={styles.boostPopupBackdrop}
-            onPress={() => setShowBoostPopup(false)}
-          />
-          <View style={styles.boostPopupCard}>
-            <View style={styles.boostPopupCloseRow}>
-              <Pressable
-                onPress={() => setShowBoostPopup(false)}
-                hitSlop={12}
-                accessibilityRole="button"
-                accessibilityLabel="Close Reel Boost"
-              >
-                <Ionicons name="close" size={20} color="#ddd" />
-              </Pressable>
-            </View>
-            <View style={styles.boostPopupHero}>
-              <View style={styles.boostPopupIcon}>
-                <Ionicons name="rocket" size={29} color="#d9b7ff" />
-              </View>
-              <Text style={styles.boostPopupTitle}>Reel Boost</Text>
-              <Text style={styles.boostPopupSubtitle}>
-                Give your Reel the spotlight it deserves.
-              </Text>
-            </View>
-            <View style={styles.boostPopupHint}>
-              <Ionicons name="sparkles" size={17} color="#d8b7ff" />
-              <Text style={styles.boostPopupHintText}>
-                Reach beyond your audience
-              </Text>
-            </View>
-            <Pressable
-              style={styles.boostPopupButton}
-              onPress={() => setShowBoostPopup(false)}
-              accessibilityRole="button"
-            >
-              <Ionicons name="flash" size={17} color="#fff" />
-              <Text style={styles.boostPopupButtonText}>Boost Now</Text>
-            </Pressable>
-          </View>
-        </View>
-      </Modal>
 
       <Modal
         visible={showMenu}

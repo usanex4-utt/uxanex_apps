@@ -41,6 +41,22 @@ export const socketBindings = {
 
       d(chatMessageReceived(message));
 
+      // Global notification for incoming messages
+      if (
+        Number(message.receiver_id) === Number(me) &&
+        Number(message.sender_id) !== Number(me) &&
+        this.focusedPeerId !== Number(message.sender_id)
+      ) {
+        _emitGlobalNotification({
+          type: "chat",
+          senderName: "New Message",
+          message:
+            message.content ||
+            (message.media_type
+              ? `Sent a ${message.media_type}`
+              : "You received a new message"),
+        });
+      }
       d(
         bumpConnectionActivity({
           userId: peerId,
