@@ -72,7 +72,7 @@ export function useReelsPlayback({ reels }) {
     if (!reelId) return;
     try {
       const token = await getSessionToken();
-      await fetch(`${CPP_API}/api/reels/${encodeURIComponent(String(reelId))}/view`, {
+      await fetch(`${CPP_API}/api/reels/${encodeURIComponent(String(reelId))}/view?source=feed`, {
         method: "POST",
         headers: {
           Accept: "application/json",
