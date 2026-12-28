@@ -18,6 +18,9 @@ export default {
   stopOngoing: () => native?.stopOngoing(),
   canUseFullScreenIntent: () => native?.canUseFullScreenIntent() ?? true,
   openFullScreenIntentSettings: () => native?.openFullScreenIntentSettings(),
+  consumePendingChat: () => native?.consumePendingChat() ?? null,
+  addChatOpenListener: (listener) =>
+    emitter?.addListener("onChatOpen", listener) ?? { remove() {} },
   addActionListener: (listener) =>
     emitter?.addListener("onCallAction", listener) ?? { remove() {} },
 };

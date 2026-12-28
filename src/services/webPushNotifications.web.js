@@ -2,7 +2,7 @@ import { api } from "../api/client";
 
 import { initializeApp, getApps } from "firebase/app";
 
-import { getMessaging, getToken, onMessage, isSupported } from "firebase/messaging";
+import { deleteToken, getMessaging, getToken, onMessage, isSupported } from "firebase/messaging";
 
 // ========================================================
 // FIREBASE CONFIG
@@ -136,6 +136,10 @@ function setupForegroundNotifications(messaging) {
 
     if (Notification.permission !== "granted") return;
 
+    // The app on screen already shows chat messages itself.
+    const isChat = ["chat", "message_reaction"].includes(payload.data?.type);
+    if (isChat && document.visibilityState === "visible") return;
+
     const registration = serviceWorkerRegistration || (await navigator.serviceWorker.ready);
 
     const isIncomingCall = payload.data?.type === "incoming_call";
@@ -151,7 +155,7 @@ function setupForegroundNotifications(messaging) {
       requireInteraction: isIncomingCall,
       data: {
         ...payload.data,
-        url: isIncomingCall ? "/call" : "/",
+        url: isIncomingCall ? "/call" : payload.data?.url || "/",
       },
     });
   });
@@ -230,7 +234,19 @@ export async function unregisterWebPushNotifications() {
     unsubscribeForeground = null;
   }
 
-  // Keep the FCM token in Firebase unless your backend
-  // unregister endpoint also removes it from the database.
+  const token = registeredToken;
   registeredToken = null;
+
+  // Start this first, while the session is still available.
+  const removal = token
+    ? api("/api/notifications/remove-token", {
+        method: "DELETE",
+        body: { fcm_token: token, device_type: "web" },
+        silent401: true,
+      }).catch(() => {})
+    : null;
+
+  // Also invalidate the token itself, so this browser stops receiving.
+  if (messagingInstance) await deleteToken(messagingInstance).catch(() => {});
+  await removal;
 }

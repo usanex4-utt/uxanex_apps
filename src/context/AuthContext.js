@@ -1,7 +1,7 @@
 ﻿// src/context/AuthContext.js
 import { createContext, useContext, useEffect, useCallback, useRef } from "react";
 
-import { Alert } from "react-native";
+import { Alert, Platform } from "react-native";
 import { useDispatch, useSelector } from "react-redux";
 
 import { setUnauthorizedHandler, clearSession } from "../api/client";
@@ -22,6 +22,7 @@ import IncomingCall from "../../modules/incoming-call";
 
 // âœ… ADD â€” web + native fallback (Metro .web.js automatically resolve karta hai)
 import {
+  registerForWebPushNotifications,
   unregisterWebPushNotifications,
 } from "../services/webPushNotifications";
 
@@ -78,17 +79,13 @@ export function AuthProvider({ children }) {
 
     // Must run before logout so the request is still authenticated.
     unregisterPushNotifications().catch((error) => {});
+    unregisterWebPushNotifications().catch((error) => {});
 
     // Start server logout first so it can read the current authenticated session.
     const logoutTask = dispatch(signOutThunk());
 
     // Switch the app to the Login stack immediately; never wait for network/push cleanup.
     dispatch(clearUser());
-
-    // Push-token cleanup is best-effort and must not block logout navigation.
-    Promise.resolve()
-      .then(() => unregisterWebPushNotifications())
-      .catch((error) => {});
 
     // Local session is also cleared by signOutThunk without waiting for the server.
     logoutTask.unwrap().catch(async (error) => {
@@ -149,6 +146,12 @@ export function AuthProvider({ children }) {
     }
 
     registeredForUser.current = normalizedUserId;
+
+    // Web: refresh the token silently if permission was already given.
+    // Asking for permission stays behind the Settings button.
+    if (Platform.OS === "web" && globalThis.Notification?.permission === "granted") {
+      registerForWebPushNotifications();
+    }
 
     // Native (Android/iOS) â€” FCM token. Without this, calls cannot ring
     // while the app is closed or the phone is locked.
