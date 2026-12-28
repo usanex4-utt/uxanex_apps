@@ -35,6 +35,9 @@ export function renderPostCard({
   loading,
   error,
   analytics,
+  audienceAnalytics,
+  audienceLoading,
+  isOwner,
 }) {
   return (
     <View style={styles.postCard}>
@@ -135,6 +138,65 @@ export function renderPostCard({
           </Pressable>
         ))}
       </View>
+      <View style={styles.separator} />
+
+      {isOwner ? (
+        <View style={styles.audienceSection}>
+          <View style={styles.audienceHeading}>
+            <View>
+              <Text style={styles.sectionTitle}>Audience & Growth</Text>
+              <Text style={styles.audienceSubTitle}>Results from this Reel</Text>
+            </View>
+            {audienceLoading ? <ActivityIndicator color="#c77dff" size="small" /> : null}
+          </View>
+
+          <View style={styles.audienceGrid}>
+            {[
+              ["Followers Gained", audienceAnalytics?.summary?.followers_gained ?? 0, "person-add-outline"],
+              ["Connections Made", audienceAnalytics?.summary?.connections_made ?? 0, "people-outline"],
+              ["Profile Visits", audienceAnalytics?.summary?.profile_visits ?? 0, "person-circle-outline"],
+            ].map(([label, value, icon]) => (
+              <View key={label} style={styles.audienceMetric}>
+                <Ionicons name={icon} size={17} color="#c77dff" />
+                <Text style={styles.audienceMetricValue}>
+                  {Number(value || 0).toLocaleString("en-IN")}
+                </Text>
+                <Text style={styles.audienceMetricLabel}>{label}</Text>
+              </View>
+            ))}
+          </View>
+
+          <View style={styles.locationHeading}>
+            <Ionicons name="location-outline" size={17} color="#c77dff" />
+            <Text style={styles.locationTitle}>Viewer Location</Text>
+          </View>
+          {audienceAnalytics?.viewer_locations?.length ? (
+            audienceAnalytics.viewer_locations.map((place, index) => (
+              <View key={`${place.district}-${place.state}-${index}`} style={styles.locationRow}>
+                <View style={styles.locationTextWrap}>
+                  <Text style={styles.locationName}>
+                    {place.district || "District unavailable"}
+                  </Text>
+                  <Text style={styles.locationMeta}>
+                    {[place.state, place.country].filter(Boolean).join(", ")}
+                  </Text>
+                </View>
+                <Text style={styles.locationCount}>
+                  {Number(place.viewers || 0).toLocaleString("en-IN")}
+                </Text>
+              </View>
+            ))
+          ) : (
+            <Text style={styles.audienceEmpty}>
+              {audienceLoading ? "Loading viewer locations…" : "Viewer location data will appear as people watch this Reel."}
+            </Text>
+          )}
+          <Text style={styles.audienceNote}>
+            Location is based on viewers’ saved profile details. Followers and connections are counted after a viewer has watched this Reel.
+          </Text>
+        </View>
+      ) : null}
+
       <View style={styles.separator} />
 
       {showComments ? (
