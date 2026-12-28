@@ -30,6 +30,17 @@ class IncomingCallModule : Module() {
     Name("IncomingCall")
     Events("onCallAction", "onChatOpen")
 
+    OnCreate {
+      LockScreenCall.onBegin = { sendEvent("onCallAction", emptyMap<String, Any>()) }
+    }
+    OnDestroy { LockScreenCall.onBegin = null }
+
+    Function("isLockScreenCall") { LockScreenCall.active }
+    Function("endLockScreenCall") {
+      LockScreenCall.end()
+      Unit
+    }
+
     OnNewIntent { intent ->
       takeChat(intent)?.let {
         pendingChat = it

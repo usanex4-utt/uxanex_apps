@@ -113,15 +113,10 @@ class IncomingCallActivity : Activity() {
     CallNotifications.savePendingAccept(this, data)
     CallNotifications.cancelNotificationOnly(this)
 
+    // Do not ask for unlock: show only the call over the lock screen.
     val keyguard = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && keyguard.isKeyguardLocked) {
-      render()
-      keyguard.requestDismissKeyguard(this, object : KeyguardManager.KeyguardDismissCallback() {
-        override fun onDismissSucceeded() = openApp()
-      })
-    } else {
-      openApp()
-    }
+    if (keyguard.isKeyguardLocked) LockScreenCall.begin()
+    openApp()
   }
 
   private fun openApp() {
