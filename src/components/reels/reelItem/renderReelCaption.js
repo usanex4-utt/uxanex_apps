@@ -52,7 +52,7 @@ export function renderReelCaption({
 
       <View className="flex-row items-center mb-2">
         <Pressable
-          onPress={() => openUser(c.user_id)}
+          onPress={() => openUser(c.user_id, item)}
           className="flex-row items-center flex-1 min-w-0 active:opacity-80"
         >
           <View className="p-0.5 rounded-full bg-white/20 border border-white/40">
