@@ -22,6 +22,8 @@ export function renderSafe({
   navigation,
   setShowMenu,
   showMenu,
+  showBoostPopup,
+  setShowBoostPopup,
   reelMenuItems,
   downloading,
   handleReelMenuAction,
