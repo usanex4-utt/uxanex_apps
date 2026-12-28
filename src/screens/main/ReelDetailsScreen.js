@@ -28,6 +28,12 @@ export default function ReelDetailsScreen({ route, navigation }) {
   const [showComments, setShowComments] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
   const [showBoostPopup, setShowBoostPopup] = useState(!!route.params?.showBoostPopup);
+  useEffect(() => {
+    if (route.params?.showBoostPopup) {
+      setShowBoostPopup(true);
+      navigation.setParams({ showBoostPopup: false });
+    }
+  }, [route.params?.showBoostPopup, navigation]);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deletingReel, setDeletingReel] = useState(false);
   const [hideCounts, setHideCounts] = useState(!!post.hide_counts);
