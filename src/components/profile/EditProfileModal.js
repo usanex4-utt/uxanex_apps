@@ -20,6 +20,9 @@ const FIELDS = [
   ["website", "Website", 500, "globe-outline"],
   ["instagram", "Instagram", 500, "logo-instagram"],
   ["social_link", "Other link", 500, "link-outline"],
+  ["district", "District", 100, "location-outline"],
+  ["state", "State", 100, "map-outline"],
+  ["country", "Country", 100, "globe-outline"],
 ];
 
 export default function EditProfileModal({
