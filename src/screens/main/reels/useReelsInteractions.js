@@ -4,7 +4,8 @@ import * as Clipboard from "expo-clipboard";
 import * as FileSystem from "expo-file-system";
 import * as MediaLibrary from "expo-media-library";
 import { useDispatch } from "react-redux";
-import { api, absUrl } from "../../../api/client";
+import { api, absUrl, getSessionToken } from "../../../api/client";
+import { CPP_API } from "../reelDetailsScreen/helpers";
 import { EP } from "../../../api/endpoints";
 import { toggleReelLike, toggleReelSave } from "../../../store/slices/reelsThunks";
 import { setFollowState, patchReel } from "../../../store/slices/reelsSlice";
@@ -352,9 +353,29 @@ export function useReelsInteractions({
   );
 
   const openUser = useCallback(
-    (publicId) => {
+    async (publicId, reel) => {
       if (!publicId) return;
-      if (publicId === user?.user_id) {
+
+      // Attribute a profile visit only when the viewer taps this Reel's creator.
+      if (reel?.id && String(reel?.creator?.user_id) === String(publicId)) {
+        try {
+          const token = await getSessionToken();
+          await fetch(
+            `${CPP_API}/api/reels/${encodeURIComponent(String(reel.id))}/profile-visit`,
+            {
+              method: "POST",
+              headers: {
+                Accept: "application/json",
+                ...(token ? { Authorization: `Bearer ${token}` } : {}),
+              },
+            },
+          );
+        } catch (_) {
+          // Analytics must never block profile navigation.
+        }
+      }
+
+      if (String(publicId) === String(user?.user_id)) {
         navigation.navigate("Tabs", { screen: "Profile" });
       } else {
         navigation.navigate("UserProfile", { userId: publicId });
