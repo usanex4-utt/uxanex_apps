@@ -358,21 +358,23 @@ export function useReelsInteractions({
 
       // Attribute a profile visit only when the viewer taps this Reel's creator.
       if (reel?.id && String(reel?.creator?.user_id) === String(publicId)) {
-        try {
-          const token = await getSessionToken();
-          await fetch(
-            `${CPP_API}/api/reels/${encodeURIComponent(String(reel.id))}/profile-visit`,
-            {
-              method: "POST",
-              headers: {
-                Accept: "application/json",
-                ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        (async () => {
+          try {
+            const token = await getSessionToken();
+            await fetch(
+              `${CPP_API}/api/reels/${encodeURIComponent(String(reel.id))}/profile-visit`,
+              {
+                method: "POST",
+                headers: {
+                  Accept: "application/json",
+                  ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                },
               },
-            },
-          );
-        } catch (_) {
-          // Analytics must never block profile navigation.
-        }
+            );
+          } catch (_) {
+            // Analytics must never block profile navigation.
+          }
+        })();
       }
 
       if (String(publicId) === String(user?.user_id)) {
