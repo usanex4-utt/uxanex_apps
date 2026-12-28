@@ -217,6 +217,9 @@ export function useLoad({
       website: x.website || "",
       instagram: x.instagram || "",
       social_link: x.social_link || "",
+      district: x.district || "",
+      state: x.state || "",
+      country: x.country || "India",
     });
     setEditing(true);
   }, [p, me]);
