@@ -86,7 +86,8 @@ export default function ReelAnalysisScreen({ navigation }) {
         <Text style={styles.headerTitle} maxFontSizeMultiplier={1.2}>
           Analysis
         </Text>
-        <View style={{ width: 44 }} />      </View>
+        <View style={{ width: 44 }} />
+      </View>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -201,3 +202,4 @@ export default function ReelAnalysisScreen({ navigation }) {
     </SafeAreaView>
   );
 }
+

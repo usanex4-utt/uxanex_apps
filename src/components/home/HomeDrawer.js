@@ -133,6 +133,17 @@ export default function HomeDrawer({ visible, onClose, navigation, onRequestLogo
       return;
     }
 
+    if (item.label === "Notification Settings") {
+      onClose?.();
+
+      const target = navigation?.getParent?.() || navigation;
+
+      requestAnimationFrame(() => {
+        target?.navigate("Settings");
+      });
+
+      return;
+    }
     if (item.route) {
       onClose?.();
       const params = item.route === "Profile" ? { me: true } : undefined;

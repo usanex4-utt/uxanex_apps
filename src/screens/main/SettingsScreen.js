@@ -1,7 +1,16 @@
-import { View, Text, Pressable, ScrollView, Alert } from "react-native";
+﻿import { useState } from "react";
+import {
+  View,
+  Text,
+  Pressable,
+  ScrollView,
+  Alert,
+  Platform,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "../../context/AuthContext";
+import { registerForWebPushNotifications } from "../../services/webPushNotifications";
 
 const SECTIONS = [
   {
@@ -15,11 +24,19 @@ const SECTIONS = [
   },
   {
     title: "CHAT",
-    items: [{ icon: "chatbubble-ellipses-outline", label: "Chat settings", route: "ChatSettings" }],
+    items: [
+      {
+        icon: "chatbubble-ellipses-outline",
+        label: "Chat settings",
+        route: "ChatSettings",
+      },
+    ],
   },
   {
     title: "PERFORMANCE",
-    items: [{ icon: "notifications-outline", label: "Notifications" }],
+    items: [
+      { icon: "notifications-outline", label: "Notifications" },
+    ],
   },
   {
     title: "SUPPORT",
@@ -34,7 +51,11 @@ const SECTIONS = [
 function SettingRow({ icon, label, danger = false, onPress }) {
   const content = (
     <>
-      <Ionicons name={icon} size={21} color={danger ? "#F87171" : "#E5E7EB"} />
+      <Ionicons
+        name={icon}
+        size={21}
+        color={danger ? "#F87171" : "#E5E7EB"}
+      />
       <Text
         className={
           danger
@@ -49,7 +70,11 @@ function SettingRow({ icon, label, danger = false, onPress }) {
   );
 
   if (!onPress) {
-    return <View className="min-h-[56px] flex-row items-center px-2 gap-4">{content}</View>;
+    return (
+      <View className="min-h-[56px] flex-row items-center px-2 gap-4">
+        {content}
+      </View>
+    );
   }
 
   return (
@@ -64,6 +89,35 @@ function SettingRow({ icon, label, danger = false, onPress }) {
 
 export default function SettingsScreen({ navigation }) {
   const { signOut } = useAuth();
+  const [notificationStatus, setNotificationStatus] = useState("");
+
+  const handleEnableNotifications = async () => {
+    if (Platform.OS !== "web") {
+      Alert.alert(
+        "Notifications",
+        "Mobile push notifications are managed by your device settings."
+      );
+      return;
+    }
+
+    setNotificationStatus("Enabling browser notifications...");
+
+    try {
+      const token = await registerForWebPushNotifications();
+
+      if (token) {
+        setNotificationStatus("Browser notifications enabled successfully.");
+      } else {
+        setNotificationStatus(
+          "Notifications not enabled. Allow browser notifications and try again."
+        );
+      }
+    } catch (error) {
+      console.error("[WEB PUSH] Registration failed:", error);
+      setNotificationStatus("Could not enable notifications. Please try again.");
+    }
+  };
+
   return (
     <SafeAreaView className="flex-1 bg-[#000000]" edges={["top"]}>
       <View className="h-16 flex-row items-center px-4 border-b border-white/10">
@@ -74,19 +128,27 @@ export default function SettingsScreen({ navigation }) {
         >
           <Ionicons name="arrow-back" size={23} color="#FFFFFF" />
         </Pressable>
-        <Text className="ml-3 text-white text-[20px] font-bold">Settings</Text>
+
+        <Text className="ml-3 text-white text-[20px] font-bold">
+          Settings
+        </Text>
       </View>
 
       <ScrollView
         className="flex-1"
-        contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 22, paddingBottom: 36 }}
+        contentContainerStyle={{
+          paddingHorizontal: 18,
+          paddingTop: 22,
+          paddingBottom: 36,
+        }}
         showsVerticalScrollIndicator={false}
       >
         {SECTIONS.map((section, index) => (
-          <View key={section.title} className={index === 0 ? "mb-7" : "mb-7"}>
+          <View key={section.title} className="mb-7">
             <Text className="mb-3 ml-2 text-[12px] font-extrabold tracking-[1.5px] text-[#A7A7A7]">
               {section.title}
             </Text>
+
             <View className="rounded-2xl bg-[#292929] px-3 py-1">
               {section.items.map((item) => (
                 <SettingRow
@@ -96,11 +158,19 @@ export default function SettingsScreen({ navigation }) {
                   onPress={
                     item.route === "ChatSettings"
                       ? () => navigation.navigate("ChatSettings")
-                      : undefined
+                      : item.label === "Notifications"
+                        ? handleEnableNotifications
+                        : undefined
                   }
                 />
               ))}
             </View>
+
+            {section.title === "PERFORMANCE" && notificationStatus ? (
+              <Text className="mt-2 px-2 text-[13px] text-[#A7A7A7]">
+                {notificationStatus}
+              </Text>
+            ) : null}
           </View>
         ))}
 
@@ -108,6 +178,7 @@ export default function SettingsScreen({ navigation }) {
           <Text className="mb-3 ml-2 text-[12px] font-extrabold tracking-[1.5px] text-[#A7A7A7]">
             ACCOUNT ACTION
           </Text>
+
           <View className="rounded-2xl bg-[#292929] px-3 py-1">
             <SettingRow
               icon="log-out-outline"
@@ -116,12 +187,15 @@ export default function SettingsScreen({ navigation }) {
               onPress={() =>
                 Alert.alert("Logout", "Are you sure you want to logout?", [
                   { text: "Cancel", style: "cancel" },
-                  { text: "Logout", style: "destructive", onPress: () => signOut?.() },
+                  {
+                    text: "Logout",
+                    style: "destructive",
+                    onPress: () => signOut?.(),
+                  },
                 ])
               }
             />
             <View className="h-px bg-white/10 mx-2" />
-            <SettingRow icon="trash-outline" label="Delete account" danger />
           </View>
         </View>
       </ScrollView>

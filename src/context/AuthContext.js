@@ -1,4 +1,4 @@
-// src/context/AuthContext.js
+﻿// src/context/AuthContext.js
 import { createContext, useContext, useEffect, useCallback, useRef } from "react";
 
 import { Alert } from "react-native";
@@ -20,9 +20,8 @@ import {
 } from "../services/pushNotifications";
 import IncomingCall from "../../modules/incoming-call";
 
-// ✅ ADD — web + native fallback (Metro .web.js automatically resolve karta hai)
+// âœ… ADD â€” web + native fallback (Metro .web.js automatically resolve karta hai)
 import {
-  registerForWebPushNotifications,
   unregisterWebPushNotifications,
 } from "../services/webPushNotifications";
 
@@ -33,7 +32,7 @@ export const useAuth = () => useContext(Ctx);
 // =====================================================
 // NORMALIZE USER ID
 // =====================================================
-// ✅ FIXED: Priority `user.id` (Database ID) ko di hai, kyunki backend
+// âœ… FIXED: Priority `user.id` (Database ID) ko di hai, kyunki backend
 // `sender_id` me database ID bhejta hai. `user_id` (public string)
 // ek secondary identifier hai.
 const normalizeUserId = (user) => {
@@ -56,7 +55,7 @@ export function AuthProvider({ children }) {
   // =====================================================
   // NORMALIZED USER
   // =====================================================
-  // ✅ FIXED: `id` aur `user_id` ko separately preserve kar rahe hain.
+  // âœ… FIXED: `id` aur `user_id` ko separately preserve kar rahe hain.
   // `id` database ki integer ID hai (sender_id match ke liye).
   // `user_id` public string ID hai (profile routes ke liye).
   const normalizedUser = user
@@ -73,7 +72,7 @@ export function AuthProvider({ children }) {
   // Push notification ke liye canonical ID
   const normalizedUserId = normalizedUser?.id ?? null;
 
-  // ── Sign out current user ─────────────────────────
+  // â”€â”€ Sign out current user â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const signOut = useCallback(() => {
     registeredForUser.current = null;
 
@@ -99,7 +98,7 @@ export function AuthProvider({ children }) {
     });
   }, [dispatch]);
 
-  // ── Sign in user ──────────────────────────────────
+  // â”€â”€ Sign in user â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const signIn = useCallback(
     async (identifier, password) => {
       const result = await dispatch(
@@ -118,7 +117,7 @@ export function AuthProvider({ children }) {
     [dispatch],
   );
 
-  // ── Update current user information ───────────────
+  // â”€â”€ Update current user information â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const patchUser = useCallback(
     (patch) => {
       dispatch(patchUserAction(patch));
@@ -126,7 +125,7 @@ export function AuthProvider({ children }) {
     [dispatch],
   );
 
-  // ── Initialize authentication ─────────────────────
+  // â”€â”€ Initialize authentication â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   useEffect(() => {
     setUnauthorizedHandler(() => {
       clearSession();
@@ -137,7 +136,7 @@ export function AuthProvider({ children }) {
     dispatch(bootstrapAuth());
   }, [dispatch]);
 
-  // ── Register push notifications after authentication ──
+  // â”€â”€ Register push notifications after authentication â”€â”€
   useEffect(() => {
     if (!normalizedUserId) {
       registeredForUser.current = null;
@@ -151,7 +150,7 @@ export function AuthProvider({ children }) {
 
     registeredForUser.current = normalizedUserId;
 
-    // Native (Android/iOS) — FCM token. Without this, calls cannot ring
+    // Native (Android/iOS) â€” FCM token. Without this, calls cannot ring
     // while the app is closed or the phone is locked.
     registerForPushNotifications().then((token) => {
       if (!token || IncomingCall.canUseFullScreenIntent()) return;
@@ -166,8 +165,7 @@ export function AuthProvider({ children }) {
       );
     });
 
-    // ✅ ADD — Web (browser) — FCM token via Firebase JS SDK
-    registerForWebPushNotifications();
+   
   }, [normalizedUserId]);
 
   return (
@@ -184,3 +182,4 @@ export function AuthProvider({ children }) {
     </Ctx.Provider>
   );
 }
+
