@@ -1,3 +1,4 @@
+
 import {
   View,
   Text,
@@ -9,14 +10,23 @@ import {
   Modal,
   Animated,
 } from "react-native";
+
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+
 import CreateSheet from "../../../components/CreateSheet";
 import { Avatar } from "../../../components/ui";
 import HomeDrawer from "../../../components/home/HomeDrawer";
 import ConnectionRow from "../../../components/home/ConnectionRow";
 import CameraScreen from "../CameraScreen";
-import { FILTERS, CATEGORY_OPTIONS, PAGE_FETCH_THRESHOLD, shortName } from "./helpers";
+
+import {
+  FILTERS,
+  CATEGORY_OPTIONS,
+  PAGE_FETCH_THRESHOLD,
+  shortName,
+} from "./helpers";
+
 import { renderMomentCreateOpenModal } from "./renderMomentCreateOpenModal";
 import { renderHomeHeader } from "./renderHomeHeader";
 
@@ -28,20 +38,27 @@ export function renderHomeContent({
   navigation,
   unreadCount,
   setCreate,
+
   loading,
+  error,
   all,
+
   HeaderComponent,
   InitialSkeleton,
   shown,
   loadMore,
   FooterSkeleton,
+
   refreshing,
   onRefresh,
+  onRetry,
+
   user,
   selectedConnectionIds,
   selectionMode,
   toggleConnectionSelection,
   EmptyComponent,
+
   momentCreateOpen,
   momentSheetY,
   closeMomentSheet,
@@ -51,48 +68,197 @@ export function renderHomeContent({
   momentSheetPan,
   sheetTitleSize,
   openMomentVideoPicker,
+
   cardWidth,
   cardMinHeight,
   gridGap,
+
   create,
   pick,
+
   picked,
   setPicked,
   setCategory,
+
   logoutConfirmOpen,
   setLogoutConfirmOpen,
   signOut,
+
   menu,
   filter,
   setFilter,
+
   cameraVisible,
   cameraSwipeX,
   closeCamera,
   handleCameraBackMove,
   handleCameraBackEnd,
 }) {
+  // ==========================================
+  // BACKEND CONNECTION ERROR SCREEN
+  // ==========================================
+
+  const showConnectionError =
+    !!error && (!Array.isArray(all) || all.length === 0) && !loading;
+
   return (
-    <View style={{ flex: 1, overflow: "hidden", backgroundColor: "#05070b" }}>
+    <View
+      style={{
+        flex: 1,
+        overflow: "hidden",
+        backgroundColor: "#05070b",
+      }}
+    >
       <Animated.View
-        style={{ flex: 1, transform: [{ translateX: homeSwipeX }] }}
+        style={{
+          flex: 1,
+          transform: [{ translateX: homeSwipeX }],
+        }}
         {...cameraSwipe.panHandlers}
       >
         <SafeAreaView className="flex-1 bg-bg" edges={["top"]}>
+
           {/* TOP NAVIGATION */}
 
-          {renderHomeHeader({ isNarrow, setMenu, navigation, unreadCount, setCreate })}
+          {renderHomeHeader({
+            isNarrow,
+            setMenu,
+            navigation,
+            unreadCount,
+            setCreate,
+          })}
 
-          {/* CONNECTION LIST */}
+          {/* =====================================
+              CONNECTION LIST / ERROR SCREEN
+          ===================================== */}
 
-          {loading && all.length === 0 ? (
-            <ScrollView showsVerticalScrollIndicator={false} contentContainerClassName="pb-28">
+          {showConnectionError ? (
+
+            // BACKEND UNAVAILABLE
+
+            <View
+              className="flex-1 items-center justify-center px-8"
+              style={{
+                backgroundColor: "#05070b",
+                paddingBottom: 70,
+              }}
+            >
+              {/* CLOUD ICON */}
+
+              <View
+                className="items-center justify-center rounded-full mb-7"
+                style={{
+                  width: 105,
+                  height: 105,
+                  backgroundColor: "#111B2B",
+                  borderWidth: 1,
+                  borderColor: "#26364D",
+                }}
+              >
+                <Ionicons
+                  name="cloud-offline-outline"
+                  size={48}
+                  color="#9B8AFB"
+                />
+              </View>
+
+              {/* TITLE */}
+
+              <Text
+                className="text-white text-2xl font-extrabold text-center"
+                style={{ letterSpacing: -0.5 }}
+              >
+                We're reconnecting
+              </Text>
+
+              {/* DESCRIPTION */}
+
+              <Text
+                className="text-center mt-3"
+                style={{
+                  color: "#929DB0",
+                  fontSize: 14,
+                  lineHeight: 23,
+                  maxWidth: 310,
+                }}
+              >
+                UtaNexa is having a little trouble connecting right now.
+                Don't worry, we're trying to get things back on track.
+              </Text>
+
+              {/* RETRY BUTTON */}
+
+              <Pressable
+                onPress={onRetry}
+                disabled={refreshing}
+                className="flex-row items-center justify-center rounded-full mt-8"
+                style={{
+                  backgroundColor: "#6655F5",
+                  minWidth: 155,
+                  height: 49,
+                  paddingHorizontal: 24,
+                  opacity: refreshing ? 0.7 : 1,
+                  elevation: 5,
+                  shadowColor: "#6655F5",
+                  shadowOpacity: 0.3,
+                  shadowRadius: 10,
+                  shadowOffset: {
+                    width: 0,
+                    height: 4,
+                  },
+                }}
+              >
+                <Ionicons
+                  name={refreshing ? "hourglass-outline" : "refresh"}
+                  size={19}
+                  color="#FFFFFF"
+                />
+
+                <Text className="text-white font-bold ml-2 text-sm">
+                  {refreshing ? "Connecting..." : "Try Again"}
+                </Text>
+              </Pressable>
+
+              {/* FOOTER */}
+
+              <View className="flex-row items-center mt-7">
+                <View
+                  className="w-2 h-2 rounded-full mr-2"
+                  style={{ backgroundColor: "#9B8AFB" }}
+                />
+
+                <Text
+                  style={{
+                    color: "#667085",
+                    fontSize: 11,
+                  }}
+                >
+                  Your UtaNexa experience is waiting for you.
+                </Text>
+              </View>
+            </View>
+
+          ) : loading && all.length === 0 ? (
+
+            // LOADING SKELETON
+
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              contentContainerClassName="pb-28"
+            >
               {HeaderComponent}
               {InitialSkeleton}
             </ScrollView>
+
           ) : (
+
+            // NORMAL HOME CONNECTION LIST
+
             <FlatList
               data={shown}
-              keyExtractor={(item, index) => String(item.user_id ?? item.id ?? index)}
+              keyExtractor={(item, index) =>
+                String(item.user_id ?? item.id ?? index)
+              }
               showsVerticalScrollIndicator={false}
               contentContainerClassName="pb-28"
               initialNumToRender={12}
@@ -104,7 +270,11 @@ export function renderHomeContent({
               onEndReachedThreshold={PAGE_FETCH_THRESHOLD}
               ListFooterComponent={FooterSkeleton}
               refreshControl={
-                <RefreshControl refreshing={refreshing} tintColor="#247cff" onRefresh={onRefresh} />
+                <RefreshControl
+                  refreshing={refreshing}
+                  tintColor="#247cff"
+                  onRefresh={onRefresh}
+                />
               }
               ListHeaderComponent={HeaderComponent}
               renderItem={({ item }) => (
@@ -112,7 +282,9 @@ export function renderHomeContent({
                   item={item}
                   user={user}
                   navigation={navigation}
-                  isSelected={selectedConnectionIds.includes(String(item.user_id ?? item.id ?? ""))}
+                  isSelected={selectedConnectionIds.includes(
+                    String(item.user_id ?? item.id ?? "")
+                  )}
                   selectionMode={selectionMode}
                   onLongPress={() => toggleConnectionSelection(item)}
                   onPressSelect={() => toggleConnectionSelection(item)}
@@ -120,12 +292,20 @@ export function renderHomeContent({
               )}
               ListEmptyComponent={EmptyComponent}
             />
+
           )}
 
-          {/* NEXA AI BUTTON */}
+          {/* =====================================
+              NEXA AI BUTTON
+          ===================================== */}
 
-          <View className="absolute right-4" style={{ bottom: 35, zIndex: 50 }}>
-            {/* Subtle outer glow */}
+          <View
+            className="absolute right-4"
+            style={{
+              bottom: 35,
+              zIndex: 50,
+            }}
+          >
             <View
               className="absolute rounded-full"
               style={{
@@ -151,12 +331,19 @@ export function renderHomeContent({
                 shadowColor: "#8B5CF6",
                 shadowOpacity: 0.35,
                 shadowRadius: 9,
-                shadowOffset: { width: 0, height: 3 },
+                shadowOffset: {
+                  width: 0,
+                  height: 3,
+                },
               }}
             >
               <Image
                 source={require("../../../../assets/loading.gif")}
-                style={{ width: 29, height: 29, marginRight: 6 }}
+                style={{
+                  width: 29,
+                  height: 29,
+                  marginRight: 6,
+                }}
                 resizeMode="contain"
               />
 
@@ -184,7 +371,9 @@ export function renderHomeContent({
             </Pressable>
           </View>
 
-          {/* MOMENT CREATE OPTIONS (responsive bottom sheet) */}
+          {/* =====================================
+              MOMENT CREATE OPTIONS
+          ===================================== */}
 
           {renderMomentCreateOpenModal({
             momentCreateOpen,
@@ -205,9 +394,15 @@ export function renderHomeContent({
 
           {/* CREATE SHEET */}
 
-          <CreateSheet visible={create} onClose={() => setCreate(false)} onPick={pick} />
+          <CreateSheet
+            visible={create}
+            onClose={() => setCreate(false)}
+            onPick={pick}
+          />
 
-          {/* CATEGORY MODAL */}
+          {/* =====================================
+              CATEGORY MODAL
+          ===================================== */}
 
           <Modal
             visible={!!picked}
@@ -238,7 +433,9 @@ export function renderHomeContent({
                     {shortName(picked?.name || picked?.username)}
                   </Text>
 
-                  <Text className="text-muted text-[12px] mt-0.5">Organize this connection</Text>
+                  <Text className="text-muted text-[12px] mt-0.5">
+                    Organize this connection
+                  </Text>
                 </View>
 
                 {CATEGORY_OPTIONS.map(([key, label, icon]) => {
@@ -250,13 +447,21 @@ export function renderHomeContent({
                       key={String(key)}
                       onPress={() => setCategory(picked, key)}
                       className={`py-3 flex-row items-center px-3 rounded-2xl mb-1.5 active:opacity-70 ${
-                        active ? "bg-[#102f4b] border border-brand/40" : "bg-white/4"
+                        active
+                          ? "bg-[#102f4b] border border-brand/40"
+                          : "bg-white/4"
                       }`}
                     >
                       <Ionicons
                         name={icon}
                         size={19}
-                        color={remove ? "#ff6b6b" : active ? "#6aa8ff" : "#bec8d5"}
+                        color={
+                          remove
+                            ? "#ff6b6b"
+                            : active
+                              ? "#6aa8ff"
+                              : "#bec8d5"
+                        }
                       />
 
                       <Text
@@ -267,9 +472,13 @@ export function renderHomeContent({
                         {label}
                       </Text>
 
-                      {active ? (
-                        <Ionicons name="checkmark-circle" size={18} color="#4d94ff" />
-                      ) : null}
+                      {active && (
+                        <Ionicons
+                          name="checkmark-circle"
+                          size={18}
+                          color="#4d94ff"
+                        />
+                      )}
                     </Pressable>
                   );
                 })}
@@ -277,7 +486,9 @@ export function renderHomeContent({
             </Pressable>
           </Modal>
 
-          {/* LOGOUT CONFIRM */}
+          {/* =====================================
+              LOGOUT CONFIRM
+          ===================================== */}
 
           <Modal
             visible={logoutConfirmOpen}
@@ -288,7 +499,9 @@ export function renderHomeContent({
           >
             <Pressable
               className="flex-1 items-center justify-center px-7"
-              style={{ backgroundColor: "rgba(0,0,0,0.78)" }}
+              style={{
+                backgroundColor: "rgba(0,0,0,0.78)",
+              }}
               onPress={() => setLogoutConfirmOpen(false)}
             >
               <Pressable
@@ -300,34 +513,49 @@ export function renderHomeContent({
                   borderColor: "#596168",
                 }}
               >
-                <Text className="text-white text-[20px] font-bold">Logout Account?</Text>
+                <Text className="text-white text-[20px] font-bold">
+                  Logout Account?
+                </Text>
+
                 <Text className="text-[#C5CDD2] text-[14px] mt-3 leading-5">
                   Are you sure you want to logout from UtaNexa?
                 </Text>
+
                 <View className="flex-row mt-6" style={{ gap: 10 }}>
                   <Pressable
                     onPress={() => setLogoutConfirmOpen(false)}
                     className="flex-1 items-center justify-center rounded-xl py-3.5"
-                    style={{ backgroundColor: "#343D42" }}
+                    style={{
+                      backgroundColor: "#343D42",
+                    }}
                   >
-                    <Text className="text-white font-semibold">Cancel</Text>
+                    <Text className="text-white font-semibold">
+                      Cancel
+                    </Text>
                   </Pressable>
+
                   <Pressable
                     onPress={() => {
                       setLogoutConfirmOpen(false);
                       signOut();
                     }}
                     className="flex-1 items-center justify-center rounded-xl py-3.5"
-                    style={{ backgroundColor: "#FFFFFF" }}
+                    style={{
+                      backgroundColor: "#FFFFFF",
+                    }}
                   >
-                    <Text className="text-[#111619] font-bold">Logout</Text>
+                    <Text className="text-[#111619] font-bold">
+                      Logout
+                    </Text>
                   </Pressable>
                 </View>
               </Pressable>
             </Pressable>
           </Modal>
 
-          {/* HOME DRAWER */}
+          {/* =====================================
+              HOME DRAWER
+          ===================================== */}
 
           <HomeDrawer
             visible={menu}
@@ -340,11 +568,14 @@ export function renderHomeContent({
             onSignOut={signOut}
             onRequestLogoutConfirm={() => setLogoutConfirmOpen(true)}
           />
+
         </SafeAreaView>
       </Animated.View>
 
-      {/* CAMERA — hamesha mounted, sirf translateX se chhupa/dikhta hai.
-          Isse swipe pe camera init ka lag nahi aata. */}
+      {/* =====================================
+          CAMERA
+      ===================================== */}
+
       <Animated.View
         pointerEvents={cameraVisible ? "auto" : "none"}
         style={{
@@ -366,6 +597,7 @@ export function renderHomeContent({
           onBackSwipeEnd={handleCameraBackEnd}
         />
       </Animated.View>
+
     </View>
   );
 }

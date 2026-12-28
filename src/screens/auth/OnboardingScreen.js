@@ -134,7 +134,16 @@ export default function OnboardingScreen({ onComplete }) {
   const topPadding = Platform.OS === "web" ? 20 : insets.top + 14;
 
   return (
-    <View style={tw`flex-1 bg-black`}>
+    <View
+      style={{
+        flex: 1,
+        width: "100%",
+        minWidth: "100%",
+        minHeight: "100%",
+        backgroundColor: "#000000",
+        overflow: "hidden",
+      }}
+    >
       {/* BACKGROUND */}
       <LinearGradient
         colors={["#050B1A", "#000000", "#000000"]}
@@ -173,9 +182,21 @@ export default function OnboardingScreen({ onComplete }) {
       </View>
 
       {/* CAROUSEL */}
-      <View style={tw`flex-1`} onLayout={(e) => setCarouselHeight(e.nativeEvent.layout.height)}>
+      <View
+        style={{
+          flex: 1,
+          width: "100%",
+          alignSelf: "stretch",
+          overflow: "hidden",
+        }}
+        onLayout={(e) => setCarouselHeight(e.nativeEvent.layout.height)}
+      >
         {carouselHeight > 0 && (
           <Animated.FlatList
+            style={{
+              width: "100%",
+              flex: 1,
+            }}
             ref={listRef}
             data={SLIDES}
             keyExtractor={(s) => s.key}

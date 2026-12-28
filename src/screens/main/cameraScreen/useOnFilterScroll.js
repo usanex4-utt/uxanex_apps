@@ -103,66 +103,106 @@ export function useOnFilterScroll({
     track.applyConstraints({ advanced: [{ torch: flashOn && facing === "back" }] }).catch(() => {});
   }, [flashOn, facing]);
 
-  // Browser camera stream – only when cameraOn is true
+  // Browser camera stream – supports front/back switching
   useEffect(() => {
-    if (Platform.OS !== "web" || !cameraPermission?.granted || captured || !cameraOn) {
+    if (
+      Platform.OS !== "web" ||
+      !cameraPermission?.granted ||
+      captured ||
+      !cameraOn
+    ) {
       if (Platform.OS === "web" && webStreamRef.current) {
-        webStreamRef.current.getTracks().forEach((t) => t.stop());
+        webStreamRef.current.getTracks().forEach((track) => track.stop());
         webStreamRef.current = null;
-        if (webVideoRef.current) webVideoRef.current.srcObject = null;
+
+        if (webVideoRef.current) {
+          webVideoRef.current.srcObject = null;
+        }
       }
       return;
     }
 
     let cancelled = false;
+
     const startBrowserCamera = async () => {
       try {
-        const devices = await navigator.mediaDevices.enumerateDevices();
-        const cameras = devices.filter((d) => d.kind === "videoinput");
-        const wanted =
-          facing === "back" ? /(back|rear|environment|world)/i : /(front|user|selfie|facetime)/i;
-        const device = cameras.find((item) => wanted.test(item.label));
-        const video = device
-          ? { deviceId: { exact: device.deviceId } }
-          : { facingMode: { exact: facing === "back" ? "environment" : "user" } };
-
-        let stream;
-        try {
-          stream = await navigator.mediaDevices.getUserMedia({ video, audio: false });
-        } catch (_) {
-          stream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: facing === "back" ? "environment" : "user" },
-            audio: false,
-          });
+        if (!navigator.mediaDevices?.getUserMedia) {
+          throw new Error("This browser does not support camera access.");
         }
 
+        // Stop previous camera before switching
+        if (webStreamRef.current) {
+          webStreamRef.current.getTracks().forEach((track) => track.stop());
+          webStreamRef.current = null;
+        }
+
+        if (webVideoRef.current) {
+          webVideoRef.current.srcObject = null;
+        }
+
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const cameras = devices.filter(
+          (device) => device.kind === "videoinput"
+        );
+
+        const wanted =
+          facing === "front"
+            ? /(front|user|selfie|facetime)/i
+            : /(back|rear|environment|world)/i;
+
+        const matchingCamera = cameras.find(
+          (device) => device.label && wanted.test(device.label)
+        );
+
+        // Prefer matching physical camera, otherwise use ideal facing mode.
+        const videoConstraints = matchingCamera
+          ? { deviceId: { exact: matchingCamera.deviceId } }
+          : {
+              facingMode: {
+                ideal: facing === "front" ? "user" : "environment",
+              },
+            };
+
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: videoConstraints,
+          audio: false,
+        });
+
         if (cancelled) {
-          stream.getTracks().forEach((t) => t.stop());
+          stream.getTracks().forEach((track) => track.stop());
           return;
         }
 
-        webStreamRef.current?.getTracks().forEach((t) => t.stop());
         webStreamRef.current = stream;
+
         if (webVideoRef.current) {
           webVideoRef.current.srcObject = stream;
-          await webVideoRef.current.play().catch(() => {});
+          await webVideoRef.current.play();
         }
       } catch (error) {
-        if (!cancelled)
+        if (!cancelled) {
+          console.error("[UtaNexa Camera]", error);
+
           Alert.alert(
             "Camera unavailable",
-            error?.message || "Please allow camera access and try again.",
+            "Please allow camera access and check your browser camera settings."
           );
+        }
       }
     };
 
     startBrowserCamera();
+
     return () => {
       cancelled = true;
-      webStreamRef.current?.getTracks().forEach((t) => t.stop());
-      webStreamRef.current = null;
+
+      if (webStreamRef.current) {
+        webStreamRef.current.getTracks().forEach((track) => track.stop());
+        webStreamRef.current = null;
+      }
     };
   }, [facing, cameraPermission?.granted, captured, cameraOn]);
+
 
   // ─── Gallery helpers ───────────────────────────────────────────────
   const openPostGallery = async () => {

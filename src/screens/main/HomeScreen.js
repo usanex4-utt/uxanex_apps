@@ -151,14 +151,14 @@ export default function HomeScreen({ navigation }) {
         const reaction = latestByPeer.get(key);
         return reaction
           ? {
-              ...person,
-              last_message_at: reaction.updated_at || reaction.created_at,
-              _reactionAt: new Date(reaction.updated_at || reaction.created_at || 0).getTime(),
-              _reactionIsRead: !!Number(reaction.is_read),
-              _reactionMessageId: reaction.message_id,
-              _reactionNotificationId: reaction.id,
-              _originalIndex: index,
-            }
+            ...person,
+            last_message_at: reaction.updated_at || reaction.created_at,
+            _reactionAt: new Date(reaction.updated_at || reaction.created_at || 0).getTime(),
+            _reactionIsRead: !!Number(reaction.is_read),
+            _reactionMessageId: reaction.message_id,
+            _reactionNotificationId: reaction.id,
+            _originalIndex: index,
+          }
           : { ...person, _reactionAt: -1, _originalIndex: index };
       })
       .sort((a, b) => b._reactionAt - a._reactionAt || a._originalIndex - b._originalIndex);
@@ -207,7 +207,7 @@ export default function HomeScreen({ navigation }) {
 
       try {
         await dispatch(setConnectionCategory({ person, category })).unwrap();
-      } catch (e) {}
+      } catch (e) { }
     },
     [dispatch],
   );
@@ -307,6 +307,8 @@ export default function HomeScreen({ navigation }) {
   // ===================================================
 
   return renderHomeContent({
+    error,
+    onRetry: onRefresh,
     homeSwipeX,
     cameraSwipe,
     isNarrow,

@@ -1,5 +1,7 @@
+
 import { View, Text, Pressable, ScrollView } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+
 import MomentStrip from "../../../components/moments/MomentStrip";
 import { FILTERS } from "./helpers";
 
@@ -9,13 +11,20 @@ export function renderListHeader({
   filter,
   setFilter,
   countOf,
-  error,
   title,
   shown,
 }) {
   return (
     <View className="pt-1">
-      <MomentStrip refreshKey={refreshing} onCreate={() => setMomentCreateOpen(true)} />
+
+      {/* MOMENTS */}
+
+      <MomentStrip
+        refreshKey={refreshing}
+        onCreate={() => setMomentCreateOpen(true)}
+      />
+
+      {/* CATEGORY FILTERS */}
 
       <ScrollView
         horizontal
@@ -30,14 +39,22 @@ export function renderListHeader({
               key={item.key}
               onPress={() => setFilter(item.key)}
               className={`flex-row items-center h-10 pl-3.5 pr-3 rounded-full border active:opacity-80 ${
-                active ? "bg-brand border-brand" : "bg-white/5 border-white/10"
+                active
+                  ? "bg-brand border-brand"
+                  : "bg-white/5 border-white/10"
               }`}
             >
-              <Ionicons name={item.icon} size={16} color={active ? "#fff" : "#8f9bb0"} />
+              <Ionicons
+                name={item.icon}
+                size={16}
+                color={active ? "#fff" : "#8f9bb0"}
+              />
 
               <Text
                 className={`ml-2 text-[13px] ${
-                  active ? "text-white font-bold" : "text-[#9aa7bb] font-medium"
+                  active
+                    ? "text-white font-bold"
+                    : "text-[#9aa7bb] font-medium"
                 }`}
               >
                 {item.chip}
@@ -49,7 +66,9 @@ export function renderListHeader({
                 }`}
               >
                 <Text
-                  className={`text-[11px] font-bold ${active ? "text-white" : "text-[#9aa7bb]"}`}
+                  className={`text-[11px] font-bold ${
+                    active ? "text-white" : "text-[#9aa7bb]"
+                  }`}
                 >
                   {countOf(item.key)}
                 </Text>
@@ -59,27 +78,34 @@ export function renderListHeader({
         })}
       </ScrollView>
 
-      {error ? (
-        <View className="flex-row items-center mx-4 mt-3 px-3.5 py-2.5 rounded-2xl bg-danger/10 border border-danger/20">
-          <Ionicons name="alert-circle-outline" size={16} color="#ff6b6b" />
-
-          <Text className="text-danger text-xs ml-2 flex-1">
-            {typeof error === "string" ? error : "Could not load connections"}
-          </Text>
-        </View>
-      ) : null}
+      {/* CONNECTION SECTION HEADER */}
 
       <View className="flex-row justify-between items-end px-5 mt-5 mb-3">
-        <View className="flex-1 mr-3">
-          <Text className="text-ink text-[20px] font-extrabold tracking-tight">{title}</Text>
 
-          <Text className="text-muted text-[12px] mt-0.5">Press and hold a person to organize</Text>
+        <View className="flex-1 mr-3">
+
+          <Text className="text-ink text-[20px] font-extrabold tracking-tight">
+            {title}
+          </Text>
+
+          <Text className="text-muted text-[12px] mt-0.5">
+            Press and hold a person to organize
+          </Text>
+
         </View>
+
+        {/* CONNECTION COUNT */}
 
         <View className="px-3 h-7 rounded-full bg-brand/15 border border-brand/30 items-center justify-center">
-          <Text className="text-brand text-xs font-bold">{shown.length}</Text>
+
+          <Text className="text-brand text-xs font-bold">
+            {shown.length}
+          </Text>
+
         </View>
+
       </View>
+
     </View>
   );
 }
