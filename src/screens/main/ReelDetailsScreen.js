@@ -27,6 +27,7 @@ export default function ReelDetailsScreen({ route, navigation }) {
   const [error, setError] = useState("");
   const [showComments, setShowComments] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
+  const [showBoostPopup, setShowBoostPopup] = useState(!!route.params?.showBoostPopup);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deletingReel, setDeletingReel] = useState(false);
   const [hideCounts, setHideCounts] = useState(!!post.hide_counts);
@@ -307,6 +308,8 @@ export default function ReelDetailsScreen({ route, navigation }) {
     navigation,
     setShowMenu,
     showMenu,
+    showBoostPopup,
+    setShowBoostPopup,
     reelMenuItems,
     downloading,
     handleReelMenuAction,
