@@ -81,7 +81,7 @@ export default function ReelAnalysisScreen({ navigation }) {
         <Pressable onPress={() => navigation.canGoBack() && navigation.goBack()} style={styles.back} hitSlop={8}>
           <Ionicons name="arrow-back" size={27} color={COLORS.white} />
         </Pressable>
-        <Text style={styles.headerTitle}>Your dashboard</Text>
+        <Text style={styles.headerTitle}>Analysis</Text>
         <View style={styles.headerActions}>
           <Pressable onPress={shareDashboard} hitSlop={8} style={styles.headerAction}>
             <Ionicons name="share-outline" size={27} color={COLORS.white} />
