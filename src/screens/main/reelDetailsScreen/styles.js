@@ -24,12 +24,12 @@ export const styles = StyleSheet.create({
   },
   boostPopupBackdrop: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(0,0,0,0.18)",
+    backgroundColor: "rgba(0,0,0,0.30)",
   },
   boostPopupCard: {
     width: "100%",
     maxWidth: 278,
-    backgroundColor: "rgba(25,24,32,0.68)",
+    backgroundColor: "rgba(25,24,32,0.90)",
     borderRadius: 22,
     padding: 15,
     gap: 13,
