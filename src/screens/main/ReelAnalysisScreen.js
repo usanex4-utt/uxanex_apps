@@ -2,6 +2,7 @@
 import {
   View,
   Text,
+  Modal,
   Pressable,
   ScrollView,
   ActivityIndicator,
@@ -28,6 +29,7 @@ export default function ReelAnalysisScreen({ navigation }) {
   const [data, setData] = useState(EMPTY);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [periodPopup, setPeriodPopup] = useState(false);
   const requestId = useRef(0);
 
   const { width, height } = useWindowDimensions();
@@ -106,29 +108,55 @@ export default function ReelAnalysisScreen({ navigation }) {
           </View>
         </View>
 
-        <Text style={styles.section}>Select Period</Text>
-        <View style={styles.periodGrid}>
-          {PERIODS.map((item) => {
-            const active = period === item.key;
-            return (
-              <Pressable
-                key={item.key}
-                onPress={() => setPeriod(item.key)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-                style={[styles.periodButton, active && styles.activePeriod]}
-              >
-                <Text
-                  style={[styles.periodText, active && { color: COLORS.white }]}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                >
-                  {item.label}
-                </Text>
-              </Pressable>
-            );
-          })}
+        <View style={styles.periodHeading}>
+          <Text style={styles.section}>Summary</Text>
+          <Pressable
+            onPress={() => setPeriodPopup(true)}
+            style={styles.periodTrigger}
+            accessibilityRole="button"
+            accessibilityLabel={`Selected period: ${periodLabel}. Change period`}
+          >
+            <Text style={styles.periodTriggerText} numberOfLines={1}>{periodLabel}</Text>
+            <Ionicons name="chevron-down" size={14} color="#858592" />
+          </Pressable>
         </View>
+
+        <Modal
+          visible={periodPopup}
+          transparent
+          animationType="fade"
+          statusBarTranslucent
+          onRequestClose={() => setPeriodPopup(false)}
+        >
+          <Pressable style={styles.periodOverlay} onPress={() => setPeriodPopup(false)}>
+            <Pressable
+              style={[styles.periodPopup, { top: 112, right: gutter, width: Math.min(width * 0.48, 205) }]}
+              onPress={() => {}}
+            >
+              <View style={styles.periodPopupHeader}>
+                <Text style={styles.periodPopupTitle}>Time range</Text>
+                <Pressable onPress={() => setPeriodPopup(false)} hitSlop={10}>
+                  <Ionicons name="close" size={16} color="#777985" />
+                </Pressable>
+              </View>
+              {PERIODS.map((item) => {
+                const active = period === item.key;
+                return (
+                  <Pressable
+                    key={item.key}
+                    onPress={() => { setPeriod(item.key); setPeriodPopup(false); }}
+                    style={styles.periodPopupOption}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
+                  >
+                    <Text style={[styles.periodPopupText, active && styles.periodPopupSelected]}>{item.label}</Text>
+                    {active && <Ionicons name="checkmark" size={14} color="#C65BEA" />}
+                  </Pressable>
+                );
+              })}
+            </Pressable>
+          </Pressable>
+        </Modal>
 
         <Text style={styles.section}>Performance Overview</Text>
         <View style={styles.metricGrid}>
