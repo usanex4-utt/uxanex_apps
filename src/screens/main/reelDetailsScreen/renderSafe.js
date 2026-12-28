@@ -52,6 +52,9 @@ export function renderSafe({
   loading,
   error,
   analytics,
+  audienceAnalytics,
+  audienceLoading,
+  isOwner,
   showVideo,
   videoRef,
   videoFit,
@@ -197,6 +200,9 @@ export function renderSafe({
           loading,
           error,
           analytics,
+          audienceAnalytics,
+          audienceLoading,
+          isOwner,
         })}
       </ScrollView>
 
