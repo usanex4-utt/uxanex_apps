@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Animated, AppState, Platform } from "react-native"; // ← Platform added
-import { api } from "../../../api/client";
+import { api, getSessionToken } from "../../../api/client";
+import { CPP_API } from "../reelDetailsScreen/helpers";
 import { EP } from "../../../api/endpoints";
 
 const SESSION_ID = `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
@@ -67,12 +68,29 @@ export function useReelsPlayback({ reels }) {
     progress.current[id] = { pos: 0, dur: p.dur };
   }, []);
 
+  const recordReelView = useCallback(async (reelId) => {
+    if (!reelId) return;
+    try {
+      const token = await getSessionToken();
+      await fetch(`${CPP_API}/api/reels/${encodeURIComponent(String(reelId))}/view`, {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+      });
+    } catch (_) {
+      // View analytics must not interrupt playback.
+    }
+  }, []);
+
   const onViewable = useRef(({ viewableItems }) => {
     const v = viewableItems[0];
     if (!v) return;
     const newId = v.item.id;
     const oldId = activeRef.current.id;
     if (oldId !== newId) {
+      recordReelView(newId);
       if (oldId) {
         const oldRef = videoRefs.current[oldId];
         if (oldRef) {
