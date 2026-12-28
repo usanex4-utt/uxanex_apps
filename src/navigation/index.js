@@ -14,6 +14,7 @@ import { useNotification } from "../context/NotificationContext";
 
 import { clearJustLoggedIn, bootstrapAuth } from "../store/slices/authSlice";
 import { setMyUserId } from "../store/slices/chatSlice";
+import IncomingCall from "../../modules/incoming-call";
 
 // ✅ Node chat integration
 import { chatController, bindNotificationEmitter } from "../store/controllers/chatController";
@@ -42,6 +43,7 @@ export default function Navigation() {
   const [onboardingDone, setOnboardingDone] = useState(false);
   const dispatch = useDispatch();
   const navRef = useNavigationContainerRef();
+  const [navReady, setNavReady] = useState(false);
   const { showToast } = useNotification();
 
   const justLoggedIn = useSelector((state) => state.auth?.justLoggedIn);
@@ -116,6 +118,20 @@ export default function Navigation() {
       chatController.stop();
     };
   }, [user?.id, dispatch, showToast, navRef]);
+  // Android: open the chat whose notification was tapped.
+  useEffect(() => {
+    if (!user?.id || !navReady) return;
+
+    const openChat = () => {
+      const userId = IncomingCall.consumePendingChat();
+      if (userId && navRef.isReady()) navRef.navigate("Chat", { user_id: userId });
+    };
+
+    openChat();
+    const sub = IncomingCall.addChatOpenListener(openChat);
+    return () => sub.remove();
+  }, [user?.id, navReady, navRef]);
+
   // =====================================================
   // Welcome speech (unchanged)
   // =====================================================
@@ -173,6 +189,8 @@ export default function Navigation() {
 
   return (
     <NavigationContainer
+      ref={navRef}
+      onReady={() => setNavReady(true)}
       linking={linking}
       theme={theme}
       documentTitle={{

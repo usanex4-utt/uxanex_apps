@@ -16,11 +16,33 @@ class IncomingCallModule : Module() {
   private val context: Context
     get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
 
+  private var pendingChat: String? = null
+
+  /** Reads the chat to open from a notification tap, only once. */
+  private fun takeChat(intent: Intent?): String? {
+    val userId = intent?.getStringExtra(MessageNotifications.EXTRA_CHAT) ?: return null
+    intent.removeExtra(MessageNotifications.EXTRA_CHAT)
+    // Reopening from Recents replays the old intent.
+    return if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) null else userId
+  }
+
   override fun definition() = ModuleDefinition {
     Name("IncomingCall")
-    Events("onCallAction")
+    Events("onCallAction", "onChatOpen")
 
-    OnNewIntent { sendEvent("onCallAction", emptyMap<String, Any>()) }
+    OnNewIntent { intent ->
+      takeChat(intent)?.let {
+        pendingChat = it
+        sendEvent("onChatOpen", emptyMap<String, Any>())
+      }
+      sendEvent("onCallAction", emptyMap<String, Any>())
+    }
+
+    Function("consumePendingChat") {
+      val userId = pendingChat ?: takeChat(appContext.currentActivity?.intent)
+      pendingChat = null
+      userId
+    }
 
     Function("show") { data: Map<String, String> -> CallNotifications.show(context, data) }
     Function("cancel") { callId: String -> CallNotifications.cancel(context, callId) }

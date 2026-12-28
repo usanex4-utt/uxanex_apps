@@ -160,7 +160,7 @@ async function acknowledgeMessageDelivery(pushData) {
   try {
     const messageId = pushData?.message_id;
 
-    if (!messageId || !/^\d+$/.test(String(messageId))) {
+    if (pushData?.type !== "chat" || !/^\d+$/.test(String(messageId))) {
       return;
     }
 
@@ -189,61 +189,9 @@ if (Platform.OS === "android") {
       return;
     }
 
-    let pushData = {};
-
-    // Android data-only FCM payload.
-    if (typeof data?.dataString === "string") {
-      try {
-        pushData = JSON.parse(data.dataString);
-      } catch (parseError) {
-        console.warn(
-          "[push] Could not parse background push data:",
-          parseError?.message || parseError,
-        );
-        return;
-      }
-    } else if (data?.notification?.request?.content?.data) {
-      pushData = data.notification.request.content.data;
-    }
-
-    if (!pushData || typeof pushData !== "object") {
-      return;
-    }
-
-   // Confirm receipt by the app.
-await acknowledgeMessageDelivery(pushData);
-
-// Incoming calls are handled by the native incoming-call module.
-if (pushData.type === "incoming_call") {
-  return;
-}
-
-// Display normal chat message notification locally.
-// Android receives our chat push as a data-only FCM message.
-if (pushData.type === "chat" || pushData.type === "chat_message") {
-  const title = String(pushData.title || "New message");
-  const body = String(pushData.body || "You received a new message.");
-
-  try {
-    await Notifications.scheduleNotificationAsync({
-      content: {
-        title,
-        body,
-        data: pushData,
-        sound: "notification.wav",
-        priority: Notifications.AndroidNotificationPriority.MAX,
-      },
-      trigger: null,
-    });
-
-    console.log("[push] Local chat notification displayed");
-  } catch (notificationError) {
-    console.error(
-      "[push] Local notification failed:",
-      notificationError?.message || notificationError,
-    );
-  }
-}
+    // expo-notifications passes the FCM message as data.notification.
+    // The notification itself is drawn natively by CallMessagingService.
+    await acknowledgeMessageDelivery(data?.notification?.data);
   });
 }
 

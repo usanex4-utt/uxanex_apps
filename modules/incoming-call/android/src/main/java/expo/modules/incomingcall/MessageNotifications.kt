@@ -14,6 +14,7 @@ import androidx.core.app.NotificationCompat
 object MessageNotifications {
   // Same channel the JS side creates in pushNotifications.js.
   private const val CHANNEL_ID = "usanex_default_v2"
+  const val EXTRA_CHAT = "chat_user_id"
 
   fun show(context: Context, data: Map<String, String>) {
     val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -31,6 +32,13 @@ object MessageNotifications {
     // One entry per sender: a newer message replaces the older one.
     val tag = "${data["type"]}:${data["sender_id"] ?: data["message_id"]}"
 
+    // Tapping a chat notification opens that chat.
+    val isChat = data["type"] == "chat" || data["type"] == "message_reaction"
+    if (isChat) {
+      launch.putExtra(EXTRA_CHAT, data["sender_user_id"])
+      launch.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+    }
+
     val notification = NotificationCompat.Builder(context, CHANNEL_ID)
       .setSmallIcon(context.applicationInfo.icon)
       .setContentTitle(data["title"] ?: "UtaNexa")
@@ -40,7 +48,7 @@ object MessageNotifications {
       .setPriority(NotificationCompat.PRIORITY_HIGH)
       .setSound(sound)
       .setAutoCancel(true)
-      .setContentIntent(PendingIntent.getActivity(context, tag.hashCode(), launch, PendingIntent.FLAG_IMMUTABLE))
+      .setContentIntent(PendingIntent.getActivity(context, tag.hashCode(), launch, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
       .build()
     manager.notify(tag, 7303, notification)
   }
