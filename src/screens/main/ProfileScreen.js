@@ -233,7 +233,7 @@ export default function ProfileScreen({ navigation, route }) {
     (reel) => {
       if (!reel?.id) return;
 
-      navigation.navigate("ReelDetails", { reel, isOwner: isMe, profileUser: u || {} });
+      navigation.navigate("ReelDetails", { reel, isOwner: isMe, profileUser: u || {}, showBoostPopup: true });
       return;
 
       navigation.navigate("Tabs", {
