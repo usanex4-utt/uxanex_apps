@@ -14,6 +14,8 @@ export default function ReelDetailsScreen({ route, navigation }) {
   const [metric, setMetric] = useState("views");
   const [range, setRange] = useState("all");
   const [analytics, setAnalytics] = useState(null);
+  const [audienceAnalytics, setAudienceAnalytics] = useState(null);
+  const [audienceLoading, setAudienceLoading] = useState(false);
   const [viewsCount, setViewsCount] = useState(() =>
     Number(post.views_count ?? post.view_count ?? post.views ?? 0),
   );
@@ -243,6 +245,33 @@ export default function ReelDetailsScreen({ route, navigation }) {
     }
   }, [postId, metric, range]);
 
+  const loadAudienceAnalytics = useCallback(async () => {
+    if (!postId || !isOwner) {
+      setAudienceAnalytics(null);
+      return;
+    }
+    setAudienceLoading(true);
+    try {
+      const token = await getSessionToken();
+      const response = await fetch(
+        `${CPP_API}/api/reels/${encodeURIComponent(String(postId))}/audience`,
+        {
+          headers: {
+            Accept: "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+        },
+      );
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.detail || "Audience analytics unavailable");
+      setAudienceAnalytics(data);
+    } catch (_) {
+      setAudienceAnalytics(null);
+    } finally {
+      setAudienceLoading(false);
+    }
+  }, [postId, isOwner]);
+
   const loadComments = useCallback(async () => {
     if (!postId) return;
     setCommentsLoading(true);
@@ -276,6 +305,9 @@ export default function ReelDetailsScreen({ route, navigation }) {
   useEffect(() => {
     loadAnalytics();
   }, [loadAnalytics]);
+  useEffect(() => {
+    loadAudienceAnalytics();
+  }, [loadAudienceAnalytics]);
   useEffect(() => {
     if (showComments) loadComments();
   }, [showComments, loadComments]);
@@ -337,6 +369,9 @@ export default function ReelDetailsScreen({ route, navigation }) {
     loading,
     error,
     analytics,
+    audienceAnalytics,
+    audienceLoading,
+    isOwner,
     showVideo,
     videoRef,
     videoFit,
