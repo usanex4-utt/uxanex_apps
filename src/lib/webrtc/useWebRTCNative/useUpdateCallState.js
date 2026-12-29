@@ -99,8 +99,6 @@ export function useUpdateCallState({
 
       const useSpeaker = type === "video";
 
-      InCallManager.setForceSpeakerphoneOn(useSpeaker);
-
       setIsSpeakerOn(useSpeaker);
     } catch (error) {
       console.warn("[CALL AUDIO] Audio initialization failed:", error?.message || error);
@@ -126,7 +124,7 @@ export function useUpdateCallState({
     const nextSpeakerState = !isSpeakerOn;
 
     try {
-      InCallManager.setForceSpeakerphoneOn(nextSpeakerState);
+      InCallManager.setForceSpeakerphoneOn(nextSpeakerState ? true : null);
 
       setIsSpeakerOn(nextSpeakerState);
     } catch (error) {
@@ -268,6 +266,10 @@ export function useUpdateCallState({
 
     if (withVideo) {
       permissions.push(PermissionsAndroid.PERMISSIONS.CAMERA);
+    }
+
+    if (Platform.Version >= 31) {
+      permissions.push(PermissionsAndroid.PERMISSIONS.BLUETOOTH_CONNECT);
     }
 
     const result = await PermissionsAndroid.requestMultiple(permissions);

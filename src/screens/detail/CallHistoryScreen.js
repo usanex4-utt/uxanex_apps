@@ -1,10 +1,11 @@
+import { GroupButtons } from "../../components/call/GroupCall";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { View, Text, Pressable, FlatList, ActivityIndicator, RefreshControl } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useCall } from "../../context/CallContext";
 import { Avatar } from "../../components/ui";
 
-export default function CallHistoryScreen({ navigation, route }) {
+function CallHistoryScreen({ navigation, route }) {
   const { getCallHistory } = useCall();
 
   const filterPeerId = route?.params?.peerId ? Number(route.params.peerId) : null;
@@ -180,5 +181,14 @@ export default function CallHistoryScreen({ navigation, route }) {
         />
       )}
     </View>
+  );
+}
+
+export default function CallHistoryScreenWithGroup(props) {
+  return (
+    <>
+      <CallHistoryScreen {...props} />
+      <GroupButtons />
+    </>
   );
 }

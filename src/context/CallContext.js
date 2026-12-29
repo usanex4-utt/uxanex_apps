@@ -10,6 +10,7 @@ import { useWebRTC } from "../lib/webrtc/useWebRTC";
 
 import IncomingCallModal from "../components/call/IncomingCallModal";
 import CallScreen from "../screens/detail/CallScreen";
+import GroupCall from "../components/call/GroupCall";
 
 const CallCtx = createContext(null);
 
@@ -180,6 +181,8 @@ export function CallProvider({ children }) {
 
         {/* Active / Outgoing Call */}
         {showCallScreen && <CallScreen rtc={rtc} />}
+
+        <GroupCall socket={socket} busy={rtc.callState !== "idle"} />
 
         {/* Call Errors */}
         {rtc.error ? (
