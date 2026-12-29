@@ -1,3 +1,4 @@
+
 package expo.modules.incomingcall
 
 import android.app.NotificationChannel
@@ -12,49 +13,139 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 
 object MessageNotifications {
-  // Same channel the JS side creates in pushNotifications.js.
+
   private const val CHANNEL_ID = "usanex_default_v2"
+  private const val NOTIFICATION_ID = 7303
+
   const val EXTRA_CHAT = "chat_user_id"
 
   fun show(context: Context, data: Map<String, String>) {
-    val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-    val sound = Uri.parse("${ContentResolver.SCHEME_ANDROID_RESOURCE}://${context.packageName}/raw/notification")
 
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && manager.getNotificationChannel(CHANNEL_ID) == null) {
-      val channel = NotificationChannel(CHANNEL_ID, "Usanex Notifications", NotificationManager.IMPORTANCE_HIGH)
-      channel.setSound(sound, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build())
-      channel.enableVibration(true)
+    val body = data["body"]
+      ?.takeIf { it.isNotBlank() }
+      ?: return
+
+    val manager = context.getSystemService(
+      Context.NOTIFICATION_SERVICE
+    ) as NotificationManager
+
+    // Notification sound.
+    val sound = Uri.parse(
+      "${ContentResolver.SCHEME_ANDROID_RESOURCE}://${context.packageName}/raw/notification"
+    )
+
+    // Create notification channel only if it does not exist.
+    if (
+      Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+      manager.getNotificationChannel(CHANNEL_ID) == null
+    ) {
+      val channel = NotificationChannel(
+        CHANNEL_ID,
+        "UtaNexa Notifications",
+        NotificationManager.IMPORTANCE_HIGH
+      ).apply {
+        description = "Messages and social notifications"
+        enableVibration(true)
+        setSound(
+          sound,
+          AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
+        )
+      }
+
       manager.createNotificationChannel(channel)
     }
 
-    val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: Intent()
-    val body = data["body"] ?: return
-    // One entry per sender: a newer message replaces the older one.
-    val tag = "${data["type"]}:${data["sender_id"] ?: data["message_id"]}"
+    val type = data["type"] ?: "chat"
 
-    // Tapping a chat notification opens that chat.
-    val isChat = data["type"] == "chat" || data["type"] == "message_reaction"
+    val senderId = data["sender_user_id"]
+      ?: data["sender_id"]
+      ?: data["message_id"]
+      ?: return
+
+    // Unique notification for each sender and notification type.
+    val tag = "$type:$senderId"
+
+    val isChat = type == "chat" || type == "message_reaction"
+
+    // Get app launch intent.
+    val launch = context.packageManager
+      .getLaunchIntentForPackage(context.packageName)
+      ?: return
+
+    launch.addFlags(
+      Intent.FLAG_ACTIVITY_NEW_TASK or
+      Intent.FLAG_ACTIVITY_SINGLE_TOP or
+      Intent.FLAG_ACTIVITY_CLEAR_TOP
+    )
+
+    // Open the correct chat when notification is tapped.
     if (isChat) {
-      launch.putExtra(EXTRA_CHAT, data["sender_user_id"])
-      launch.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+      launch.putExtra(EXTRA_CHAT, data["sender_user_id"] ?: senderId)
     }
 
-    val avatar = brandedAvatar(context, data["sender_photo"])
-    val name = data["sender_name"]
-    val title = if (isChat && !name.isNullOrEmpty() && data["type"] == "chat") name else data["title"]
+    // Sender details.
+    val senderName = data["sender_name"]
+      ?.takeIf { it.isNotBlank() }
 
-    val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+    val title = if (
+      type == "chat" && senderName != null
+    ) {
+      senderName
+    } else {
+      data["title"] ?: "UtaNexa"
+    }
+
+    // Full sender DP + circular UtaNexa logo badge.
+    // Called from Firebase background worker, not main UI thread.
+    val avatar = brandedAvatar(
+      context,
+      data["sender_photo"]
+    )
+
+    // Unique PendingIntent per sender/chat.
+    launch.data = Uri.parse(
+      "utanexa://notification/$type/$senderId"
+    )
+
+    val pendingIntent = PendingIntent.getActivity(
+      context,
+      tag.hashCode(),
+      launch,
+      PendingIntent.FLAG_UPDATE_CURRENT or
+        PendingIntent.FLAG_IMMUTABLE
+    )
+
+    val builder = NotificationCompat.Builder(
+      context,
+      CHANNEL_ID
+    )
       .withBrand(context)
-      .apply { if (avatar != null) setLargeIcon(avatar) }
-      .setContentTitle(title ?: "UtaNexa")
+      .setContentTitle(title)
       .setContentText(body)
-      .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+      .setStyle(
+        NotificationCompat.BigTextStyle()
+          .setBigContentTitle(title)
+          .bigText(body)
+      )
       .setCategory(NotificationCompat.CATEGORY_MESSAGE)
       .setPriority(NotificationCompat.PRIORITY_HIGH)
-      .setSound(sound)
+      .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
       .setAutoCancel(true)
-      .setContentIntent(PendingIntent.getActivity(context, tag.hashCode(), launch, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
-      .build()
-    manager.notify(tag, 7303, notification)
+      .setContentIntent(pendingIntent)
+
+    // Override default UtaNexa large logo with branded sender avatar.
+    if (avatar != null) {
+      builder.setLargeIcon(avatar)
+    }
+
+    // Avoid replacing notifications from different senders.
+    manager.notify(
+      tag,
+      NOTIFICATION_ID,
+      builder.build()
+    )
   }
 }
