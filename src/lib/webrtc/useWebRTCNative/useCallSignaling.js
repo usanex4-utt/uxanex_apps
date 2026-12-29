@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { RTCIceCandidate, RTCSessionDescription } from "react-native-webrtc";
 import { getChatSocket } from "../../socket/socketClient";
 import IncomingCall from "../../../../modules/incoming-call";
+import { absUrl } from "../../../api/client";
 import { CALL_RING_TIMEOUT_MS } from "../webrtcConfig";
 import { isValidUserId, getErrorMessage, isForeground } from "./helpers";
 
@@ -89,6 +90,7 @@ export function useCallSignaling({
           call_type: callTypeRef.current,
           caller_id: String(fromId),
           caller_name: incomingPeer.name,
+          caller_photo: absUrl(incomingPeer.photo) || "",
         });
       }
 

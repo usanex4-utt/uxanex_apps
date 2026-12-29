@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 
-import { View, Text, Animated, Platform, Pressable } from "react-native";
+import { View, Text, Animated, Image, Platform, Pressable } from "react-native";
 
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -113,8 +113,16 @@ export default function ToastNotification({
     >
       {/* Main Pressable */}
       <Pressable onPress={onPress} disabled={!visible} className="flex-1 flex-row items-center">
-        {/* Icon */}
-        {isReaction ? (
+        {/* Sender photo with the UtaNexa logo, else an icon */}
+        {!isReaction && profilePhoto ? (
+          <View className="mr-3">
+            <Avatar uri={profilePhoto} name={title || "User"} size={42} />
+            <Image
+              source={require("../../../assets/utanexa-logo.png")}
+              style={{ position: "absolute", right: -4, bottom: -4, width: 18, height: 18, borderRadius: 9 }}
+            />
+          </View>
+        ) : isReaction ? (
           <View className="mr-3">
             <Avatar uri={profilePhoto} name={title || "User"} size={42} />
           </View>

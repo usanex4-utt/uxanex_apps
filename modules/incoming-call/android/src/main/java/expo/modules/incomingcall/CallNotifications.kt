@@ -11,6 +11,7 @@ import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 
 object CallNotifications {
@@ -53,7 +54,7 @@ object CallNotifications {
     manager(context).createNotificationChannel(channel)
   }
 
-  /** Shows native incoming-call notification. */
+  /** Shows native incoming-call notification. Loads the caller photo: not for the main thread. */
   fun show(context: Context, data: Map<String, String>) {
     val callId = data["call_id"] ?: return
 
@@ -80,6 +81,10 @@ object CallNotifications {
     p.edit().putString("ringing", callId).apply()
 
     createChannel(context)
+
+    val avatar = brandedAvatar(context, data["caller_photo"])
+    // The call may have been answered or cancelled while the photo was loading.
+    if (p.getString("ringing", null) != callId) return
 
     val extras = Bundle().apply {
       data.forEach { (key, value) -> putString(key, value) }
@@ -117,6 +122,7 @@ object CallNotifications {
 
     val notification = NotificationCompat.Builder(context, CHANNEL_ID)
       .withBrand(context)
+      .apply { if (avatar != null) setLargeIcon(avatar) }
       .setContentTitle(data["caller_name"] ?: "Incoming call")
       .setContentText(
         if (video) "Incoming video call" else "Incoming voice call"
@@ -127,18 +133,34 @@ object CallNotifications {
       .setOngoing(true)
       .setTimeoutAfter(RING_MS)
       .setContentIntent(open)
-      .setFullScreenIntent(open, true)
       .setSound(
         RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
       )
       .addAction(0, "Decline", decline)
-      .addAction(0, "Answer", accept)
+      // The phone has to be unlocked before the call can be answered.
+      .addAction(
+        NotificationCompat.Action.Builder(0, "Answer", accept)
+          .setAuthenticationRequired(true)
+          .build()
+      )
       .build()
 
     notification.flags =
       notification.flags or Notification.FLAG_INSISTENT
 
     manager(context).notify(NOTIFICATION_ID, notification)
+    wakeScreen(context)
+  }
+
+  /** Lights up the lock screen so the call notification is seen. */
+  @Suppress("DEPRECATION")
+  private fun wakeScreen(context: Context) {
+    val power = context.getSystemService(Context.POWER_SERVICE) as PowerManager
+    if (power.isInteractive) return
+    power.newWakeLock(
+      PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP,
+      "utanexa:incoming_call"
+    ).acquire(10_000L)
   }
 
   /** Adds the server decline details saved from the push, if the buttons lack them. */
@@ -162,6 +184,7 @@ object CallNotifications {
       return
     }
 
+    prefs(context).edit().remove("ringing").apply()
     manager(context).cancel(NOTIFICATION_ID)
 
     context.sendBroadcast(
@@ -171,6 +194,7 @@ object CallNotifications {
 
   /** Silences notification while answer screen is being opened. */
   fun cancelNotificationOnly(context: Context) {
+    prefs(context).edit().remove("ringing").apply()
     manager(context).cancel(NOTIFICATION_ID)
   }
 

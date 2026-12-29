@@ -14,12 +14,8 @@ export default {
   show: (data) => native?.show(data),
   cancel: (callId) => native?.cancel(callId || ""),
   consumePendingAction: () => native?.consumePendingAction() ?? null,
-  isLockScreenCall: () => native?.isLockScreenCall?.() ?? false,
-  endLockScreenCall: () => native?.endLockScreenCall?.(),
   startOngoing: (video) => native?.startOngoing(!!video),
   stopOngoing: () => native?.stopOngoing(),
-  canUseFullScreenIntent: () => native?.canUseFullScreenIntent() ?? true,
-  openFullScreenIntentSettings: () => native?.openFullScreenIntentSettings(),
   consumePendingChat: () => native?.consumePendingChat() ?? null,
   addChatOpenListener: (listener) =>
     emitter?.addListener("onChatOpen", listener) ?? { remove() {} },

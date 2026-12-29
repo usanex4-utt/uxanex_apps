@@ -148,7 +148,6 @@ export function renderCameraView({
                 })
               ) : (
                 <CameraView
-                  key={facing}
                   ref={cameraRef}
                   style={StyleSheet.absoluteFill}
                   facing={facing}

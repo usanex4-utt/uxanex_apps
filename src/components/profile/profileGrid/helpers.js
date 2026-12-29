@@ -1,6 +1,7 @@
 import { View, Text } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { useVideoPlayer, VideoView } from "expo-video";
+// expo-av, not expo-video: expo-video 1.1 posts an Android media notification per player.
+import { Video, ResizeMode } from "expo-av";
 import { absUrl } from "../../../api/client";
 
 // =========================================================
@@ -101,21 +102,15 @@ export const getMedia = (item) => {
 // VIDEO POSTER
 // =========================================================
 export function VideoPoster({ uri }) {
-  const player = useVideoPlayer(uri, (p) => {
-    p.muted = true;
-  });
-
   return (
     <View pointerEvents="none" className="h-full w-full">
-      <VideoView
-        player={player}
-        style={{
-          width: "100%",
-          height: "100%",
-        }}
-        contentFit="cover"
-        nativeControls={false}
-        surfaceType="textureView"
+      <Video
+        source={{ uri }}
+        style={{ width: "100%", height: "100%" }}
+        resizeMode={ResizeMode.COVER}
+        shouldPlay={false}
+        isMuted
+        useNativeControls={false}
       />
     </View>
   );

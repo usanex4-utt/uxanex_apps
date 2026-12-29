@@ -8,7 +8,6 @@ import { getChatSocket } from "../lib/socket/socketClient";
 import { useAuth } from "./AuthContext";
 import { useWebRTC } from "../lib/webrtc/useWebRTC";
 
-import { useLockScreenCall } from "../lib/webrtc/useLockScreenCall";
 import IncomingCallModal from "../components/call/IncomingCallModal";
 import CallScreen from "../screens/detail/CallScreen";
 
@@ -81,7 +80,6 @@ export function CallProvider({ children }) {
   // =========================================================
 
   const rtc = useWebRTC(socket, user);
-  const lockScreenCall = useLockScreenCall(rtc.callState);
   const showCallScreen =
     rtc.callState === "calling" ||
     rtc.callState === "connecting" ||
@@ -168,13 +166,7 @@ export function CallProvider({ children }) {
   return (
     <CallCtx.Provider value={value}>
       <View className="flex-1">
-        {/* Chats and feed stay invisible while the phone is still locked. */}
-        <View
-          style={{ flex: 1, opacity: lockScreenCall ? 0 : 1 }}
-          pointerEvents={lockScreenCall ? "none" : "auto"}
-        >
-          {children}
-        </View>
+        {children}
 
         {/* Incoming Call */}
         {rtc.callState === "ringing" && rtc.isIncoming && (
@@ -188,13 +180,6 @@ export function CallProvider({ children }) {
 
         {/* Active / Outgoing Call */}
         {showCallScreen && <CallScreen rtc={rtc} />}
-
-        {/* Answered on the lock screen, call still loading */}
-        {lockScreenCall && !showCallScreen && (
-          <View className="absolute inset-0 z-[10000] elevation-[10000] items-center justify-center bg-[#05070b]">
-            <Text className="text-base font-semibold text-white">Connecting call...</Text>
-          </View>
-        )}
 
         {/* Call Errors */}
         {rtc.error ? (

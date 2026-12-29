@@ -1,7 +1,7 @@
 ﻿// src/context/AuthContext.js
 import { createContext, useContext, useEffect, useCallback, useRef } from "react";
 
-import { Alert, Platform } from "react-native";
+import { Platform } from "react-native";
 import { useDispatch, useSelector } from "react-redux";
 
 import { setUnauthorizedHandler, clearSession } from "../api/client";
@@ -18,7 +18,6 @@ import {
   registerForPushNotifications,
   unregisterPushNotifications,
 } from "../services/pushNotifications";
-import IncomingCall from "../../modules/incoming-call";
 
 // âœ… ADD â€” web + native fallback (Metro .web.js automatically resolve karta hai)
 import {
@@ -155,20 +154,7 @@ export function AuthProvider({ children }) {
 
     // Native (Android/iOS) â€” FCM token. Without this, calls cannot ring
     // while the app is closed or the phone is locked.
-    registerForPushNotifications().then((token) => {
-      if (!token || IncomingCall.canUseFullScreenIntent()) return;
-
-      Alert.alert(
-        "Allow call screen",
-        "To show incoming calls on the lock screen, allow full-screen notifications for UtaNexa.",
-        [
-          { text: "Later", style: "cancel" },
-          { text: "Open settings", onPress: IncomingCall.openFullScreenIntentSettings },
-        ],
-      );
-    });
-
-   
+    registerForPushNotifications();
   }, [normalizedUserId]);
 
   return (

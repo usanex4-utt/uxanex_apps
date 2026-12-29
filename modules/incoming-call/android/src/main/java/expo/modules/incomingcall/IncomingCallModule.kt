@@ -1,16 +1,13 @@
 package expo.modules.incomingcall
 
-import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
-import android.os.Build
-import android.provider.Settings
 import android.util.Log
 import androidx.core.content.ContextCompat
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import kotlin.concurrent.thread
 
 class IncomingCallModule : Module() {
   private val context: Context
@@ -30,17 +27,6 @@ class IncomingCallModule : Module() {
     Name("IncomingCall")
     Events("onCallAction", "onChatOpen")
 
-    OnCreate {
-      LockScreenCall.onBegin = { sendEvent("onCallAction", emptyMap<String, Any>()) }
-    }
-    OnDestroy { LockScreenCall.onBegin = null }
-
-    Function("isLockScreenCall") { LockScreenCall.active }
-    Function("endLockScreenCall") {
-      LockScreenCall.end()
-      Unit
-    }
-
     OnNewIntent { intent ->
       takeChat(intent)?.let {
         pendingChat = it
@@ -55,7 +41,12 @@ class IncomingCallModule : Module() {
       userId
     }
 
-    Function("show") { data: Map<String, String> -> CallNotifications.show(context, data) }
+    Function("show") { data: Map<String, String> ->
+      // Off the JS thread: the caller photo is downloaded first.
+      val app = context.applicationContext
+      thread { CallNotifications.show(app, data) }
+      Unit
+    }
     Function("cancel") { callId: String -> CallNotifications.cancel(context, callId) }
     Function("consumePendingAction") { CallNotifications.consumePendingAccept(context) }
 
@@ -73,19 +64,6 @@ class IncomingCallModule : Module() {
     Function("stopOngoing") {
       context.stopService(Intent(context, OngoingCallService::class.java))
       Unit
-    }
-
-    Function("canUseFullScreenIntent") {
-      Build.VERSION.SDK_INT < 34 ||
-        (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).canUseFullScreenIntent()
-    }
-    Function("openFullScreenIntentSettings") {
-      if (Build.VERSION.SDK_INT >= 34) {
-        context.startActivity(
-          Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:${context.packageName}"))
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        )
-      }
     }
   }
 }

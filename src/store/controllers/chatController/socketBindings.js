@@ -47,9 +47,14 @@ export const socketBindings = {
         Number(message.sender_id) !== Number(me) &&
         this.focusedPeerId !== Number(message.sender_id)
       ) {
+        const sender = this.getPeer(peerId);
         _emitGlobalNotification({
           type: "chat",
-          senderName: "New Message",
+          senderName: sender?.name || sender?.username || "New Message",
+          profilePhoto: sender?.profile_photo || sender?.photo || null,
+          _onPress: sender
+            ? () => this.navRef?.navigate("Chat", { user: sender, user_id: String(sender.user_id) })
+            : undefined,
           message:
             message.content ||
             (message.media_type

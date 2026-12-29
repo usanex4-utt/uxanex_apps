@@ -8,7 +8,6 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
-import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -20,9 +19,13 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 
-/** Full-screen ringing UI shown over the lock screen. */
+/**
+ * Ringing screen opened from the call notification. It does not show over the
+ * lock screen, so the phone must be unlocked before a call can be answered.
+ */
 class IncomingCallActivity : Activity() {
   private var data = Bundle()
+  private var pendingAnswer = false
   private val handler = Handler(Looper.getMainLooper())
   private val dismissReceiver = object : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) = finish()
@@ -30,16 +33,6 @@ class IncomingCallActivity : Activity() {
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-      setShowWhenLocked(true)
-      setTurnScreenOn(true)
-    } else {
-      @Suppress("DEPRECATION")
-      window.addFlags(
-        WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
-          WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
-      )
-    }
     window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     ContextCompat.registerReceiver(
       this, dismissReceiver, IntentFilter(CallNotifications.ACTION_DISMISS),
@@ -62,7 +55,13 @@ class IncomingCallActivity : Activity() {
 
   private fun handle(intent: Intent) {
     data = intent.getBundleExtra(CallNotifications.EXTRA_DATA) ?: return finish()
-    if (intent.getBooleanExtra(CallNotifications.EXTRA_ACCEPT, false)) answer() else render()
+    pendingAnswer = intent.getBooleanExtra(CallNotifications.EXTRA_ACCEPT, false)
+    render()
+  }
+
+  override fun onWindowFocusChanged(hasFocus: Boolean) {
+    super.onWindowFocusChanged(hasFocus)
+    if (hasFocus && pendingAnswer) answer()
   }
 
   private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
@@ -113,12 +112,12 @@ class IncomingCallActivity : Activity() {
   }
 
   private fun answer() {
+    val keyguard = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+    if (keyguard.isKeyguardLocked) return
+    pendingAnswer = false
+
     CallNotifications.savePendingAccept(this, data)
     CallNotifications.cancelNotificationOnly(this)
-
-    // Do not ask for unlock: show only the call over the lock screen.
-    val keyguard = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
-    if (keyguard.isKeyguardLocked) LockScreenCall.begin()
     openApp()
   }
 

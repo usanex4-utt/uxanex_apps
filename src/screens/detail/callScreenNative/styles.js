@@ -69,13 +69,13 @@ export const styles = StyleSheet.create({
     overflow: "hidden",
   },
 
+  // Android draws video on a SurfaceView, which cannot be clipped to round
+  // corners, so the video sits inside a rounded frame.
   pip: {
     position: "absolute",
-    borderRadius: 14,
-    overflow: "hidden",
-    borderWidth: 2,
-    borderColor: "rgba(255,255,255,0.4)",
-    backgroundColor: "#000",
+    borderRadius: 18,
+    padding: 6,
+    backgroundColor: "rgba(255,255,255,0.9)",
     zIndex: 20,
     elevation: 20,
   },

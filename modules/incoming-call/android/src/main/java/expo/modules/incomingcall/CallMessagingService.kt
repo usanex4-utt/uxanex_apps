@@ -18,6 +18,7 @@ class CallMessagingService : ExpoFirebaseMessagingService() {
     when (data["type"]) {
       "incoming_call" -> {
         // The in-app UI handles calls when the app is foregrounded and unlocked.
+        // This runs on a Firebase worker thread, so loading the photo is fine.
         if (!isInForeground()) {
           CallNotifications.show(this, data)
         }

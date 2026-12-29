@@ -39,9 +39,14 @@ object MessageNotifications {
       launch.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
     }
 
+    val avatar = brandedAvatar(context, data["sender_photo"])
+    val name = data["sender_name"]
+    val title = if (isChat && !name.isNullOrEmpty() && data["type"] == "chat") name else data["title"]
+
     val notification = NotificationCompat.Builder(context, CHANNEL_ID)
       .withBrand(context)
-      .setContentTitle(data["title"] ?: "UtaNexa")
+      .apply { if (avatar != null) setLargeIcon(avatar) }
+      .setContentTitle(title ?: "UtaNexa")
       .setContentText(body)
       .setStyle(NotificationCompat.BigTextStyle().bigText(body))
       .setCategory(NotificationCompat.CATEGORY_MESSAGE)

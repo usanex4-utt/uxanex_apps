@@ -5,7 +5,7 @@ import { Platform, AppState } from "react-native";
 
 import { NavigationContainer, useNavigationContainerRef } from "@react-navigation/native";
 
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch, useSelector, useStore } from "react-redux";
 import * as Speech from "expo-speech";
 import * as SecureStore from "expo-secure-store";
 
@@ -42,6 +42,7 @@ export default function Navigation() {
   const [onboardingChecked, setOnboardingChecked] = useState(false);
   const [onboardingDone, setOnboardingDone] = useState(false);
   const dispatch = useDispatch();
+  const store = useStore();
   const navRef = useNavigationContainerRef();
   const [navReady, setNavReady] = useState(false);
   const { showToast } = useNotification();
@@ -101,6 +102,7 @@ export default function Navigation() {
     dispatch(setMyUserId(chatUserId));
     chatController.start({
       dispatch,
+      getState: store.getState,
       userId: chatUserId,
       navigationRef: navRef,
     });

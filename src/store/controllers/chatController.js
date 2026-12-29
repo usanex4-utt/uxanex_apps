@@ -20,10 +20,17 @@ class ChatController {
     this.bound = false;
   }
 
+  /** Connection entry for a numeric user id, if the list has been loaded. */
+  getPeer(peerId) {
+    const entities = this.getState?.()?.connections?.entities || {};
+    return Object.values(entities).find((c) => Number(c?.id) === Number(peerId)) || null;
+  }
+
   /**
    * Start socket connections. Call once after login.
    */
-  start({ dispatch, userId, navigationRef } = {}) {
+  start({ dispatch, getState, userId, navigationRef } = {}) {
+    this.getState = getState || this.getState;
     const liveSocket = getChatSocket();
 
     if (this.bound) {
