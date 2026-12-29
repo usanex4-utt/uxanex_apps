@@ -16,15 +16,19 @@ import androidx.core.app.NotificationCompat
 import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.Collections
+import java.util.IdentityHashMap
 
 /**
- * Small notification icon.
- * Large icon will be the sender's branded profile photo.
+ * Uses the original UtaNexa logo as notification small icon.
+ *
+ * Android may tint the small icon automatically.
+ * The full-colour original logo is also drawn over the sender DP.
  */
 fun NotificationCompat.Builder.withBrand(
   context: Context
 ): NotificationCompat.Builder =
-  setSmallIcon(R.drawable.ic_stat_utanexa)
+  setSmallIcon(R.drawable.utanexa_logo)
     .setColor(Color.parseColor("#167BFF"))
 
 private const val AVATAR_PX = 192
@@ -32,9 +36,9 @@ private const val MAX_PHOTO_BYTES = 10 * 1024 * 1024
 
 /**
  * Creates:
- * 1. Full circular sender profile photo.
- * 2. Original UtaNexa logo in a small circular badge.
- * 3. White border around the logo badge.
+ * 1. Circular sender profile photo.
+ * 2. Original UtaNexa blue logo in bottom-right corner.
+ * 3. Small circular white border around the logo.
  *
  * Must run on a background thread.
  */
@@ -45,53 +49,59 @@ fun brandedAvatar(
 
   if (url.isNullOrBlank()) return null
 
-  return try {
+  var connection: HttpURLConnection? = null
 
-    val connection = URL(url).openConnection() as HttpURLConnection
+  var photo: Bitmap? = null
+  var square: Bitmap? = null
+  var scaledPhoto: Bitmap? = null
+  var logo: Bitmap? = null
+  var result: Bitmap? = null
 
-    connection.connectTimeout = 5000
-    connection.readTimeout = 5000
+  try {
+
+    // Download sender profile photo.
+    connection = URL(url).openConnection() as HttpURLConnection
+
+    connection.connectTimeout = 7000
+    connection.readTimeout = 7000
     connection.instanceFollowRedirects = true
 
-    val bytes = try {
+    connection.connect()
 
-      connection.connect()
+    if (connection.responseCode !in 200..299) {
+      return null
+    }
 
-      if (connection.responseCode !in 200..299) {
-        return null
-      }
+    if (connection.contentLengthLong > MAX_PHOTO_BYTES) {
+      return null
+    }
 
-      if (connection.contentLengthLong > MAX_PHOTO_BYTES) {
-        return null
-      }
+    val bytes = connection.inputStream.use { input ->
 
-      connection.inputStream.use { input ->
+      val output = ByteArrayOutputStream()
+      val buffer = ByteArray(8192)
 
-        val output = ByteArrayOutputStream()
-        val buffer = ByteArray(8192)
-        var total = 0
+      var total = 0
 
-        while (true) {
+      while (true) {
 
-          val count = input.read(buffer)
+        val count = input.read(buffer)
 
-          if (count == -1) break
+        if (count == -1) break
 
-          total += count
+        total += count
 
-          if (total > MAX_PHOTO_BYTES) {
-            return null
-          }
-
-          output.write(buffer, 0, count)
+        if (total > MAX_PHOTO_BYTES) {
+          return null
         }
 
-        output.toByteArray()
+        output.write(buffer, 0, count)
       }
 
-    } finally {
-      connection.disconnect()
+      output.toByteArray()
     }
+
+    if (bytes.isEmpty()) return null
 
     // Read image dimensions first.
     val bounds = BitmapFactory.Options().apply {
@@ -109,7 +119,7 @@ fun brandedAvatar(
       return null
     }
 
-    // Reduce memory usage for large profile photos.
+    // Reduce memory usage for large photos.
     var sample = 1
 
     while (
@@ -119,7 +129,7 @@ fun brandedAvatar(
       sample *= 2
     }
 
-    val photo = BitmapFactory.decodeByteArray(
+    photo = BitmapFactory.decodeByteArray(
       bytes,
       0,
       bytes.size,
@@ -129,29 +139,29 @@ fun brandedAvatar(
       }
     ) ?: return null
 
-    // Center crop the sender photo.
+    // Center crop sender photo.
     val side = minOf(photo.width, photo.height)
 
-    val x = (photo.width - side) / 2
-    val y = (photo.height - side) / 2
+    val cropX = (photo.width - side) / 2
+    val cropY = (photo.height - side) / 2
 
-    val square = Bitmap.createBitmap(
+    square = Bitmap.createBitmap(
       photo,
-      x,
-      y,
+      cropX,
+      cropY,
       side,
       side
     )
 
-    val scaledPhoto = Bitmap.createScaledBitmap(
+    scaledPhoto = Bitmap.createScaledBitmap(
       square,
       AVATAR_PX,
       AVATAR_PX,
       true
     )
 
-    // Final transparent circular avatar.
-    val result = Bitmap.createBitmap(
+    // Create transparent circular avatar.
+    result = Bitmap.createBitmap(
       AVATAR_PX,
       AVATAR_PX,
       Bitmap.Config.ARGB_8888
@@ -159,7 +169,7 @@ fun brandedAvatar(
 
     val canvas = Canvas(result)
 
-    // Draw sender's actual DP as the main image.
+    // Draw sender DP as circular background.
     val photoPaint = Paint(
       Paint.ANTI_ALIAS_FLAG or
       Paint.FILTER_BITMAP_FLAG
@@ -182,13 +192,16 @@ fun brandedAvatar(
 
     photoPaint.shader = null
 
-    // Load YOUR ORIGINAL UtaNexa logo.
-    val logo = BitmapFactory.decodeResource(
+    // Load original UtaNexa logo.
+    logo = BitmapFactory.decodeResource(
       context.resources,
-      R.drawable.utanexa_logo
+      R.drawable.utanexa_logo,
+      BitmapFactory.Options().apply {
+        inPreferredConfig = Bitmap.Config.ARGB_8888
+      }
     ) ?: return result
 
-    // Logo badge size and bottom-right position.
+    // Small logo badge at bottom-right.
     val badgeSize = AVATAR_PX * 0.40f
     val badgeRadius = badgeSize / 2f
 
@@ -210,7 +223,7 @@ fun brandedAvatar(
       borderPaint
     )
 
-    // Clip original logo inside a circle.
+    // Clip logo inside circular badge.
     val innerRadius = badgeRadius * 0.88f
 
     val logoPath = Path().apply {
@@ -237,7 +250,7 @@ fun brandedAvatar(
       Paint.FILTER_BITMAP_FLAG
     )
 
-    // Draw original blue UtaNexa logo.
+    // Draw original full-colour blue UtaNexa logo.
     canvas.drawBitmap(
       logo,
       null,
@@ -247,24 +260,7 @@ fun brandedAvatar(
 
     canvas.restore()
 
-    // Release intermediate bitmap resources.
-    if (photo !== scaledPhoto && !photo.isRecycled) {
-      photo.recycle()
-    }
-
-    if (!square.isRecycled && square !== scaledPhoto) {
-      square.recycle()
-    }
-
-    if (!scaledPhoto.isRecycled) {
-      scaledPhoto.recycle()
-    }
-
-    if (!logo.isRecycled) {
-      logo.recycle()
-    }
-
-    result
+    return result
 
   } catch (error: Exception) {
 
@@ -274,6 +270,33 @@ fun brandedAvatar(
       error
     )
 
-    null
+    return null
+
+  } finally {
+
+    connection?.disconnect()
+
+    // Release intermediate bitmap memory.
+    // Do not recycle the final result bitmap.
+    val recycled = Collections.newSetFromMap(
+      IdentityHashMap<Bitmap, Boolean>()
+    )
+
+    listOf(
+      photo,
+      square,
+      scaledPhoto,
+      logo
+    ).forEach { bitmap ->
+
+      if (
+        bitmap != null &&
+        bitmap !== result &&
+        recycled.add(bitmap) &&
+        !bitmap.isRecycled
+      ) {
+        bitmap.recycle()
+      }
+    }
   }
 }

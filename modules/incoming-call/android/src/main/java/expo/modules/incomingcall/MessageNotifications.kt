@@ -36,7 +36,7 @@ object MessageNotifications {
       "${ContentResolver.SCHEME_ANDROID_RESOURCE}://${context.packageName}/raw/notification"
     )
 
-    // Create channel if it does not exist.
+    // Create notification channel.
     if (
       Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
       manager.getNotificationChannel(CHANNEL_ID) == null
@@ -73,7 +73,7 @@ object MessageNotifications {
       ?: data["message_id"]
       ?: return
 
-    // Separate notification per sender and type.
+    // Separate notification identity per sender and type.
     val tag = "$type:$senderId"
 
     val isChat =
@@ -103,15 +103,12 @@ object MessageNotifications {
     val senderName = data["sender_name"]
       ?.takeIf { it.isNotBlank() }
 
-    val title = if (
-      type == "chat" && senderName != null
-    ) {
-      senderName
-    } else {
-      data["title"] ?: "UtaNexa"
-    }
+    val title = senderName
+      ?: data["title"]?.takeIf { it.isNotBlank() }
+      ?: "UtaNexa"
 
-    // Actual sender photo + original UtaNexa logo badge.
+    // Download sender DP and overlay original UtaNexa logo.
+    // This must execute off the main UI thread.
     val avatar = brandedAvatar(
       context,
       data["sender_photo"]
@@ -127,7 +124,7 @@ object MessageNotifications {
       tag.hashCode(),
       launch,
       PendingIntent.FLAG_UPDATE_CURRENT or
-      PendingIntent.FLAG_IMMUTABLE
+        PendingIntent.FLAG_IMMUTABLE
     )
 
     // Build notification.
@@ -163,10 +160,10 @@ object MessageNotifications {
 
       .setContentIntent(pendingIntent)
 
-      .setSound(sound)
+      .setShowWhen(true)
 
-    // Sender DP is the main notification image.
-    // UtaNexa logo is already overlaid in brandedAvatar().
+    // Main large image:
+    // sender DP + original UtaNexa logo badge.
     if (avatar != null) {
       builder.setLargeIcon(avatar)
     }
