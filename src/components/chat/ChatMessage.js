@@ -144,6 +144,9 @@ const Message = memo(
     // SWIPE TO REPLY + EDIT
     // -------------------------------------------------
 
+    // Call log entries are stored as text but must never be editable.
+    const canEdit = isMine && !!m?.content && !m?.media_url && !m?.media_type && !getCallEvent(m?.content);
+
     const swipeResponder = React.useMemo(
       () =>
         PanResponder.create({
@@ -152,7 +155,7 @@ const Message = memo(
 
             const replySwipe = gesture.dx > 8;
             const editSwipe =
-              gesture.dx < -8 && isMine && !!m?.content && !m?.media_url && !m?.media_type;
+              gesture.dx < -8 && canEdit;
 
             return horizontal && (replySwipe || editSwipe);
           },
@@ -162,7 +165,7 @@ const Message = memo(
 
             const replySwipe = gesture.dx > 8;
             const editSwipe =
-              gesture.dx < -8 && isMine && !!m?.content && !m?.media_url && !m?.media_type;
+              gesture.dx < -8 && canEdit;
 
             return horizontal && (replySwipe || editSwipe);
           },
@@ -170,8 +173,6 @@ const Message = memo(
           onPanResponderTerminationRequest: () => false,
 
           onPanResponderMove: (_, gesture) => {
-            const canEdit = isMine && !!m?.content && !m?.media_url && !m?.media_type;
-
             const minX = canEdit ? -80 : 0;
 
             swipeX.setValue(Math.max(minX, Math.min(gesture.dx, 80)));
@@ -182,14 +183,7 @@ const Message = memo(
 
             if (horizontal && gesture.dx >= 45) {
               onReply?.(m);
-            } else if (
-              horizontal &&
-              gesture.dx <= -45 &&
-              isMine &&
-              !!m?.content &&
-              !m?.media_url &&
-              !m?.media_type
-            ) {
+            } else if (horizontal && gesture.dx <= -45 && canEdit) {
               onEdit?.(m);
             }
 

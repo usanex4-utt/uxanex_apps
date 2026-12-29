@@ -91,7 +91,7 @@ export function renderSwipeableBubble({
       </Animated.View>
       {/* EDIT SWIPE ICON */}
 
-      {isMine && m.content && !m.media_url && !m.media_type ? (
+      {isMine && m.content && !m.media_url && !m.media_type && !isCallEvent ? (
         <Animated.View
           style={{
             position: "absolute",

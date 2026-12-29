@@ -182,7 +182,7 @@ export function CallProvider({ children }) {
         {/* Active / Outgoing Call */}
         {showCallScreen && <CallScreen rtc={rtc} />}
 
-        <GroupCall socket={socket} busy={rtc.callState !== "idle"} />
+        <GroupCall socket={socket} busy={rtc.callState !== "idle"} rtc={rtc} />
 
         {/* Call Errors */}
         {rtc.error ? (

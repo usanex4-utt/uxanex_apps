@@ -8,6 +8,8 @@ import { selectAllConnections } from "../../store/selectors";
 import { ICE_SERVERS } from "../../lib/webrtc/webrtcConfig";
 
 const OPEN = "group:open";
+// peerId is set when a 1:1 call is being turned into a group call.
+export const addPeople = (type, peerId) => DeviceEventEmitter.emit(OPEN, { type, peerId });
 const Btn = ({ icon, onPress, color = "#ffffff1f", size = 42 }) => (
   <Pressable onPress={onPress} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color }} className="items-center justify-center active:opacity-70">
     <Ionicons name={icon} size={size * 0.45} color="#fff" />
@@ -16,12 +18,12 @@ const Btn = ({ icon, onPress, color = "#ffffff1f", size = 42 }) => (
 
 export const GroupButtons = () => (
   <View className="absolute bottom-6 right-5 flex-row gap-3">
-    <Btn icon="call" color="#16a34a" onPress={() => DeviceEventEmitter.emit(OPEN, "audio")} />
-    <Btn icon="videocam" color="#2563eb" onPress={() => DeviceEventEmitter.emit(OPEN, "video")} />
+    <Btn icon="call" color="#16a34a" onPress={() => addPeople("audio")} />
+    <Btn icon="videocam" color="#2563eb" onPress={() => addPeople("video")} />
   </View>
 );
 
-export default function GroupCall({ socket, busy }) {
+export default function GroupCall({ socket, busy, rtc }) {
   const contacts = useSelector(selectAllConnections);
   const { width } = useWindowDimensions();
   const [pick, setPick] = useState(null);
@@ -34,6 +36,10 @@ export default function GroupCall({ socket, busy }) {
   const [cam, setCam] = useState(true);
   const [speaker, setSpeaker] = useState(false);
   const [error, setError] = useState("");
+  const [front, setFront] = useState(true);
+  const [upgrade, setUpgrade] = useState(null);
+  const rtcRef = useRef(rtc);
+  rtcRef.current = rtc;
   const pcs = useRef(new Map());
   const local = useRef(null);
   const room = useRef(null);
@@ -58,7 +64,7 @@ export default function GroupCall({ socket, busy }) {
     local.current?.getTracks().forEach((t) => t.stop());
     local.current = null;
     InCallManager.stop();
-    setCall(null); setPeers({}); setTalking({});
+    setCall(null); setPeers({}); setTalking({}); setPick(null); setIds([]);
   }, [socket]);
 
   const connection = (id, name) => {
@@ -99,7 +105,7 @@ export default function GroupCall({ socket, busy }) {
       if (room.current !== roomId) return stream.getTracks().forEach((t) => t.stop());
       local.current = stream;
       InCallManager.start({ media: video ? "video" : "audio" });
-      setMic(true); setCam(true); setSpeaker(video); setCall({ type });
+      setMic(true); setCam(true); setFront(true); setSpeaker(video); setCall({ type });
       socket.emit("group:join", { roomId }, async (res) => {
         if (res.error) { setError(res.error); return leave(); }
         for (const peer of res.peers) {
@@ -115,24 +121,58 @@ export default function GroupCall({ socket, busy }) {
     }
   };
 
+  const closePicker = () => { setPick(null); setIds([]); setError(""); };
+
   const start = () => {
-    socket.emit("group:create", { ids, type: pick }, (res) => {
-      if (res.error) setError(res.error);
-      else join(res.roomId, pick);
-      setPick(null); setIds([]);
+    if (!ids.length) return;
+    // Already in a group call: invite into the same room.
+    if (call) {
+      socket.emit("group:invite", { roomId: room.current, ids }, (res) => {
+        if (res.error) setError(res.error);
+        else closePicker();
+      });
+      return;
+    }
+    const { type, peerId } = pick;
+    socket.emit("group:create", { ids: peerId ? [peerId, ...ids] : ids, type, upgradeFrom: peerId }, (res) => {
+      if (res.error) return setError(res.error);
+      closePicker();
+      if (!peerId) return join(res.roomId, type);
+      // An older server cannot move the other person over, so keep the 1:1 call.
+      if (!res.upgrade) return setError("Update the call server to add people");
+      setUpgrade({ roomId: res.roomId, type });
+      rtcRef.current.endCall();
     });
   };
 
+  // Join only after the 1:1 call has released the mic and camera.
   useEffect(() => {
-    const sub = DeviceEventEmitter.addListener(OPEN, (type) => { setError(""); setPick(type); });
+    if (busy || !upgrade) return;
+    setUpgrade(null);
+    join(upgrade.roomId, upgrade.type);
+  }, [busy, upgrade]);
+
+  useEffect(() => {
+    const sub = DeviceEventEmitter.addListener(OPEN, (request) => { setError(""); setIds([]); setPick(request); });
     return () => sub.remove();
   }, []);
+
+  // The 1:1 call ended while its picker was open.
+  useEffect(() => { if (!busy && pick?.peerId) closePicker(); }, [busy]);
 
   useEffect(() => { if (busy) { leave(); setInvite(null); } }, [busy, leave]);
 
   useEffect(() => {
     if (!socket) return;
-    const onInvite = (p) => !room.current && !busy && setInvite(p);
+    const onInvite = (p) => {
+      if (room.current) return;
+      const current = rtcRef.current;
+      // Move over automatically only if we are on a call with the person who sent it.
+      if (p.upgrade && current.callState === "connected" && Number(current.peer?.id) === Number(p.fromId)) {
+        setUpgrade(p);
+        current.endCall(false);
+      } else if (!busy) setInvite(p);
+    };
     const onLeft = ({ id }) => drop(id);
     const onSignal = async ({ from, name, data }) => {
       if (!local.current) return;
@@ -195,10 +235,13 @@ export default function GroupCall({ socket, busy }) {
 
   const tile = (width - 16 * 2 - 10) / 2;
   const video = call?.type === "video";
+  const picking = !!pick || !call;
+  const inCall = [...Object.keys(peers).map(Number), pick?.peerId];
+  const limit = 7 - (call ? Object.keys(peers).length : pick?.peerId ? 1 : 0);
   const Tile = (id, name, stream, me) => (
     <View key={id} style={{ width: tile, height: video ? tile * 1.25 : tile, borderWidth: 2, borderColor: talking[id] ? "#22c55e" : "#ffffff1a", elevation: talking[id] ? 10 : 0, shadowColor: "#22c55e", shadowOpacity: talking[id] ? 0.9 : 0, shadowRadius: 12 }} className="rounded-3xl overflow-hidden bg-[#111827] items-center justify-center">
       {video && stream && (!me || cam) ? (
-        <RTCView streamURL={stream.toURL()} objectFit="cover" mirror={me} style={{ width: "100%", height: "100%" }} />
+        <RTCView streamURL={stream.toURL()} objectFit="cover" mirror={me && front} style={{ width: "100%", height: "100%" }} />
       ) : (
         <Text className="text-4xl font-bold text-white">{name?.[0]?.toUpperCase()}</Text>
       )}
@@ -215,23 +258,23 @@ export default function GroupCall({ socket, busy }) {
           <Btn icon="call" color="#16a34a" onPress={() => join(invite.roomId, invite.type)} />
         </View>
       )}
-      <Modal visible={!!(pick || call || error)} animationType="slide" onRequestClose={() => { leave(); setPick(null); setError(""); }}>
+      <Modal visible={!!(pick || call || error)} animationType="slide" onRequestClose={() => { if (call && pick) return closePicker(); leave(); closePicker(); }}>
         <View className="flex-1 bg-[#05070b] px-4 pt-12 pb-8">
           <Text className="mb-4 text-center text-lg font-bold text-white">
-            {error || (call ? `Group call · ${Object.keys(peers).length + 1}/8` : `Select up to 7 (${ids.length})`)}
+            {error || (picking ? `Select up to ${limit} (${ids.length})` : `Group call · ${Object.keys(peers).length + 1}/8`)}
           </Text>
           <ScrollView className="flex-1">
-            {call ? (
+            {!picking ? (
               <View className="flex-row flex-wrap" style={{ gap: 10 }}>
                 {Tile("me", "You", local.current, true)}
                 {Object.entries(peers).map(([id, p]) => Tile(id, p.name, p.stream))}
               </View>
             ) : (
-              !error && contacts.filter((c) => !c.status || ["accepted", "connected"].includes(c.status)).map((c) => {
+              !error && contacts.filter((c) => !c.status || ["accepted", "connected"].includes(c.status)).filter((c) => !inCall.includes(Number(c.db_id ?? c.id))).map((c) => {
                 const id = Number(c.db_id ?? c.id);
                 const on = ids.includes(id);
                 return (
-                  <Pressable key={id} onPress={() => setIds(on ? ids.filter((x) => x !== id) : ids.length < 7 ? [...ids, id] : ids)} className={`mb-2 flex-row justify-between rounded-2xl p-4 ${on ? "bg-[#1d4ed8]" : "bg-[#111827]"}`}>
+                  <Pressable key={id} onPress={() => setIds(on ? ids.filter((x) => x !== id) : ids.length < limit ? [...ids, id] : ids)} className={`mb-2 flex-row justify-between rounded-2xl p-4 ${on ? "bg-[#1d4ed8]" : "bg-[#111827]"}`}>
                     <Text className="text-white">{c.name || c.username}</Text>
                     {on && <Ionicons name="checkmark" size={18} color="#fff" />}
                   </Pressable>
@@ -240,17 +283,18 @@ export default function GroupCall({ socket, busy }) {
             )}
           </ScrollView>
           <View className="flex-row justify-center gap-4 pt-3">
-            {call ? (
+            {!picking ? (
               <>
                 <Btn icon={mic ? "mic" : "mic-off"} onPress={() => toggle("audio", mic, setMic)} />
                 <Btn icon={speaker ? "volume-high" : "volume-medium"} onPress={() => { InCallManager.setForceSpeakerphoneOn(speaker ? null : true); setSpeaker(!speaker); }} />
                 {video && <Btn icon={cam ? "videocam" : "videocam-off"} onPress={() => toggle("video", cam, setCam)} />}
-                {video && <Btn icon="camera-reverse" onPress={() => local.current?.getVideoTracks()[0]?._switchCamera()} />}
+                {video && <Btn icon="camera-reverse" color={front ? "#ffffff1f" : "#2563eb"} onPress={() => { local.current?.getVideoTracks()[0]?._switchCamera(); setFront(!front); }} />}
+                <Btn icon="person-add" onPress={() => addPeople(call.type)} />
                 <Btn icon="call" color="#dc2626" onPress={leave} />
               </>
             ) : (
               <>
-                <Btn icon="close" onPress={() => { setPick(null); setIds([]); setError(""); }} />
+                <Btn icon="close" onPress={closePicker} />
                 {!error && <Btn icon="checkmark" color="#16a34a" onPress={start} />}
               </>
             )}

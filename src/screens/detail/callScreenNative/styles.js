@@ -73,9 +73,10 @@ export const styles = StyleSheet.create({
   // corners, so the video sits inside a rounded frame.
   pip: {
     position: "absolute",
-    borderRadius: 18,
-    padding: 6,
-    backgroundColor: "rgba(255,255,255,0.9)",
+    borderRadius: 8, // rounded-lg
+    borderWidth: 3,
+    borderColor: "#000",
+    backgroundColor: "#000",
     zIndex: 20,
     elevation: 20,
   },

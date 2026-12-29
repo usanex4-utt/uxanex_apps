@@ -15,6 +15,7 @@ import { RTCView } from "react-native-webrtc";
 import { absUrl } from "../../api/client";
 import { fmtDuration, clamp } from "./callScreenNative/helpers";
 import { styles } from "./callScreenNative/styles";
+import { addPeople } from "../../components/call/GroupCall";
 
 export default function CallScreen({ rtc }) {
   const {
@@ -42,7 +43,7 @@ export default function CallScreen({ rtc }) {
   const landscape = width > height;
   const shortSide = Math.min(width, height);
 
-  const buttonCount = isVideo ? 5 : 3;
+  const buttonCount = (isVideo ? 5 : 3) + (connected ? 1 : 0);
   const gap = clamp(Math.round(width * 0.035), 8, 24);
 
   const buttonSize = clamp(
@@ -61,6 +62,13 @@ export default function CallScreen({ rtc }) {
 
   // Swap local and remote video positions.
   const [isLocalMain, setIsLocalMain] = useState(false);
+
+  // The back camera must not be mirrored.
+  const [isFrontCamera, setIsFrontCamera] = useState(true);
+  const flipCamera = () => {
+    switchCamera();
+    setIsFrontCamera((front) => !front);
+  };
 
   // Prevent back navigation underneath an active call.
   useEffect(() => {
@@ -183,7 +191,7 @@ export default function CallScreen({ rtc }) {
           streamURL={mainStream.toURL()}
           style={StyleSheet.absoluteFill}
           objectFit="cover"
-          mirror={mainIsLocal}
+          mirror={mainIsLocal && isFrontCamera}
           zOrder={0}
         />
       )}
@@ -259,7 +267,7 @@ export default function CallScreen({ rtc }) {
             streamURL={pipStream.toURL()}
             style={styles.fill}
             objectFit="cover"
-            mirror={pipIsLocal}
+            mirror={pipIsLocal && isFrontCamera}
             zOrder={1}
           />
         </View>
@@ -297,11 +305,17 @@ export default function CallScreen({ rtc }) {
               })}
 
             {isVideo &&
-              button("camera-reverse", switchCamera, {
+              button("camera-reverse", flipCamera, {
+                active: !isFrontCamera,
                 label: "Switch camera",
               })}
           </>
         )}
+
+        {connected &&
+          button("person-add", () => addPeople(isVideo ? "video" : "audio", Number(peer?.id)), {
+            label: "Add people",
+          })}
 
         {/* End call */}
         {button("call", () => endCall(), {
