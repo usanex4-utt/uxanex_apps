@@ -213,6 +213,10 @@ export function useCallSignaling({
           throw new Error("Peer connection unavailable");
         }
 
+        // Ignore a duplicate offer while the first is still being answered.
+        if (pc.answering || pc.signalingState !== "stable") return;
+        pc.answering = true;
+
         await pc.setRemoteDescription(new RTCSessionDescription(payload.offer));
 
         await flushPendingCandidates(pc);
@@ -235,6 +239,8 @@ export function useCallSignaling({
         setError(getErrorMessage(err, "Could not answer call"));
 
         endCallRef.current?.(true);
+      } finally {
+        if (pcRef.current) pcRef.current.answering = false;
       }
     };
 
@@ -253,6 +259,9 @@ export function useCallSignaling({
         const pc = pcRef.current;
 
         if (!pc) return;
+
+        // A repeated answer is ignored.
+        if (pc.signalingState !== "have-local-offer") return;
 
         await pc.setRemoteDescription(new RTCSessionDescription(payload.answer));
 

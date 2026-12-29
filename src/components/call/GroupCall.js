@@ -8,7 +8,7 @@ import { selectAllConnections } from "../../store/selectors";
 import { ICE_SERVERS } from "../../lib/webrtc/webrtcConfig";
 
 const OPEN = "group:open";
-const Btn = ({ icon, onPress, color = "#ffffff1f", size = 46 }) => (
+const Btn = ({ icon, onPress, color = "#ffffff1f", size = 42 }) => (
   <Pressable onPress={onPress} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color }} className="items-center justify-center active:opacity-70">
     <Ionicons name={icon} size={size * 0.45} color="#fff" />
   </Pressable>
@@ -144,6 +144,9 @@ export default function GroupCall({ socket, busy }) {
           else queue.push(data.candidate);
           return;
         }
+        const expected = data.sdp.type === "offer" ? "stable" : "have-local-offer";
+        if (pc.answering || pc.signalingState !== expected) return;
+        pc.answering = true;
         await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
         for (const c of queue.splice(0)) await pc.addIceCandidate(new RTCIceCandidate(c));
         if (data.sdp.type === "offer") {
@@ -152,6 +155,7 @@ export default function GroupCall({ socket, busy }) {
           signal(from, { sdp: answer });
         }
       } catch (e) { console.warn("[group]", e.message); }
+      finally { const pc = pcs.current.get(from); if (pc && !data.candidate) pc.answering = false; }
     };
     socket.on("group:incoming", onInvite);
     socket.on("group:signal", onSignal);

@@ -47,8 +47,8 @@ export default function CallScreen({ rtc }) {
 
   const buttonSize = clamp(
     Math.floor((Math.min(width, 520) - 32 - gap * (buttonCount - 1)) / buttonCount),
-    40,
-    64,
+    38,
+    46,
   );
 
   const iconSize = Math.round(buttonSize * 0.42);
