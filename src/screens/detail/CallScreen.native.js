@@ -152,7 +152,7 @@ export default function CallScreen({ rtc }) {
       hitSlop={6}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={({ pressed }) => [
+      style={[
         styles.button,
         {
           width: buttonSize,
@@ -164,7 +164,6 @@ export default function CallScreen({ rtc }) {
             ? { backgroundColor: activeBackgroundColor }
             : styles.buttonActive),
         danger && styles.buttonDanger,
-        pressed && styles.pressed,
       ]}
     >
       <Ionicons

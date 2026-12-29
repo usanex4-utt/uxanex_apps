@@ -139,14 +139,13 @@ export default function CameraSettingsScreen({ navigation }) {
             hitSlop={12}
             accessibilityRole="button"
             accessibilityLabel="Go back"
-            style={({ pressed }) => ({
+            style={{
               width: 40,
               height: 40,
               marginLeft: -8, // optically aligns the arrow with the cards
               alignItems: "center",
               justifyContent: "center",
-              opacity: pressed ? 0.6 : 1,
-            })}
+            }}
           >
             <Ionicons
               name={Platform.OS === "ios" ? "chevron-back" : "arrow-back"}

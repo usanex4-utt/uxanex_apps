@@ -75,6 +75,8 @@ export default function Navigation() {
   }, []);
 
   const completeOnboarding = async () => {
+    // Pehle andar le jao; flag save hone ka wait mat karo.
+    setOnboardingDone(true);
     try {
       if (Platform.OS === "web") {
         window.localStorage.setItem("utanexa_onboarding_complete", "yes");
@@ -82,7 +84,6 @@ export default function Navigation() {
         await SecureStore.setItemAsync("utanexa_onboarding_complete", "yes");
       }
     } catch (error) {}
-    setOnboardingDone(true);
   };
 
   // =====================================================

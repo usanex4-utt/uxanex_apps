@@ -90,6 +90,12 @@ export default function OnboardingScreen({ onComplete }) {
   useEffect(() => {
     if (paused) return undefined;
 
+    // Last slide par ruk jao, taaki "Get Started" button badle nahi.
+    if (index === SLIDES.length - 1) {
+      progress.setValue(1);
+      return undefined;
+    }
+
     progress.setValue(0);
 
     const anim = Animated.timing(progress, {
@@ -101,7 +107,7 @@ export default function OnboardingScreen({ onComplete }) {
 
     anim.start(({ finished }) => {
       if (finished) {
-        goTo((indexRef.current + 1) % SLIDES.length);
+        goTo(indexRef.current + 1);
       }
     });
 
@@ -171,9 +177,9 @@ export default function OnboardingScreen({ onComplete }) {
             onPress={handleSkip}
             disabled={isLast}
             hitSlop={12}
-            style={({ pressed }) => [
+            style={[
               tw`px-4 py-2 rounded-full border border-white/10 bg-white/5`,
-              { opacity: isLast ? 0 : pressed ? 0.6 : 1 },
+              { opacity: isLast ? 0 : 1 },
             ]}
           >
             <Text style={tw`text-gray-300 text-[13px] font-semibold`}>Skip</Text>
@@ -279,11 +285,10 @@ export default function OnboardingScreen({ onComplete }) {
           {/* GRADIENT BUTTON */}
           <Pressable
             onPress={handlePrimary}
-            style={({ pressed }) => [
+            style={[
               tw`w-full rounded-full overflow-hidden`,
               {
                 height: compactScreen ? 50 : 56,
-                transform: [{ scale: pressed ? 0.98 : 1 }],
                 shadowColor: "transparent",
                 shadowOpacity: 0,
                 shadowRadius: 0,

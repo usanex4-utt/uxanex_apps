@@ -46,13 +46,13 @@ export function BootErrorScreen({ onRetry }) {
 
       <Pressable
         onPress={onRetry}
-        style={({ pressed }) => ({
+        style={{
           marginTop: 24,
           paddingHorizontal: 32,
           paddingVertical: 13,
-          backgroundColor: pressed ? "#145dcc" : "#247cff",
+          backgroundColor: "#247cff",
           borderRadius: 12,
-        })}
+        }}
       >
         <Text
           style={{
