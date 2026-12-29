@@ -1,5 +1,6 @@
-import { useCallback, useRef, useState, useEffect } from "react";
-import { Animated, PanResponder, Alert } from "react-native";
+import { useCallback, useRef, useState, useEffect, useMemo } from "react";
+import { Animated, PanResponder, Alert, BackHandler, Platform } from "react-native";
+import { Gesture } from "react-native-gesture-handler";
 import * as ImagePicker from "expo-image-picker";
 import { useFocusEffect } from "@react-navigation/native";
 import { fetchConnections, hydrateConnections } from "../../../store/slices/connectionsSlice";
@@ -87,6 +88,60 @@ export function useCameraVisible({
     [cameraSwipeProgress, cameraWidth],
   );
 
+  const beginSwipe = useCallback(
+    (dx) => {
+      cameraSwipeProgress.stopAnimation();
+      // Jo thoda move ho chuka hai wahi se start, koi jump nahi
+      cameraSwipeProgress.setValue(Math.max(0, dx));
+      if (!cameraOpenRef.current) {
+        cameraOpenRef.current = true;
+        setCameraVisible(true);
+      }
+    },
+    [cameraSwipeProgress],
+  );
+
+  // Finger ke saath 1:1 follow
+  const moveSwipe = useCallback(
+    (dx) => {
+      cameraSwipeProgress.setValue(Math.max(0, Math.min(cameraWidthRef.current, dx)));
+    },
+    [cameraSwipeProgress],
+  );
+
+  // velocity: points per millisecond (PanResponder unit)
+  const endSwipe = useCallback(
+    (dx, velocity) => {
+      // Kam distance ya halka flick bhi enough hai
+      const width = cameraWidthRef.current;
+      const open = dx > width * 0.15 || velocity > 0.35;
+
+      Animated.spring(cameraSwipeProgress, {
+        toValue: open ? width : 0,
+        ...FAST_SPRING,
+        velocity,
+      }).start(({ finished }) => {
+        if (finished && !open) {
+          cameraOpenRef.current = false;
+          setCameraVisible(false);
+        }
+      });
+    },
+    [cameraSwipeProgress],
+  );
+
+  const cancelSwipe = useCallback(() => {
+    Animated.timing(cameraSwipeProgress, {
+      toValue: 0,
+      duration: 120,
+      useNativeDriver: true,
+    }).start(() => {
+      cameraOpenRef.current = false;
+      setCameraVisible(false);
+    });
+  }, [cameraSwipeProgress]);
+
+  // Web / iOS
   const cameraSwipe = useRef(
     PanResponder.create({
       // Left edge se 2px bhi right drag ho to turant capture
@@ -96,50 +151,44 @@ export function useCameraVisible({
       // Tab pager ya koi aur gesture chheen na sake
       onPanResponderTerminationRequest: () => false,
 
-      onPanResponderGrant: (_, gesture) => {
-        cameraSwipeProgress.stopAnimation();
-        // Jo thoda move ho chuka hai wahi se start, koi jump nahi
-        cameraSwipeProgress.setValue(Math.max(0, gesture.dx));
-        if (!cameraOpenRef.current) {
-          cameraOpenRef.current = true;
-          setCameraVisible(true);
-        }
-      },
-
-      // Finger ke saath 1:1 follow
-      onPanResponderMove: (_, gesture) => {
-        cameraSwipeProgress.setValue(Math.max(0, Math.min(cameraWidthRef.current, gesture.dx)));
-      },
-
-      onPanResponderRelease: (_, gesture) => {
-        // Kam distance ya halka flick bhi enough hai
-        const width = cameraWidthRef.current;
-        const open = gesture.dx > width * 0.15 || gesture.vx > 0.35;
-
-        Animated.spring(cameraSwipeProgress, {
-          toValue: open ? width : 0,
-          ...FAST_SPRING,
-          velocity: gesture.vx,
-        }).start(({ finished }) => {
-          if (finished && !open) {
-            cameraOpenRef.current = false;
-            setCameraVisible(false);
-          }
-        });
-      },
-
-      onPanResponderTerminate: () => {
-        Animated.timing(cameraSwipeProgress, {
-          toValue: 0,
-          duration: 120,
-          useNativeDriver: true,
-        }).start(() => {
-          cameraOpenRef.current = false;
-          setCameraVisible(false);
-        });
-      },
+      onPanResponderGrant: (_, gesture) => beginSwipe(gesture.dx),
+      onPanResponderMove: (_, gesture) => moveSwipe(gesture.dx),
+      onPanResponderRelease: (_, gesture) => endSwipe(gesture.dx, gesture.vx),
+      onPanResponderTerminate: cancelSwipe,
     }),
   ).current;
+
+  // Android: the screen edge belongs to the system back gesture and the native
+  // tab pager steals JS touches, so a right swipe anywhere on Home is handled by
+  // gesture-handler. It activates before the pager; left swipes still go to Reels.
+  const androidCameraSwipe = useMemo(
+    () =>
+      Gesture.Pan()
+        .enabled(Platform.OS === "android")
+        .activeOffsetX(12)
+        .failOffsetX(-10)
+        .failOffsetY([-12, 12])
+        .runOnJS(true)
+        .onStart((event) => beginSwipe(event.translationX))
+        .onUpdate((event) => moveSwipe(event.translationX))
+        .onEnd((event, success) => {
+          if (success) endSwipe(event.translationX, event.velocityX / 1000);
+          else cancelSwipe();
+        }),
+    [beginSwipe, moveSwipe, endSwipe, cancelSwipe],
+  );
+
+  // Android back (button or edge swipe) closes the camera, not the app.
+  useFocusEffect(
+    useCallback(() => {
+      if (!cameraVisible) return undefined;
+      const back = BackHandler.addEventListener("hardwareBackPress", () => {
+        closeCamera();
+        return true;
+      });
+      return () => back.remove();
+    }, [cameraVisible, closeCamera]),
+  );
 
   const toggleConnectionSelection = useCallback((item) => {
     const id = String(item?.user_id ?? item?.id ?? "");
@@ -268,6 +317,7 @@ export function useCameraVisible({
     openReactionNotification,
     homeSwipeX,
     cameraSwipe,
+    androidCameraSwipe,
     loadMore,
     toggleConnectionSelection,
     closeMomentSheet,

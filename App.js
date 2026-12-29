@@ -11,6 +11,7 @@ import { useEffect } from "react";
 import { Platform } from "react-native";
 
 import { StatusBar } from "expo-status-bar";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Provider } from "react-redux";
 
@@ -46,17 +47,19 @@ export default function App() {
   }, []);
 
   return (
-    <Provider store={store}>
-      <SafeAreaProvider>
-        <AuthProvider>
-          <CallProvider>
-            <NotificationProvider>
-              <StatusBar style="light" backgroundColor="#05070b" translucent={false} animated />
-              <Navigation />
-            </NotificationProvider>
-          </CallProvider>
-        </AuthProvider>
-      </SafeAreaProvider>
-    </Provider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <Provider store={store}>
+        <SafeAreaProvider>
+          <AuthProvider>
+            <CallProvider>
+              <NotificationProvider>
+                <StatusBar style="light" backgroundColor="#05070b" translucent={false} animated />
+                <Navigation />
+              </NotificationProvider>
+            </CallProvider>
+          </AuthProvider>
+        </SafeAreaProvider>
+      </Provider>
+    </GestureHandlerRootView>
   );
 }

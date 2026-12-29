@@ -16,6 +16,7 @@ import MomentRing from "./MomentRing";
 import MomentViewer from "./MomentViewer";
 import { Avatar } from "../ui";
 import MomentSkeleton from "./MomentSkeleton";
+import { HorizontalScrollGuard } from "../../screens/main/homeScreen/SwipeGuards";
 
 export default function MomentStrip({ onCreate, refreshKey }) {
   const dispatch = useDispatch();
@@ -133,69 +134,71 @@ export default function MomentStrip({ onCreate, refreshKey }) {
           </View>
 
           {/* Horizontal moments list */}
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{
-              paddingHorizontal: 16,
-              gap: 16,
-            }}
-          >
-            {/* My Moment */}
-            {myGroup ? (
-              <MomentRing group={myGroup} onPress={() => openGroup(myGroup)} onAdd={onCreate} />
-            ) : (
-              <Pressable
-                onPress={onCreate}
-                style={{ alignItems: "center" }}
-                className="active:opacity-80"
-              >
-                <View
-                  style={{
-                    width: 74,
-                    height: 74,
-                    borderRadius: 37,
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
+          <HorizontalScrollGuard>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{
+                paddingHorizontal: 16,
+                gap: 16,
+              }}
+            >
+              {/* My Moment */}
+              {myGroup ? (
+                <MomentRing group={myGroup} onPress={() => openGroup(myGroup)} onAdd={onCreate} />
+              ) : (
+                <Pressable
+                  onPress={onCreate}
+                  style={{ alignItems: "center" }}
+                  className="active:opacity-80"
                 >
-                  <Avatar uri={user?.profile_photo} name={user?.name || user?.username} size={64} />
-
                   <View
                     style={{
-                      position: "absolute",
-                      right: -2,
-                      bottom: -2,
-                      width: 25,
-                      height: 25,
-                      borderRadius: 13,
-                      backgroundColor: "#247cff",
+                      width: 74,
+                      height: 74,
+                      borderRadius: 37,
                       alignItems: "center",
                       justifyContent: "center",
-                      borderWidth: 2,
-                      borderColor: "#05070b",
                     }}
                   >
-                    <Ionicons name="add" size={19} color="#fff" />
+                    <Avatar uri={user?.profile_photo} name={user?.name || user?.username} size={64} />
+
+                    <View
+                      style={{
+                        position: "absolute",
+                        right: -2,
+                        bottom: -2,
+                        width: 25,
+                        height: 25,
+                        borderRadius: 13,
+                        backgroundColor: "#247cff",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        borderWidth: 2,
+                        borderColor: "#05070b",
+                      }}
+                    >
+                      <Ionicons name="add" size={19} color="#fff" />
+                    </View>
                   </View>
-                </View>
 
-                <Text className="text-[#8bb8ff] text-[11px] mt-1 font-semibold">Add Moment</Text>
-              </Pressable>
-            )}
+                  <Text className="text-[#8bb8ff] text-[11px] mt-1 font-semibold">Add Moment</Text>
+                </Pressable>
+              )}
 
-            {/* Other users' moments */}
-            {others.map((group) => (
-              <MomentRing key={group.user_id} group={group} onPress={() => openGroup(group)} />
-            ))}
+              {/* Other users' moments */}
+              {others.map((group) => (
+                <MomentRing key={group.user_id} group={group} onPress={() => openGroup(group)} />
+              ))}
 
-            {/* Empty state */}
-            {!myGroup && others.length === 0 && (
-              <Text className="text-[#71809a] text-[12px] py-6 pr-4">
-                No moments yet from your network.
-              </Text>
-            )}
-          </ScrollView>
+              {/* Empty state */}
+              {!myGroup && others.length === 0 && (
+                <Text className="text-[#71809a] text-[12px] py-6 pr-4">
+                  No moments yet from your network.
+                </Text>
+              )}
+            </ScrollView>
+          </HorizontalScrollGuard>
         </>
       )}
 

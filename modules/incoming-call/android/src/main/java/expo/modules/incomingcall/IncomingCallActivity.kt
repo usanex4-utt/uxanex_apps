@@ -15,6 +15,7 @@ import android.os.Looper
 import android.view.Gravity
 import android.view.WindowManager
 import android.widget.Button
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
@@ -95,6 +96,8 @@ class IncomingCallActivity : Activity() {
       setBackgroundColor(Color.parseColor("#05070b"))
       setPadding(dp(16), dp(32), dp(16), dp(48))
     }
+    val logo = ImageView(this).apply { setImageResource(R.drawable.utanexa_logo) }
+    root.addView(logo, LinearLayout.LayoutParams(dp(96), dp(96)).apply { bottomMargin = dp(16) })
     root.addView(label(data.getString("caller_name") ?: "Unknown", 30f, Color.WHITE))
     root.addView(label(if (video) "Incoming video call" else "Incoming voice call", 16f, Color.parseColor("#9aa7bb")))
     // Flexible spacer keeps the buttons at the bottom on any screen size.
