@@ -102,10 +102,10 @@ function ReelItem(props) {
   const isActive = index === active;
   const isVisible = isActive && focused;
 
-  // Keep the active Reel and the next two Reels mounted so expo-av can
-  // prepare their media before the user swipes forward. Avoid loading
-  // previous Reels to limit concurrent native video players.
-  const shouldLoadVideo = index >= active && index <= active + 2;
+  // Keep only the active Reel and the immediate next Reel loaded.
+  // Loading several full videos at once can saturate mobile bandwidth and
+  // native decoders, delaying the currently playing Reel.
+  const shouldLoadVideo = index >= active && index <= active + 1;
 
   // CONTAINER HEIGHT
   const containerHeight = h > 0 ? h : 546;
