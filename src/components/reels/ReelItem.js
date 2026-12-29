@@ -102,7 +102,10 @@ function ReelItem(props) {
   const isActive = index === active;
   const isVisible = isActive && focused;
 
-  const shouldLoadVideo = index >= active - 1 && index <= active + 1;
+  // Keep the active Reel and the next two Reels mounted so expo-av can
+  // prepare their media before the user swipes forward. Avoid loading
+  // previous Reels to limit concurrent native video players.
+  const shouldLoadVideo = index >= active && index <= active + 2;
 
   // CONTAINER HEIGHT
   const containerHeight = h > 0 ? h : 546;
