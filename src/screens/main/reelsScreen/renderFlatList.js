@@ -52,9 +52,11 @@ export function renderFlatList({
           feed.fetchPage(false);
         }
       }}
-      windowSize={5}
-      initialNumToRender={2}
-      maxToRenderPerBatch={2}
+      // Render ahead so the next two Reel players can buffer before a swipe.
+      windowSize={7}
+      initialNumToRender={3}
+      maxToRenderPerBatch={3}
+      updateCellsBatchingPeriod={50}
       removeClippedSubviews={false}
       onScrollToIndexFailed={(info) => {
         playback.listRef.current?.scrollToOffset({
