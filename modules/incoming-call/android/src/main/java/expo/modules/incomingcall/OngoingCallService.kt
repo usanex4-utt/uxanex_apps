@@ -25,7 +25,7 @@ class OngoingCallService : Service() {
     }
     val launch = packageManager.getLaunchIntentForPackage(packageName) ?: Intent()
     val notification = NotificationCompat.Builder(this, "ongoing_call")
-      .setSmallIcon(applicationInfo.icon)
+      .withBrand(this)
       .setContentTitle(if (video) "Video call in progress" else "Voice call in progress")
       .setContentText("Tap to return to the call")
       .setCategory(NotificationCompat.CATEGORY_CALL)

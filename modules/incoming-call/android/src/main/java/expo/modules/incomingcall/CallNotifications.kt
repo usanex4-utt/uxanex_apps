@@ -59,6 +59,17 @@ object CallNotifications {
 
     val p = prefs(context)
 
+    // Saved before the duplicate check below: the app can show this call first,
+    // without these fields, and the push that carries them arrives second.
+    if (!data["decline_url"].isNullOrEmpty()) {
+      p.edit()
+        .putString("decline_call_id", callId)
+        .putString("decline_url", data["decline_url"])
+        .putString("decline_token", data["decline_token"])
+        .putString("decline_callee_id", data["callee_id"])
+        .apply()
+    }
+
     if (p.getString("accept_call_id", null) == callId) return
 
     if (
@@ -105,7 +116,7 @@ object CallNotifications {
     val video = data["call_type"] == "video"
 
     val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-      .setSmallIcon(context.applicationInfo.icon)
+      .withBrand(context)
       .setContentTitle(data["caller_name"] ?: "Incoming call")
       .setContentText(
         if (video) "Incoming video call" else "Incoming voice call"
@@ -128,6 +139,19 @@ object CallNotifications {
       notification.flags or Notification.FLAG_INSISTENT
 
     manager(context).notify(NOTIFICATION_ID, notification)
+  }
+
+  /** Adds the server decline details saved from the push, if the buttons lack them. */
+  fun withDeclineDetails(context: Context, data: Bundle): Bundle {
+    val p = prefs(context)
+    if (!data.getString("decline_url").isNullOrEmpty()) return data
+    if (p.getString("decline_call_id", null) != data.getString("call_id")) return data
+
+    return Bundle(data).apply {
+      putString("decline_url", p.getString("decline_url", null))
+      putString("decline_token", p.getString("decline_token", null))
+      putString("callee_id", p.getString("decline_callee_id", null))
+    }
   }
 
   /** Cancels the notification for the matching call. */

@@ -40,7 +40,7 @@ object MessageNotifications {
     }
 
     val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-      .setSmallIcon(context.applicationInfo.icon)
+      .withBrand(context)
       .setContentTitle(data["title"] ?: "UtaNexa")
       .setContentText(body)
       .setStyle(NotificationCompat.BigTextStyle().bigText(body))

@@ -11,7 +11,8 @@ import kotlin.concurrent.thread
 
 class CallDeclineReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
-    val data = intent.getBundleExtra(CallNotifications.EXTRA_DATA) ?: return
+    val extras = intent.getBundleExtra(CallNotifications.EXTRA_DATA) ?: return
+    val data = CallNotifications.withDeclineDetails(context, extras)
     CallNotifications.cancel(context, data.getString("call_id") ?: "")
 
     val url = data.getString("decline_url")
