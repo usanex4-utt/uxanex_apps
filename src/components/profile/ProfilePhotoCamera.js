@@ -25,6 +25,12 @@ export default function ProfilePhotoCamera({ visible, onClose, onCapture }) {
     onClose?.();
   };
 
+  const switchCamera = () => {
+    if (busy) return;
+    setReady(false);
+    setFacing((value) => (value === "back" ? "front" : "back"));
+  };
+
   const capture = async () => {
     if (!ready || busy || !cameraRef.current) return;
     setBusy(true);
@@ -55,7 +61,7 @@ export default function ProfilePhotoCamera({ visible, onClose, onCapture }) {
             <Ionicons name="close" size={25} color="#FFFFFF" />
           </Pressable>
           <Text style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "700" }}>Take profile photo</Text>
-          <Pressable onPress={() => setFacing((value) => value === "back" ? "front" : "back")} disabled={busy} hitSlop={12} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: "#202226", alignItems: "center", justifyContent: "center" }}>
+          <Pressable onPress={switchCamera} disabled={busy} hitSlop={12} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: "#202226", alignItems: "center", justifyContent: "center" }}>
             <Ionicons name="camera-reverse-outline" size={24} color="#FFFFFF" />
           </Pressable>
         </View>
@@ -63,6 +69,7 @@ export default function ProfilePhotoCamera({ visible, onClose, onCapture }) {
         {permission?.granted ? (
           <View style={{ width: frameSize, height: frameSize, borderRadius: 18, overflow: "hidden", borderWidth: 2, borderColor: "#FFFFFF", backgroundColor: "#17191D" }}>
             <CameraView
+              key={facing}
               ref={cameraRef}
               style={{ width: "100%", height: "100%" }}
               facing={facing}
