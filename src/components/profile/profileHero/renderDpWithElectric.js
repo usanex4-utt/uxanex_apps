@@ -99,16 +99,6 @@ export function renderDpWithElectric({
         )}
       </View>
 
-      {/* Camera button */}
-
-      {isMe && (
-        <View
-          className="absolute bottom-1 w-8 h-8 rounded-full bg-brand items-center justify-center border-[3px] border-[#050b18]"
-          style={{ right: 22 }}
-        >
-          <Ionicons name="camera" size={14} color="#fff" />
-        </View>
-      )}
     </Pressable>
   );
 }
