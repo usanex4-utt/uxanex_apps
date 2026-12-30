@@ -106,7 +106,7 @@ export function renderDpWithElectric({
           accessibilityLabel="Add profile picture"
           hitSlop={8}
           className="absolute items-center justify-center rounded-full bg-[#17191D] border-2 border-white"
-          style={{ width: 29, height: 29, right: 17, bottom: 2, zIndex: 3 }}
+          style={{ width: 29, height: 29, right: 28, bottom: 1, zIndex: 3 }}
         >
           <Ionicons name="add" size={19} color="#FFFFFF" />
         </Pressable>
