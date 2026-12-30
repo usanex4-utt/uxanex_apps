@@ -300,26 +300,6 @@ export default function EditProfileModal({
             <BlurView intensity={65} tint="dark" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
             <Pressable onPress={() => setPhotoPreviewOpen(false)} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.42)" }} />
             <View style={{ width: "90%", maxWidth: 390, alignItems: "center" }}>
-              <Text
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.5}
-                style={{
-                  width: 300,
-                  maxWidth: "100%",
-                  color: "#FFFFFF",
-                  fontSize: 30,
-                  fontFamily: Platform.OS === "android" ? "sans-serif-condensed" : "Arial",
-                  fontWeight: "300",
-                  letterSpacing: 0.7,
-                  textAlign: "center",
-                  textTransform: "uppercase",
-                  includeFontPadding: false,
-                  marginBottom: 14,
-                }}
-              >
-                @{u?.username || "username"}
-              </Text>
               <Pressable onPress={() => setPhotoPreviewOpen(false)} style={{ width: 300, height: 300, maxWidth: "100%", borderRadius: 18, overflow: "hidden", borderWidth: 1.5, borderColor: "rgba(255,255,255,0.75)", backgroundColor: "#101216", alignItems: "center", justifyContent: "center" }}>
                 {profilePhotoUri ? (
                   <Image source={{ uri: profilePhotoUri }} resizeMode="cover" style={{ width: "100%", height: "100%" }} />
