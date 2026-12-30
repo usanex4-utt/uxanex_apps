@@ -223,8 +223,9 @@ export const ProfileHero = ({
       </Modal>
 
       <Modal visible={confirmDeleteOpen} transparent animationType="fade" onRequestClose={() => !deletingPhoto && setConfirmDeleteOpen(false)}>
-        <View style={{ flex: 1, justifyContent: "center", paddingHorizontal: 24, backgroundColor: "rgba(0,0,0,0.72)" }}>
-          <View style={{ backgroundColor: "#17191D", borderRadius: 20, borderWidth: 1, borderColor: "rgba(255,255,255,0.20)", padding: 20 }}>
+        <View style={{ flex: 1, justifyContent: "center", alignItems: "center", paddingHorizontal: 24, backgroundColor: "rgba(0,0,0,0.62)" }}>
+          <Pressable onPress={() => { if (!deletingPhoto) setConfirmDeleteOpen(false); }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+          <View style={{ width: "100%", maxWidth: 340, backgroundColor: "#17191D", borderRadius: 20, borderWidth: 1, borderColor: "rgba(255,255,255,0.20)", padding: 18 }}>
             <Text style={{ color: "#FFFFFF", fontSize: 19, fontWeight: "800", textAlign: "center" }}>Delete Profile Picture?</Text>
             <Text style={{ color: "#B8B8B8", fontSize: 14, lineHeight: 20, textAlign: "center", marginTop: 10, marginBottom: 20 }}>Are you sure you want to delete your profile picture?</Text>
             <View style={{ flexDirection: "row", gap: 10 }}>
