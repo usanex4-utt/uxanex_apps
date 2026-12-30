@@ -55,6 +55,7 @@ export default function EditProfileModal({
   saving,
   onSave,
   onChangePhoto,
+  onTakePhoto,
   onDeletePhoto,
   u,
   navigation,
@@ -63,6 +64,7 @@ export default function EditProfileModal({
   const [photoPreviewOpen, setPhotoPreviewOpen] = useState(false);
   const [deletingPhoto, setDeletingPhoto] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [photoSourceOpen, setPhotoSourceOpen] = useState(false);
   const [statePickerOpen, setStatePickerOpen] = useState(false);
   const [stateSearch, setStateSearch] = useState("");
   const [genderPickerOpen, setGenderPickerOpen] = useState(false);
@@ -279,11 +281,11 @@ export default function EditProfileModal({
                   )}
                 </Pressable>
                 <Pressable
-                  onPress={onChangePhoto}
+                  onPress={() => setPhotoSourceOpen(true)}
                   disabled={saving}
                   hitSlop={8}
                   accessibilityRole="button"
-                  accessibilityLabel="Change profile picture"
+                  accessibilityLabel="Choose profile picture source"
                   style={{
                     position: "absolute",
                     right: 2,
@@ -527,6 +529,65 @@ export default function EditProfileModal({
                 </Pressable>
               </View>
             </View>
+            {photoSourceOpen ? (
+              <View
+                style={{
+                  position: "absolute",
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  zIndex: 8,
+                  backgroundColor: "rgba(0,0,0,0.62)",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  paddingHorizontal: 24,
+                }}
+              >
+                <Pressable
+                  onPress={() => setPhotoSourceOpen(false)}
+                  style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
+                />
+                <View
+                  style={{
+                    width: "100%",
+                    maxWidth: 340,
+                    borderRadius: 20,
+                    padding: 18,
+                    backgroundColor: "#17191D",
+                    borderWidth: 1,
+                    borderColor: "rgba(255,255,255,0.20)",
+                  }}
+                >
+                  <Text style={{ color: "#FFFFFF", fontSize: 18, fontWeight: "800", textAlign: "center", marginBottom: 14 }}>
+                    Profile Picture
+                  </Text>
+                  <Pressable
+                    onPress={() => { setPhotoSourceOpen(false); onChangePhoto?.(); }}
+                    disabled={saving}
+                    style={{ minHeight: 50, flexDirection: "row", alignItems: "center", paddingHorizontal: 8 }}
+                  >
+                    <Ionicons name="images-outline" size={22} color="#FFFFFF" />
+                    <Text style={{ color: "#FFFFFF", fontSize: 15, fontWeight: "600", marginLeft: 12 }}>Choose from gallery</Text>
+                  </Pressable>
+                  <View style={{ height: 1, backgroundColor: "rgba(255,255,255,0.14)" }} />
+                  <Pressable
+                    onPress={() => { setPhotoSourceOpen(false); onTakePhoto?.(); }}
+                    disabled={saving}
+                    style={{ minHeight: 50, flexDirection: "row", alignItems: "center", paddingHorizontal: 8 }}
+                  >
+                    <Ionicons name="camera-outline" size={22} color="#FFFFFF" />
+                    <Text style={{ color: "#FFFFFF", fontSize: 15, fontWeight: "600", marginLeft: 12 }}>Take camera</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => setPhotoSourceOpen(false)}
+                    style={{ minHeight: 44, alignItems: "center", justifyContent: "center", marginTop: 4 }}
+                  >
+                    <Text style={{ color: "#B8B8B8", fontSize: 14, fontWeight: "700" }}>Cancel</Text>
+                  </Pressable>
+                </View>
+              </View>
+            ) : null}
             {confirmDeleteOpen ? (
               <View
                 style={{
