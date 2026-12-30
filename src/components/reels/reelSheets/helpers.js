@@ -58,7 +58,7 @@ export const timeAgo = (value) => {
 // ============================================
 export const SHEET_MAX_W = "w-full max-w-[560px] self-center";
 
-export const SheetShell = ({ visible, onClose, panelClassName = "", children }) => (
+export const SheetShell = ({ visible, onClose, panelClassName = "", backdropClassName = "bg-black/60", children }) => (
   <Modal
     visible={visible}
     transparent
@@ -73,7 +73,7 @@ export const SheetShell = ({ visible, onClose, panelClassName = "", children }) 
       "landscape-right",
     ]}
   >
-    <Pressable className="flex-1 bg-black/60 justify-end" onPress={onClose}>
+    <Pressable className={`flex-1 ${backdropClassName} justify-end`} onPress={onClose}>
       <Pressable
         className={`${SHEET_MAX_W} border-t border-white/10 rounded-t-[24px] sm:rounded-t-[28px] ${panelClassName}`}
         onPress={() => {}}
