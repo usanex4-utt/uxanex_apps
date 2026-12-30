@@ -579,12 +579,6 @@ export default function EditProfileModal({
                     <Ionicons name="camera-outline" size={22} color="#FFFFFF" />
                     <Text style={{ color: "#FFFFFF", fontSize: 15, fontWeight: "600", marginLeft: 12 }}>Take camera</Text>
                   </Pressable>
-                  <Pressable
-                    onPress={() => setPhotoSourceOpen(false)}
-                    style={{ minHeight: 44, alignItems: "center", justifyContent: "center", marginTop: 4 }}
-                  >
-                    <Text style={{ color: "#B8B8B8", fontSize: 14, fontWeight: "700" }}>Cancel</Text>
-                  </Pressable>
                 </View>
               </View>
             ) : null}
