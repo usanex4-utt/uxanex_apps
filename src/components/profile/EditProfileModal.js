@@ -61,6 +61,7 @@ export default function EditProfileModal({
   const [photoPreviewOpen, setPhotoPreviewOpen] = useState(false);
   const [statePickerOpen, setStatePickerOpen] = useState(false);
   const [stateSearch, setStateSearch] = useState("");
+  const [genderPickerOpen, setGenderPickerOpen] = useState(false);
   const profilePhotoUri = u?.profile_photo ? absUrl(u.profile_photo) : null;
   const profileLink = u?.profile_url || u?.profile_link || (u?.username ? "https://uxanexapps.vercel.app/profile/" + u.username : "https://uxanexapps.vercel.app");
 
@@ -95,6 +96,27 @@ export default function EditProfileModal({
 
   const filteredStates = INDIA_STATES_AND_UTS.filter((item) =>
     item.toLowerCase().includes(stateSearch.trim().toLowerCase())
+  );
+
+  const GENDER_OPTIONS = ["Male", "Female", "Other", "Prefer not to say"];
+
+  const renderGenderField = () => (
+    <View style={{ marginBottom: 13 }}>
+      <Text style={{ color: WHITE, fontSize: 15, fontWeight: "700", marginBottom: 6 }}>Gender</Text>
+      <Pressable
+        onPress={() => setGenderPickerOpen(true)}
+        disabled={saving}
+        accessibilityRole="button"
+        accessibilityLabel="Select gender"
+        style={{ minHeight: 48, flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: LINE, borderRadius: 24, backgroundColor: BG, paddingHorizontal: 15 }}
+      >
+        <Ionicons name="person-outline" size={19} color={WHITE} />
+        <Text style={{ flex: 1, color: form?.gender ? WHITE : "#858585", fontSize: 15, marginLeft: 13 }}>
+          {form?.gender || "Select gender"}
+        </Text>
+        <Ionicons name="chevron-down" size={18} color={MUTED} />
+      </Pressable>
+    </View>
   );
 
   const renderLocationField = () => (
@@ -342,6 +364,7 @@ export default function EditProfileModal({
                 <View style={{ height: 1, backgroundColor: LINE, marginBottom: 16 }} />
                 {renderField(FIELDS[0])}
                 {renderLocationField()}
+                {renderGenderField()}
                 <View style={{ marginBottom: 13 }}>
                   <Text style={{ color: WHITE, fontSize: 15, fontWeight: "700", marginBottom: 6 }}>Username</Text>
                   <View style={{ minHeight: 48, flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: LINE, borderRadius: 24, paddingHorizontal: 15 }}>
@@ -362,6 +385,27 @@ export default function EditProfileModal({
             ) : null}
           </ScrollView>
         </KeyboardAvoidingView>
+
+        {genderPickerOpen ? (
+          <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 61, backgroundColor: "rgba(0,0,0,0.72)", justifyContent: "center", paddingHorizontal: 22 }}>
+            <Pressable onPress={() => setGenderPickerOpen(false)} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+            <View style={{ borderRadius: 20, backgroundColor: "#17191D", borderWidth: 1, borderColor: "rgba(255,255,255,0.24)", padding: 16 }}>
+              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
+                <Text style={{ color: WHITE, fontSize: 18, fontWeight: "800" }}>Select Gender</Text>
+                <Pressable onPress={() => setGenderPickerOpen(false)} hitSlop={10}><Ionicons name="close" size={24} color={WHITE} /></Pressable>
+              </View>
+              {GENDER_OPTIONS.map((item) => {
+                const selected = form?.gender === item;
+                return (
+                  <Pressable key={item} onPress={() => { update("gender", item); setGenderPickerOpen(false); }} style={{ minHeight: 48, paddingHorizontal: 10, borderRadius: 10, flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: selected ? "rgba(255,255,255,0.09)" : "transparent" }}>
+                    <Text style={{ color: WHITE, fontSize: 15, fontWeight: selected ? "700" : "400" }}>{item}</Text>
+                    {selected ? <Ionicons name="checkmark" size={20} color={WHITE} /> : null}
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+        ) : null}
 
         {statePickerOpen ? (
           <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 60, backgroundColor: "rgba(0,0,0,0.72)", justifyContent: "center", paddingHorizontal: 18, paddingVertical: 28 }}>
