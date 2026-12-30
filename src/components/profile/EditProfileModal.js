@@ -319,7 +319,7 @@ export default function EditProfileModal({
                   style={{ minHeight: 52, paddingHorizontal: 14, flexDirection: "row", alignItems: "center" }}
                 >
                   <Ionicons name="trash-outline" size={22} color="#FFFFFF" />
-                  <Text style={{ color: "#FFFFFF", fontSize: 15, fontWeight: "700", marginLeft: 13 }}>Delete Information</Text>
+                  <Text style={{ color: "#FFFFFF", fontSize: 15, fontWeight: "700", marginLeft: 13 }}>Delete</Text>
                 </Pressable>
                 <View style={{ height: 1, backgroundColor: "rgba(255,255,255,0.22)", marginHorizontal: 12 }} />
                 <Pressable
