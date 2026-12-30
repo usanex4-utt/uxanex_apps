@@ -291,9 +291,7 @@ export default function EditProfileModal({
                   {saving ? <ActivityIndicator color="#08090B" /> : <Text style={{ color: "#08090B", fontSize: 16, fontWeight: "800" }}>Save Changes</Text>}
                 </Pressable>
               </>
-            ) : (
-
-            )}
+            ) : null}
           </ScrollView>
         </KeyboardAvoidingView>
 
