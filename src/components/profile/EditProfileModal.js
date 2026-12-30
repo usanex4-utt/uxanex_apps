@@ -176,12 +176,10 @@ export default function EditProfileModal({
             showsVerticalScrollIndicator={false}
           >
             <View style={{ alignItems: "center", marginBottom: 18 }}>
-              <Pressable
-                onPress={() => setPhotoPreviewOpen(true)}
-                disabled={saving}
-                style={{ width: 150, height: 150, alignItems: "center", justifyContent: "center" }}
-              >
-                <View
+              <View style={{ width: 150, height: 150, alignItems: "center", justifyContent: "center" }}>
+                <Pressable
+                  onPress={() => setPhotoPreviewOpen(true)}
+                  disabled={saving}
                   style={{
                     width: 146,
                     height: 146,
@@ -202,9 +200,30 @@ export default function EditProfileModal({
                   ) : (
                     <Ionicons name="person" size={91} color={WHITE} />
                   )}
-                </View>
-
-              </Pressable>
+                </Pressable>
+                <Pressable
+                  onPress={onChangePhoto}
+                  disabled={saving}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel="Change profile picture"
+                  style={{
+                    position: "absolute",
+                    right: 2,
+                    bottom: 3,
+                    width: 31,
+                    height: 31,
+                    borderRadius: 16,
+                    backgroundColor: "#17191D",
+                    borderWidth: 1.5,
+                    borderColor: WHITE,
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <Ionicons name="camera-outline" size={16} color={WHITE} />
+                </Pressable>
+              </View>
 
               <Pressable
                 onPress={onChangePhoto}
