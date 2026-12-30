@@ -19,9 +19,7 @@ export function renderDpWithElectric({
       onPress={
         momentGroup?.moments?.length
           ? onMomentPress
-          : isMe
-            ? onChangePhoto
-            : () => setShowProfilePhoto(true)
+          : () => setShowProfilePhoto(true)
       }
       className="items-center justify-center active:opacity-90"
       style={{ width: 164, height: 112 }}
