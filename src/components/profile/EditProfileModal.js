@@ -255,14 +255,14 @@ export default function EditProfileModal({
             showsVerticalScrollIndicator={false}
           >
             <View style={{ alignItems: "center", marginBottom: 18 }}>
-              <View style={{ width: 150, height: 150, alignItems: "center", justifyContent: "center" }}>
+              <View style={{ width: 132, height: 132, alignItems: "center", justifyContent: "center" }}>
                 <Pressable
                   onPress={() => setPhotoPreviewOpen(true)}
                   disabled={saving}
                   style={{
-                    width: 146,
-                    height: 146,
-                    borderRadius: 73,
+                    width: 128,
+                    height: 128,
+                    borderRadius: 64,
                     borderWidth: 2,
                     borderColor: WHITE,
                     backgroundColor: "#101216",
