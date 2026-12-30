@@ -217,6 +217,7 @@ export function useLoad({
       website: x.website || "",
       instagram: x.instagram || "",
       social_link: x.social_link || "",
+      gender: x.gender || "",
       district: x.district || "",
       state: x.state || "",
       country: x.country || "India",
@@ -254,7 +255,7 @@ export function useLoad({
         method: "PUT",
         body: { ...form, name: form.name.trim() },
       });
-      patchUser?.({ name: d.user.name });
+      patchUser?.({ name: d.user.name, gender: d?.user?.gender ?? form.gender });
       setEditing(false);
       setToast({ type: "success", msg: "Profile updated!" });
       setTimeout(() => setToast(null), 1500);
