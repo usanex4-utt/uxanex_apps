@@ -19,6 +19,8 @@ export function renderReelMedia({
   progressAnim,
   goToNext,
   index,
+  autoScroll,
+  playbackSpeed,
 }) {
   return (
     <View
@@ -56,6 +58,7 @@ export function renderReelMedia({
           }}
           resizeMode={ResizeMode.COVER}
           isLooping={false}
+          rate={playbackSpeed || 1}
           isMuted={!isActive || muted}
           shouldPlay={isVisible && !paused}
           progressUpdateIntervalMillis={500}
@@ -90,7 +93,7 @@ export function renderReelMedia({
             ) {
               lastAutoAdvanceId.current = item.id;
 
-              if (typeof goToNext === "function") {
+              if (autoScroll && typeof goToNext === "function") {
                 goToNext(index);
               }
             }
