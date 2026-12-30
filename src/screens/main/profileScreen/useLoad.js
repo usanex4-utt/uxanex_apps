@@ -291,6 +291,57 @@ export function useLoad({
     return d;
   };
 
+  /* ── Take profile photo ── */
+  const takePhoto = async () => {
+    try {
+      const permission = await ImagePicker.requestCameraPermissionsAsync();
+      if (!permission.granted) {
+        Alert.alert("Permission needed", "Allow camera access to take a profile picture.");
+        return;
+      }
+
+      const r = await ImagePicker.launchCameraAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.85,
+      });
+      if (r.canceled) return;
+
+      const a = r.assets[0];
+      const ext = (a.uri.split("?")[0].split(".").pop() || "jpg").toLowerCase();
+      const filename =
+        a.fileName && /\\.\\w+$/.test(a.fileName) ? a.fileName : `photo_${Date.now()}.${ext}`;
+      const mimeType =
+        a.mimeType && a.mimeType.startsWith("image/")
+          ? a.mimeType
+          : ext === "png"
+            ? "image/png"
+            : "image/jpeg";
+
+      const fd = new FormData();
+      if (Platform.OS === "web") {
+        let blob;
+        if (a.file) blob = a.file;
+        else {
+          const resp = await fetch(a.uri);
+          blob = await resp.blob();
+        }
+        fd.append("photo", new File([blob], filename, { type: mimeType }), filename);
+      } else {
+        fd.append("photo", { uri: a.uri, name: filename, type: mimeType });
+      }
+
+      const d = await api(EP.myPhoto, { method: "POST", form: fd });
+      patchUser?.({ profile_photo: d.profile_photo });
+      await load(true);
+      setToast({ type: "success", msg: "Photo updated!" });
+      setTimeout(() => setToast(null), 1500);
+    } catch (e) {
+      Alert.alert("Camera upload failed", e.message || "Please try again.");
+    }
+  };
+
   /* ── Privacy toggle ── */
   const togglePrivacy = async () => {
     if (privacyUpdating) return;
@@ -377,5 +428,5 @@ export function useLoad({
     }
   };
 
-  return { load, u, stats, openEdit, posts, changePhoto, deletePhoto, togglePrivacy, saveProfile };
+  return { load, u, stats, openEdit, posts, changePhoto, takePhoto, deletePhoto, togglePrivacy, saveProfile };
 }
