@@ -373,7 +373,6 @@ export default function EditProfileModal({
                     <Ionicons name="lock-closed-outline" size={16} color={WHITE} />
                   </View>
                 </View>
-                {renderField(FIELDS[4])}
                 <View style={{ height: 1, backgroundColor: LINE, marginTop: 2, marginBottom: 15 }} />
                 <Text style={{ color: WHITE, fontSize: 17, fontWeight: "800" }}>Profile Links</Text>
                 <Text style={{ color: MUTED, fontSize: 13, marginTop: 3, marginBottom: 10 }}>Add up to 3 links to your profile.</Text>
