@@ -29,8 +29,11 @@ export default function ProfilePhotoCamera({ visible, onClose, onCapture }) {
   const switchCamera = () => {
     if (busy) return;
     setReady(false);
-    setTorch(false);
-    setFacing((value) => (value === "back" ? "front" : "back"));
+    setFacing((value) => {
+      const nextFacing = value === "back" ? "front" : "back";
+      setTorch(nextFacing === "back");
+      return nextFacing;
+    });
   };
 
   const capture = async () => {
