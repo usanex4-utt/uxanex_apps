@@ -218,11 +218,20 @@ const Message = memo(
     // -------------------------------------------------
 
     const bubbleStyle = {
-      backgroundColor: isMine ? COLORS.outgoing : COLORS.incoming,
+      backgroundColor: hasMedia && !m.content
+        ? "transparent"
+        : isMine
+          ? COLORS.outgoing
+          : COLORS.incoming,
 
-      borderWidth: 1,
+      // Photo/video-only messages should not have an outer four-sided frame.
+      borderWidth: hasMedia && !m.content ? 0 : 1,
 
-      borderColor: isMine ? COLORS.outgoingBorder : COLORS.incomingBorder,
+      borderColor: hasMedia && !m.content
+        ? "transparent"
+        : isMine
+          ? COLORS.outgoingBorder
+          : COLORS.incomingBorder,
 
       alignSelf: isMine ? "flex-end" : "flex-start",
 
