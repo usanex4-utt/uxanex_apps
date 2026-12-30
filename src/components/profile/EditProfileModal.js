@@ -741,10 +741,10 @@ export default function EditProfileModal({
                 </View>
                 <View style={{ height: 1, backgroundColor: LINE, marginTop: 2, marginBottom: 15 }} />
                 {[
-                  ["Profile Links", "links"],
-                  ["Contact Details", "contact"],
-                  ["Verify Your Business", "verify"],
-                ].map(([label, section]) => (
+                  ["Profile Links", "links", "#4DA3FF"],
+                  ["Contact Details", "contact", "#39D98A"],
+                  ["Verify Your Business", "verify", "#F5C451"],
+                ].map(([label, section, color]) => (
                   <Pressable
                     key={section}
                     onPress={() => setBusinessSection(section)}
@@ -752,8 +752,8 @@ export default function EditProfileModal({
                     accessibilityRole="button"
                     style={{ minHeight: 56, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderBottomWidth: 1, borderBottomColor: "rgba(255,255,255,0.14)" }}
                   >
-                    <Text style={{ color: WHITE, fontSize: 17, fontWeight: "800" }}>{label}</Text>
-                    <Ionicons name="chevron-forward" size={18} color={WHITE} />
+                    <Text style={{ color, fontSize: 17, fontWeight: "800" }}>{label}</Text>
+                    <Ionicons name="chevron-forward" size={18} color={color} />
                   </Pressable>
                 ))}
               </ScrollView>
