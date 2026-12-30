@@ -20,6 +20,7 @@ import * as Clipboard from "expo-clipboard";
 import * as FileSystem from "expo-file-system";
 import * as MediaLibrary from "expo-media-library";
 import { absUrl } from "../../api/client";
+import ProfilePhotoCamera from "./ProfilePhotoCamera";
 
 const FIELDS = [
   ["name", "Full Name", 100, "person-outline"],
@@ -56,6 +57,7 @@ export default function EditProfileModal({
   onSave,
   onChangePhoto,
   onTakePhoto,
+  onCapturePhoto,
   onDeletePhoto,
   u,
   navigation,
@@ -65,6 +67,7 @@ export default function EditProfileModal({
   const [deletingPhoto, setDeletingPhoto] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [photoSourceOpen, setPhotoSourceOpen] = useState(false);
+  const [cameraOpen, setCameraOpen] = useState(false);
   const [statePickerOpen, setStatePickerOpen] = useState(false);
   const [stateSearch, setStateSearch] = useState("");
   const [genderPickerOpen, setGenderPickerOpen] = useState(false);
@@ -614,7 +617,7 @@ export default function EditProfileModal({
               </Pressable>
               <View style={{ height: 1, backgroundColor: "rgba(255,255,255,0.14)" }} />
               <Pressable
-                onPress={() => { setPhotoSourceOpen(false); onTakePhoto?.(); }}
+                onPress={() => { setPhotoSourceOpen(false); setCameraOpen(true); }}
                 disabled={saving}
                 style={{ minHeight: 43, flexDirection: "row", alignItems: "center", paddingHorizontal: 8 }}
               >
@@ -639,6 +642,12 @@ export default function EditProfileModal({
             </View>
           </View>
         ) : null}
+
+        <ProfilePhotoCamera
+          visible={cameraOpen}
+          onClose={() => setCameraOpen(false)}
+          onCapture={onCapturePhoto}
+        />
       </SafeAreaView>
     </Modal>
   );
