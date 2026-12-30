@@ -354,7 +354,7 @@ export default function EditProfileModal({
                 <View style={{ height: 1, backgroundColor: LINE, marginTop: 2, marginBottom: 15 }} />
                 <Text style={{ color: WHITE, fontSize: 17, fontWeight: "800" }}>Profile Links</Text>
                 <Text style={{ color: MUTED, fontSize: 13, marginTop: 3, marginBottom: 10 }}>Add up to 3 links to your profile.</Text>
-                {FIELDS.slice(5).map(renderField)}
+                {FIELDS.slice(3).map(renderField)}
                 <Pressable onPress={onSave} disabled={saving} style={{ height: 50, borderRadius: 28, backgroundColor: WHITE, alignItems: "center", justifyContent: "center", marginTop: 8, opacity: saving ? 0.7 : 1 }}>
                   {saving ? <ActivityIndicator color="#08090B" /> : <Text style={{ color: "#08090B", fontSize: 16, fontWeight: "800" }}>Save Changes</Text>}
                 </Pressable>
