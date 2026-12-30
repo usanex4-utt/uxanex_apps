@@ -4,34 +4,37 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { isMine, SheetShell, SheetHandle, REPORT_REASONS, MenuRow } from "./helpers";
 
 // ============================================
-// REEL MENU SHEET
+// REEL MENU SHEET — shared by 3-dot and long-press
 // ============================================
 export const ReelMenuSheet = ({
   visible,
   sheet,
   setSheet,
   onClose,
+  interested,
   notInterested,
   report,
   remove,
   download,
+  openUser,
   user,
 }) => {
   const insets = useSafeAreaInsets();
   const reel = sheet?.reel;
-
   const isOwner = isMine(reel, user);
+  const creatorId = reel?.creator?.user_id ?? reel?.user_id;
 
-  const canDownload = typeof download === "function" && !reel?.disable_download;
-  const canReport = typeof report === "function";
-  const canRemove = typeof remove === "function";
-  const canNotInterested = typeof notInterested === "function";
+  const runAndClose = (action) => {
+    onClose?.();
+    action?.(reel);
+  };
 
   return (
     <SheetShell
       visible={visible}
       onClose={onClose}
-      panelClassName="bg-[#0b1220] px-4 sm:px-5 max-h-[85%]"
+      backdropClassName="bg-black/30"
+      panelClassName="bg-[#1A1A1A]/90 px-4 sm:px-5 max-h-[85%] border-0 rounded-t-[24px] sm:rounded-t-[28px]"
     >
       <View style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
         <SheetHandle />
@@ -46,85 +49,78 @@ export const ReelMenuSheet = ({
               >
                 <Ionicons name="chevron-back" size={22} color="#fff" />
               </Pressable>
-
               <Text className="flex-1 text-white text-[16px] sm:text-[17px] font-bold">
                 Why are you reporting this?
               </Text>
             </View>
-
-            <Text className="text-[#9aa7bb] text-[12px] mb-2">Your report is anonymous.</Text>
-
+            <Text className="text-[#b8b8b8] text-[12px] mb-2">Your report is anonymous.</Text>
             <ScrollView showsVerticalScrollIndicator={false}>
-              {REPORT_REASONS.map((r) => (
+              {REPORT_REASONS.map((reason) => (
                 <MenuRow
-                  key={r}
+                  key={reason}
                   icon="flag-outline"
-                  label={r}
+                  label={reason}
                   chevron
-                  onPress={() => report?.(sheet.reel, r)}
+                  onPress={() => report?.(sheet.reel, reason)}
                 />
               ))}
             </ScrollView>
           </>
         ) : (
-          <>
-            <View className="pt-2">
-              {canDownload && (
-                <MenuRow
-                  icon="download-outline"
-                  label="Download"
-                  onPress={() => {
-                    onClose?.();
-                    download(reel);
-                  }}
-                />
-              )}
+          <View className="pt-1">
+            {typeof download === "function" && !reel?.disable_download && (
+              <MenuRow
+                icon="download-outline"
+                label="Download"
+                onPress={() => runAndClose(download)}
+              />
+            )}
 
-              {/* OWNER: DELETE REEL */}
-              {isOwner ? (
-                canRemove && (
-                  <MenuRow
-                    icon="trash-outline"
-                    label="Delete reel"
-                    danger
-                    onPress={() => {
-                      onClose?.();
-                      remove(reel);
-                    }}
-                  />
-                )
-              ) : (
-                <>
-                  {canNotInterested && (
-                    <MenuRow
-                      icon="eye-off-outline"
-                      label="Not interested"
-                      onPress={() => {
-                        onClose?.();
-                        notInterested(reel);
-                      }}
-                    />
-                  )}
+            {typeof openUser === "function" && !!creatorId && (
+              <MenuRow
+                icon="person-outline"
+                label="Visit profile"
+                onPress={() => {
+                  onClose?.();
+                  openUser(creatorId, reel);
+                }}
+              />
+            )}
 
-                  {canReport && (
-                    <MenuRow
-                      icon="flag-outline"
-                      label="Report"
-                      danger
-                      onPress={() => setSheet({ type: "report", reel })}
-                    />
-                  )}
-                </>
-              )}
-            </View>
+            {!isOwner && typeof interested === "function" && (
+              <MenuRow
+                icon="thumbs-up-outline"
+                label="Interested"
+                onPress={() => runAndClose(interested)}
+              />
+            )}
 
-            <Pressable
-              onPress={onClose}
-              className="h-12 mt-3 rounded-2xl bg-white/8 items-center justify-center active:opacity-70"
-            >
-              <Text className="text-white text-[15px] font-semibold">Cancel</Text>
-            </Pressable>
-          </>
+            {!isOwner && typeof notInterested === "function" && (
+              <MenuRow
+                icon="eye-off-outline"
+                label="Not interested"
+                onPress={() => runAndClose(notInterested)}
+              />
+            )}
+
+            {!isOwner && typeof report === "function" && (
+              <MenuRow
+                icon="flag-outline"
+                label="Report"
+                danger
+                onPress={() => setSheet({ type: "report", reel })}
+              />
+            )}
+
+            {isOwner && typeof remove === "function" && (
+              <MenuRow
+                icon="trash-outline"
+                label="Delete reel"
+                danger
+                onPress={() => runAndClose(remove)}
+              />
+            )}
+          </View>
         )}
       </View>
     </SheetShell>
