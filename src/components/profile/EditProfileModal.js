@@ -55,11 +55,13 @@ export default function EditProfileModal({
   saving,
   onSave,
   onChangePhoto,
+  onDeletePhoto,
   u,
   navigation,
 }) {
   const [accountType, setAccountType] = useState(null);
   const [photoPreviewOpen, setPhotoPreviewOpen] = useState(false);
+  const [deletingPhoto, setDeletingPhoto] = useState(false);
   const [statePickerOpen, setStatePickerOpen] = useState(false);
   const [stateSearch, setStateSearch] = useState("");
   const [genderPickerOpen, setGenderPickerOpen] = useState(false);
@@ -504,16 +506,35 @@ export default function EditProfileModal({
               <View style={{ width: "100%", marginTop: 18, padding: 8, borderRadius: 22, backgroundColor: "#17191D", borderWidth: 1, borderColor: "rgba(255,255,255,0.28)", flexDirection: "row", alignItems: "center" }}>
                 <Pressable
                   onPress={() => {
-                    Alert.alert("Delete profile picture?", "Your current profile picture will be removed.", [
-                      { text: "Cancel", style: "cancel" },
-                      { text: "Delete", style: "destructive", onPress: () => { setPhotoPreviewOpen(false); onChangePhoto?.(); } },
-                    ]);
+                    if (!profilePhotoUri || deletingPhoto || saving) return;
+                    Alert.alert(
+                      "Delete profile picture?",
+                      "Your current profile picture will be permanently removed from your UtaNexa profile.",
+                      [
+                        { text: "Cancel", style: "cancel" },
+                        {
+                          text: "Delete",
+                          style: "destructive",
+                          onPress: async () => {
+                            setDeletingPhoto(true);
+                            try {
+                              await onDeletePhoto?.();
+                              setPhotoPreviewOpen(false);
+                            } catch (error) {
+                              Alert.alert("Delete failed", error?.message || "Could not remove your profile picture. Please try again.");
+                            } finally {
+                              setDeletingPhoto(false);
+                            }
+                          },
+                        },
+                      ],
+                    );
                   }}
-                  disabled={saving}
+                  disabled={saving || deletingPhoto || !profilePhotoUri}
                   style={{ flex: 1, minHeight: 52, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", justifyContent: "center" }}
                 >
                   <Ionicons name="trash-outline" size={25} color="#FFFFFF" />
-                  <Text style={{ color: "#FFFFFF", fontSize: 14, fontWeight: "700", marginLeft: 8 }}>Delete</Text>
+                  <Text style={{ color: "#FFFFFF", fontSize: 14, fontWeight: "700", marginLeft: 8 }}>{deletingPhoto ? "Deleting..." : "Delete Information"}</Text>
                 </Pressable>
                 <View style={{ width: 1, height: 30, backgroundColor: "rgba(255,255,255,0.22)" }} />
                 <Pressable
