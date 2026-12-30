@@ -77,6 +77,8 @@ export function useCallSignaling({
       updateCallType(payload.callType === "video" ? "video" : "audio");
 
       updateCallState("ringing");
+      // Lets the caller show "Ringing..." instead of "Calling...".
+      liveSocket.emit("call:ringing", { to: fromId });
 
       setIsIncoming(true);
       setError(null);
@@ -163,6 +165,14 @@ export function useCallSignaling({
 
         endCallRef.current?.(true);
       }
+    };
+
+    // The other phone is online and ringing.
+    const onRinging = (payload = {}) => {
+      if (callStateRef.current !== "calling") return;
+      if (Number(peerRef.current?.id) !== Number(payload.from)) return;
+
+      updatePeer({ ...peerRef.current, ringing: true });
     };
 
     // -----------------------------------------------------
@@ -304,6 +314,7 @@ export function useCallSignaling({
     // -----------------------------------------------------
 
     liveSocket.on("call:incoming", onIncoming);
+    liveSocket.on("call:ringing", onRinging);
     liveSocket.on("call:accepted", onAccepted);
     liveSocket.on("call:rejected", onRejected);
     liveSocket.on("call:ended", onEnded);
@@ -325,6 +336,7 @@ export function useCallSignaling({
     return () => {
       liveSocket.off("connect", syncCall);
       liveSocket.off("call:incoming", onIncoming);
+      liveSocket.off("call:ringing", onRinging);
       liveSocket.off("call:accepted", onAccepted);
       liveSocket.off("call:rejected", onRejected);
       liveSocket.off("call:ended", onEnded);

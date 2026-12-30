@@ -201,6 +201,7 @@ export function useStartConnectTimeout({
         updatePeer({
           ...targetPeer,
           id: targetId,
+          ringing: false,
         });
 
         updateCallType(type);

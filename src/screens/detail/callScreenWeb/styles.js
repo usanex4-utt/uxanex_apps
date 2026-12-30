@@ -53,7 +53,7 @@ export const styles = StyleSheet.create({
     borderRadius: 14,
     overflow: "hidden",
     borderWidth: 2,
-    borderColor: "rgba(255,255,255,0.4)",
+    borderColor: "#000",
     backgroundColor: "#000",
   },
 

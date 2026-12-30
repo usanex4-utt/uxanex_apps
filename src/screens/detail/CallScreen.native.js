@@ -16,6 +16,7 @@ import { absUrl } from "../../api/client";
 import { fmtDuration, clamp } from "./callScreenNative/helpers";
 import { styles } from "./callScreenNative/styles";
 import { addPeople } from "../../components/call/GroupCall";
+import VideoFrame from "../../components/call/VideoFrame";
 
 export default function CallScreen({ rtc }) {
   const {
@@ -129,7 +130,9 @@ export default function CallScreen({ rtc }) {
   const status = connected
     ? fmtDuration(callDuration)
     : callState === "calling"
-      ? "Calling..."
+      ? peer?.ringing
+        ? "Ringing..."
+        : "Calling..."
       : callState === "ringing"
         ? "Ringing..."
         : "Connecting...";
@@ -263,13 +266,15 @@ export default function CallScreen({ rtc }) {
             },
           ]}
         >
-          <RTCView
-            streamURL={pipStream.toURL()}
-            style={styles.fill}
-            objectFit="cover"
-            mirror={pipIsLocal && isFrontCamera}
-            zOrder={1}
-          />
+          <VideoFrame style={styles.fill}>
+            <RTCView
+              streamURL={pipStream.toURL()}
+              style={styles.fill}
+              objectFit="cover"
+              mirror={pipIsLocal && isFrontCamera}
+              zOrder={1}
+            />
+          </VideoFrame>
         </View>
       )}
 

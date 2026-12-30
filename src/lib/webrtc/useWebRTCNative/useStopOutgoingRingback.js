@@ -7,6 +7,7 @@ import { CALL_RING_TIMEOUT_MS } from "../webrtcConfig";
 import { isValidUserId, isForeground } from "./helpers";
 import { useUpdateCallState } from "./useUpdateCallState";
 import { useStartConnectTimeout } from "./useStartConnectTimeout";
+import { acceptedFromNotification } from "../notificationAccept";
 
 export function useStopOutgoingRingback({
   setCallState,
@@ -236,6 +237,8 @@ export function useStopOutgoingRingback({
     const action = IncomingCall.consumePendingAction();
 
     if (action?.action === "accept") {
+      // Group invites use the same notification; GroupCall joins the room.
+      acceptedFromNotification(action.callId);
       pendingAcceptRef.current = { ...action, at: Date.now() };
     }
 

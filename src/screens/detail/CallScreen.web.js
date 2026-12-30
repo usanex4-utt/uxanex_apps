@@ -40,6 +40,11 @@ export default function CallScreen({ rtc }) {
   const peerInitial = (peer?.name || "U").charAt(0).toUpperCase();
   // Draggable local video preview
   const [pipPosition, setPipPosition] = useState(null);
+  // Tapping the small video swaps it with the big one.
+  const [isLocalMain, setIsLocalMain] = useState(false);
+  const swapped = isLocalMain && isVideo && connected && !!localStream && !!remoteStream;
+  const mainStream = swapped ? localStream : remoteStream;
+  const pipStream = swapped ? remoteStream : localStream;
 
   const rootSize = useRef({ width: 0, height: 0 });
   const positionRef = useRef({ x: 0, y: 72 });
@@ -95,6 +100,10 @@ export default function CallScreen({ rtc }) {
         const start = dragStartRef.current;
 
         updatePipPosition(start.x + gesture.dx, start.y + gesture.dy);
+
+        if (Math.abs(gesture.dx) + Math.abs(gesture.dy) < 10) {
+          setIsLocalMain((previous) => !previous);
+        }
       },
     }),
   ).current;
@@ -113,7 +122,13 @@ export default function CallScreen({ rtc }) {
       {remoteStream && !isVideo && <AudioEl stream={remoteStream} />}
       {/* Remote video */}
       {remoteStream && isVideo ? (
-        <VideoEl stream={remoteStream} style={StyleSheet.absoluteFill} contain={true} />
+        <VideoEl
+          stream={mainStream}
+          muted={swapped}
+          mirror={swapped && !isScreenSharing}
+          style={StyleSheet.absoluteFill}
+          contain={true}
+        />
       ) : (
         <View style={styles.audioFallback}>
           {peerPhoto ? (
@@ -130,7 +145,9 @@ export default function CallScreen({ rtc }) {
             {connected
               ? fmtDuration(callDuration)
               : callState === "calling"
-                ? "Calling…"
+                ? peer?.ringing
+                  ? "Ringing…"
+                  : "Calling…"
                 : callState === "connecting"
                   ? "Connecting…"
                   : "Ringing…"}
@@ -155,14 +172,14 @@ export default function CallScreen({ rtc }) {
           ]}
         >
           <VideoEl
-            stream={localStream}
-            muted
-            mirror={!isScreenSharing}
+            stream={pipStream}
+            muted={!swapped}
+            mirror={!swapped && !isScreenSharing}
             contain={isScreenSharing}
             style={{ flex: 1 }}
           />
 
-          {isScreenSharing && (
+          {isScreenSharing && !swapped && (
             <View style={styles.sharingLabel}>
               <Ionicons name="desktop-outline" size={12} color="#fff" />
               <Text style={styles.sharingLabelText}>Sharing screen</Text>
