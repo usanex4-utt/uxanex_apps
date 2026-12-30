@@ -64,9 +64,7 @@ export default function EditProfileModal({
 }) {
   const [accountType, setAccountType] = useState(null);
   const [businessSetupOpen, setBusinessSetupOpen] = useState(false);
-  const [profileLinksOpen, setProfileLinksOpen] = useState(false);
-  const [contactDetailsOpen, setContactDetailsOpen] = useState(false);
-  const [verifyBusinessOpen, setVerifyBusinessOpen] = useState(false);
+  const [businessSection, setBusinessSection] = useState(null);
   const [photoPreviewOpen, setPhotoPreviewOpen] = useState(false);
   const [deletingPhoto, setDeletingPhoto] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
@@ -741,38 +739,64 @@ export default function EditProfileModal({
                   </View>
                 </View>
                 <View style={{ height: 1, backgroundColor: LINE, marginTop: 2, marginBottom: 15 }} />
-                <Pressable
-                  onPress={() => setProfileLinksOpen((open) => !open)}
-                  disabled={saving}
-                  accessibilityRole="button"
-                  accessibilityLabel={profileLinksOpen ? "Hide profile links" : "Show profile links"}
-                  style={{ minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}
-                >
-                  <Text style={{ color: WHITE, fontSize: 17, fontWeight: "800" }}>Profile Links</Text>
-                  <Ionicons name={profileLinksOpen ? "chevron-up" : "chevron-down"} size={17} color={WHITE} />
-                </Pressable>
-                {profileLinksOpen ? (
-                  <View>
-                    <Text style={{ color: MUTED, fontSize: 13, marginTop: 1, marginBottom: 10 }}>Add up to 3 links to your profile.</Text>
+                {[
+                  ["Profile Links", "links"],
+                  ["Contact Details", "contact"],
+                  ["Verify Your Business", "verify"],
+                ].map(([label, section]) => (
+                  <Pressable
+                    key={section}
+                    onPress={() => setBusinessSection(section)}
+                    disabled={saving}
+                    accessibilityRole="button"
+                    style={{ minHeight: 56, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderBottomWidth: 1, borderBottomColor: "rgba(255,255,255,0.14)" }}
+                  >
+                    <Text style={{ color: WHITE, fontSize: 17, fontWeight: "800" }}>{label}</Text>
+                    <Ionicons name="chevron-forward" size={18} color={WHITE} />
+                  </Pressable>
+                ))}
+              </ScrollView>
+            </KeyboardAvoidingView>
+          </SafeAreaView>
+        </Modal>
+
+        <Modal
+          visible={!!businessSection}
+          animationType="slide"
+          presentationStyle="fullScreen"
+          onRequestClose={() => setBusinessSection(null)}
+        >
+          <SafeAreaView style={{ flex: 1, backgroundColor: BG }}>
+            <View style={{ height: 58, flexDirection: "row", alignItems: "center", paddingHorizontal: 18 }}>
+              <Pressable onPress={() => setBusinessSection(null)} hitSlop={12} style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: "#17191D", alignItems: "center", justifyContent: "center" }}>
+                <Ionicons name="arrow-back" size={22} color={WHITE} />
+              </Pressable>
+              <Text style={{ color: WHITE, fontSize: 18, fontWeight: "800", marginLeft: 13 }}>
+                {businessSection === "links" ? "Profile Links" : businessSection === "contact" ? "Contact Details" : "Verify Your Business"}
+              </Text>
+            </View>
+            <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
+              <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 22, paddingBottom: 38 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+                {businessSection === "links" ? (
+                  <>
+                    <Text style={{ color: MUTED, fontSize: 13, marginBottom: 18 }}>Add your business website and social profile links.</Text>
                     {FIELDS.slice(3).map(renderField)}
-                  </View>
+                  </>
                 ) : null}
-                {renderContactDetails()}
-                <Pressable
-                  onPress={() => setVerifyBusinessOpen((open) => !open)}
-                  disabled={saving}
-                  accessibilityRole="button"
-                  accessibilityLabel={verifyBusinessOpen ? "Hide business verification details" : "Show business verification details"}
-                  style={{ minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 2 }}
-                >
-                  <Text style={{ color: WHITE, fontSize: 17, fontWeight: "800" }}>Verify Your Business</Text>
-                  <Ionicons name={verifyBusinessOpen ? "chevron-up" : "chevron-down"} size={17} color={WHITE} />
-                </Pressable>
-                {verifyBusinessOpen ? (
-                  <View>
+                {businessSection === "contact" ? (
+                  <>
+                    {renderContactField("phone_number", "Phone Number", "call-outline", { prefix: "+91", keyboardType: "phone-pad", placeholder: "Enter phone number" })}
+                    {renderContactField("contact_email", "Gmail", "mail-outline", { keyboardType: "email-address", email: true, placeholder: "example@gmail.com" })}
+                    {renderContactField("whatsapp_number", "WhatsApp Number", "logo-whatsapp", { prefix: "+91", keyboardType: "phone-pad", placeholder: "Enter WhatsApp number" })}
+                    {renderContactField("business_address", "Business Address", "location-outline", { multiline: true, placeholder: "Enter business address" })}
+                  </>
+                ) : null}
+                {businessSection === "verify" ? (
+                  <>
+                    <Text style={{ color: MUTED, fontSize: 13, marginBottom: 18 }}>Enter your business registration information for verification.</Text>
                     {renderContactField("business_name", "Business Name", "business-outline", { placeholder: "Enter registered business name" })}
                     {renderContactField("registration_details", "Registration Details", "document-text-outline", { multiline: true, placeholder: "Enter business registration details" })}
-                  </View>
+                  </>
                 ) : null}
               </ScrollView>
             </KeyboardAvoidingView>
