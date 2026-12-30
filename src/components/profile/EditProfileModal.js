@@ -226,7 +226,12 @@ export default function EditProfileModal({
           </Pressable>
           <View style={{ width: 25 }} />
           <Pressable
-            onPress={() => navigation?.navigate("AccountInformation", { user: u })}
+            onPress={() => {
+              onClose?.();
+              setTimeout(() => {
+                navigation?.navigate("AccountInformation", { user: u });
+              }, 250);
+            }}
             hitSlop={12}
             accessibilityRole="button"
             accessibilityLabel="Profile information"
