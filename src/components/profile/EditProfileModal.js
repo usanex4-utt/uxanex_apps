@@ -219,6 +219,7 @@ export default function EditProfileModal({
                 </Text>
               </Pressable>
 
+              <Text style={{ color: MUTED, fontSize: 13, textAlign: "center", marginTop: 8, marginBottom: 3 }}>Manage your profile details and information.</Text>
               <View style={{ flexDirection: "row", width: "100%", gap: 10, marginTop: 12 }}>
                 {[
                   ["Personal Account", "person"],
@@ -288,7 +289,7 @@ export default function EditProfileModal({
                 </Pressable>
               </>
             ) : (
-              <Text style={{ color: MUTED, textAlign: "center", fontSize: 14, marginTop: 14 }}>Select Personal Account or Business Account to open your profile form.</Text>
+              <Text style={{ color: MUTED, textAlign: "center", fontSize: 13, marginTop: 14, lineHeight: 19 }}>Select Personal Account or Business Account to open your profile setup.</Text>
             )}
           </ScrollView>
         </KeyboardAvoidingView>
