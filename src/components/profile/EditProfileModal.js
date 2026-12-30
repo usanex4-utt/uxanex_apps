@@ -65,6 +65,7 @@ export default function EditProfileModal({
   const [accountType, setAccountType] = useState(null);
   const [businessSetupOpen, setBusinessSetupOpen] = useState(false);
   const [profileLinksOpen, setProfileLinksOpen] = useState(false);
+  const [contactDetailsOpen, setContactDetailsOpen] = useState(false);
   const [photoPreviewOpen, setPhotoPreviewOpen] = useState(false);
   const [deletingPhoto, setDeletingPhoto] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
@@ -158,6 +159,34 @@ export default function EditProfileModal({
         <Ionicons name="chevron-down" size={18} color={MUTED} />
       </Pressable>
     </View>
+  );
+
+  const renderContactField = (key, label, icon, options = {}) => (
+    <View key={key} style={{ marginBottom: 13 }}>
+      <Text style={{ color: WHITE, fontSize: 15, fontWeight: "700", marginBottom: 6 }}>{label}</Text>
+      <View style={{ minHeight: options.multiline ? 88 : 48, flexDirection: "row", alignItems: options.multiline ? "flex-start" : "center", borderWidth: 1, borderColor: LINE, borderRadius: 24, backgroundColor: BG, paddingHorizontal: 15 }}>
+        <Ionicons name={icon} size={19} color={WHITE} style={options.multiline ? { marginTop: 15 } : undefined} />
+        {options.prefix ? <Text style={{ color: WHITE, fontSize: 15, marginLeft: 12 }}>{options.prefix}</Text> : null}
+        <TextInput value={form?.[key] || ""} onChangeText={(value) => update(key, value)} editable={!saving} keyboardType={options.keyboardType || "default"} autoCapitalize={options.email ? "none" : "sentences"} autoCorrect={false} multiline={!!options.multiline} placeholder={options.placeholder || label} placeholderTextColor="#858585" style={{ flex: 1, color: WHITE, fontSize: 15, marginLeft: options.prefix ? 5 : 13, minHeight: options.multiline ? 76 : 46, paddingVertical: options.multiline ? 12 : 0, textAlignVertical: options.multiline ? "top" : "center" }} />
+      </View>
+    </View>
+  );
+
+  const renderContactDetails = () => (
+    <>
+      <Pressable onPress={() => setContactDetailsOpen((open) => !open)} disabled={saving} accessibilityRole="button" accessibilityLabel={contactDetailsOpen ? "Hide contact details" : "Show contact details"} style={{ minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+        <Text style={{ color: WHITE, fontSize: 17, fontWeight: "800" }}>Contact Details</Text>
+        <Ionicons name={contactDetailsOpen ? "chevron-up" : "chevron-down"} size={17} color={WHITE} />
+      </Pressable>
+      {contactDetailsOpen ? (
+        <View>
+          {renderContactField("phone_number", "Phone Number", "call-outline", { prefix: "+91", keyboardType: "phone-pad", placeholder: "Enter phone number" })}
+          {renderContactField("contact_email", "Gmail", "mail-outline", { keyboardType: "email-address", email: true, placeholder: "example@gmail.com" })}
+          {renderContactField("whatsapp_number", "WhatsApp Number", "logo-whatsapp", { prefix: "+91", keyboardType: "phone-pad", placeholder: "Enter WhatsApp number" })}
+          {renderContactField("business_address", "Business Address", "location-outline", { multiline: true, placeholder: "Enter business address" })}
+        </View>
+      ) : null}
+    </>
   );
 
   const renderField = ([key, label, max, icon]) => (
@@ -412,6 +441,7 @@ export default function EditProfileModal({
                     {FIELDS.slice(3).map(renderField)}
                   </View>
                 ) : null}
+                {renderContactDetails()}
                 <Pressable onPress={onSave} disabled={saving} style={{ height: 50, borderRadius: 28, backgroundColor: WHITE, alignItems: "center", justifyContent: "center", marginTop: 8, opacity: saving ? 0.7 : 1 }}>
                   {saving ? <ActivityIndicator color="#08090B" /> : <Text style={{ color: "#08090B", fontSize: 16, fontWeight: "800" }}>Save Changes</Text>}
                 </Pressable>
@@ -716,6 +746,7 @@ export default function EditProfileModal({
                     {FIELDS.slice(3).map(renderField)}
                   </View>
                 ) : null}
+                {renderContactDetails()}
                 <Pressable
                   onPress={async () => {
                     await onSave?.();
