@@ -742,8 +742,8 @@ export default function EditProfileModal({
                 <View style={{ height: 1, backgroundColor: LINE, marginTop: 2, marginBottom: 15 }} />
                 {[
                   ["Profile Links", "links", "#4DA3FF"],
-                  ["Contact Details", "contact", "#39D98A"],
-                  ["Verify Your Business", "verify", "#F5C451"],
+                  ["Contact Details", "contact", "#4DA3FF"],
+                  ["Verify Your Business", "verify", "#4DA3FF"],
                 ].map(([label, section, color]) => (
                   <Pressable
                     key={section}
