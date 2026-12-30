@@ -240,7 +240,7 @@ export const ProfileHero = ({
           <Pressable
             onPress={() =>
               Linking.openURL(
-                /^https?:\\/\\//i.test(u.instagram) ? u.instagram : `https://www.instagram.com/${u.instagram.replace(/^@/, "")}`,
+                (u.instagram.startsWith("http://") || u.instagram.startsWith("https://")) ? u.instagram : `https://www.instagram.com/${u.instagram.replace(/^@/, "")}`,
               )
             }
             className="flex-row items-center justify-center h-7 px-2 rounded-xl bg-[#191C24] border border-[#343945] gap-1 active:opacity-60"
