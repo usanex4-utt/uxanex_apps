@@ -18,6 +18,12 @@ export const ReelMenuSheet = ({
   download,
   openUser,
   user,
+  playbackSpeed = 1,
+  setPlaybackSpeed,
+  autoScroll = false,
+  setAutoScroll,
+  captionsEnabled = false,
+  setCaptionsEnabled,
 }) => {
   const insets = useSafeAreaInsets();
   const reel = sheet?.reel;
@@ -74,61 +80,41 @@ export const ReelMenuSheet = ({
             </ScrollView>
           </>
         ) : (
-          <View className="pt-1">
-            {typeof download === "function" && !reel?.disable_download && (
-              <MenuRow
-                icon="download-outline"
-                label="Download"
-                onPress={() => runAndClose(download)}
-              />
-            )}
-
-            {typeof openUser === "function" && !!creatorId && (
-              <MenuRow
-                icon="person-outline"
-                label="Visit profile"
-                onPress={() => {
-                  onClose?.();
-                  openUser(creatorId, reel);
-                }}
-              />
-            )}
-
-            {typeof interested === "function" && (
-              <MenuRow
-                icon="thumbs-up-outline"
-                label="Interested"
-                onPress={() => runAndClose(interested)}
-              />
-            )}
-
-            {typeof notInterested === "function" && (
-              <MenuRow
-                icon="eye-off-outline"
-                label="Not interested"
-                onPress={() => runAndClose(notInterested)}
-              />
-            )}
-
-            {!isOwner && typeof report === "function" && (
-              <MenuRow
-                icon="flag-outline"
-                label="Report"
-                danger
-                onPress={() => setSheet({ type: "report", reel })}
-              />
-            )}
-
-            {isOwner && typeof remove === "function" && (
-              <MenuRow
-                icon="trash-outline"
-                label="Delete reel"
-                danger
-                onPress={() => runAndClose(remove)}
-              />
-            )}
+          <View className="pt-1 px-1">
+            <Pressable onPress={onClose} className="flex-row items-center h-[58px] active:opacity-60">
+              <Ionicons name="expand-outline" size={28} color="#F5F5F5" />
+              <Text className="ml-4 text-[20px] font-normal text-white">View Fullscreen</Text>
+            </Pressable>
+            {typeof download === "function" && !reel?.disable_download && <MenuRow icon="download-outline" label="Download" onPress={() => runAndClose(download)} />}
+            {typeof openUser === "function" && !!creatorId && <MenuRow icon="person-outline" label="Visit Profile" onPress={() => { onClose?.(); openUser(creatorId, reel); }} />}
+            {typeof interested === "function" && <MenuRow icon="heart-outline" label="Interested" onPress={() => runAndClose(interested)} />}
+            {typeof notInterested === "function" && <MenuRow icon="heart-dislike-outline" label="Not Interested" onPress={() => runAndClose(notInterested)} />}
+            {!isOwner && typeof report === "function" && <MenuRow icon="flag-outline" label="Report" onPress={() => setSheet({ type: "report", reel })} />}
+            {isOwner && typeof remove === "function" && <MenuRow icon="trash-outline" label="Delete Reel" danger onPress={() => runAndClose(remove)} />}
+            <View className="flex-row items-center h-[64px] mt-4">
+              <Ionicons name="speedometer-outline" size={27} color="#F5F5F5" />
+              <Text className="ml-3 text-[20px] font-normal text-white">Speed</Text>
+              <View className="flex-1" />
+              {[0.5, 1, 1.5, 2].map((rate) => (
+                <Pressable key={rate} onPress={() => setPlaybackSpeed?.(rate)} className={`h-[46px] min-w-[48px] px-2 rounded-xl items-center justify-center ml-1.5 ${playbackSpeed === rate ? "bg-white" : "bg-[#292E34]"}`}>
+                  <Text className={`text-[18px] font-semibold ${playbackSpeed === rate ? "text-[#111318]" : "text-white"}`}>{rate === 0.5 ? ".5x" : `${rate}x`}</Text>
+                </Pressable>
+              ))}
+            </View>
+            <Pressable onPress={() => setAutoScroll?.(!autoScroll)} className="flex-row items-center h-[58px] active:opacity-60">
+              <Ionicons name="swap-vertical-outline" size={27} color="#F5F5F5" />
+              <Text className="ml-4 text-[20px] font-normal text-white">Auto Scroll</Text>
+              <View className="flex-1" />
+              <Text className="text-[19px] text-[#A8ADB5]">{autoScroll ? "On" : "Off"}</Text>
+            </Pressable>
+            <Pressable onPress={() => setCaptionsEnabled?.(!captionsEnabled)} className="flex-row items-center h-[58px] active:opacity-60">
+              <Ionicons name="closed-captioning-outline" size={27} color="#F5F5F5" />
+              <Text className="ml-4 text-[20px] font-normal text-white">Closed Captions</Text>
+              <View className="flex-1" />
+              <Text className="text-[19px] text-[#A8ADB5]">{captionsEnabled ? "On" : "Off"}</Text>
+            </Pressable>
           </View>
-        )}
+        )}}
       </View>
     </SheetShell>
   );
