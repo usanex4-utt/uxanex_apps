@@ -68,7 +68,7 @@ export default function EditProfileModal({
 
   useEffect(() => {
     if (visible) {
-      setAccountType(null);
+      setAccountType(u?.account_type === "Business" ? "Business Account" : "Personal Account");
     }
   }, [visible, u?.account_type]);
 
@@ -332,7 +332,10 @@ export default function EditProfileModal({
                   return (
                     <Pressable
                       key={label}
-                      onPress={() => setAccountType(label)}
+                      onPress={() => {
+                        setAccountType(label);
+                        setForm((current) => ({ ...current, account_type: label === "Business Account" ? "Business" : "Personal" }));
+                      }}
                       style={{
                         flex: 1,
                         minHeight: 58,
