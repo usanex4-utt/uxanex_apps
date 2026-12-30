@@ -10,10 +10,15 @@ import {
   ActivityIndicator,
   Image,
   Modal,
+  Share,
+  Alert,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { BlurView } from "expo-blur";
+import * as Clipboard from "expo-clipboard";
+import * as FileSystem from "expo-file-system";
+import * as MediaLibrary from "expo-media-library";
 import { absUrl } from "../../api/client";
 
 const FIELDS = [
@@ -44,6 +49,8 @@ export default function EditProfileModal({
 }) {
   const [accountType, setAccountType] = useState(null);
   const [photoPreviewOpen, setPhotoPreviewOpen] = useState(false);
+  const profilePhotoUri = u?.profile_photo ? absUrl(u.profile_photo) : null;
+  const profileLink = u?.profile_url || u?.profile_link || (u?.username ? "https://uxanexapps.vercel.app/profile/" + u.username : "https://uxanexapps.vercel.app");
 
   useEffect(() => {
     if (visible) {
@@ -52,6 +59,27 @@ export default function EditProfileModal({
   }, [visible, u?.account_type]);
 
   const update = (key, value) => setForm((current) => ({ ...current, [key]: value }));
+
+  const shareProfile = async () => {
+    try { await Share.share({ message: "View my UtaNexa profile: " + profileLink, url: profileLink }); }
+    catch { Alert.alert("Unable to share", "Please try again."); }
+  };
+
+  const copyProfileLink = async () => {
+    try { await Clipboard.setStringAsync(profileLink); Alert.alert("Copied", "Profile link copied."); }
+    catch { Alert.alert("Unable to copy", "Please try again."); }
+  };
+
+  const downloadProfilePhoto = async () => {
+    if (!profilePhotoUri) { Alert.alert("No profile photo", "Add a profile photo before downloading."); return; }
+    try {
+      const permission = await MediaLibrary.requestPermissionsAsync();
+      if (!permission.granted) { Alert.alert("Permission needed", "Allow photo library access to save your profile picture."); return; }
+      const file = await FileSystem.downloadAsync(profilePhotoUri, FileSystem.cacheDirectory + "utanexa-profile-photo.jpg");
+      await MediaLibrary.saveToLibraryAsync(file.uri);
+      Alert.alert("Saved", "Profile photo saved to your gallery.");
+    } catch { Alert.alert("Download failed", "Could not save this profile photo. Please try again."); }
+  };
 
   const renderField = ([key, label, max, icon]) => (
     <View key={key} style={{ marginBottom: 13 }}>
@@ -271,13 +299,33 @@ export default function EditProfileModal({
           <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 50, alignItems: "center", justifyContent: "center" }}>
             <BlurView intensity={65} tint="dark" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
             <Pressable onPress={() => setPhotoPreviewOpen(false)} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.42)" }} />
-            <Pressable onPress={(event) => event.stopPropagation()} style={{ width: 300, height: 300, maxWidth: "82%", maxHeight: "82%", borderRadius: 18, overflow: "hidden", borderWidth: 1.5, borderColor: "rgba(255,255,255,0.75)", backgroundColor: "#101216", alignItems: "center", justifyContent: "center" }}>
-              {u?.profile_photo ? (
-                <Image source={{ uri: absUrl(u.profile_photo) }} resizeMode="cover" style={{ width: "100%", height: "100%" }} />
-              ) : (
-                <Ionicons name="person" size={180} color={WHITE} />
-              )}
-            </Pressable>
+            <View style={{ width: "90%", maxWidth: 390, alignItems: "center" }}>
+              <Pressable onPress={() => setPhotoPreviewOpen(false)} style={{ width: 300, height: 300, maxWidth: "100%", borderRadius: 18, overflow: "hidden", borderWidth: 1.5, borderColor: "rgba(255,255,255,0.75)", backgroundColor: "#101216", alignItems: "center", justifyContent: "center" }}>
+                {profilePhotoUri ? (
+                  <Image source={{ uri: profilePhotoUri }} resizeMode="cover" style={{ width: "100%", height: "100%" }} />
+                ) : (
+                  <Ionicons name="person" size={180} color={WHITE} />
+                )}
+              </Pressable>
+              <View style={{ width: "100%", marginTop: 18, paddingVertical: 17, paddingHorizontal: 12, borderRadius: 24, backgroundColor: "#FFFFFF", flexDirection: "row", justifyContent: "space-around", alignItems: "flex-start" }}>
+                {[
+                  ["share-social-outline", "Share profile", shareProfile],
+                  ["link-outline", "Copy link", copyProfileLink],
+                  ["download-outline", "Download", downloadProfilePhoto],
+                ].map(([icon, label, action]) => (
+                  <Pressable key={label} onPress={action} style={{ flex: 1, alignItems: "center", paddingHorizontal: 3 }}>
+                    <View style={{ width: 64, height: 64, borderRadius: 32, borderWidth: 1.5, borderColor: "#E2E4E7", alignItems: "center", justifyContent: "center" }}>
+                      <Ionicons name={icon} size={29} color="#08090B" />
+                    </View>
+                    <Text style={{ color: "#08090B", fontSize: 12, fontWeight: "600", textAlign: "center", marginTop: 8 }}>{label}</Text>
+                  </Pressable>
+                ))}
+              </View>
+              <Pressable onPress={() => { setPhotoPreviewOpen(false); onChangePhoto?.(); }} disabled={saving} style={{ marginTop: 12, width: "100%", minHeight: 52, borderRadius: 18, backgroundColor: "#17191D", borderWidth: 1, borderColor: "rgba(255,255,255,0.32)", flexDirection: "row", alignItems: "center", justifyContent: "center" }}>
+                <Ionicons name="image-outline" size={21} color={WHITE} />
+                <Text style={{ color: WHITE, fontSize: 15, fontWeight: "700", marginLeft: 10 }}>Edit profile picture</Text>
+              </Pressable>
+            </View>
           </View>
         ) : null}
       </SafeAreaView>
