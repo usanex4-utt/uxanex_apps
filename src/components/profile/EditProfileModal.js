@@ -473,34 +473,7 @@ export default function EditProfileModal({
           <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 50, alignItems: "center", justifyContent: "center" }}>
             <BlurView intensity={65} tint="dark" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
             <Pressable onPress={() => setPhotoPreviewOpen(false)} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.42)" }} />
-            <Pressable
-              onPress={() => setPhotoPreviewOpen(false)}
-              hitSlop={12}
-              style={{ position: "absolute", top: 18, left: 18, width: 42, height: 42, borderRadius: 21, backgroundColor: "rgba(23,25,29,0.88)", alignItems: "center", justifyContent: "center", zIndex: 2 }}
-            >
-              <Ionicons name="arrow-back" size={25} color="#FFFFFF" />
-            </Pressable>
             <View style={{ width: "90%", maxWidth: 390, alignItems: "center" }}>
-              <Text
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.45}
-                style={{
-                  width: 300,
-                  maxWidth: "100%",
-                  color: "#FFFFFF",
-                  fontSize: Math.max(16, Math.min(34, 450 / Math.max((u?.username || "username").length + 1, 1))),
-                  fontFamily: Platform.OS === "android" ? "sans-serif-condensed" : "Arial",
-                  fontWeight: "300",
-                  letterSpacing: 0.7,
-                  textAlign: "center",
-                  textTransform: "uppercase",
-                  includeFontPadding: false,
-                  marginBottom: 14,
-                }}
-              >
-                @{u?.username || "username"}
-              </Text>
               <Pressable onPress={() => setPhotoPreviewOpen(false)} style={{ width: 300, height: 300, maxWidth: "100%", borderRadius: 18, overflow: "hidden", borderWidth: 1.5, borderColor: "rgba(255,255,255,0.75)", backgroundColor: "#101216", alignItems: "center", justifyContent: "center" }}>
                 {profilePhotoUri ? (
                   <Image source={{ uri: profilePhotoUri }} resizeMode="cover" style={{ width: "100%", height: "100%" }} />
@@ -508,29 +481,6 @@ export default function EditProfileModal({
                   <Ionicons name="person" size={180} color={WHITE} />
                 )}
               </Pressable>
-              <View style={{ width: "100%", marginTop: 18, padding: 8, borderRadius: 22, backgroundColor: "#17191D", borderWidth: 1, borderColor: "rgba(255,255,255,0.28)", flexDirection: "row", alignItems: "center" }}>
-                <Pressable
-                  onPress={() => {
-                    if (!profilePhotoUri || deletingPhoto || saving) return;
-                    setConfirmDeleteOpen(true);
-                  }}
-                  disabled={saving || deletingPhoto || !profilePhotoUri}
-                  style={{ flex: 1, minHeight: 52, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", justifyContent: "center" }}
-                >
-                  <Ionicons name="trash-outline" size={25} color="#FFFFFF" />
-                  <Text style={{ color: "#FFFFFF", fontSize: 14, fontWeight: "700", marginLeft: 8 }}>{deletingPhoto ? "Deleting..." : "Delete"}</Text>
-                </Pressable>
-                <View style={{ width: 1, height: 30, backgroundColor: "rgba(255,255,255,0.22)" }} />
-                <Pressable
-                  onPress={() => { setPhotoPreviewOpen(false); onChangePhoto?.(); }}
-                  disabled={saving}
-                  style={{ flex: 1, minHeight: 52, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", justifyContent: "center" }}
-                >
-                  <Ionicons name="image-outline" size={25} color="#FFFFFF" />
-                  <Text style={{ color: "#FFFFFF", fontSize: 14, fontWeight: "700", marginLeft: 8 }}>Edit Picture</Text>
-                </Pressable>
-              </View>
-            </View>
             {confirmDeleteOpen ? (
               <View
                 style={{
