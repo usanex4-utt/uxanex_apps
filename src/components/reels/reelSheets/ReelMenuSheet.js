@@ -60,13 +60,6 @@ export const ReelMenuSheet = ({
       <View style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
 
 
-        {sheet?.type !== "report" && (
-          <View className="flex-row items-center justify-between px-1 pt-3 pb-4">
-            <Text className="text-white text-[25px] font-bold">Reel options</Text>
-            <Pressable onPress={onClose} hitSlop={12}><Ionicons name="close" size={30} color="#F5F5F5" /></Pressable>
-          </View>
-        )}
-
         {sheet?.type === "report" ? (
           <>
             <View className="flex-row items-center pt-3 pb-2">
