@@ -341,7 +341,7 @@ export default function EditProfileModal({
                         setAccountType(label);
                         setForm((current) => ({ ...current, account_type: label === "Business Account" ? "Business" : "Personal" }));
                       }}
-                      style={{
+                      style={({ pressed }) => ({
                         flex: 1,
                         minHeight: 58,
                         paddingHorizontal: 10,
@@ -352,7 +352,9 @@ export default function EditProfileModal({
                         alignItems: "center",
                         justifyContent: "center",
                         flexDirection: "row",
-                      }}
+                        opacity: pressed ? 0.78 : 1,
+                        transform: [{ scale: pressed ? 0.96 : 1 }],
+                      })}
                     >
                       <Ionicons name={icon} size={19} color="#111111" />
                       <Text
