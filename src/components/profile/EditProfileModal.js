@@ -23,9 +23,7 @@ import { absUrl } from "../../api/client";
 
 const FIELDS = [
   ["name", "Full Name", 100, "person-outline"],
-  ["country", "Location", 100, "location-outline"],
-  ["district", "City", 100, "location-outline"],
-  ["state", "State", 100, "location-outline"],
+  ["state", "Location", 100, "location-outline"],
   ["bio", "Bio", 500, "create-outline"],
   ["website", "Website", 500, "globe-outline"],
   ["instagram", "Instagram", 500, "logo-instagram"],
@@ -36,6 +34,18 @@ const WHITE = "#FFFFFF";
 const MUTED = "#A9A9A9";
 const LINE = "rgba(255,255,255,0.30)";
 const BG = "#08090B";
+
+const INDIA_STATES_AND_UTS = [
+  "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh",
+  "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jharkhand",
+  "Karnataka", "Kerala", "Madhya Pradesh", "Maharashtra", "Manipur",
+  "Meghalaya", "Mizoram", "Nagaland", "Odisha", "Punjab",
+  "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura",
+  "Uttar Pradesh", "Uttarakhand", "West Bengal",
+  "Andaman and Nicobar Islands", "Chandigarh",
+  "Dadra and Nagar Haveli and Daman and Diu", "Delhi",
+  "Jammu and Kashmir", "Ladakh", "Lakshadweep", "Puducherry",
+];
 
 export default function EditProfileModal({
   visible,
@@ -49,6 +59,8 @@ export default function EditProfileModal({
 }) {
   const [accountType, setAccountType] = useState(null);
   const [photoPreviewOpen, setPhotoPreviewOpen] = useState(false);
+  const [statePickerOpen, setStatePickerOpen] = useState(false);
+  const [stateSearch, setStateSearch] = useState("");
   const profilePhotoUri = u?.profile_photo ? absUrl(u.profile_photo) : null;
   const profileLink = u?.profile_url || u?.profile_link || (u?.username ? "https://uxanexapps.vercel.app/profile/" + u.username : "https://uxanexapps.vercel.app");
 
@@ -80,6 +92,40 @@ export default function EditProfileModal({
       Alert.alert("Saved", "Profile photo saved to your gallery.");
     } catch { Alert.alert("Download failed", "Could not save this profile photo. Please try again."); }
   };
+
+  const filteredStates = INDIA_STATES_AND_UTS.filter((item) =>
+    item.toLowerCase().includes(stateSearch.trim().toLowerCase())
+  );
+
+  const renderLocationField = () => (
+    <View style={{ marginBottom: 13 }}>
+      <Text style={{ color: WHITE, fontSize: 15, fontWeight: "700", marginBottom: 6 }}>
+        Location
+      </Text>
+      <Pressable
+        onPress={() => { setStateSearch(""); setStatePickerOpen(true); }}
+        disabled={saving}
+        accessibilityRole="button"
+        accessibilityLabel="Select state"
+        style={{
+          minHeight: 48,
+          flexDirection: "row",
+          alignItems: "center",
+          borderWidth: 1,
+          borderColor: LINE,
+          borderRadius: 24,
+          backgroundColor: BG,
+          paddingHorizontal: 15,
+        }}
+      >
+        <Ionicons name="location-outline" size={19} color={WHITE} />
+        <Text style={{ flex: 1, color: form?.state ? WHITE : "#858585", fontSize: 15, marginLeft: 13 }}>
+          {form?.state || "State"}
+        </Text>
+        <Ionicons name="chevron-down" size={18} color={MUTED} />
+      </Pressable>
+    </View>
+  );
 
   const renderField = ([key, label, max, icon]) => (
     <View key={key} style={{ marginBottom: 13 }}>
@@ -295,11 +341,7 @@ export default function EditProfileModal({
               <>
                 <View style={{ height: 1, backgroundColor: LINE, marginBottom: 16 }} />
                 {renderField(FIELDS[0])}
-                {renderField(FIELDS[1])}
-                <View style={{ flexDirection: "row", gap: 10 }}>
-                  <View style={{ flex: 1 }}>{renderField(FIELDS[2])}</View>
-                  <View style={{ flex: 1 }}>{renderField(FIELDS[3])}</View>
-                </View>
+                {renderLocationField()}
                 <View style={{ marginBottom: 13 }}>
                   <Text style={{ color: WHITE, fontSize: 15, fontWeight: "700", marginBottom: 6 }}>Username</Text>
                   <View style={{ minHeight: 48, flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: LINE, borderRadius: 24, paddingHorizontal: 15 }}>
@@ -320,6 +362,53 @@ export default function EditProfileModal({
             ) : null}
           </ScrollView>
         </KeyboardAvoidingView>
+
+        {statePickerOpen ? (
+          <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 60, backgroundColor: "rgba(0,0,0,0.72)", justifyContent: "center", paddingHorizontal: 18, paddingVertical: 28 }}>
+            <Pressable onPress={() => setStatePickerOpen(false)} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+            <View style={{ maxHeight: "82%", borderRadius: 20, backgroundColor: "#17191D", borderWidth: 1, borderColor: "rgba(255,255,255,0.24)", padding: 16, overflow: "hidden" }}>
+              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
+                <Text style={{ color: WHITE, fontSize: 18, fontWeight: "800" }}>Select State</Text>
+                <Pressable onPress={() => setStatePickerOpen(false)} hitSlop={10}>
+                  <Ionicons name="close" size={24} color={WHITE} />
+                </Pressable>
+              </View>
+              <View style={{ minHeight: 46, borderRadius: 23, borderWidth: 1, borderColor: LINE, flexDirection: "row", alignItems: "center", paddingHorizontal: 13, marginBottom: 10 }}>
+                <Ionicons name="search" size={18} color={MUTED} />
+                <TextInput
+                  value={stateSearch}
+                  onChangeText={setStateSearch}
+                  placeholder="Search state or union territory"
+                  placeholderTextColor="#858585"
+                  autoCapitalize="words"
+                  style={{ flex: 1, color: WHITE, fontSize: 14, marginLeft: 9, minHeight: 44 }}
+                />
+                {stateSearch ? (
+                  <Pressable onPress={() => setStateSearch("")} hitSlop={8}>
+                    <Ionicons name="close-circle" size={18} color={MUTED} />
+                  </Pressable>
+                ) : null}
+              </View>
+              <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+                {filteredStates.length ? filteredStates.map((item) => {
+                  const selected = form?.state === item;
+                  return (
+                    <Pressable
+                      key={item}
+                      onPress={() => { update("state", item); setStatePickerOpen(false); setStateSearch(""); }}
+                      style={{ minHeight: 48, paddingHorizontal: 10, borderRadius: 10, flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: selected ? "rgba(255,255,255,0.09)" : "transparent" }}
+                    >
+                      <Text style={{ color: WHITE, fontSize: 15, fontWeight: selected ? "700" : "400", flex: 1 }}>{item}</Text>
+                      {selected ? <Ionicons name="checkmark" size={20} color={WHITE} /> : null}
+                    </Pressable>
+                  );
+                }) : (
+                  <Text style={{ color: MUTED, textAlign: "center", paddingVertical: 24, fontSize: 14 }}>No state found</Text>
+                )}
+              </ScrollView>
+            </View>
+          </View>
+        ) : null}
 
         {photoPreviewOpen ? (
           <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 50, alignItems: "center", justifyContent: "center" }}>
