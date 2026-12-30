@@ -482,92 +482,92 @@ export default function EditProfileModal({
                 )}
               </Pressable>
             </View>
-            {confirmDeleteOpen ? (
-              <View
-                style={{
-                  position: "absolute",
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  zIndex: 5,
-                  backgroundColor: "rgba(0,0,0,0.62)",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  paddingHorizontal: 24,
-                }}
-              >
+          </Pressable>
+        ) : null}
+        {confirmDeleteOpen ? (
+          <View
+            style={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              zIndex: 5,
+              backgroundColor: "rgba(0,0,0,0.62)",
+              alignItems: "center",
+              justifyContent: "center",
+              paddingHorizontal: 24,
+            }}
+          >
+            <Pressable
+              onPress={() => { if (!deletingPhoto) setConfirmDeleteOpen(false); }}
+              style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
+            />
+            <View
+              style={{
+                width: "100%",
+                maxWidth: 340,
+                borderRadius: 20,
+                padding: 18,
+                backgroundColor: "#17191D",
+                borderWidth: 1,
+                borderColor: "rgba(255,255,255,0.20)",
+              }}
+            >
+              <Text style={{ color: "#FFFFFF", fontSize: 19, fontWeight: "800", textAlign: "center" }}>
+                Delete Profile Picture?
+              </Text>
+              <Text style={{ color: "#B8B8B8", fontSize: 14, lineHeight: 20, textAlign: "center", marginTop: 10, marginBottom: 20 }}>
+                Are you sure you want to delete your profile picture?
+              </Text>
+              <View style={{ flexDirection: "row", gap: 10 }}>
                 <Pressable
-                  onPress={() => { if (!deletingPhoto) setConfirmDeleteOpen(false); }}
-                  style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
-                />
-                <View
+                  onPress={() => setConfirmDeleteOpen(false)}
+                  disabled={deletingPhoto}
                   style={{
-                    width: "100%",
-                    maxWidth: 340,
-                    borderRadius: 20,
-                    padding: 18,
-                    backgroundColor: "#17191D",
-                    borderWidth: 1,
-                    borderColor: "rgba(255,255,255,0.20)",
+                flex: 1,
+                minHeight: 46,
+                borderRadius: 12,
+                borderWidth: 1,
+                borderColor: "rgba(255,255,255,0.35)",
+                alignItems: "center",
+                justifyContent: "center",
                   }}
                 >
-                  <Text style={{ color: "#FFFFFF", fontSize: 19, fontWeight: "800", textAlign: "center" }}>
-                    Delete Profile Picture?
+                  <Text style={{ color: "#FFFFFF", fontSize: 14, fontWeight: "700" }}>Cancel</Text>
+                </Pressable>
+                <Pressable
+                  onPress={async () => {
+                if (!profilePhotoUri || deletingPhoto || saving) return;
+                setDeletingPhoto(true);
+                try {
+                  await onDeletePhoto?.();
+                  setConfirmDeleteOpen(false);
+                  setPhotoPreviewOpen(false);
+                } catch (error) {
+                  Alert.alert("Delete failed", error?.message || "Could not remove your profile picture. Please try again.");
+                } finally {
+                  setDeletingPhoto(false);
+                }
+                  }}
+                  disabled={deletingPhoto || saving || !profilePhotoUri}
+                  style={{
+                flex: 1,
+                minHeight: 46,
+                borderRadius: 12,
+                backgroundColor: "#D93636",
+                alignItems: "center",
+                justifyContent: "center",
+                opacity: deletingPhoto ? 0.65 : 1,
+                  }}
+                >
+                  <Text style={{ color: "#FFFFFF", fontSize: 14, fontWeight: "800" }}>
+                {deletingPhoto ? "Deleting..." : "Delete Picture"}
                   </Text>
-                  <Text style={{ color: "#B8B8B8", fontSize: 14, lineHeight: 20, textAlign: "center", marginTop: 10, marginBottom: 20 }}>
-                    Are you sure you want to delete your profile picture?
-                  </Text>
-                  <View style={{ flexDirection: "row", gap: 10 }}>
-                    <Pressable
-                      onPress={() => setConfirmDeleteOpen(false)}
-                      disabled={deletingPhoto}
-                      style={{
-                        flex: 1,
-                        minHeight: 46,
-                        borderRadius: 12,
-                        borderWidth: 1,
-                        borderColor: "rgba(255,255,255,0.35)",
-                        alignItems: "center",
-                        justifyContent: "center",
-                      }}
-                    >
-                      <Text style={{ color: "#FFFFFF", fontSize: 14, fontWeight: "700" }}>Cancel</Text>
-                    </Pressable>
-                    <Pressable
-                      onPress={async () => {
-                        if (!profilePhotoUri || deletingPhoto || saving) return;
-                        setDeletingPhoto(true);
-                        try {
-                          await onDeletePhoto?.();
-                          setConfirmDeleteOpen(false);
-                          setPhotoPreviewOpen(false);
-                        } catch (error) {
-                          Alert.alert("Delete failed", error?.message || "Could not remove your profile picture. Please try again.");
-                        } finally {
-                          setDeletingPhoto(false);
-                        }
-                      }}
-                      disabled={deletingPhoto || saving || !profilePhotoUri}
-                      style={{
-                        flex: 1,
-                        minHeight: 46,
-                        borderRadius: 12,
-                        backgroundColor: "#D93636",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        opacity: deletingPhoto ? 0.65 : 1,
-                      }}
-                    >
-                      <Text style={{ color: "#FFFFFF", fontSize: 14, fontWeight: "800" }}>
-                        {deletingPhoto ? "Deleting..." : "Delete Picture"}
-                      </Text>
-                    </Pressable>
-                  </View>
-                </View>
+                </Pressable>
               </View>
-            ) : null}
-          </Pressable>
+            </View>
+          </View>
         ) : null}
         {photoSourceOpen ? (
           <View
@@ -626,7 +626,7 @@ export default function EditProfileModal({
                 onPress={() => {
                   setPhotoSourceOpen(false);
                   if (profilePhotoUri) {
-                    setPhotoPreviewOpen(true);
+                    setPhotoPreviewOpen(false);
                     setConfirmDeleteOpen(true);
                   }
                 }}
