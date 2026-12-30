@@ -356,7 +356,7 @@ export default function EditProfileModal({
                         transform: [{ scale: pressed ? 0.96 : 1 }],
                       })}
                     >
-                      <Ionicons name={icon} size={19} color="#111111" />
+                      <Ionicons name={icon} size={16} color="#111111" />
                       <Text
                         numberOfLines={1}
                         style={{
