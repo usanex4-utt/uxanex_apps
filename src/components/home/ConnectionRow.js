@@ -111,7 +111,7 @@ const ConnectionRow = ({
   const fam = item?.category === "family";
   const fullName = item.name || item.username;
   const unread = Number(item.unread_count) || 0;
-  const isUnread = item._reactionAt >= 0 ? !item._reactionIsRead : unread > 0;
+  const isUnread = unread > 0 || (item._reactionAt >= 0 && !item._reactionIsRead);
 
   // Fetch follow status only for other users
   useEffect(() => {
