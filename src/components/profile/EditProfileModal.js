@@ -481,6 +481,7 @@ export default function EditProfileModal({
                   <Ionicons name="person" size={180} color={WHITE} />
                 )}
               </Pressable>
+            </View>
             {confirmDeleteOpen ? (
               <View
                 style={{
