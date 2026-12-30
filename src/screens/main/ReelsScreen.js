@@ -41,6 +41,7 @@ export default function ReelsScreen({ navigation }) {
   const [sheet, setSheet] = useState(null);
   const [expandedCaptions, setExpandedCaptions] = useState({});
   const [createSheetVisible, setCreateSheetVisible] = useState(false);
+  const [captionsEnabled, setCaptionsEnabled] = useState(false);
 
   const tabBarBase = isSmall ? TAB_BAR_SMALL : isLarge ? TAB_BAR_LARGE : TAB_BAR_DEFAULT;
 
@@ -300,6 +301,7 @@ export default function ReelsScreen({ navigation }) {
               comments,
               setSheet,
               menu,
+              captionsEnabled,
             })
           )}
         </View>
@@ -342,6 +344,12 @@ export default function ReelsScreen({ navigation }) {
         download={interactions.handleDownload}
         openUser={interactions.openUser}
         user={user}
+        playbackSpeed={playback.playbackSpeed}
+        setPlaybackSpeed={playback.setPlaybackSpeed}
+        autoScroll={playback.autoScroll}
+        setAutoScroll={playback.setAutoScroll}
+        captionsEnabled={captionsEnabled}
+        setCaptionsEnabled={setCaptionsEnabled}
       />
     </View>
   );
