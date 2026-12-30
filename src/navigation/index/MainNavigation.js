@@ -3,6 +3,7 @@ import CameraSettingsScreen from "../../screens/main/CameraSettingsScreen";
 import NotificationsScreen from "../../screens/main/NotificationsScreen";
 import ProfileScreen from "../../screens/main/ProfileScreen";
 import SettingsScreen from "../../screens/main/SettingsScreen";
+import AccountInformationScreen from "../../screens/main/AccountInformationScreen";
 import ChatSettingsScreen from "../../screens/main/ChatSettingsScreen";
 import FollowersScreen from "../../screens/main/FollowersScreen";
 import ProfileReelsViewerScreen from "../../screens/main/ProfileReelsViewerScreen";
@@ -45,6 +46,7 @@ export function MainNavigation() {
       <MainStack.Screen name="PostDetails" component={PostDetailsScreen} />
       <MainStack.Screen name="ReelDetails" component={ReelDetailsScreen} />
       <MainStack.Screen name="Settings" component={SettingsScreen} />
+      <MainStack.Screen name="AccountInformation" component={AccountInformationScreen} />
       <MainStack.Screen
         name="Camera"
         component={CameraScreen}
