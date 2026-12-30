@@ -303,15 +303,18 @@ export default function EditProfileModal({
               <Text
                 numberOfLines={1}
                 adjustsFontSizeToFit
+                minimumFontScale={0.5}
                 style={{
-                  width: "100%",
-                  color: "#6550D8",
-                  fontSize: 29,
-                  fontFamily: Platform.OS === "android" ? "sans-serif-condensed" : "HelveticaNeue-Light",
+                  width: 300,
+                  maxWidth: "100%",
+                  color: "#FFFFFF",
+                  fontSize: 30,
+                  fontFamily: Platform.OS === "android" ? "sans-serif-condensed" : "Arial",
                   fontWeight: "300",
-                  letterSpacing: 1.3,
+                  letterSpacing: 0.7,
                   textAlign: "center",
                   textTransform: "uppercase",
+                  includeFontPadding: false,
                   marginBottom: 14,
                 }}
               >
