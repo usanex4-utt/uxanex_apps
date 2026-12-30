@@ -16,6 +16,7 @@ export function renderFlatList({
   comments,
   setSheet,
   menu,
+  captionsEnabled,
 }) {
   return (
     <FlatList
@@ -123,6 +124,9 @@ export function renderFlatList({
           activeRef={playback.activeRef}
           lastAutoAdvanceId={playback.lastAutoAdvanceId}
           goToNext={playback.goToNext}
+          autoScroll={playback.autoScroll}
+          playbackSpeed={playback.playbackSpeed}
+          captionsEnabled={captionsEnabled}
           handleVideoTap={interactions.handleVideoTap}
           toggleLike={(r) => interactions.setLike(r, !feed.liked[r.id])}
           openComments={comments.openComments}
