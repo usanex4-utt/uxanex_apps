@@ -299,6 +299,13 @@ export default function EditProfileModal({
           <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 50, alignItems: "center", justifyContent: "center" }}>
             <BlurView intensity={65} tint="dark" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
             <Pressable onPress={() => setPhotoPreviewOpen(false)} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.42)" }} />
+            <Pressable
+              onPress={() => setPhotoPreviewOpen(false)}
+              hitSlop={12}
+              style={{ position: "absolute", top: 18, left: 18, width: 42, height: 42, borderRadius: 21, backgroundColor: "rgba(23,25,29,0.88)", alignItems: "center", justifyContent: "center", zIndex: 2 }}
+            >
+              <Ionicons name="arrow-back" size={25} color="#FFFFFF" />
+            </Pressable>
             <View style={{ width: "90%", maxWidth: 390, alignItems: "center" }}>
               <Text
                 numberOfLines={1}
