@@ -290,8 +290,8 @@ export default function EditProfileModal({
                     position: "absolute",
                     right: 2,
                     bottom: 3,
-                    width: 31,
-                    height: 31,
+                    width: 29,
+                    height: 29,
                     borderRadius: 16,
                     backgroundColor: "#17191D",
                     borderWidth: 1.5,
@@ -300,7 +300,7 @@ export default function EditProfileModal({
                     justifyContent: "center",
                   }}
                 >
-                  <Ionicons name="camera-outline" size={16} color={WHITE} />
+                  <Ionicons name="add" size={19} color={WHITE} />
                 </Pressable>
               </View>
 
@@ -656,7 +656,7 @@ export default function EditProfileModal({
               <Pressable
                 onPress={() => { setPhotoSourceOpen(false); onChangePhoto?.(); }}
                 disabled={saving}
-                style={{ minHeight: 50, flexDirection: "row", alignItems: "center", paddingHorizontal: 8 }}
+                style={{ minHeight: 43, flexDirection: "row", alignItems: "center", paddingHorizontal: 8 }}
               >
                 <Ionicons name="images-outline" size={22} color="#FFFFFF" />
                 <Text style={{ color: "#FFFFFF", fontSize: 15, fontWeight: "600", marginLeft: 12 }}>Choose from gallery</Text>
@@ -665,7 +665,7 @@ export default function EditProfileModal({
               <Pressable
                 onPress={() => { setPhotoSourceOpen(false); onTakePhoto?.(); }}
                 disabled={saving}
-                style={{ minHeight: 50, flexDirection: "row", alignItems: "center", paddingHorizontal: 8 }}
+                style={{ minHeight: 43, flexDirection: "row", alignItems: "center", paddingHorizontal: 8 }}
               >
                 <Ionicons name="camera-outline" size={22} color="#FFFFFF" />
                 <Text style={{ color: "#FFFFFF", fontSize: 15, fontWeight: "600", marginLeft: 12 }}>Take camera</Text>
@@ -680,7 +680,7 @@ export default function EditProfileModal({
                   }
                 }}
                 disabled={!profilePhotoUri || saving || deletingPhoto}
-                style={{ minHeight: 50, flexDirection: "row", alignItems: "center", paddingHorizontal: 8, opacity: profilePhotoUri ? 1 : 0.45 }}
+                style={{ minHeight: 43, flexDirection: "row", alignItems: "center", paddingHorizontal: 8, opacity: profilePhotoUri ? 1 : 0.45 }}
               >
                 <Ionicons name="trash-outline" size={22} color="#FFFFFF" />
                 <Text style={{ color: "#FFFFFF", fontSize: 15, fontWeight: "600", marginLeft: 12 }}>Delete</Text>
