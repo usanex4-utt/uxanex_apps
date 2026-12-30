@@ -57,7 +57,9 @@ export function renderReelMedia({
             height: "100%",
           }}
           resizeMode={ResizeMode.COVER}
-          isLooping={false}
+          // Repeat the current Reel while Auto Scroll is off.
+          // When Auto Scroll is on, finish the video once and advance to the next Reel.
+          isLooping={!autoScroll}
           rate={playbackSpeed || 1}
           isMuted={!isActive || muted}
           shouldPlay={isVisible && !paused}
