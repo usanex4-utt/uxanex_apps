@@ -704,6 +704,17 @@ export default function EditProfileModal({
                 <Text style={{ color: WHITE, fontSize: 18, fontWeight: "800" }}>Business Account</Text>
                 <Text style={{ color: MUTED, fontSize: 11, marginTop: 2 }}>Set up your business profile</Text>
               </View>
+              <Pressable
+                onPress={async () => {
+                  await onSave?.();
+                  setBusinessSetupOpen(false);
+                }}
+                disabled={saving}
+                hitSlop={10}
+                style={{ paddingHorizontal: 10, paddingVertical: 8, opacity: saving ? 0.6 : 1 }}
+              >
+                {saving ? <ActivityIndicator size="small" color={WHITE} /> : <Text style={{ color: WHITE, fontSize: 15, fontWeight: "800" }}>Save</Text>}
+              </Pressable>
             </View>
             <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
               <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 15, paddingBottom: 38 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
@@ -763,16 +774,6 @@ export default function EditProfileModal({
                     {renderContactField("registration_details", "Registration Details", "document-text-outline", { multiline: true, placeholder: "Enter business registration details" })}
                   </View>
                 ) : null}
-                <Pressable
-                  onPress={async () => {
-                    await onSave?.();
-                    setBusinessSetupOpen(false);
-                  }}
-                  disabled={saving}
-                  style={{ height: 50, borderRadius: 26, backgroundColor: WHITE, alignItems: "center", justifyContent: "center", marginTop: 8, opacity: saving ? 0.7 : 1 }}
-                >
-                  {saving ? <ActivityIndicator color={BG} /> : <Text style={{ color: BG, fontSize: 16, fontWeight: "800" }}>Save Business Profile</Text>}
-                </Pressable>
               </ScrollView>
             </KeyboardAvoidingView>
           </SafeAreaView>
