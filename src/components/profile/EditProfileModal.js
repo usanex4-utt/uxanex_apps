@@ -540,8 +540,9 @@ export default function EditProfileModal({
                   zIndex: 8,
                   backgroundColor: "rgba(0,0,0,0.62)",
                   alignItems: "center",
-                  justifyContent: "center",
+                  justifyContent: "flex-end",
                   paddingHorizontal: 24,
+                  paddingBottom: 28,
                 }}
               >
                 <Pressable
