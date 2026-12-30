@@ -22,6 +22,19 @@ export function useReelsMenu({ setSheet }) {
     [dispatch, setSheet],
   );
 
+  const interested = useCallback(
+    async (reel) => {
+      if (!reel?.id) return;
+      setSheet(null);
+      try {
+        await api(EP.reelInterested(reel.id), { method: "POST" });
+      } catch (e) {
+        Alert.alert("Could not update preference", e?.message || "Please try again.");
+      }
+    },
+    [setSheet],
+  );
+
   const report = useCallback(
     async (reel, reason) => {
       setSheet(null);
@@ -60,5 +73,5 @@ export function useReelsMenu({ setSheet }) {
     [dispatch, setSheet],
   );
 
-  return { notInterested, report, remove };
+  return { interested, notInterested, report, remove };
 }
