@@ -335,10 +335,12 @@ export default function ReelsScreen({ navigation }) {
         sheet={sheet}
         setSheet={setSheet}
         onClose={() => setSheet(null)}
+        interested={menu.interested}
         notInterested={menu.notInterested}
         report={menu.report}
         remove={menu.remove}
         download={interactions.handleDownload}
+        openUser={interactions.openUser}
         user={user}
       />
     </View>
