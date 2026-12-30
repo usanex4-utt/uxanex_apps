@@ -236,20 +236,6 @@ export const ProfileHero = ({
           </Pressable>
         ) : null}
 
-        {u?.instagram ? (
-          <Pressable
-            onPress={() =>
-              Linking.openURL(
-                /^https?:\/\//i.test(u.instagram) ? u.instagram : `https://${u.instagram}`,
-              )
-            }
-            className="flex-row items-center justify-center h-7 px-2 rounded-xl bg-[#191C24] border border-[#343945] gap-1 active:opacity-60"
-          >
-            <Ionicons name="logo-instagram" size={13} color="#E879B9" />
-            <Text className="text-[#E879B9] text-[10px] font-semibold">Instagram</Text>
-          </Pressable>
-        ) : null}
-
         {u?.social_link ? (
           <Pressable
             onPress={() =>
