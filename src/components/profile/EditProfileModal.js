@@ -619,7 +619,7 @@ export default function EditProfileModal({
                 style={{ minHeight: 43, flexDirection: "row", alignItems: "center", paddingHorizontal: 8 }}
               >
                 <Ionicons name="camera-outline" size={22} color="#FFFFFF" />
-                <Text style={{ color: "#FFFFFF", fontSize: 15, fontWeight: "600", marginLeft: 12 }}>Take camera</Text>
+                <Text style={{ color: "#FFFFFF", fontSize: 15, fontWeight: "600", marginLeft: 12 }}>Take photo</Text>
               </Pressable>
               <View style={{ height: 1, backgroundColor: "rgba(255,255,255,0.14)" }} />
               <Pressable
