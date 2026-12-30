@@ -62,6 +62,7 @@ export default function EditProfileModal({
   const [statePickerOpen, setStatePickerOpen] = useState(false);
   const [stateSearch, setStateSearch] = useState("");
   const [genderPickerOpen, setGenderPickerOpen] = useState(false);
+  const [accountInfoOpen, setAccountInfoOpen] = useState(false);
   const profilePhotoUri = u?.profile_photo ? absUrl(u.profile_photo) : null;
   const profileLink = u?.profile_url || u?.profile_link || (u?.username ? "https://uxanexapps.vercel.app/profile/" + u.username : "https://uxanexapps.vercel.app");
 
@@ -225,7 +226,7 @@ export default function EditProfileModal({
           </Pressable>
           <View style={{ width: 25 }} />
           <Pressable
-            onPress={() => Alert.alert("Profile setup", "Manage your profile details and information. Select Personal Account or Business Account to open your profile setup.")}
+            onPress={() => setAccountInfoOpen(true)}
             hitSlop={12}
             accessibilityRole="button"
             accessibilityLabel="Profile information"
@@ -233,6 +234,53 @@ export default function EditProfileModal({
             <Ionicons name="information-circle-outline" size={25} color={WHITE} />
           </Pressable>
         </View>
+
+        <Modal
+          visible={accountInfoOpen}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setAccountInfoOpen(false)}
+        >
+          <Pressable
+            onPress={() => setAccountInfoOpen(false)}
+            style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.68)", justifyContent: "center", paddingHorizontal: 22 }}
+          >
+            <Pressable
+              onPress={() => {}}
+              style={{ backgroundColor: "#17191D", borderRadius: 20, borderWidth: 1, borderColor: "rgba(255,255,255,0.24)", padding: 19 }}
+            >
+              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 17 }}>
+                <Text style={{ color: WHITE, fontSize: 18, fontWeight: "800" }}>Account Information</Text>
+                <Pressable onPress={() => setAccountInfoOpen(false)} hitSlop={10}>
+                  <Ionicons name="close" size={23} color={WHITE} />
+                </Pressable>
+              </View>
+              {[
+                ["Username", u?.username ? `@${u.username}` : "Not available", "at-outline"],
+                ["User ID", u?.user_id ?? u?.id ?? "Not available", "finger-print-outline"],
+                ["Account Created", (() => {
+                  const created = u?.created_at || u?.createdAt || u?.joined_at || u?.date_created;
+                  if (!created) return "Not available";
+                  const date = new Date(created);
+                  return Number.isNaN(date.getTime()) ? "Not available" : date.toLocaleDateString("en-IN", { day: "2-digit", month: "long", year: "numeric" });
+                })(), "calendar-outline"],
+                ["Account Type", (() => {
+                  const type = u?.account_type || u?.accountType || accountType;
+                  if (!type) return "Not available";
+                  return String(type).toLowerCase().includes("business") ? "Business Account" : "Personal Account";
+                })(), "briefcase-outline"],
+              ].map(([label, value, icon]) => (
+                <View key={label} style={{ minHeight: 53, flexDirection: "row", alignItems: "center", borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.12)", paddingVertical: 10 }}>
+                  <Ionicons name={icon} size={19} color={MUTED} style={{ width: 28 }} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ color: MUTED, fontSize: 11, marginBottom: 3 }}>{label}</Text>
+                    <Text selectable style={{ color: WHITE, fontSize: 14, fontWeight: "600" }}>{String(value)}</Text>
+                  </View>
+                </View>
+              ))}
+            </Pressable>
+          </Pressable>
+        </Modal>
 
         <KeyboardAvoidingView
           behavior={Platform.OS === "ios" ? "padding" : undefined}
