@@ -162,6 +162,8 @@ export function renderProfile({
             onAnalysis={() => navigation.navigate("ReelAnalysis")}
             onFollow={toggleFollow}
             onChangePhoto={changePhoto}
+            onTakePhoto={takePhoto}
+            onDeletePhoto={deletePhoto}
             onMessage={() => {
               if (isMe) return;
               if (!isConnected) {
