@@ -219,11 +219,12 @@ export default function EditProfileModal({
                       onPress={() => setAccountType(label)}
                       style={{
                         flex: 1,
-                        minHeight: 48,
-                        paddingHorizontal: 7,
-                        borderRadius: 25,
-                        borderWidth: 1.5,
-                        borderColor: selected ? WHITE : LINE,
+                        minHeight: 58,
+                        paddingHorizontal: 10,
+                        borderRadius: 30,
+                        borderWidth: 2,
+                        borderColor: "#303238",
+                        backgroundColor: selected ? "#17191D" : "#0D0E11",
                         alignItems: "center",
                         justifyContent: "center",
                         flexDirection: "row",
