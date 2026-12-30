@@ -41,15 +41,11 @@ export default function EditProfileModal({
   onChangePhoto,
   u,
 }) {
-  const [accountType, setAccountType] = useState("Personal Account");
+  const [accountType, setAccountType] = useState(null);
 
   useEffect(() => {
     if (visible) {
-      setAccountType(
-        String(u?.account_type || "").toLowerCase().includes("business")
-          ? "Business Account"
-          : "Personal Account",
-      );
+      setAccountType(null);
     }
   }, [visible, u?.account_type]);
 
@@ -252,67 +248,35 @@ export default function EditProfileModal({
               </View>
             </View>
 
-            <View style={{ height: 1, backgroundColor: LINE, marginBottom: 16 }} />
-
-            {FIELDS.slice(0, 1).map(renderField)}
-            {FIELDS.slice(1, 4).map(renderField)}
-
-            <View style={{ marginBottom: 13 }}>
-              <Text style={{ color: WHITE, fontSize: 15, fontWeight: "700", marginBottom: 6 }}>
-                Username
-              </Text>
-              <View
-                style={{
-                  minHeight: 48,
-                  flexDirection: "row",
-                  alignItems: "center",
-                  borderWidth: 1,
-                  borderColor: LINE,
-                  borderRadius: 24,
-                  paddingHorizontal: 15,
-                }}
-              >
-                <Ionicons name="person-outline" size={19} color={WHITE} />
-                <Text
-                  numberOfLines={1}
-                  style={{ color: WHITE, fontSize: 15, marginLeft: 13, flex: 1 }}
-                >
-                  {u?.username || "Username"}
-                </Text>
-                <Ionicons name="lock-closed-outline" size={16} color={WHITE} />
-              </View>
-            </View>
-
-            {renderField(FIELDS[4])}
-
-            <View style={{ height: 1, backgroundColor: LINE, marginTop: 2, marginBottom: 15 }} />
-            <Text style={{ color: WHITE, fontSize: 17, fontWeight: "800" }}>Profile Links</Text>
-            <Text style={{ color: MUTED, fontSize: 13, marginTop: 3, marginBottom: 10 }}>
-              Add up to 3 links to your profile.
-            </Text>
-            {FIELDS.slice(5).map(renderField)}
-
-            <Pressable
-              onPress={onSave}
-              disabled={saving}
-              style={{
-                height: 50,
-                borderRadius: 28,
-                backgroundColor: WHITE,
-                alignItems: "center",
-                justifyContent: "center",
-                marginTop: 8,
-                opacity: saving ? 0.7 : 1,
-              }}
-            >
-              {saving ? (
-                <ActivityIndicator color="#08090B" />
-              ) : (
-                <Text style={{ color: "#08090B", fontSize: 16, fontWeight: "800" }}>
-                  Save Changes
-                </Text>
-              )}
-            </Pressable>
+            {accountType ? (
+              <>
+                <View style={{ height: 1, backgroundColor: LINE, marginBottom: 16 }} />
+                {renderField(FIELDS[0])}
+                {renderField(FIELDS[1])}
+                <View style={{ flexDirection: "row", gap: 10 }}>
+                  <View style={{ flex: 1 }}>{renderField(FIELDS[2])}</View>
+                  <View style={{ flex: 1 }}>{renderField(FIELDS[3])}</View>
+                </View>
+                <View style={{ marginBottom: 13 }}>
+                  <Text style={{ color: WHITE, fontSize: 15, fontWeight: "700", marginBottom: 6 }}>Username</Text>
+                  <View style={{ minHeight: 48, flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: LINE, borderRadius: 24, paddingHorizontal: 15 }}>
+                    <Ionicons name="person-outline" size={19} color={WHITE} />
+                    <Text numberOfLines={1} style={{ color: WHITE, fontSize: 15, marginLeft: 13, flex: 1 }}>{u?.username || "Username"}</Text>
+                    <Ionicons name="lock-closed-outline" size={16} color={WHITE} />
+                  </View>
+                </View>
+                {renderField(FIELDS[4])}
+                <View style={{ height: 1, backgroundColor: LINE, marginTop: 2, marginBottom: 15 }} />
+                <Text style={{ color: WHITE, fontSize: 17, fontWeight: "800" }}>Profile Links</Text>
+                <Text style={{ color: MUTED, fontSize: 13, marginTop: 3, marginBottom: 10 }}>Add up to 3 links to your profile.</Text>
+                {FIELDS.slice(5).map(renderField)}
+                <Pressable onPress={onSave} disabled={saving} style={{ height: 50, borderRadius: 28, backgroundColor: WHITE, alignItems: "center", justifyContent: "center", marginTop: 8, opacity: saving ? 0.7 : 1 }}>
+                  {saving ? <ActivityIndicator color="#08090B" /> : <Text style={{ color: "#08090B", fontSize: 16, fontWeight: "800" }}>Save Changes</Text>}
+                </Pressable>
+              </>
+            ) : (
+              <Text style={{ color: MUTED, textAlign: "center", fontSize: 14, marginTop: 14 }}>Select Personal Account or Business Account to open your profile form.</Text>
+            )}
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
