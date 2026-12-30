@@ -87,7 +87,7 @@ export default function ProfileScreen({ navigation, route }) {
     }, [loadProfileMoments]),
   );
 
-  const { load, u, stats, openEdit, posts, changePhoto, togglePrivacy, saveProfile } = useLoad({
+  const { load, u, stats, openEdit, posts, changePhoto, deletePhoto, togglePrivacy, saveProfile } = useLoad({
     uid,
     setLoading,
     isMe,
@@ -315,6 +315,7 @@ export default function ProfileScreen({ navigation, route }) {
     sharePro,
     toggleFollow,
     changePhoto,
+    deletePhoto,
     isConnected,
     stats,
     openList,
