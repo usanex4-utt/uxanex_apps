@@ -343,8 +343,8 @@ export default function EditProfileModal({
                       }}
                       style={({ pressed }) => ({
                         flex: 1,
-                        minHeight: 58,
-                        paddingHorizontal: 10,
+                        minHeight: 46,
+                        paddingHorizontal: 8,
                         borderRadius: 12,
                         borderWidth: 2,
                         borderColor: "#FFFFFF",
