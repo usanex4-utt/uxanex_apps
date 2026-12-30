@@ -66,6 +66,7 @@ export default function EditProfileModal({
   const [businessSetupOpen, setBusinessSetupOpen] = useState(false);
   const [profileLinksOpen, setProfileLinksOpen] = useState(false);
   const [contactDetailsOpen, setContactDetailsOpen] = useState(false);
+  const [verifyBusinessOpen, setVerifyBusinessOpen] = useState(false);
   const [photoPreviewOpen, setPhotoPreviewOpen] = useState(false);
   const [deletingPhoto, setDeletingPhoto] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
@@ -747,6 +748,22 @@ export default function EditProfileModal({
                   </View>
                 ) : null}
                 {renderContactDetails()}
+                <Pressable
+                  onPress={() => setVerifyBusinessOpen((open) => !open)}
+                  disabled={saving}
+                  accessibilityRole="button"
+                  accessibilityLabel={verifyBusinessOpen ? "Hide business verification details" : "Show business verification details"}
+                  style={{ minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 2 }}
+                >
+                  <Text style={{ color: WHITE, fontSize: 17, fontWeight: "800" }}>Verify Your Business</Text>
+                  <Ionicons name={verifyBusinessOpen ? "chevron-up" : "chevron-down"} size={17} color={WHITE} />
+                </Pressable>
+                {verifyBusinessOpen ? (
+                  <View>
+                    {renderContactField("business_name", "Business Name", "business-outline", { placeholder: "Enter registered business name" })}
+                    {renderContactField("registration_details", "Registration Details", "document-text-outline", { multiline: true, placeholder: "Enter business registration details" })}
+                  </View>
+                ) : null}
                 <Pressable
                   onPress={async () => {
                     await onSave?.();
