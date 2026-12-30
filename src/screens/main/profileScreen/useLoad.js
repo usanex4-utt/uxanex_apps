@@ -274,6 +274,23 @@ export function useLoad({
     }
   };
 
+  /* ── Delete profile photo ── */
+  const deletePhoto = async () => {
+    if (!isMe) throw new Error("You can only delete your own profile picture.");
+    if (!p?.user?.profile_photo && !u?.profile_photo) return;
+    const d = await api(EP.myPhoto, { method: "DELETE" });
+    patchUser?.({ profile_photo: null });
+    setP((prev) =>
+      prev
+        ? { ...prev, user: { ...(prev.user || {}), profile_photo: null } }
+        : prev,
+    );
+    setToast({ type: "success", msg: "Profile picture removed." });
+    setTimeout(() => setToast(null), 1800);
+    await load(true);
+    return d;
+  };
+
   /* ── Privacy toggle ── */
   const togglePrivacy = async () => {
     if (privacyUpdating) return;
@@ -360,5 +377,5 @@ export function useLoad({
     }
   };
 
-  return { load, u, stats, openEdit, posts, changePhoto, togglePrivacy, saveProfile };
+  return { load, u, stats, openEdit, posts, changePhoto, deletePhoto, togglePrivacy, saveProfile };
 }
