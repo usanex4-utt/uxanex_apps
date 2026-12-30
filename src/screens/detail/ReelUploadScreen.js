@@ -160,41 +160,46 @@ export default function ReelUploadScreen({ navigation, route }) {
   const chips = parseTags(hashtags);
 
   return (
-    <SafeAreaView className="flex-1 bg-bg">
-      <View className="h-16 flex-row items-center justify-between px-4">
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#08090B" }}>
+      <View style={{ minHeight: 70, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 18, borderBottomWidth: 1, borderBottomColor: "rgba(255,255,255,0.08)" }}>
         <Pressable
           onPress={() => navigation.goBack()}
           disabled={busy}
-          className="w-10 h-10 rounded-full bg-white/8 border border-white/10 items-center justify-center active:opacity-70"
+          style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: "#191B20", borderWidth: 1, borderColor: "rgba(255,255,255,0.10)", alignItems: "center", justifyContent: "center" }}
         >
           <Ionicons name="chevron-back" size={22} color="#fff" />
         </Pressable>
-        <Text className="text-white text-[18px] font-extrabold tracking-tight">New reel</Text>
+        <View style={{ flex: 1, marginLeft: 14 }}><Text style={{ color: "#FFFFFF", fontSize: 18, fontWeight: "800" }}>Create reel</Text><Text style={{ color: "#8F969F", fontSize: 11, marginTop: 2 }}>Prepare your video for UtaNexa</Text></View>
         <Pressable
           onPress={post}
           disabled={!canPost}
-          className={`h-10 px-5 rounded-full items-center justify-center min-w-[78px] ${canPost ? "bg-[#168cff] active:opacity-80" : "bg-white/10"}`}
+          style={{ height: 40, minWidth: 82, paddingHorizontal: 18, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: canPost ? "#FFFFFF" : "#25272C", opacity: canPost ? 1 : 0.65 }}
         >
           {busy ? (
             <ActivityIndicator color="#fff" size="small" />
           ) : (
-            <Text className={`text-sm font-bold ${canPost ? "text-white" : "text-[#5d6a80]"}`}>
-              Share
-            </Text>
+            <Text style={{ color: canPost ? "#08090B" : "#858B94", fontSize: 13, fontWeight: "800" }}>Share</Text>
           )}
         </Pressable>
       </View>
 
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
-        className="flex-1"
+        style={{ flex: 1 }}
       >
         <ScrollView
-          contentContainerClassName="px-4 pt-2 pb-16"
+          contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 18, paddingBottom: 36 }}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <VideoPicker video={video} setVideo={setVideo} busy={busy} />
+          <View style={{ marginBottom: 6 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
+              <Text style={{ color: "#FFFFFF", fontSize: 15, fontWeight: "800" }}>Your video</Text>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 14, backgroundColor: "rgba(255,255,255,0.06)" }}><Ionicons name="videocam-outline" size={13} color="#AAB1BA" /><Text style={{ color: "#AAB1BA", fontSize: 10, fontWeight: "700" }}>REEL</Text></View>
+            </View>
+            <VideoPicker video={video} setVideo={setVideo} busy={busy} />
+            <View style={{ flexDirection: "row", alignItems: "center", marginTop: 12, paddingHorizontal: 2 }}><Ionicons name="information-circle-outline" size={15} color="#7E8792" /><Text style={{ color: "#7E8792", fontSize: 11, marginLeft: 6 }}>MP4, MOV, WebM or MKV · Up to 5 minutes</Text></View>
+          </View>
 
           <Field label="Caption" hint={`${caption.length}/5000`}>
             <TextInput
@@ -207,10 +212,11 @@ export default function ReelUploadScreen({ navigation, route }) {
               placeholderTextColor="#6f8295"
               style={{ textAlignVertical: "top" }}
               className={`${inputBase} min-h-[110px] pt-3.5 pb-3.5`}
+              style={{ backgroundColor: "#14161A", borderColor: "rgba(255,255,255,0.13)", borderRadius: 16 }}
             />
           </Field>
 
-          <Field label="Hashtags">
+          <Field label="Hashtags" hint="Add up to 12 tags">
             <TagField
               icon="pricetag-outline"
               placeholder="#travel #food"
@@ -220,33 +226,33 @@ export default function ReelUploadScreen({ navigation, route }) {
             <TagChips chips={chips} />
           </Field>
 
-          <Field label="Language">
+          <Field label="Language" hint="Help people discover your reel">
             <LanguagePicker value={language} onChange={setLanguage} busy={busy} />
           </Field>
 
-          <Field label="Category">
+          <Field label="Category" hint="Choose the best match">
             <CategoryPicker value={category} onChange={setCategory} busy={busy} />
           </Field>
 
           <Pressable
             onPress={post}
             disabled={!canPost}
-            className={`mt-9 h-14 rounded-2xl flex-row items-center justify-center ${canPost ? "bg-[#168cff] active:opacity-80" : "bg-white/8"}`}
+            style={{ marginTop: 30, height: 54, borderRadius: 16, flexDirection: "row", alignItems: "center", justifyContent: "center", backgroundColor: canPost ? "#FFFFFF" : "#24262B", opacity: canPost ? 1 : 0.65 }}
           >
             {busy ? (
               <>
                 <ActivityIndicator color="#fff" />
-                <Text className="text-white font-bold text-[15px] ml-3">Uploading…</Text>
+                <Text style={{ color: "#FFFFFF", fontWeight: "800", fontSize: 15, marginLeft: 12 }}>Uploading…</Text>
               </>
             ) : (
               <>
                 <Ionicons
                   name="cloud-upload-outline"
                   size={20}
-                  color={canPost ? "#fff" : "#5d6a80"}
+                  color={canPost ? "#08090B" : "#858B94"}
                 />
                 <Text
-                  className={`font-bold text-[15px] ml-2 ${canPost ? "text-white" : "text-[#5d6a80]"}`}
+                  style={{ color: canPost ? "#08090B" : "#858B94", fontWeight: "800", fontSize: 15, marginLeft: 9 }}
                 >
                   {video ? "Share reel" : "Select a video to share"}
                 </Text>
