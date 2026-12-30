@@ -307,24 +307,30 @@ export default function EditProfileModal({
                   <Ionicons name="person" size={180} color={WHITE} />
                 )}
               </Pressable>
-              <View style={{ width: "100%", marginTop: 18, paddingVertical: 17, paddingHorizontal: 12, borderRadius: 24, backgroundColor: "#FFFFFF", flexDirection: "row", justifyContent: "space-around", alignItems: "flex-start" }}>
-                {[
-                  ["share-social-outline", "Share profile", shareProfile],
-                  ["link-outline", "Copy link", copyProfileLink],
-                  ["download-outline", "Download", downloadProfilePhoto],
-                ].map(([icon, label, action]) => (
-                  <Pressable key={label} onPress={action} style={{ flex: 1, alignItems: "center", paddingHorizontal: 3 }}>
-                    <View style={{ width: 64, height: 64, borderRadius: 32, borderWidth: 1.5, borderColor: "#E2E4E7", alignItems: "center", justifyContent: "center" }}>
-                      <Ionicons name={icon} size={29} color="#08090B" />
-                    </View>
-                    <Text style={{ color: "#08090B", fontSize: 12, fontWeight: "600", textAlign: "center", marginTop: 8 }}>{label}</Text>
-                  </Pressable>
-                ))}
+              <View style={{ width: "100%", marginTop: 18, padding: 12, borderRadius: 22, backgroundColor: "#17191D", borderWidth: 1, borderColor: "rgba(255,255,255,0.28)" }}>
+                <Pressable
+                  onPress={() => {
+                    Alert.alert("Delete profile picture?", "Your current profile picture will be removed.", [
+                      { text: "Cancel", style: "cancel" },
+                      { text: "Delete", style: "destructive", onPress: () => { setPhotoPreviewOpen(false); onChangePhoto?.(); } },
+                    ]);
+                  }}
+                  disabled={saving}
+                  style={{ minHeight: 52, paddingHorizontal: 14, flexDirection: "row", alignItems: "center" }}
+                >
+                  <Ionicons name="trash-outline" size={22} color="#FFFFFF" />
+                  <Text style={{ color: "#FFFFFF", fontSize: 15, fontWeight: "700", marginLeft: 13 }}>Delete Information</Text>
+                </Pressable>
+                <View style={{ height: 1, backgroundColor: "rgba(255,255,255,0.22)", marginHorizontal: 12 }} />
+                <Pressable
+                  onPress={() => { setPhotoPreviewOpen(false); onChangePhoto?.(); }}
+                  disabled={saving}
+                  style={{ minHeight: 52, paddingHorizontal: 14, flexDirection: "row", alignItems: "center" }}
+                >
+                  <Ionicons name="image-outline" size={22} color="#FFFFFF" />
+                  <Text style={{ color: "#FFFFFF", fontSize: 15, fontWeight: "700", marginLeft: 13 }}>Edit Picture</Text>
+                </Pressable>
               </View>
-              <Pressable onPress={() => { setPhotoPreviewOpen(false); onChangePhoto?.(); }} disabled={saving} style={{ marginTop: 12, width: "100%", minHeight: 52, borderRadius: 18, backgroundColor: "#17191D", borderWidth: 1, borderColor: "rgba(255,255,255,0.32)", flexDirection: "row", alignItems: "center", justifyContent: "center" }}>
-                <Ionicons name="image-outline" size={21} color={WHITE} />
-                <Text style={{ color: WHITE, fontSize: 15, fontWeight: "700", marginLeft: 10 }}>Edit profile picture</Text>
-              </Pressable>
             </View>
           </View>
         ) : null}
