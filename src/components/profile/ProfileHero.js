@@ -31,6 +31,8 @@ export const ProfileHero = ({
   onAnalysis,
   onFollow,
   onChangePhoto,
+  onTakePhoto,
+  onDeletePhoto,
   onMessage,
   connectionStatus = "none",
   onConnect,
@@ -43,6 +45,9 @@ export const ProfileHero = ({
 }) => {
   const size = 104;
   const [showProfilePhoto, setShowProfilePhoto] = useState(false);
+  const [photoSourceOpen, setPhotoSourceOpen] = useState(false);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [deletingPhoto, setDeletingPhoto] = useState(false);
 
   const glow = useRef(new Animated.Value(0)).current;
 
@@ -193,6 +198,57 @@ export const ProfileHero = ({
             <Ionicons name="close" size={25} color="#fff" />
           </Pressable>
         </Pressable>
+      </Modal>
+
+      {/* Profile photo source bottom sheet */}
+      <Modal visible={photoSourceOpen} transparent animationType="slide" onRequestClose={() => setPhotoSourceOpen(false)}>
+        <Pressable onPress={() => setPhotoSourceOpen(false)} style={{ flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.62)" }}>
+          <Pressable onPress={() => {}} style={{ width: "100%", backgroundColor: "#17191D", borderTopLeftRadius: 22, borderTopRightRadius: 22, borderWidth: 1, borderColor: "rgba(255,255,255,0.20)", paddingTop: 20, paddingBottom: 28, paddingHorizontal: 20 }}>
+            <Pressable onPress={() => { setPhotoSourceOpen(false); onChangePhoto?.(); }} style={{ minHeight: 43, flexDirection: "row", alignItems: "center", paddingHorizontal: 8 }}>
+              <Ionicons name="images-outline" size={22} color="#FFFFFF" />
+              <Text style={{ color: "#FFFFFF", fontSize: 15, fontWeight: "600", marginLeft: 12 }}>Choose from gallery</Text>
+            </Pressable>
+            <View style={{ height: 1, backgroundColor: "rgba(255,255,255,0.14)" }} />
+            <Pressable onPress={() => { setPhotoSourceOpen(false); onTakePhoto?.(); }} style={{ minHeight: 43, flexDirection: "row", alignItems: "center", paddingHorizontal: 8 }}>
+              <Ionicons name="camera-outline" size={22} color="#FFFFFF" />
+              <Text style={{ color: "#FFFFFF", fontSize: 15, fontWeight: "600", marginLeft: 12 }}>Take camera</Text>
+            </Pressable>
+            <View style={{ height: 1, backgroundColor: "rgba(255,255,255,0.14)" }} />
+            <Pressable onPress={() => { setPhotoSourceOpen(false); setConfirmDeleteOpen(true); }} disabled={!u?.profile_photo || deletingPhoto} style={{ minHeight: 43, flexDirection: "row", alignItems: "center", paddingHorizontal: 8, opacity: u?.profile_photo ? 1 : 0.45 }}>
+              <Ionicons name="trash-outline" size={22} color="#FFFFFF" />
+              <Text style={{ color: "#FFFFFF", fontSize: 15, fontWeight: "600", marginLeft: 12 }}>Delete</Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      <Modal visible={confirmDeleteOpen} transparent animationType="fade" onRequestClose={() => !deletingPhoto && setConfirmDeleteOpen(false)}>
+        <View style={{ flex: 1, justifyContent: "center", paddingHorizontal: 24, backgroundColor: "rgba(0,0,0,0.72)" }}>
+          <View style={{ backgroundColor: "#17191D", borderRadius: 20, borderWidth: 1, borderColor: "rgba(255,255,255,0.20)", padding: 20 }}>
+            <Text style={{ color: "#FFFFFF", fontSize: 19, fontWeight: "800", textAlign: "center" }}>Delete Profile Picture?</Text>
+            <Text style={{ color: "#B8B8B8", fontSize: 14, lineHeight: 20, textAlign: "center", marginTop: 10, marginBottom: 20 }}>Are you sure you want to delete your profile picture?</Text>
+            <View style={{ flexDirection: "row", gap: 10 }}>
+              <Pressable onPress={() => setConfirmDeleteOpen(false)} disabled={deletingPhoto} style={{ flex: 1, minHeight: 46, borderRadius: 12, borderWidth: 1, borderColor: "rgba(255,255,255,0.35)", alignItems: "center", justifyContent: "center" }}>
+                <Text style={{ color: "#FFFFFF", fontSize: 14, fontWeight: "700" }}>Cancel</Text>
+              </Pressable>
+              <Pressable onPress={async () => {
+                if (deletingPhoto) return;
+                setDeletingPhoto(true);
+                try {
+                  await onDeletePhoto?.();
+                  setConfirmDeleteOpen(false);
+                } catch (error) {
+                  if (Platform.OS === "web") window.alert(error?.message || "Could not delete profile picture.");
+                  else Alert.alert("Delete failed", error?.message || "Could not delete profile picture.");
+                } finally {
+                  setDeletingPhoto(false);
+                }
+              }} disabled={deletingPhoto} style={{ flex: 1, minHeight: 46, borderRadius: 12, backgroundColor: "#D93636", alignItems: "center", justifyContent: "center", opacity: deletingPhoto ? 0.65 : 1 }}>
+                <Text style={{ color: "#FFFFFF", fontSize: 14, fontWeight: "800" }}>{deletingPhoto ? "Deleting..." : "Delete"}</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
       </Modal>
 
       {/* Name */}
