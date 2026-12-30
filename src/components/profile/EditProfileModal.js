@@ -208,8 +208,8 @@ export default function EditProfileModal({
                   minWidth: 245,
                   paddingHorizontal: 18,
                   borderRadius: 24,
-                  borderWidth: 1.5,
-                  borderColor: WHITE,
+                  borderWidth: 0,
+                  borderColor: "transparent",
                   alignItems: "center",
                   justifyContent: "center",
                 }}
