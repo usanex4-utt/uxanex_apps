@@ -155,7 +155,7 @@ export default function EditProfileModal({
           <Pressable onPress={onClose} disabled={saving} hitSlop={12}>
             <Ionicons name="arrow-back" size={25} color={WHITE} />
           </Pressable>
-          <Text style={{ color: WHITE, fontSize: 20, fontWeight: "800" }}>Edit Profile</Text>
+          <View style={{ width: 25 }} />
           <View style={{ width: 25 }} />
         </View>
 
@@ -210,14 +210,12 @@ export default function EditProfileModal({
                   borderRadius: 24,
                   borderWidth: 1.5,
                   borderColor: WHITE,
-                  flexDirection: "row",
                   alignItems: "center",
                   justifyContent: "center",
                 }}
               >
-                <Ionicons name="image-outline" size={20} color={WHITE} />
-                <Text style={{ color: WHITE, fontSize: 15, fontWeight: "700", marginLeft: 9 }}>
-                  Change profile photo
+                <Text style={{ color: WHITE, fontSize: 15, fontWeight: "700" }}>
+                  Edit Picture
                 </Text>
               </Pressable>
 
