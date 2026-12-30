@@ -95,10 +95,10 @@ export default function LocationStats({ reelId }) {
           {renderPlaces(data.top, "plays", "Plays will appear here as people watch.")}
         </>
       )}
-      <Text style={styles.note}>Approximate location based on the viewer's internet connection.</Text>
+      {/* <Text style={styles.note}>Approximate location based on the viewer's internet connection.</Text>
       <Text style={styles.link} onPress={() => Linking.openURL("https://db-ip.com")}>
         IP Geolocation by DB-IP
-      </Text>
+      </Text> */}
     </View>
   );
 
