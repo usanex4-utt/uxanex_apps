@@ -32,6 +32,7 @@ export function renderProfile({
   toggleFollow,
   changePhoto,
   takePhoto,
+  uploadCapturedPhoto,
   deletePhoto,
   isConnected,
   stats,
@@ -312,6 +313,7 @@ export function renderProfile({
         onSave={saveProfile}
         onChangePhoto={changePhoto}
         onTakePhoto={takePhoto}
+        onCapturePhoto={uploadCapturedPhoto}
         onDeletePhoto={deletePhoto}
         u={u}
         navigation={navigation}
