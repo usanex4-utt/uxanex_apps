@@ -31,6 +31,7 @@ export function renderProfile({
   sharePro,
   toggleFollow,
   changePhoto,
+  deletePhoto,
   isConnected,
   stats,
   openList,
@@ -307,6 +308,7 @@ export function renderProfile({
         saving={saving}
         onSave={saveProfile}
         onChangePhoto={changePhoto}
+        onDeletePhoto={deletePhoto}
         u={u}
         navigation={navigation}
       />
