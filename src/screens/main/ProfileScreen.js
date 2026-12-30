@@ -316,6 +316,7 @@ export default function ProfileScreen({ navigation, route }) {
     toggleFollow,
     changePhoto,
     takePhoto,
+    uploadCapturedPhoto,
     deletePhoto,
     isConnected,
     stats,
