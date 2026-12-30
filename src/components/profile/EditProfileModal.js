@@ -166,23 +166,7 @@ export default function EditProfileModal({
                     <Ionicons name="person" size={91} color={WHITE} />
                   )}
                 </View>
-                <View
-                  style={{
-                    position: "absolute",
-                    right: -1,
-                    bottom: 4,
-                    width: 45,
-                    height: 45,
-                    borderRadius: 23,
-                    backgroundColor: "#2479E8",
-                    borderWidth: 2,
-                    borderColor: BG,
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  <Ionicons name="camera" size={24} color={WHITE} />
-                </View>
+
               </Pressable>
 
               <Pressable
