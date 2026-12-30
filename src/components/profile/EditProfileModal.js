@@ -307,7 +307,7 @@ export default function EditProfileModal({
                   <Ionicons name="person" size={180} color={WHITE} />
                 )}
               </Pressable>
-              <View style={{ width: "100%", marginTop: 18, padding: 12, borderRadius: 22, backgroundColor: "#17191D", borderWidth: 1, borderColor: "rgba(255,255,255,0.28)" }}>
+              <View style={{ width: "100%", marginTop: 18, padding: 8, borderRadius: 22, backgroundColor: "#17191D", borderWidth: 1, borderColor: "rgba(255,255,255,0.28)", flexDirection: "row", alignItems: "center" }}>
                 <Pressable
                   onPress={() => {
                     Alert.alert("Delete profile picture?", "Your current profile picture will be removed.", [
@@ -316,19 +316,19 @@ export default function EditProfileModal({
                     ]);
                   }}
                   disabled={saving}
-                  style={{ minHeight: 52, paddingHorizontal: 14, flexDirection: "row", alignItems: "center" }}
+                  style={{ flex: 1, minHeight: 52, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", justifyContent: "center" }}
                 >
-                  <Ionicons name="trash-outline" size={22} color="#FFFFFF" />
-                  <Text style={{ color: "#FFFFFF", fontSize: 15, fontWeight: "700", marginLeft: 13 }}>Delete</Text>
+                  <Ionicons name="trash-outline" size={21} color="#FFFFFF" />
+                  <Text style={{ color: "#FFFFFF", fontSize: 14, fontWeight: "700", marginLeft: 8 }}>Delete</Text>
                 </Pressable>
-                <View style={{ height: 1, backgroundColor: "rgba(255,255,255,0.22)", marginHorizontal: 12 }} />
+                <View style={{ width: 1, height: 30, backgroundColor: "rgba(255,255,255,0.22)" }} />
                 <Pressable
                   onPress={() => { setPhotoPreviewOpen(false); onChangePhoto?.(); }}
                   disabled={saving}
-                  style={{ minHeight: 52, paddingHorizontal: 14, flexDirection: "row", alignItems: "center" }}
+                  style={{ flex: 1, minHeight: 52, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", justifyContent: "center" }}
                 >
-                  <Ionicons name="image-outline" size={22} color="#FFFFFF" />
-                  <Text style={{ color: "#FFFFFF", fontSize: 15, fontWeight: "700", marginLeft: 13 }}>Edit Picture</Text>
+                  <Ionicons name="image-outline" size={21} color="#FFFFFF" />
+                  <Text style={{ color: "#FFFFFF", fontSize: 14, fontWeight: "700", marginLeft: 8 }}>Edit Picture</Text>
                 </Pressable>
               </View>
             </View>
