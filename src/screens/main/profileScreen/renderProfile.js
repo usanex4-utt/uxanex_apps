@@ -308,6 +308,7 @@ export function renderProfile({
         onSave={saveProfile}
         onChangePhoto={changePhoto}
         u={u}
+        navigation={navigation}
       />
 
       <UserListModal
