@@ -13,6 +13,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+import { BlurView } from "expo-blur";
 import { absUrl } from "../../api/client";
 
 const FIELDS = [
@@ -42,6 +43,7 @@ export default function EditProfileModal({
   u,
 }) {
   const [accountType, setAccountType] = useState(null);
+  const [photoPreviewOpen, setPhotoPreviewOpen] = useState(false);
 
   useEffect(() => {
     if (visible) {
@@ -140,7 +142,7 @@ export default function EditProfileModal({
           >
             <View style={{ alignItems: "center", marginBottom: 18 }}>
               <Pressable
-                onPress={onChangePhoto}
+                onPress={() => setPhotoPreviewOpen(true)}
                 disabled={saving}
                 style={{ width: 150, height: 150, alignItems: "center", justifyContent: "center" }}
               >
@@ -264,6 +266,20 @@ export default function EditProfileModal({
             )}
           </ScrollView>
         </KeyboardAvoidingView>
+
+        {photoPreviewOpen ? (
+          <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 50, alignItems: "center", justifyContent: "center" }}>
+            <BlurView intensity={65} tint="dark" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+            <Pressable onPress={() => setPhotoPreviewOpen(false)} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.42)" }} />
+            <Pressable onPress={(event) => event.stopPropagation()} style={{ width: 300, height: 300, maxWidth: "82%", maxHeight: "82%", borderRadius: 18, overflow: "hidden", borderWidth: 1.5, borderColor: "rgba(255,255,255,0.75)", backgroundColor: "#101216", alignItems: "center", justifyContent: "center" }}>
+              {u?.profile_photo ? (
+                <Image source={{ uri: absUrl(u.profile_photo) }} resizeMode="cover" style={{ width: "100%", height: "100%" }} />
+              ) : (
+                <Ionicons name="person" size={180} color={WHITE} />
+              )}
+            </Pressable>
+          </View>
+        ) : null}
       </SafeAreaView>
     </Modal>
   );
