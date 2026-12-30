@@ -64,6 +64,7 @@ export default function EditProfileModal({
 }) {
   const [accountType, setAccountType] = useState(null);
   const [businessSetupOpen, setBusinessSetupOpen] = useState(false);
+  const [profileLinksOpen, setProfileLinksOpen] = useState(false);
   const [photoPreviewOpen, setPhotoPreviewOpen] = useState(false);
   const [deletingPhoto, setDeletingPhoto] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
@@ -395,9 +396,22 @@ export default function EditProfileModal({
                   </View>
                 </View>
                 <View style={{ height: 1, backgroundColor: LINE, marginTop: 2, marginBottom: 15 }} />
-                <Text style={{ color: WHITE, fontSize: 17, fontWeight: "800" }}>Profile Links</Text>
-                <Text style={{ color: MUTED, fontSize: 13, marginTop: 3, marginBottom: 10 }}>Add up to 3 links to your profile.</Text>
-                {FIELDS.slice(3).map(renderField)}
+                <Pressable
+                  onPress={() => setProfileLinksOpen((open) => !open)}
+                  disabled={saving}
+                  accessibilityRole="button"
+                  accessibilityLabel={profileLinksOpen ? "Hide profile links" : "Show profile links"}
+                  style={{ minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}
+                >
+                  <Text style={{ color: WHITE, fontSize: 17, fontWeight: "800" }}>Profile Links</Text>
+                  <Ionicons name={profileLinksOpen ? "chevron-up" : "chevron-down"} size={17} color={WHITE} />
+                </Pressable>
+                {profileLinksOpen ? (
+                  <View>
+                    <Text style={{ color: MUTED, fontSize: 13, marginTop: 1, marginBottom: 10 }}>Add up to 3 links to your profile.</Text>
+                    {FIELDS.slice(3).map(renderField)}
+                  </View>
+                ) : null}
                 <Pressable onPress={onSave} disabled={saving} style={{ height: 50, borderRadius: 28, backgroundColor: WHITE, alignItems: "center", justifyContent: "center", marginTop: 8, opacity: saving ? 0.7 : 1 }}>
                   {saving ? <ActivityIndicator color="#08090B" /> : <Text style={{ color: "#08090B", fontSize: 16, fontWeight: "800" }}>Save Changes</Text>}
                 </Pressable>
@@ -686,9 +700,22 @@ export default function EditProfileModal({
                   </View>
                 </View>
                 <View style={{ height: 1, backgroundColor: LINE, marginTop: 2, marginBottom: 15 }} />
-                <Text style={{ color: WHITE, fontSize: 17, fontWeight: "800" }}>Profile Links</Text>
-                <Text style={{ color: MUTED, fontSize: 13, marginTop: 3, marginBottom: 10 }}>Add up to 3 links to your profile.</Text>
-                {FIELDS.slice(3).map(renderField)}
+                <Pressable
+                  onPress={() => setProfileLinksOpen((open) => !open)}
+                  disabled={saving}
+                  accessibilityRole="button"
+                  accessibilityLabel={profileLinksOpen ? "Hide profile links" : "Show profile links"}
+                  style={{ minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}
+                >
+                  <Text style={{ color: WHITE, fontSize: 17, fontWeight: "800" }}>Profile Links</Text>
+                  <Ionicons name={profileLinksOpen ? "chevron-up" : "chevron-down"} size={17} color={WHITE} />
+                </Pressable>
+                {profileLinksOpen ? (
+                  <View>
+                    <Text style={{ color: MUTED, fontSize: 13, marginTop: 1, marginBottom: 10 }}>Add up to 3 links to your profile.</Text>
+                    {FIELDS.slice(3).map(renderField)}
+                  </View>
+                ) : null}
                 <Pressable
                   onPress={async () => {
                     await onSave?.();
