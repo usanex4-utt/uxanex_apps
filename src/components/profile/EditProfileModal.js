@@ -63,6 +63,7 @@ export default function EditProfileModal({
   navigation,
 }) {
   const [accountType, setAccountType] = useState(null);
+  const [businessSetupOpen, setBusinessSetupOpen] = useState(false);
   const [photoPreviewOpen, setPhotoPreviewOpen] = useState(false);
   const [deletingPhoto, setDeletingPhoto] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
@@ -343,6 +344,7 @@ export default function EditProfileModal({
                       onPress={() => {
                         setAccountType(label);
                         setForm((current) => ({ ...current, account_type: label === "Business Account" ? "Business" : "Personal" }));
+                        if (label === "Business Account") setBusinessSetupOpen(true);
                       }}
                       style={({ pressed }) => ({
                         flex: 1,
@@ -642,6 +644,65 @@ export default function EditProfileModal({
             </View>
           </View>
         ) : null}
+
+        <Modal
+          visible={businessSetupOpen}
+          animationType="slide"
+          presentationStyle="fullScreen"
+          onRequestClose={() => setBusinessSetupOpen(false)}
+        >
+          <SafeAreaView style={{ flex: 1, backgroundColor: BG }}>
+            <View style={{ height: 58, flexDirection: "row", alignItems: "center", paddingHorizontal: 18 }}>
+              <Pressable onPress={() => setBusinessSetupOpen(false)} hitSlop={12} style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: "#17191D", alignItems: "center", justifyContent: "center" }}>
+                <Ionicons name="arrow-back" size={22} color={WHITE} />
+              </Pressable>
+              <View style={{ flex: 1, marginLeft: 13 }}>
+                <Text style={{ color: WHITE, fontSize: 18, fontWeight: "800" }}>Business Account</Text>
+                <Text style={{ color: MUTED, fontSize: 11, marginTop: 2 }}>Set up your business profile</Text>
+              </View>
+            </View>
+            <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
+              <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 15, paddingBottom: 38 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+                <View style={{ padding: 16, borderRadius: 17, backgroundColor: "#17191D", borderWidth: 1, borderColor: "rgba(255,255,255,0.16)", marginBottom: 20 }}>
+                  <View style={{ flexDirection: "row", alignItems: "center" }}>
+                    <View style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: "#292C32", alignItems: "center", justifyContent: "center", marginRight: 12 }}>
+                      <Ionicons name="briefcase-outline" size={21} color={WHITE} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ color: WHITE, fontSize: 15, fontWeight: "800" }}>Business profile details</Text>
+                      <Text style={{ color: MUTED, fontSize: 12, marginTop: 3 }}>Add the same profile information available in a personal account.</Text>
+                    </View>
+                  </View>
+                </View>
+                {renderField(FIELDS[0])}
+                {renderLocationField()}
+                {renderGenderField()}
+                <View style={{ marginBottom: 13 }}>
+                  <Text style={{ color: WHITE, fontSize: 15, fontWeight: "700", marginBottom: 6 }}>Username</Text>
+                  <View style={{ minHeight: 48, flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: LINE, borderRadius: 24, paddingHorizontal: 15 }}>
+                    <Ionicons name="person-outline" size={19} color={WHITE} />
+                    <Text numberOfLines={1} style={{ color: WHITE, fontSize: 15, marginLeft: 13, flex: 1 }}>{u?.username || "Username"}</Text>
+                    <Ionicons name="lock-closed-outline" size={16} color={WHITE} />
+                  </View>
+                </View>
+                <View style={{ height: 1, backgroundColor: LINE, marginTop: 2, marginBottom: 15 }} />
+                <Text style={{ color: WHITE, fontSize: 17, fontWeight: "800" }}>Profile Links</Text>
+                <Text style={{ color: MUTED, fontSize: 13, marginTop: 3, marginBottom: 10 }}>Add up to 3 links to your profile.</Text>
+                {FIELDS.slice(3).map(renderField)}
+                <Pressable
+                  onPress={async () => {
+                    await onSave?.();
+                    setBusinessSetupOpen(false);
+                  }}
+                  disabled={saving}
+                  style={{ height: 50, borderRadius: 26, backgroundColor: WHITE, alignItems: "center", justifyContent: "center", marginTop: 8, opacity: saving ? 0.7 : 1 }}
+                >
+                  {saving ? <ActivityIndicator color={BG} /> : <Text style={{ color: BG, fontSize: 16, fontWeight: "800" }}>Save Business Profile</Text>}
+                </Pressable>
+              </ScrollView>
+            </KeyboardAvoidingView>
+          </SafeAreaView>
+        </Modal>
 
         <ProfilePhotoCamera
           visible={cameraOpen}
