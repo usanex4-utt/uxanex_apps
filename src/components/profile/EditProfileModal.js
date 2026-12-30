@@ -318,7 +318,7 @@ export default function EditProfileModal({
                   disabled={saving}
                   style={{ flex: 1, minHeight: 52, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", justifyContent: "center" }}
                 >
-                  <Ionicons name="trash-outline" size={21} color="#FFFFFF" />
+                  <Ionicons name="trash-outline" size={25} color="#FFFFFF" />
                   <Text style={{ color: "#FFFFFF", fontSize: 14, fontWeight: "700", marginLeft: 8 }}>Delete</Text>
                 </Pressable>
                 <View style={{ width: 1, height: 30, backgroundColor: "rgba(255,255,255,0.22)" }} />
@@ -327,7 +327,7 @@ export default function EditProfileModal({
                   disabled={saving}
                   style={{ flex: 1, minHeight: 52, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", justifyContent: "center" }}
                 >
-                  <Ionicons name="image-outline" size={21} color="#FFFFFF" />
+                  <Ionicons name="image-outline" size={25} color="#FFFFFF" />
                   <Text style={{ color: "#FFFFFF", fontSize: 14, fontWeight: "700", marginLeft: 8 }}>Edit Picture</Text>
                 </Pressable>
               </View>
