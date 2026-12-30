@@ -133,7 +133,7 @@ export const ProfileHero = ({
 
       {/* Full-screen profile photo preview */}
       <Modal
-        visible={showProfilePhoto && !isMe}
+        visible={showProfilePhoto}
         transparent
         animationType="fade"
         statusBarTranslucent
@@ -179,23 +179,6 @@ export const ProfileHero = ({
                 </Text>
               </View>
             )}
-          </Pressable>
-          <Pressable
-            onPress={() => setShowProfilePhoto(false)}
-            accessibilityLabel="Close profile photo"
-            style={{
-              position: "absolute",
-              top: 54,
-              right: 22,
-              width: 42,
-              height: 42,
-              borderRadius: 21,
-              backgroundColor: "rgba(0,0,0,0.65)",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Ionicons name="close" size={25} color="#fff" />
           </Pressable>
         </Pressable>
       </Modal>
