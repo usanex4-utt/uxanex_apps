@@ -291,6 +291,30 @@ export function useLoad({
     return d;
   };
 
+  /* ── Upload a photo captured by the custom square camera ── */
+  const uploadCapturedPhoto = async (a) => {
+    if (!a?.uri) return;
+    try {
+      const filename = a.name || "profile-photo.jpg";
+      const mimeType = a.mimeType || a.type || "image/jpeg";
+      const fd = new FormData();
+      if (Platform.OS === "web") {
+        const resp = await fetch(a.uri);
+        const blob = await resp.blob();
+        fd.append("photo", new File([blob], filename, { type: mimeType }), filename);
+      } else {
+        fd.append("photo", { uri: a.uri, name: filename, type: mimeType });
+      }
+      const d = await api(EP.myPhoto, { method: "POST", form: fd });
+      patchUser?.({ profile_photo: d.profile_photo });
+      await load(true);
+      setToast({ type: "success", msg: "Photo updated!" });
+      setTimeout(() => setToast(null), 1500);
+    } catch (e) {
+      Alert.alert("Upload failed", e.message || "Please try again.");
+    }
+  };
+
   /* ── Take profile photo ── */
   const takePhoto = async () => {
     try {
@@ -428,5 +452,5 @@ export function useLoad({
     }
   };
 
-  return { load, u, stats, openEdit, posts, changePhoto, takePhoto, deletePhoto, togglePrivacy, saveProfile };
+  return { load, u, stats, openEdit, posts, changePhoto, takePhoto, uploadCapturedPhoto, deletePhoto, togglePrivacy, saveProfile };
 }
