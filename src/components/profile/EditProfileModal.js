@@ -64,6 +64,7 @@ export default function EditProfileModal({
 }) {
   const [accountType, setAccountType] = useState(null);
   const [businessSetupOpen, setBusinessSetupOpen] = useState(false);
+  const [profileLinksOpen, setProfileLinksOpen] = useState(false);
   const [businessSection, setBusinessSection] = useState(null);
   const [photoPreviewOpen, setPhotoPreviewOpen] = useState(false);
   const [deletingPhoto, setDeletingPhoto] = useState(false);
