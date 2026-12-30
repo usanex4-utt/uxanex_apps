@@ -9,6 +9,7 @@ export default function ProfilePhotoCamera({ visible, onClose, onCapture }) {
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [facing, setFacing] = useState("back");
+  const [torch, setTorch] = useState(false);
   const { width, height } = useWindowDimensions();
   const frameSize = Math.min(width - 28, height * 0.62, 440);
 
@@ -28,6 +29,7 @@ export default function ProfilePhotoCamera({ visible, onClose, onCapture }) {
   const switchCamera = () => {
     if (busy) return;
     setReady(false);
+    setTorch(false);
     setFacing((value) => (value === "back" ? "front" : "back"));
   };
 
@@ -67,7 +69,7 @@ export default function ProfilePhotoCamera({ visible, onClose, onCapture }) {
         </View>
 
         {permission?.granted ? (
-          <View style={{ width: frameSize, height: frameSize, borderRadius: 18, overflow: "hidden", borderWidth: 2, borderColor: "#FFFFFF", backgroundColor: "#17191D" }}>
+          <View style={{ position: "absolute", top: (height - frameSize) / 2, left: (width - frameSize) / 2, width: frameSize, height: frameSize, borderRadius: 18, overflow: "hidden", borderWidth: 2, borderColor: "#FFFFFF", backgroundColor: "#17191D" }}>
             <CameraView
               key={facing}
               ref={cameraRef}
@@ -75,12 +77,13 @@ export default function ProfilePhotoCamera({ visible, onClose, onCapture }) {
               facing={facing}
               mode="picture"
               ratio="1:1"
+              enableTorch={torch && facing === "back"}
               onCameraReady={() => setReady(true)}
               onMountError={(error) => Alert.alert("Camera unavailable", error?.message || "Could not open camera.")}
             />
           </View>
         ) : (
-          <View style={{ width: frameSize, height: frameSize, borderRadius: 18, borderWidth: 1, borderColor: "rgba(255,255,255,0.25)", alignItems: "center", justifyContent: "center", padding: 24 }}>
+          <View style={{ position: "absolute", top: (height - frameSize) / 2, left: (width - frameSize) / 2, width: frameSize, height: frameSize, borderRadius: 18, borderWidth: 1, borderColor: "rgba(255,255,255,0.25)", alignItems: "center", justifyContent: "center", padding: 24 }}>
             <Ionicons name="camera-outline" size={48} color="#FFFFFF" />
             <Text style={{ color: "#FFFFFF", textAlign: "center", marginTop: 14 }}>Camera permission is required to take your profile photo.</Text>
             <Pressable onPress={requestPermission} style={{ marginTop: 18, paddingHorizontal: 20, paddingVertical: 11, borderRadius: 22, backgroundColor: "#FFFFFF" }}>
@@ -89,10 +92,16 @@ export default function ProfilePhotoCamera({ visible, onClose, onCapture }) {
           </View>
         )}
 
-        <Text style={{ color: "#A9A9A9", fontSize: 13, marginTop: 18 }}>Keep your face inside the square frame</Text>
-        <Pressable onPress={capture} disabled={!ready || busy || !permission?.granted} style={{ width: 76, height: 76, borderRadius: 38, borderWidth: 5, borderColor: "#FFFFFF", marginTop: 28, alignItems: "center", justifyContent: "center", opacity: !ready || busy ? 0.55 : 1 }}>
-          {busy ? <ActivityIndicator color="#FFFFFF" /> : <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: "#FFFFFF" }} />}
-        </Pressable>
+        <View style={{ position: "absolute", bottom: 34, alignItems: "center", width: "100%" }}>
+          <Pressable onPress={() => setTorch((value) => !value)} disabled={!ready || busy || facing !== "back"} style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16, paddingVertical: 9, borderRadius: 22, backgroundColor: torch ? "#FFFFFF" : "#202226", opacity: facing !== "back" ? 0.45 : 1 }}>
+            <Ionicons name={torch ? "flashlight" : "flashlight-outline"} size={19} color={torch ? "#08090B" : "#FFFFFF"} />
+            <Text style={{ color: torch ? "#08090B" : "#FFFFFF", fontSize: 13, fontWeight: "600" }}>Flash {torch ? "On" : "Off"}</Text>
+          </Pressable>
+          <Text style={{ color: "#A9A9A9", fontSize: 13, marginTop: 12 }}>Keep your face inside the square frame</Text>
+          <Pressable onPress={capture} disabled={!ready || busy || !permission?.granted} style={{ width: 76, height: 76, borderRadius: 38, borderWidth: 5, borderColor: "#FFFFFF", marginTop: 18, alignItems: "center", justifyContent: "center", opacity: !ready || busy ? 0.55 : 1 }}>
+            {busy ? <ActivityIndicator color="#FFFFFF" /> : <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: "#FFFFFF" }} />}
+          </Pressable>
+        </View>
       </View>
     </Modal>
   );
