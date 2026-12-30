@@ -241,7 +241,7 @@ export default function EditProfileModal({
                         flex: 1,
                         minHeight: 58,
                         paddingHorizontal: 10,
-                        borderRadius: 30,
+                        borderRadius: 12,
                         borderWidth: 2,
                         borderColor: "#303238",
                         backgroundColor: selected ? "#17191D" : "#0D0E11",
