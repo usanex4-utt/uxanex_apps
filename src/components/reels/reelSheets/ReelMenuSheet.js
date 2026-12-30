@@ -1,7 +1,7 @@
 import { View, Text, Pressable, ScrollView } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { isMine, SheetShell, SheetHandle, REPORT_REASONS, MenuRow } from "./helpers";
+import { SheetShell, SheetHandle, REPORT_REASONS, MenuRow } from "./helpers";
 
 // ============================================
 // REEL MENU SHEET — shared by 3-dot and long-press
@@ -21,8 +21,15 @@ export const ReelMenuSheet = ({
 }) => {
   const insets = useSafeAreaInsets();
   const reel = sheet?.reel;
-  const isOwner = isMine(reel, user);
-  const creatorId = reel?.creator?.user_id ?? reel?.user_id;
+  const ownerId = reel?.creator?.user_id ?? reel?.user_id ?? reel?.user?.user_id;
+  const currentUserId = user?.user_id ?? user?.id;
+  const isOwner =
+    ownerId !== null &&
+    ownerId !== undefined &&
+    currentUserId !== null &&
+    currentUserId !== undefined &&
+    String(ownerId).trim() === String(currentUserId).trim();
+  const creatorId = ownerId;
 
   const runAndClose = (action) => {
     onClose?.();
@@ -34,7 +41,7 @@ export const ReelMenuSheet = ({
       visible={visible}
       onClose={onClose}
       backdropClassName="bg-black/30"
-      panelClassName="bg-[#1A1A1A]/90 px-4 sm:px-5 max-h-[85%] border-0 rounded-t-[24px] sm:rounded-t-[28px]"
+      panelClassName="bg-[#161A1E] px-4 sm:px-5 max-h-[85%] border-0 rounded-t-[24px] sm:rounded-t-[28px]"
     >
       <View style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
         <SheetHandle />
@@ -87,7 +94,7 @@ export const ReelMenuSheet = ({
               />
             )}
 
-            {!isOwner && typeof interested === "function" && (
+            {typeof interested === "function" && (
               <MenuRow
                 icon="thumbs-up-outline"
                 label="Interested"
@@ -95,7 +102,7 @@ export const ReelMenuSheet = ({
               />
             )}
 
-            {!isOwner && typeof notInterested === "function" && (
+            {typeof notInterested === "function" && (
               <MenuRow
                 icon="eye-off-outline"
                 label="Not interested"
