@@ -4,6 +4,7 @@ import { useFocusEffect } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 import { getSessionToken } from "../../api/client";
 import { CPP_API } from "../../screens/main/reelDetailsScreen/helpers";
+import MyReelLocations from "./MyReelLocations";
 
 const REFRESH_MS = 15000;
 
@@ -32,11 +33,14 @@ export default function LocationStats({ reelId }) {
             },
           });
           const result = await response.json();
-          if (!response.ok || !result?.success) throw new Error("Locations unavailable");
+          if (!response.ok || !result?.success) {
+            throw new Error(`HTTP ${response.status}: ${result?.detail || "no location data"}`);
+          }
           if (!active) return;
           setData(result);
           setFailed(false);
-        } catch (_) {
+        } catch (error) {
+          console.warn("[LocationStats]", error?.message || error);
           if (active) setFailed(true);
         }
         if (active) timer = setTimeout(load, REFRESH_MS);
@@ -66,10 +70,10 @@ export default function LocationStats({ reelId }) {
       <Text style={styles.meta}>{empty}</Text>
     );
 
-  return (
+  const stats = (
     <View style={styles.box}>
       <View style={styles.heading}>
-        <View style={styles.dot} />
+        <View style={[styles.dot, !data && styles.dotOff]} />
         <Text style={styles.title}>Live now</Text>
         <Text style={styles.meta}>
           {data ? `${data.live_total} viewers, last ${data.live_window_minutes} min` : ""}
@@ -77,7 +81,7 @@ export default function LocationStats({ reelId }) {
       </View>
       {!data ? (
         failed ? (
-          <Text style={styles.meta}>Could not load locations. Retrying…</Text>
+          <Text style={styles.meta}>Location data is not available right now.</Text>
         ) : (
           <ActivityIndicator color="#c77dff" />
         )
@@ -89,7 +93,6 @@ export default function LocationStats({ reelId }) {
             <Text style={styles.title}>Top locations (plays)</Text>
           </View>
           {renderPlaces(data.top, "plays", "Plays will appear here as people watch.")}
-          {failed ? <Text style={styles.meta}>Not updating. Retrying…</Text> : null}
         </>
       )}
       <Text style={styles.note}>Approximate location based on the viewer's internet connection.</Text>
@@ -98,6 +101,16 @@ export default function LocationStats({ reelId }) {
       </Text>
     </View>
   );
+
+  if (reelId) return stats;
+
+  // The video list stays usable even when location data cannot be loaded.
+  return (
+    <>
+      {stats}
+      <MyReelLocations locations={data?.reels} loading={!data && !failed} />
+    </>
+  );
 }
 
 const styles = StyleSheet.create({
@@ -105,6 +118,7 @@ const styles = StyleSheet.create({
   heading: { flexDirection: "row", alignItems: "center", gap: 7, marginBottom: 8 },
   second: { marginTop: 16 },
   dot: { width: 9, height: 9, borderRadius: 5, backgroundColor: "#24c76a" },
+  dotOff: { backgroundColor: "#4b5565" },
   title: { color: "#fff", fontSize: 14, fontWeight: "700", flexGrow: 1 },
   row: { flexDirection: "row", alignItems: "center", paddingVertical: 7, gap: 10 },
   rank: { color: "#8a94a6", width: 20, fontSize: 12 },
