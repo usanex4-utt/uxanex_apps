@@ -222,6 +222,10 @@ export function useLoad({
       district: x.district || "",
       state: x.state || "",
       country: x.country || "India",
+      phone_number: x.phone_number || "",
+      contact_email: x.contact_email || x.email || "",
+      whatsapp_number: x.whatsapp_number || "",
+      business_address: x.business_address || "",
     });
     setEditing(true);
   }, [p, me]);
