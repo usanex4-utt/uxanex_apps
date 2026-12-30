@@ -156,7 +156,14 @@ export default function EditProfileModal({
             <Ionicons name="arrow-back" size={25} color={WHITE} />
           </Pressable>
           <View style={{ width: 25 }} />
-          <View style={{ width: 25 }} />
+          <Pressable
+            onPress={() => Alert.alert("Profile setup", "Manage your profile details and information. Select Personal Account or Business Account to open your profile setup.")}
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel="Profile information"
+          >
+            <Ionicons name="information-circle-outline" size={25} color={WHITE} />
+          </Pressable>
         </View>
 
         <KeyboardAvoidingView
