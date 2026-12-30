@@ -347,18 +347,18 @@ export default function EditProfileModal({
                         paddingHorizontal: 10,
                         borderRadius: 12,
                         borderWidth: 2,
-                        borderColor: "#303238",
-                        backgroundColor: selected ? "#17191D" : "#0D0E11",
+                        borderColor: "#FFFFFF",
+                        backgroundColor: "#FFFFFF",
                         alignItems: "center",
                         justifyContent: "center",
                         flexDirection: "row",
                       }}
                     >
-                      <Ionicons name={icon} size={19} color={WHITE} />
+                      <Ionicons name={icon} size={19} color="#111111" />
                       <Text
                         numberOfLines={1}
                         style={{
-                          color: WHITE,
+                          color: "#111111",
                           fontSize: 12,
                           fontWeight: "700",
                           marginLeft: 7,
