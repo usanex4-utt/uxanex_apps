@@ -240,8 +240,8 @@ export default function EditProfileModal({
                   justifyContent: "center",
                 }}
               >
-                <Text style={{ color: WHITE, fontSize: 15, fontWeight: "700" }}>
-                  Edit Picture
+                <Text style={{ color: WHITE, fontSize: 17, fontWeight: "700" }}>
+                  Profile Picture
                 </Text>
               </Pressable>
 
