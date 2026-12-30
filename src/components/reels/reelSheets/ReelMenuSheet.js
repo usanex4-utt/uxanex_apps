@@ -1,7 +1,15 @@
 import { View, Text, Pressable, ScrollView } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { SheetShell, SheetHandle, REPORT_REASONS, MenuRow } from "./helpers";
+import { SheetShell, REPORT_REASONS, MenuRow } from "./helpers";
+
+
+const ReelOptionRow = ({ icon, label, onPress, danger = false }) => (
+  <Pressable onPress={onPress} className="flex-row items-center h-[58px] active:opacity-60">
+    <Ionicons name={icon} size={29} color={danger ? "#F06464" : "#F5F5F5"} />
+    <Text className={danger ? "ml-4 text-[20px] font-normal text-[#F06464]" : "ml-4 text-[20px] font-normal text-white"}>{label}</Text>
+  </Pressable>
+);
 
 // ============================================
 // REEL MENU SHEET — shared by 3-dot and long-press
@@ -47,10 +55,17 @@ export const ReelMenuSheet = ({
       visible={visible}
       onClose={onClose}
       backdropClassName="bg-black/30"
-      panelClassName="bg-[#161A1E] px-4 sm:px-5 max-h-[85%] border-0 rounded-t-[24px] sm:rounded-t-[28px]"
+      panelClassName="bg-[#161A1E] px-4 sm:px-5 max-h-[96%] border-0 rounded-t-[24px] sm:rounded-t-[28px]"
     >
       <View style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
-        <SheetHandle />
+
+
+        {sheet?.type !== "report" && (
+          <View className="flex-row items-center justify-between px-1 pt-3 pb-4">
+            <Text className="text-white text-[25px] font-bold">Reel options</Text>
+            <Pressable onPress={onClose} hitSlop={12}><Ionicons name="close" size={30} color="#F5F5F5" /></Pressable>
+          </View>
+        )}
 
         {sheet?.type === "report" ? (
           <>
@@ -85,12 +100,12 @@ export const ReelMenuSheet = ({
               <Ionicons name="expand-outline" size={28} color="#F5F5F5" />
               <Text className="ml-4 text-[20px] font-normal text-white">View Fullscreen</Text>
             </Pressable>
-            {typeof download === "function" && !reel?.disable_download && <MenuRow icon="download-outline" label="Download" onPress={() => runAndClose(download)} />}
-            {typeof openUser === "function" && !!creatorId && <MenuRow icon="person-outline" label="Visit Profile" onPress={() => { onClose?.(); openUser(creatorId, reel); }} />}
-            {typeof interested === "function" && <MenuRow icon="heart-outline" label="Interested" onPress={() => runAndClose(interested)} />}
-            {typeof notInterested === "function" && <MenuRow icon="heart-dislike-outline" label="Not Interested" onPress={() => runAndClose(notInterested)} />}
-            {!isOwner && typeof report === "function" && <MenuRow icon="flag-outline" label="Report" onPress={() => setSheet({ type: "report", reel })} />}
-            {isOwner && typeof remove === "function" && <MenuRow icon="trash-outline" label="Delete Reel" danger onPress={() => runAndClose(remove)} />}
+            {typeof download === "function" && !reel?.disable_download && <ReelOptionRow icon="download-outline" label="Download" onPress={() => runAndClose(download)} />}
+            {typeof openUser === "function" && !!creatorId && <ReelOptionRow icon="person-outline" label="Visit Profile" onPress={() => { onClose?.(); openUser(creatorId, reel); }} />}
+            {typeof interested === "function" && <ReelOptionRow icon="heart-outline" label="Interested" onPress={() => runAndClose(interested)} />}
+            {typeof notInterested === "function" && <ReelOptionRow icon="heart-dislike-outline" label="Not Interested" onPress={() => runAndClose(notInterested)} />}
+            {!isOwner && typeof report === "function" && <ReelOptionRow icon="flag-outline" label="Report" onPress={() => setSheet({ type: "report", reel })} />}
+            {isOwner && typeof remove === "function" && <ReelOptionRow icon="trash-outline" label="Delete Reel" danger onPress={() => runAndClose(remove)} />}
             <View className="flex-row items-center h-[64px] mt-4">
               <Ionicons name="speedometer-outline" size={27} color="#F5F5F5" />
               <Text className="ml-3 text-[20px] font-normal text-white">Speed</Text>
@@ -114,7 +129,7 @@ export const ReelMenuSheet = ({
               <Text className="text-[19px] text-[#A8ADB5]">{captionsEnabled ? "On" : "Off"}</Text>
             </Pressable>
           </View>
-        )}}
+        )}
       </View>
     </SheetShell>
   );
