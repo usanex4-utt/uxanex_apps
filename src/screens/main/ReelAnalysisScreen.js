@@ -11,6 +11,7 @@ import {
 } from "./reelAnalysisScreen/helpers";
 import { LineChart } from "./reelAnalysisScreen/LineChart";
 import { styles } from "./reelAnalysisScreen/styles";
+import LocationStats from "../../components/reels/LocationStats";
 
 const TABS = ["Home", "Performance", "Content", "Audience"];
 const TOOL_ITEMS = [
@@ -183,6 +184,8 @@ export default function ReelAnalysisScreen({ navigation }) {
             </View>
           </View>
         )}
+
+        {tab === "Home" || tab === "Audience" ? <LocationStats /> : null}
 
         <View style={styles.toolsSection}>
           <Pressable onPress={() => showToolInfo("Tools")} style={styles.toolsHeading}>

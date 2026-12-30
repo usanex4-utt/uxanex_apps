@@ -1,12 +1,13 @@
-import { useMemo, useRef, useState, useCallback } from "react";
+import { useMemo, useRef, useState, useCallback, useEffect } from "react";
 
 import { Text, Pressable, useWindowDimensions, Alert, Share } from "react-native";
 
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 
-import { api, absUrl } from "../../api/client";
+import { api, absUrl, getSessionToken } from "../../api/client";
 import { EP } from "../../api/endpoints";
+import { CPP_API } from "./reelDetailsScreen/helpers";
 
 import { renderViewerChrome } from "./profileReelsViewerScreen/renderViewerChrome";
 import { useUpdateReelPreference } from "./profileReelsViewerScreen/useUpdateReelPreference";
@@ -77,6 +78,25 @@ export default function ProfileReelsViewerScreen({ navigation, route }) {
   const profileUser = route.params?.profileUser || {};
 
   const currentReel = reels[activeIndex];
+
+  // Count plays from a profile too, so they show up in view and location analytics.
+  useEffect(() => {
+    if (!currentReel?.id || isOwner) return;
+    (async () => {
+      try {
+        const token = await getSessionToken();
+        await fetch(`${CPP_API}/api/reels/${encodeURIComponent(String(currentReel.id))}/view`, {
+          method: "POST",
+          headers: {
+            Accept: "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+        });
+      } catch (_) {
+        // View analytics must not interrupt playback.
+      }
+    })();
+  }, [currentReel?.id, isOwner]);
 
   const {
     togglePause,

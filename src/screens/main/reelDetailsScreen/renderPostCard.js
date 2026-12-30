@@ -12,6 +12,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { ACTIONS, RANGES } from "./helpers";
 import { BarGraph } from "./BarGraph";
 import { styles } from "./styles";
+import LocationStats from "../../../components/reels/LocationStats";
 
 export function renderPostCard({
   videoUri,
@@ -166,33 +167,9 @@ export function renderPostCard({
             ))}
           </View>
 
-          <View style={styles.locationHeading}>
-            <Ionicons name="location-outline" size={17} color="#c77dff" />
-            <Text style={styles.locationTitle}>Viewer Location</Text>
-          </View>
-          {audienceAnalytics?.viewer_locations?.length ? (
-            audienceAnalytics.viewer_locations.map((place, index) => (
-              <View key={`${place.district}-${place.state}-${index}`} style={styles.locationRow}>
-                <View style={styles.locationTextWrap}>
-                  <Text style={styles.locationName}>
-                    {place.district || "District unavailable"}
-                  </Text>
-                  <Text style={styles.locationMeta}>
-                    {[place.state, place.country].filter(Boolean).join(", ")}
-                  </Text>
-                </View>
-                <Text style={styles.locationCount}>
-                  {Number(place.viewers || 0).toLocaleString("en-IN")}
-                </Text>
-              </View>
-            ))
-          ) : (
-            <Text style={styles.audienceEmpty}>
-              {audienceLoading ? "Loading viewer locations…" : "Viewer location data will appear as people watch this Reel."}
-            </Text>
-          )}
+          <LocationStats reelId={post.id} />
           <Text style={styles.audienceNote}>
-            Location is based on viewers’ saved profile details. Followers and connections are counted after a viewer has watched this Reel.
+            Followers and connections are counted after a viewer has watched this Reel.
           </Text>
         </View>
       ) : null}
