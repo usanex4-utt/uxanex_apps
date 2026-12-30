@@ -541,8 +541,7 @@ export default function EditProfileModal({
                   backgroundColor: "rgba(0,0,0,0.62)",
                   alignItems: "center",
                   justifyContent: "flex-end",
-                  paddingHorizontal: 24,
-                  paddingBottom: 28,
+                  paddingHorizontal: 0,
                 }}
               >
                 <Pressable
@@ -552,9 +551,14 @@ export default function EditProfileModal({
                 <View
                   style={{
                     width: "100%",
-                    maxWidth: 340,
-                    borderRadius: 20,
-                    padding: 18,
+                    maxWidth: "100%",
+                    borderTopLeftRadius: 22,
+                    borderTopRightRadius: 22,
+                    borderBottomLeftRadius: 0,
+                    borderBottomRightRadius: 0,
+                    paddingTop: 20,
+                    paddingBottom: 28,
+                    paddingHorizontal: 20,
                     backgroundColor: "#17191D",
                     borderWidth: 1,
                     borderColor: "rgba(255,255,255,0.20)",
