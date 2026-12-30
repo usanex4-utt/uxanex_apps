@@ -210,9 +210,8 @@ export default function ReelUploadScreen({ navigation, route }) {
               editable={!busy}
               placeholder="Say something about your reel…"
               placeholderTextColor="#6f8295"
-              style={{ textAlignVertical: "top" }}
               className={`${inputBase} min-h-[110px] pt-3.5 pb-3.5`}
-              style={{ backgroundColor: "#14161A", borderColor: "rgba(255,255,255,0.13)", borderRadius: 16 }}
+              style={{ textAlignVertical: "top", backgroundColor: "#14161A", borderColor: "rgba(255,255,255,0.13)", borderRadius: 16 }}
             />
           </Field>
 
