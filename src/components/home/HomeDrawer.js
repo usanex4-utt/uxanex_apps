@@ -157,17 +157,11 @@ export default function HomeDrawer({ visible, onClose, navigation, onRequestLogo
   }
 
   function handleSignOut() {
-    Alert.alert("Logout", "Are you sure you want to logout?", [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Logout",
-        style: "destructive",
-        onPress: () => {
-          onClose?.();
-          requestAnimationFrame(() => onRequestLogoutConfirm?.());
-        },
-      },
-    ]);
+    // Use the app's in-screen confirmation modal instead of Alert.alert.
+    // Alert.alert is not consistently supported on web and can block the
+    // logout flow on some platforms.
+    onClose?.();
+    requestAnimationFrame(() => onRequestLogoutConfirm?.());
   }
 
   function handleDeleteAccount() {
