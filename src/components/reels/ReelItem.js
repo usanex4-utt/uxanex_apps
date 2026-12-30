@@ -41,6 +41,9 @@ function ReelItem(props) {
     activeRef,
     lastAutoAdvanceId,
     goToNext,
+    autoScroll,
+    playbackSpeed,
+    captionsEnabled,
     handleVideoTap,
     toggleLike,
     openComments,
@@ -180,6 +183,8 @@ function ReelItem(props) {
         progressAnim,
         goToNext,
         index,
+        autoScroll,
+        playbackSpeed,
       })}
 
       {/* ================================= */}
@@ -246,7 +251,7 @@ function ReelItem(props) {
       {/* BOTTOM CAPTION AND CREATOR */}
       {/* ================================= */}
 
-      {renderReelCaption({
+      {captionsEnabled !== false && renderReelCaption({
         captionBottom,
         item,
         openUser,
