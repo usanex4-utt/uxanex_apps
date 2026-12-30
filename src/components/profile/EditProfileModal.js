@@ -711,9 +711,9 @@ export default function EditProfileModal({
                 }}
                 disabled={saving}
                 hitSlop={10}
-                style={{ paddingHorizontal: 10, paddingVertical: 8, opacity: saving ? 0.6 : 1 }}
+                style={{ paddingHorizontal: 15, paddingVertical: 8, minWidth: 62, borderRadius: 18, backgroundColor: WHITE, alignItems: "center", justifyContent: "center", opacity: saving ? 0.6 : 1 }}
               >
-                {saving ? <ActivityIndicator size="small" color={WHITE} /> : <Text style={{ color: WHITE, fontSize: 15, fontWeight: "800" }}>Save</Text>}
+                {saving ? <ActivityIndicator size="small" color={BG} /> : <Text style={{ color: BG, fontSize: 15, fontWeight: "800" }}>Save</Text>}
               </Pressable>
             </View>
             <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
