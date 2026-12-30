@@ -663,6 +663,15 @@ export default function EditProfileModal({
               </Pressable>
               <View style={{ height: 1, backgroundColor: "rgba(255,255,255,0.14)" }} />
               <Pressable
+                onPress={() => { setPhotoSourceOpen(false); onTakePhoto?.(); }}
+                disabled={saving}
+                style={{ minHeight: 50, flexDirection: "row", alignItems: "center", paddingHorizontal: 8 }}
+              >
+                <Ionicons name="camera-outline" size={22} color="#FFFFFF" />
+                <Text style={{ color: "#FFFFFF", fontSize: 15, fontWeight: "600", marginLeft: 12 }}>Take camera</Text>
+              </Pressable>
+              <View style={{ height: 1, backgroundColor: "rgba(255,255,255,0.14)" }} />
+              <Pressable
                 onPress={() => {
                   setPhotoSourceOpen(false);
                   if (profilePhotoUri) {
@@ -675,15 +684,6 @@ export default function EditProfileModal({
               >
                 <Ionicons name="trash-outline" size={22} color="#FFFFFF" />
                 <Text style={{ color: "#FFFFFF", fontSize: 15, fontWeight: "600", marginLeft: 12 }}>Delete</Text>
-              </Pressable>
-              <View style={{ height: 1, backgroundColor: "rgba(255,255,255,0.14)" }} />
-              <Pressable
-                onPress={() => { setPhotoSourceOpen(false); onTakePhoto?.(); }}
-                disabled={saving}
-                style={{ minHeight: 50, flexDirection: "row", alignItems: "center", paddingHorizontal: 8 }}
-              >
-                <Ionicons name="camera-outline" size={22} color="#FFFFFF" />
-                <Text style={{ color: "#FFFFFF", fontSize: 15, fontWeight: "600", marginLeft: 12 }}>Take camera</Text>
               </Pressable>
             </View>
           </View>
