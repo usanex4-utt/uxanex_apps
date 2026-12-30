@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import {
   View,
   Text,
@@ -15,15 +16,20 @@ import { Ionicons } from "@expo/vector-icons";
 import { absUrl } from "../../api/client";
 
 const FIELDS = [
-  ["name", "Name", 100, "person-outline"],
+  ["name", "Full Name", 100, "person-outline"],
+  ["country", "Location", 100, "location-outline"],
+  ["district", "City", 100, "location-outline"],
+  ["state", "State", 100, "location-outline"],
   ["bio", "Bio", 500, "create-outline"],
   ["website", "Website", 500, "globe-outline"],
   ["instagram", "Instagram", 500, "logo-instagram"],
-  ["social_link", "Other link", 500, "link-outline"],
-  ["district", "District", 100, "location-outline"],
-  ["state", "State", 100, "map-outline"],
-  ["country", "Country", 100, "globe-outline"],
+  ["social_link", "Other Link", 500, "link-outline"],
 ];
+
+const WHITE = "#FFFFFF";
+const MUTED = "#A9A9A9";
+const LINE = "rgba(255,255,255,0.30)";
+const BG = "#08090B";
 
 export default function EditProfileModal({
   visible,
@@ -35,105 +41,278 @@ export default function EditProfileModal({
   onChangePhoto,
   u,
 }) {
+  const [accountType, setAccountType] = useState("Personal Account");
+
+  useEffect(() => {
+    if (visible) {
+      setAccountType(
+        String(u?.account_type || "").toLowerCase().includes("business")
+          ? "Business Account"
+          : "Personal Account",
+      );
+    }
+  }, [visible, u?.account_type]);
+
+  const update = (key, value) => setForm((current) => ({ ...current, [key]: value }));
+
+  const renderField = ([key, label, max, icon]) => (
+    <View key={key} style={{ marginBottom: 13 }}>
+      <Text style={{ color: WHITE, fontSize: 15, fontWeight: "700", marginBottom: 6 }}>
+        {label}
+      </Text>
+      <View
+        style={{
+          minHeight: key === "bio" ? 56 : 48,
+          flexDirection: "row",
+          alignItems: key === "bio" ? "flex-start" : "center",
+          borderWidth: 1,
+          borderColor: LINE,
+          borderRadius: 24,
+          backgroundColor: BG,
+          paddingHorizontal: 15,
+        }}
+      >
+        <Ionicons
+          name={icon}
+          size={19}
+          color={WHITE}
+          style={key === "bio" ? { marginTop: 17 } : undefined}
+        />
+        <TextInput
+          value={form?.[key] || ""}
+          onChangeText={(value) => update(key, value)}
+          maxLength={max}
+          editable={!saving}
+          multiline={key === "bio"}
+          autoCapitalize={key === "name" || key === "bio" ? "sentences" : "none"}
+          placeholderTextColor="#858585"
+          placeholder={
+            key === "website"
+              ? "https://yourwebsite.com"
+              : key === "instagram"
+                ? "Instagram profile link"
+                : key === "social_link"
+                  ? "Paste another link"
+                  : label
+          }
+          style={{
+            flex: 1,
+            color: WHITE,
+            fontSize: 15,
+            marginLeft: 13,
+            minHeight: key === "bio" ? 88 : 46,
+            paddingVertical: key === "bio" ? 13 : 0,
+            textAlignVertical: key === "bio" ? "top" : "center",
+          }}
+        />
+      </View>
+      {key === "bio" ? (
+        <Text style={{ color: MUTED, fontSize: 11, textAlign: "right", marginTop: 4 }}>
+          {(form?.bio || "").length}/{max}
+        </Text>
+      ) : null}
+    </View>
+  );
+
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <SafeAreaView className="flex-1 bg-[#050b18]">
-        <View className="h-16 flex-row items-center justify-between px-4 border-b border-white/8">
-          <Pressable
-            onPress={onClose}
-            disabled={saving}
-            className="h-10 px-1 justify-center active:opacity-60"
-          >
-            <Text className="text-[#9aa7bb] text-[15px] font-medium">Cancel</Text>
+      <SafeAreaView style={{ flex: 1, backgroundColor: BG }}>
+        <View
+          style={{
+            height: 54,
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            paddingHorizontal: 18,
+          }}
+        >
+          <Pressable onPress={onClose} disabled={saving} hitSlop={12}>
+            <Ionicons name="arrow-back" size={25} color={WHITE} />
           </Pressable>
-          <Text className="text-white text-[17px] font-extrabold tracking-tight">Edit profile</Text>
-          <Pressable
-            onPress={onSave}
-            disabled={saving}
-            className="h-10 px-5 rounded-full bg-[#1685ff] items-center justify-center min-w-[72px] active:opacity-80"
-          >
-            {saving ? (
-              <ActivityIndicator color="#fff" size="small" />
-            ) : (
-              <Text className="text-white text-[14px] font-bold">Save</Text>
-            )}
-          </Pressable>
+          <Text style={{ color: WHITE, fontSize: 20, fontWeight: "800" }}>Edit Profile</Text>
+          <View style={{ width: 25 }} />
         </View>
+
         <KeyboardAvoidingView
           behavior={Platform.OS === "ios" ? "padding" : undefined}
-          className="flex-1"
+          style={{ flex: 1 }}
         >
           <ScrollView
-            contentContainerClassName="px-4 pt-6 pb-16"
+            contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 14, paddingBottom: 34 }}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
-            <View className="items-center mb-6">
+            <View style={{ alignItems: "center", marginBottom: 18 }}>
               <Pressable
                 onPress={onChangePhoto}
                 disabled={saving}
-                className="items-center justify-center active:opacity-90"
+                style={{ width: 150, height: 150, alignItems: "center", justifyContent: "center" }}
               >
-                <View className="rounded-full" style={{ width: 96, height: 96 }}>
+                <View
+                  style={{
+                    width: 146,
+                    height: 146,
+                    borderRadius: 73,
+                    borderWidth: 2,
+                    borderColor: WHITE,
+                    backgroundColor: "#101216",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    overflow: "hidden",
+                  }}
+                >
                   {u?.profile_photo ? (
                     <Image
                       source={{ uri: absUrl(u.profile_photo) }}
-                      className="w-full h-full rounded-full bg-[#0d1729]"
+                      style={{ width: "100%", height: "100%" }}
                     />
                   ) : (
-                    <View className="w-full h-full rounded-full bg-[#0d1729] items-center justify-center">
-                      <Text className="text-white text-4xl font-extrabold">
-                        {(u?.name || "U").charAt(0).toUpperCase()}
-                      </Text>
-                    </View>
+                    <Ionicons name="person" size={91} color={WHITE} />
                   )}
                 </View>
-                <View className="absolute right-0 bottom-1 w-8 h-8 rounded-full bg-brand items-center justify-center border-[3px] border-[#050b18]">
-                  <Ionicons name="camera" size={14} color="#fff" />
+                <View
+                  style={{
+                    position: "absolute",
+                    right: -1,
+                    bottom: 4,
+                    width: 45,
+                    height: 45,
+                    borderRadius: 23,
+                    backgroundColor: "#2479E8",
+                    borderWidth: 2,
+                    borderColor: BG,
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <Ionicons name="camera" size={24} color={WHITE} />
                 </View>
               </Pressable>
+
               <Pressable
                 onPress={onChangePhoto}
                 disabled={saving}
-                className="mt-3 h-9 px-4 rounded-full bg-white/6 border border-white/10 flex-row items-center justify-center active:opacity-70"
+                style={{
+                  marginTop: 10,
+                  minHeight: 44,
+                  minWidth: 245,
+                  paddingHorizontal: 18,
+                  borderRadius: 24,
+                  borderWidth: 1.5,
+                  borderColor: WHITE,
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
               >
-                <Ionicons name="image-outline" size={15} color="#6aa8ff" />
-                <Text className="text-brandLight text-[13px] font-semibold ml-1.5">
+                <Ionicons name="image-outline" size={20} color={WHITE} />
+                <Text style={{ color: WHITE, fontSize: 15, fontWeight: "700", marginLeft: 9 }}>
                   Change profile photo
                 </Text>
               </Pressable>
-            </View>
-            {FIELDS.map(([k, l, max, ic]) => (
-              <View key={k} className="mb-4">
-                <View className="flex-row items-baseline justify-between mb-2 px-1">
-                  <Text className="text-white text-[14px] font-bold">{l}</Text>
-                  {k === "bio" ? (
-                    <Text className="text-[#64748a] text-[11px]">
-                      {(form.bio || "").length}/{max}
-                    </Text>
-                  ) : null}
-                </View>
-                <View
-                  className={`flex-row rounded-2xl border border-white/10 bg-[#0a1424] px-4 ${k === "bio" ? "items-start" : "items-center"}`}
-                >
-                  <View className={k === "bio" ? "pt-3.5" : ""}>
-                    <Ionicons name={ic} size={18} color="#64748a" />
-                  </View>
-                  <TextInput
-                    value={form[k] || ""}
-                    onChangeText={(v) => setForm({ ...form, [k]: v })}
-                    maxLength={max}
-                    editable={!saving}
-                    multiline={k === "bio"}
-                    autoCapitalize={k === "name" || k === "bio" ? "sentences" : "none"}
-                    placeholderTextColor="#64748a"
-                    placeholder={l}
-                    className={`flex-1 ml-3 text-white text-[14px] ${k === "bio" ? "min-h-[104px] pt-3 pb-3" : "h-12"}`}
-                    style={k === "bio" ? { textAlignVertical: "top" } : undefined}
-                  />
-                </View>
+
+              <View style={{ flexDirection: "row", width: "100%", gap: 10, marginTop: 12 }}>
+                {[
+                  ["Personal Account", "person"],
+                  ["Business Account", "briefcase"],
+                ].map(([label, icon]) => {
+                  const selected = accountType === label;
+                  return (
+                    <Pressable
+                      key={label}
+                      onPress={() => setAccountType(label)}
+                      style={{
+                        flex: 1,
+                        minHeight: 48,
+                        paddingHorizontal: 7,
+                        borderRadius: 25,
+                        borderWidth: 1.5,
+                        borderColor: selected ? WHITE : LINE,
+                        alignItems: "center",
+                        justifyContent: "center",
+                        flexDirection: "row",
+                      }}
+                    >
+                      <Ionicons name={icon} size={19} color={WHITE} />
+                      <Text
+                        numberOfLines={1}
+                        style={{
+                          color: WHITE,
+                          fontSize: 12,
+                          fontWeight: "700",
+                          marginLeft: 7,
+                          flexShrink: 1,
+                        }}
+                      >
+                        {label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
               </View>
-            ))}
+            </View>
+
+            <View style={{ height: 1, backgroundColor: LINE, marginBottom: 16 }} />
+
+            {FIELDS.slice(0, 1).map(renderField)}
+            {FIELDS.slice(1, 4).map(renderField)}
+
+            <View style={{ marginBottom: 13 }}>
+              <Text style={{ color: WHITE, fontSize: 15, fontWeight: "700", marginBottom: 6 }}>
+                Username
+              </Text>
+              <View
+                style={{
+                  minHeight: 48,
+                  flexDirection: "row",
+                  alignItems: "center",
+                  borderWidth: 1,
+                  borderColor: LINE,
+                  borderRadius: 24,
+                  paddingHorizontal: 15,
+                }}
+              >
+                <Ionicons name="person-outline" size={19} color={WHITE} />
+                <Text
+                  numberOfLines={1}
+                  style={{ color: WHITE, fontSize: 15, marginLeft: 13, flex: 1 }}
+                >
+                  {u?.username || "Username"}
+                </Text>
+                <Ionicons name="lock-closed-outline" size={16} color={WHITE} />
+              </View>
+            </View>
+
+            {renderField(FIELDS[4])}
+
+            <View style={{ height: 1, backgroundColor: LINE, marginTop: 2, marginBottom: 15 }} />
+            <Text style={{ color: WHITE, fontSize: 17, fontWeight: "800" }}>Profile Links</Text>
+            <Text style={{ color: MUTED, fontSize: 13, marginTop: 3, marginBottom: 10 }}>
+              Add up to 3 links to your profile.
+            </Text>
+            {FIELDS.slice(5).map(renderField)}
+
+            <Pressable
+              onPress={onSave}
+              disabled={saving}
+              style={{
+                height: 50,
+                borderRadius: 28,
+                backgroundColor: WHITE,
+                alignItems: "center",
+                justifyContent: "center",
+                marginTop: 8,
+                opacity: saving ? 0.7 : 1,
+              }}
+            >
+              {saving ? (
+                <ActivityIndicator color="#08090B" />
+              ) : (
+                <Text style={{ color: "#08090B", fontSize: 16, fontWeight: "800" }}>
+                  Save Changes
+                </Text>
+              )}
+            </Pressable>
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
