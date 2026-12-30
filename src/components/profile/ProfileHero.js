@@ -124,7 +124,7 @@ export const ProfileHero = ({
         momentGroup,
         onMomentPress,
         isMe,
-        onChangePhoto,
+        onChangePhoto: () => setPhotoSourceOpen(true),
         setShowProfilePhoto,
         glow,
         size,
