@@ -653,9 +653,6 @@ export default function EditProfileModal({
                 borderColor: "rgba(255,255,255,0.20)",
               }}
             >
-              <Text style={{ color: "#FFFFFF", fontSize: 18, fontWeight: "800", textAlign: "center", marginBottom: 14 }}>
-                Profile Picture
-              </Text>
               <Pressable
                 onPress={() => { setPhotoSourceOpen(false); onChangePhoto?.(); }}
                 disabled={saving}
@@ -663,6 +660,21 @@ export default function EditProfileModal({
               >
                 <Ionicons name="images-outline" size={22} color="#FFFFFF" />
                 <Text style={{ color: "#FFFFFF", fontSize: 15, fontWeight: "600", marginLeft: 12 }}>Choose from gallery</Text>
+              </Pressable>
+              <View style={{ height: 1, backgroundColor: "rgba(255,255,255,0.14)" }} />
+              <Pressable
+                onPress={() => {
+                  setPhotoSourceOpen(false);
+                  if (profilePhotoUri) {
+                    setPhotoPreviewOpen(true);
+                    setConfirmDeleteOpen(true);
+                  }
+                }}
+                disabled={!profilePhotoUri || saving || deletingPhoto}
+                style={{ minHeight: 50, flexDirection: "row", alignItems: "center", paddingHorizontal: 8, opacity: profilePhotoUri ? 1 : 0.45 }}
+              >
+                <Ionicons name="trash-outline" size={22} color="#FFFFFF" />
+                <Text style={{ color: "#FFFFFF", fontSize: 15, fontWeight: "600", marginLeft: 12 }}>Delete</Text>
               </Pressable>
               <View style={{ height: 1, backgroundColor: "rgba(255,255,255,0.14)" }} />
               <Pressable
