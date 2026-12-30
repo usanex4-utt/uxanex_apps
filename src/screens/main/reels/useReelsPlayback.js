@@ -21,6 +21,8 @@ export function useReelsPlayback({ reels }) {
   const [muted, setMuted] = useState(false);
   const [paused, setPaused] = useState(false);
   const [pauseIcon, setPauseIcon] = useState(null);
+  const [playbackSpeed, setPlaybackSpeedState] = useState(1);
+  const [autoScroll, setAutoScroll] = useState(false);
 
   const activeRef = useRef({ id: null, index: 0 });
   const videoRefs = useRef({});
@@ -108,12 +110,19 @@ export function useReelsPlayback({ reels }) {
       if (newRef) {
         newRef.setPositionAsync(0).catch(() => {});
         newRef.setIsMutedAsync(mutedRef.current).catch(() => {});
+        newRef.setRateAsync(playbackSpeed, true).catch(() => {});
         newRef.playAsync().catch(() => {});
       }
     }
     activeRef.current = { id: newId, index: v.index ?? 0 };
     setActive(v.index ?? 0);
   }).current;
+
+  const setPlaybackSpeed = useCallback((rate) => {
+    setPlaybackSpeedState(rate);
+    const ref = videoRefs.current[activeRef.current.id];
+    if (ref) ref.setRateAsync(rate, true).catch(() => {});
+  }, []);
 
   const toggleMute = useCallback(() => {
     setMuted((m) => {
@@ -260,6 +269,10 @@ export function useReelsPlayback({ reels }) {
     togglePauseRef,
     playHeartAnim,
     goToNext,
+    playbackSpeed,
+    setPlaybackSpeed,
+    autoScroll,
+    setAutoScroll,
     silenceAllVideos,
     flushWatch,
     setPaused,
