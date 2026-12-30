@@ -442,7 +442,6 @@ export default function EditProfileModal({
                     {FIELDS.slice(3).map(renderField)}
                   </View>
                 ) : null}
-                {renderContactDetails()}
                 <Pressable onPress={onSave} disabled={saving} style={{ height: 50, borderRadius: 28, backgroundColor: WHITE, alignItems: "center", justifyContent: "center", marginTop: 8, opacity: saving ? 0.7 : 1 }}>
                   {saving ? <ActivityIndicator color="#08090B" /> : <Text style={{ color: "#08090B", fontSize: 16, fontWeight: "800" }}>Save Changes</Text>}
                 </Pressable>
