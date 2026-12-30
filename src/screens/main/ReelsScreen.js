@@ -150,6 +150,7 @@ export default function ReelsScreen({ navigation }) {
     useCallback(() => {
       setFocused(true);
       playback.focusedRef.current = true;
+      playback.setAutoScroll(true);
 
       const activeVideo = playback.videoRefs.current[playback.activeRef.current.id];
 
