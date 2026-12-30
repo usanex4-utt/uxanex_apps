@@ -132,37 +132,58 @@ export default function HomeScreen({ navigation }) {
     const filtered =
       filter === "all" ? connections : connections.filter((person) => person.category === filter);
 
-    // A reaction moves that existing connection row to the top.
-    // Keep the normal ConnectionRow design; only its activity time changes.
+    const toTimestamp = (value) => {
+      if (!value) return 0;
+      const stamp = new Date(value).getTime();
+      return Number.isFinite(stamp) ? stamp : 0;
+    };
+
+    // Keep the newest reaction per person, but never let an older reaction
+    // push a newer chat back down the Home list.
     const latestByPeer = new Map();
     reactionNotifications.forEach((notification) => {
       const peerKey = String(notification?.actor?.user_id || "");
       if (!peerKey) return;
       const current = latestByPeer.get(peerKey);
-      const stamp = new Date(notification.updated_at || notification.created_at || 0).getTime();
+      const stamp = toTimestamp(notification.updated_at || notification.created_at);
       const currentStamp = current
-        ? new Date(current.updated_at || current.created_at || 0).getTime()
+        ? toTimestamp(current.updated_at || current.created_at)
         : -1;
       if (!current || stamp > currentStamp) latestByPeer.set(peerKey, notification);
     });
 
     return filtered
       .map((person, index) => {
-        const key = String(person?.user_id || "");
-        const reaction = latestByPeer.get(key);
-        return reaction
-          ? {
-            ...person,
-            last_message_at: reaction.updated_at || reaction.created_at,
-            _reactionAt: new Date(reaction.updated_at || reaction.created_at || 0).getTime(),
-            _reactionIsRead: !!Number(reaction.is_read),
-            _reactionMessageId: reaction.message_id,
-            _reactionNotificationId: reaction.id,
-            _originalIndex: index,
-          }
-          : { ...person, _reactionAt: -1, _originalIndex: index };
+        const reaction = latestByPeer.get(String(person?.user_id || ""));
+        const messageAt = toTimestamp(person?.last_message_at);
+        const reactionAt = reaction
+          ? toTimestamp(reaction.updated_at || reaction.created_at)
+          : -1;
+        const connectionAt = toTimestamp(person?.connection_created_at);
+        const activityAt = Math.max(messageAt, reactionAt, connectionAt);
+
+        return {
+          ...person,
+          // Show the time of whichever activity is newer without changing
+          // the stored message timestamp in Redux.
+          last_message_at:
+            reactionAt > messageAt
+              ? reaction.updated_at || reaction.created_at
+              : person?.last_message_at,
+          _reactionAt: reactionAt,
+          _reactionIsRead: reaction ? !!Number(reaction.is_read) : true,
+          _reactionMessageId: reaction?.message_id,
+          _reactionNotificationId: reaction?.id,
+          _activityAt: activityAt,
+          _originalIndex: index,
+        };
       })
-      .sort((a, b) => b._reactionAt - a._reactionAt || a._originalIndex - b._originalIndex);
+      .sort(
+        (a, b) =>
+          b._activityAt - a._activityAt ||
+          (Number(b.unread_count) || 0) - (Number(a.unread_count) || 0) ||
+          a._originalIndex - b._originalIndex,
+      );
   }, [all, filter, reactionNotifications]);
 
   const title = FILTERS.find((item) => item.key === filter)?.label || "All Connected";
