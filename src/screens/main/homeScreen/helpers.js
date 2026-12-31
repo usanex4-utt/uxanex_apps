@@ -8,9 +8,9 @@ export const FILTERS = [
 ];
 
 export const CATEGORY_OPTIONS = [
-  ["friend", "Mark as Friend", "person-outline"],
-  ["family", "Mark as Family", "heart-outline"],
-  [null, "Remove category", "close-circle-outline"],
+  ["friend", "Friend", "person-outline"],
+  ["family", "Family", "heart-outline"],
+  [null, "All", "people-outline"],
 ];
 
 // Moment types shown in the "Create Moment" sheet
