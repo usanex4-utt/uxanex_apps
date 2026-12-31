@@ -94,10 +94,6 @@ export default function HomeScreen({ navigation }) {
   const [refreshing, setRefreshing] = useState(false);
   const [reactionNotifications, setReactionNotifications] = useState([]);
   const [picked, setPicked] = useState(null);
-  const [selectedConnectionIds, setSelectedConnectionIds] = useState([]);
-  const [bulkSelectionTarget, setBulkSelectionTarget] = useState(null);
-  const bulkFamilySelection = bulkSelectionTarget === "family";
-  const selectionMode = !!bulkSelectionTarget || selectedConnectionIds.length > 0;
   const {
     openReactionNotification,
     homeSwipeX,
@@ -115,7 +111,6 @@ export default function HomeScreen({ navigation }) {
   } = useCameraVisible({
     winW,
     navigation,
-    setSelectedConnectionIds,
     setMomentCreateOpen,
     momentSheetY,
     user,
@@ -133,11 +128,9 @@ export default function HomeScreen({ navigation }) {
     const connections = Array.isArray(all) ? all : [];
     // Family-assigned cards appear only in the Family section.
     const filtered =
-      bulkSelectionTarget === "all"
-        ? connections
-        : filter === "all"
-          ? connections.filter((person) => person.category !== "family")
-          : connections.filter((person) => person.category === filter);
+      filter === "all"
+        ? connections.filter((person) => person.category !== "family")
+        : connections.filter((person) => person.category === filter);
 
     const toTimestamp = (value) => {
       if (!value) return 0;
@@ -191,41 +184,9 @@ export default function HomeScreen({ navigation }) {
           (Number(b.unread_count) || 0) - (Number(a.unread_count) || 0) ||
           a._originalIndex - b._originalIndex,
       );
-  }, [all, filter, reactionNotifications, bulkSelectionTarget]);
+  }, [all, filter, reactionNotifications]);
 
   const title = FILTERS.find((item) => item.key === filter)?.label || "All Connected";
-
-  const startFamilySelection = useCallback(() => {
-    setFilter("all");
-    setSelectedConnectionIds([]);
-    setBulkSelectionTarget("family");
-  }, []);
-
-  const cancelConnectionSelection = useCallback(() => {
-    setSelectedConnectionIds([]);
-    setBulkSelectionTarget(null);
-  }, []);
-
-  const moveSelectedToCategory = useCallback(async (category) => {
-    const selected = all.filter((person) =>
-      selectedConnectionIds.includes(String(person.user_id ?? person.id ?? ""))
-    );
-    if (!selected.length) return;
-    try {
-      await Promise.all(selected.map((person) =>
-        dispatch(setConnectionCategory({ person, category })).unwrap()
-      ));
-      cancelConnectionSelection();
-      setFilter(category || "all");
-    } catch (error) {
-      console.warn("Bulk category assignment failed:", error?.message);
-    }
-  }, [all, selectedConnectionIds, dispatch, cancelConnectionSelection]);
-
-  const startAllSelection = useCallback(() => {
-    setSelectedConnectionIds([]);
-    setBulkSelectionTarget("all");
-  }, []);
 
   const countOf = useCallback(
     (key) => {
@@ -322,14 +283,6 @@ export default function HomeScreen({ navigation }) {
         error,
         title,
         shown,
-        familySelectionMode: bulkFamilySelection,
-        bulkSelectionMode: !!bulkSelectionTarget,
-        selectedCount: selectedConnectionIds.length,
-        onStartFamilySelection: startFamilySelection,
-        onMoveSelectedToFamily: () => moveSelectedToCategory("family"),
-        onStartAllSelection: startAllSelection,
-        onMoveSelectedToAll: () => moveSelectedToCategory(null),
-        onCancelSelection: cancelConnectionSelection,
       }),
     [
       refreshing,
@@ -338,13 +291,6 @@ export default function HomeScreen({ navigation }) {
       error,
       title,
       shown.length,
-      bulkFamilySelection,
-      bulkSelectionTarget,
-      selectedConnectionIds.length,
-      startFamilySelection,
-      moveSelectedToCategory,
-      startAllSelection,
-      cancelConnectionSelection,
       countOf,
       reactionNotifications,
       openReactionNotification,
@@ -403,9 +349,6 @@ export default function HomeScreen({ navigation }) {
     refreshing,
     onRefresh,
     user,
-    selectedConnectionIds,
-    selectionMode,
-    toggleConnectionSelection,
     EmptyComponent,
     momentCreateOpen,
     momentSheetY,
