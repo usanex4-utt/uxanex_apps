@@ -7,6 +7,8 @@ import { EP } from "../../api/endpoints";
 
 export default function PostCommentsScreen({ route, navigation }) {
   const postId = route.params?.postId;
+  const isReel = route.params?.type === "reel";
+  const commentsEndpoint = isReel ? EP.reelComments(postId) : EP.postComments(postId);
   const [comments, setComments] = useState([]);
   const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(true);
@@ -15,7 +17,7 @@ export default function PostCommentsScreen({ route, navigation }) {
     if (!postId) { setLoading(false); return; }
     setLoading(true);
     try {
-      const data = await api(EP.postComments(postId) + "?limit=100");
+      const data = await api(commentsEndpoint + "?limit=100");
       setComments(Array.isArray(data?.comments) ? data.comments : Array.isArray(data) ? data : []);
     } catch (error) { Alert.alert("Comments unavailable", error?.message || "Please try again."); }
     finally { setLoading(false); }
@@ -26,7 +28,7 @@ export default function PostCommentsScreen({ route, navigation }) {
     if (!content || sending || !postId) return;
     setSending(true);
     try {
-      const data = await api(EP.postComments(postId), { method: "POST", body: { content } });
+      const data = await api(commentsEndpoint, { method: "POST", body: { content } });
       if (data?.comment) setComments((items) => [data.comment, ...items]);
       else await loadComments();
       setDraft("");
