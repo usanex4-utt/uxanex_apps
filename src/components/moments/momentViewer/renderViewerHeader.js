@@ -3,6 +3,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Avatar } from "../../ui";
 import { when, timeLeft } from "../momentUtils";
 import { QuickStatusAction } from "./QuickStatusAction";
+import MusicBadge from "../../music/MusicBadge";
 
 export function renderViewerHeader({
   viewerTopInset,
@@ -54,6 +55,7 @@ export function renderViewerHeader({
           {when(current.created_at)}
           {current.expires_at ? `  ·  ${timeLeft(current.expires_at)}` : ""}
         </Text>
+        <MusicBadge kind="moment" id={current.id} className="mt-1" />
       </View>
 
       {canFollowOwner && (

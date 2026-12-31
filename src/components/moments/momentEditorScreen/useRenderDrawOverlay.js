@@ -6,6 +6,8 @@ import { EP } from "../../../api/endpoints";
 import { THEME_COLORS } from "../momentUtils";
 import { useSavingVideo } from "./useSavingVideo";
 
+import { attachMusic } from "../../../api/music";
+
 export function useRenderDrawOverlay({
   drawStrokes,
   currentDrawStroke,
@@ -109,6 +111,8 @@ export function useRenderDrawOverlay({
   const [audienceOpen, setAudienceOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [audioAsset, setAudioAsset] = useState(null);
+  const [musicTrack, setMusicTrack] = useState(null);
+  const [musicOpen, setMusicOpen] = useState(false);
   const [audioPlaying, setAudioPlaying] = useState(false);
   const [videoPlaying, setVideoPlaying] = useState(true);
   const [videoMuted, setVideoMuted] = useState(false);
@@ -215,7 +219,7 @@ export function useRenderDrawOverlay({
         const fd = await buildForm();
         if (publishAsPost) {
           const uploaded = await api(EP.postsUpload, { method: "POST", form: fd });
-          await api(EP.postsCreate, {
+          const created = await api(EP.postsCreate, {
             method: "POST",
             body: {
               caption: caption.trim(),
@@ -229,8 +233,10 @@ export function useRenderDrawOverlay({
               visibility: "public",
             },
           });
+          await attachMusic("post", created?.post?.id, musicTrack);
         } else {
-          await MomentsAPI.upload(fd);
+          const result = await MomentsAPI.upload(fd);
+          await attachMusic("moment", result?.moment?.id, musicTrack);
         }
       } else {
         const metadata = {};
@@ -251,7 +257,7 @@ export function useRenderDrawOverlay({
           metadata.emoji = sliderEmoji;
           metadata.slider_value = sliderValue;
         }
-        await MomentsAPI.create({
+        const result = await MomentsAPI.create({
           moment_type: type,
           caption: caption.trim(),
           audience,
@@ -260,6 +266,7 @@ export function useRenderDrawOverlay({
           metadata,
           gif_url: type === "gif" ? gifUrl.trim() : null,
         });
+        await attachMusic("moment", result?.moment?.id, musicTrack);
       }
 
       // SUCCESS TOAST
@@ -296,7 +303,11 @@ export function useRenderDrawOverlay({
     pressedToolbarIcon,
     publish,
     audioPlaying,
-    pickAudio,
+    pickAudio: () => setMusicOpen(true),
+    musicTrack,
+    setMusicTrack,
+    musicOpen,
+    setMusicOpen,
     openEffectEditor,
     saveVideoToGallery,
     videoMuted,

@@ -6,6 +6,7 @@ import {
   ScrollView,
   TextInput,
   ActivityIndicator,
+  Alert,
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
@@ -24,6 +25,9 @@ import TagField, {
 import CategoryPicker from "../../components/reel-upload/CategoryPicker";
 import LanguagePicker from "../../components/reel-upload/LanguagePicker";
 
+import MusicField from "../../components/music/MusicField";
+import { attachMusic } from "../../api/music";
+
 const MIME = {
   mp4: "video/mp4",
   mov: "video/quicktime",
@@ -40,6 +44,7 @@ export default function ReelUploadScreen({ navigation, route }) {
   const [language, setLanguage] = useState("");
   const [category, setCategory] = useState("reels");
   const [busy, setBusy] = useState(false);
+  const [track, setTrack] = useState(null);
 
   // ── Toast State ──
   const [toast, setToast] = useState(null);
@@ -131,6 +136,9 @@ export default function ReelUploadScreen({ navigation, route }) {
         signal: ctrl.signal,
       });
       const uploadedReel = uploadResponse?.reel || null;
+      if (!(await attachMusic("reel", uploadedReel?.id, track))) {
+        Alert.alert("Reel shared", "The music could not be added.");
+      }
 
       // Show the saved Reel on Profile immediately; media jobs continue in background.
       navigation.navigate("Tabs", {
@@ -214,6 +222,8 @@ export default function ReelUploadScreen({ navigation, route }) {
               style={{ textAlignVertical: "top", backgroundColor: "#14161A", borderColor: "rgba(255,255,255,0.13)", borderRadius: 16 }}
             />
           </Field>
+
+          <MusicField value={track} onChange={setTrack} disabled={busy} />
 
           <Field label="Hashtags" hint="Add up to 12 tags">
             <TagField

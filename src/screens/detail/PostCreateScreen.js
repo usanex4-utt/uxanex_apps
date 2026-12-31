@@ -17,6 +17,9 @@ import * as ImagePicker from "expo-image-picker";
 import { api } from "../../api/client";
 import { EP } from "../../api/endpoints";
 
+import MusicField from "../../components/music/MusicField";
+import { attachMusic } from "../../api/music";
+
 const MAX_MEDIA = 10;
 
 export default function PostCreateScreen({ navigation }) {
@@ -24,6 +27,7 @@ export default function PostCreateScreen({ navigation }) {
   const [caption, setCaption] = useState("");
   const [visibility, setVisibility] = useState("public");
   const [busy, setBusy] = useState(false);
+  const [track, setTrack] = useState(null);
 
   const pickMedia = async () => {
     if (busy || media.length >= MAX_MEDIA) return;
@@ -122,11 +126,15 @@ export default function PostCreateScreen({ navigation }) {
       for (let i = 0; i < media.length; i += 1) {
         uploadedMedia.push(await uploadOne(media[i], i));
       }
-      await api(EP.postsCreate, {
+      const created = await api(EP.postsCreate, {
         method: "POST",
         body: { caption: caption.trim(), media: uploadedMedia, visibility },
       });
-      Alert.alert("Posted", "Your post has been shared.");
+      const added = await attachMusic("post", created?.post?.id, track);
+      Alert.alert(
+        "Posted",
+        added ? "Your post has been shared." : "Your post has been shared, but the music could not be added.",
+      );
       navigation.navigate("Tabs", {
         screen: "Posts",
         params: {
@@ -223,6 +231,8 @@ export default function PostCreateScreen({ navigation }) {
             className="min-h-[130px] rounded-2xl bg-[#15181E] px-4 py-3 text-white text-[14px]"
           />
           <Text className="text-[#78818E] text-right text-[11px] mt-1">{caption.length}/5000</Text>
+
+          <MusicField value={track} onChange={setTrack} disabled={busy} />
 
           <Text className="text-white font-semibold text-[15px] mt-5 mb-3">Post visibility</Text>
           <View className="flex-row gap-2">

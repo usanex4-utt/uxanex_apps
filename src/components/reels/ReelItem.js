@@ -268,6 +268,7 @@ function ReelItem(props) {
         setExpandedCaptions,
         notInterested,
         setSheet,
+        isVisible,
       })}
 
       {/* ================================= */}

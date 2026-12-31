@@ -3,6 +3,7 @@ import ReposterAvatar from "../ReposterAvatar";
 import { Avatar } from "../../ui";
 import { textShadowStyle } from "./helpers";
 import { CaptionBlock } from "./CaptionBlock";
+import MusicBadge from "../../music/MusicBadge";
 
 export function renderReelCaption({
   captionBottom,
@@ -21,6 +22,7 @@ export function renderReelCaption({
   setExpandedCaptions,
   notInterested,
   setSheet,
+  isVisible,
 }) {
   return (
     <View
@@ -49,6 +51,8 @@ export function renderReelCaption({
           </Text>
         </Pressable>
       ) : null}
+
+      <MusicBadge kind="reel" id={item?.id} active={isVisible} className="mb-2" />
 
       <View className="flex-row items-center mb-2">
         <Pressable

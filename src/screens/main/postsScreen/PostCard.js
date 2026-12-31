@@ -14,6 +14,7 @@ import {
   SheetRow,
   REPORT_REASONS,
 } from "./helpers";
+import MusicBadge from "../../../components/music/MusicBadge";
 import { PostMedia } from "./PostMedia";
 import { PostActions } from "./PostActions";
 
@@ -185,6 +186,7 @@ export function PostCard({
         liking={liking}
         interactionBusy={interactionBusy}
       />
+      <MusicBadge kind="post" id={getPostId(post)} className="mx-4 mt-2" />
       {!!caption && (
         <Text className="text-white text-[13px] px-4 mt-2" numberOfLines={1} ellipsizeMode="tail">
           {caption}

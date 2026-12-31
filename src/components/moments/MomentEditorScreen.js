@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
-import { Keyboard, PanResponder } from "react-native";
+import { Keyboard, PanResponder, Pressable, Text } from "react-native";
+import MusicPicker from "../music/MusicPicker";
 import { useAuth } from "../../context/AuthContext";
 import { renderEditorScreen } from "./momentEditorScreen/renderEditorScreen";
 import { useRenderDrawOverlay } from "./momentEditorScreen/useRenderDrawOverlay";
@@ -144,6 +145,10 @@ export default function MomentEditorScreen({ navigation, route }) {
     publish,
     audioPlaying,
     pickAudio,
+    musicTrack,
+    setMusicTrack,
+    musicOpen,
+    setMusicOpen,
     openEffectEditor,
     saveVideoToGallery,
     videoMuted,
@@ -222,7 +227,7 @@ export default function MomentEditorScreen({ navigation, route }) {
     (type === "countdown" && countdownTitle.trim() && countdownDate.trim()) ||
     (type === "emoji_slider" && !!sliderEmoji);
 
-  return renderEditorScreen({
+  const editor = renderEditorScreen({
     type,
     themeIdx,
     effectModalOpen,
@@ -328,4 +333,26 @@ export default function MomentEditorScreen({ navigation, route }) {
     setSelected,
     toast,
   });
+
+  return (
+    <>
+      {editor}
+      {musicTrack && (
+        <Pressable
+          onPress={() => setMusicOpen(true)}
+          className="absolute self-center top-[104px] max-w-[70%] rounded-full bg-black/65 px-3 py-1.5"
+        >
+          <Text numberOfLines={1} className="text-white text-[12px] font-semibold">
+            ♫ {musicTrack.title}
+          </Text>
+        </Pressable>
+      )}
+      <MusicPicker
+        visible={musicOpen}
+        selected={musicTrack}
+        onSelect={setMusicTrack}
+        onClose={() => setMusicOpen(false)}
+      />
+    </>
+  );
 }
