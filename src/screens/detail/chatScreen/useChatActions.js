@@ -165,9 +165,16 @@ export function useChatActions({
 
           const sent = await chatController.sendMessage({
             peerId: peerNumericId,
-            content: body || file.name || "",
+            // Media-only messages should not expose the device filename in the chat.
+            content: body,
             mediaUrl: upload.media_url,
-            mediaType: upload.media_type,
+            mediaType: (() => {
+              const mime = String(upload.media_type || file.type || "").toLowerCase();
+              if (mime === "image" || mime.startsWith("image/")) return "image";
+              if (mime === "video" || mime.startsWith("video/")) return "video";
+              if (mime === "audio" || mime.startsWith("audio/")) return "audio";
+              return upload.media_type || "document";
+            })(),
             replyToMessageId: replyId,
           });
           if (!sent?.success) {
