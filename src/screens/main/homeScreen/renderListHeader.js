@@ -14,6 +14,9 @@ export function renderListHeader({
   countOf,
   title,
   shown,
+  picked,
+  setPicked,
+  setCategory,
 }) {
   return (
     <View className="pt-1">
@@ -40,7 +43,13 @@ export function renderListHeader({
               <Pressable
                 key={item.key}
                 onPress={() => {
-                  setFilter(item.key);
+                  if (picked) {
+                    setCategory(picked, item.key === "all" ? null : item.key);
+                    setPicked(null);
+                    setFilter(item.key);
+                  } else {
+                    setFilter(item.key);
+                  }
                 }}
                 className={`flex-row items-center h-10 pl-3.5 pr-3 rounded-full border active:opacity-80 ${
                   active
@@ -94,7 +103,7 @@ export function renderListHeader({
           </Text>
 
           <Text className="text-muted text-[12px] mt-0.5">
-            Press and hold a person to organize
+            {picked ? "Selected — tap All, Family or Friends to move" : "Press and hold a person to select"}
           </Text>
 
         </View>
