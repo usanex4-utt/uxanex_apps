@@ -57,9 +57,6 @@ export function renderHomeContent({
   onRetry,
 
   user,
-  selectedConnectionIds,
-  selectionMode,
-  toggleConnectionSelection,
   EmptyComponent,
 
   momentCreateOpen,
@@ -287,12 +284,6 @@ export function renderHomeContent({
                     item={item}
                     user={user}
                     navigation={navigation}
-                    isSelected={selectedConnectionIds.includes(
-                      String(item.user_id ?? item.id ?? "")
-                    )}
-                    selectionMode={selectionMode}
-                    onLongPress={() => toggleConnectionSelection(item)}
-                    onPressSelect={() => toggleConnectionSelection(item)}
                   />
                 )}
                 ListEmptyComponent={EmptyComponent}
