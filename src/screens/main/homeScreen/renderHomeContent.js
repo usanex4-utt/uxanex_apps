@@ -437,7 +437,7 @@ export function renderHomeContent({
 
                   {CATEGORY_OPTIONS.map(([key, label, icon]) => {
                     const active = picked?.category === key;
-                    const remove = key === null;
+                    const isAll = key === null;
 
                     return (
                       <Pressable
@@ -453,17 +453,15 @@ export function renderHomeContent({
                           name={icon}
                           size={19}
                           color={
-                            remove
-                              ? "#ff6b6b"
-                              : active
-                                ? "#6aa8ff"
-                                : "#bec8d5"
+                            active
+                              ? "#6aa8ff"
+                              : "#bec8d5"
                           }
                         />
 
                         <Text
                           className={`flex-1 ml-3 text-[14px] font-medium ${
-                            remove ? "text-danger" : "text-ink"
+                            "text-ink"
                           }`}
                         >
                           {label}
