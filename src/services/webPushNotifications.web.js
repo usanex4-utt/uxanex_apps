@@ -132,7 +132,8 @@ function setupForegroundNotifications(messaging) {
   unsubscribeForeground = onMessage(messaging, async (payload) => {
     const title = payload.notification?.title || payload.data?.title || "USANEX";
 
-    const body = payload.notification?.body || payload.data?.body || "You have a new notification.";
+    const isPhotoMessage = ["chat", "message"].includes(payload.data?.type) && ["image", "photo"].includes(String(payload.data?.media_type || payload.data?.attachment_type || "").toLowerCase());
+    const body = isPhotoMessage ? "Send a photo" : payload.notification?.body || payload.data?.body || "You have a new notification.";
 
     if (Notification.permission !== "granted") return;
 
