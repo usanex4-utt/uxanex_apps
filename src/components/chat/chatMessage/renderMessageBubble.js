@@ -47,6 +47,8 @@ export function renderMessageBubble({
   isCallEvent,
   callEvent,
 }) {
+  const photoOnly = m.media_type === "image" && !!m.media_url && !m.content;
+
   return (
     <Animated.View
       style={{
@@ -78,14 +80,15 @@ export function renderMessageBubble({
         style={[
           bubbleStyle,
           {
-            borderRadius: 22,
-            borderBottomRightRadius: isMine ? 6 : 22,
-            borderBottomLeftRadius: isMine ? 22 : 6,
+            borderRadius: photoOnly ? 14 : 22,
+            borderBottomRightRadius: isMine ? (photoOnly ? 14 : 6) : 22,
+            borderBottomLeftRadius: isMine ? 22 : (photoOnly ? 14 : 6),
             opacity: m.pending ? 0.65 : 1,
             overflow: "hidden",
+            ...(photoOnly ? { padding: 0, shadowOpacity: 0, shadowRadius: 0, elevation: 0 } : {}),
           },
           hasMedia && !m.content
-            ? { padding: 4 }
+            ? { padding: 0 }
             : isMine
               ? {
                   paddingHorizontal: 11,
@@ -99,8 +102,6 @@ export function renderMessageBubble({
                 },
         ]}
       >
-        {/* REPLY MESSAGE */}
-
         {replyMessage ? (
           <Pressable
             onPress={() => onJumpToMessage?.(replyMessage)}
@@ -114,29 +115,61 @@ export function renderMessageBubble({
             <Text className="text-[#E0E0E0] text-xs font-semibold">
               {String(replyMessage.sender_id) === String(me?.id) ? "You" : "Reply"}
             </Text>
-
             <Text className="text-[#BBBBBB] text-xs" numberOfLines={2}>
               {replyMessage.content || "Message"}
             </Text>
           </Pressable>
         ) : null}
 
-        {/* IMAGE MESSAGE */}
-
         {m.media_url && m.media_type === "image" ? (
           <>
-            <Pressable
-              onPress={() => {
-                setImageViewerHeaderVisible(true);
-                setImageViewerOpen(true);
-              }}
-            >
-              <Image
-                source={{ uri: url }}
-                className="w-[230px] h-[230px] rounded-xl mb-1"
-                resizeMode="cover"
-              />
-            </Pressable>
+            <View style={{ position: "relative" }}>
+              <Pressable
+                onPress={() => {
+                  setImageViewerHeaderVisible(true);
+                  setImageViewerOpen(true);
+                }}
+              >
+                <Image
+                  source={{ uri: url }}
+                  style={{
+                    width: 230,
+                    height: 230,
+                    borderRadius: photoOnly ? 14 : 12,
+                  }}
+                  resizeMode="cover"
+                />
+              </Pressable>
+              {photoOnly ? (
+                <View
+                  pointerEvents="none"
+                  style={{
+                    position: "absolute",
+                    right: 9,
+                    bottom: 8,
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 4,
+                    paddingHorizontal: 7,
+                    paddingVertical: 3,
+                    borderRadius: 12,
+                    backgroundColor: "rgba(0,0,0,0.48)",
+                  }}
+                >
+                  <Text style={{ color: "#FFFFFF", fontSize: 11 }}>
+                    {hhmm(m.created_at)}
+                  </Text>
+                  {isMine ? (
+                    <Ionicons
+                      name={m.pending ? "time-outline" : m.is_read || m.is_delivered ? "checkmark-done" : "checkmark"}
+                      size={17}
+                      color={m.is_read ? "#8FE1FF" : "#FFFFFF"}
+                      style={m.pending ? undefined : textShadow(m.is_read ? "#53BDEB" : "#FFFFFF", 2)}
+                    />
+                  ) : null}
+                </View>
+              ) : null}
+            </View>
 
             <Modal
               visible={imageViewerOpen}
@@ -235,8 +268,6 @@ export function renderMessageBubble({
           </>
         ) : null}
 
-        {/* VIDEO MESSAGE */}
-
         {m.media_url && m.media_type === "video" ? (
           <Video
             source={{ uri: url }}
@@ -252,11 +283,7 @@ export function renderMessageBubble({
           />
         ) : null}
 
-        {/* AUDIO MESSAGE */}
-
         {m.media_url && m.media_type === "audio" ? <AudioPlayer uri={url} isMine={isMine} /> : null}
-
-        {/* DOCUMENT MESSAGE */}
 
         {m.media_url && m.media_type === "document" ? (
           <Pressable
@@ -268,24 +295,15 @@ export function renderMessageBubble({
           >
             <View
               className="w-9 h-9 rounded-lg items-center justify-center"
-              style={{
-                backgroundColor: "#555555",
-              }}
+              style={{ backgroundColor: "#555555" }}
             >
               <Ionicons name="document-text" size={18} color="#FFFFFF" />
             </View>
-
             <Text className="text-white text-[13px] font-semibold ml-2.5">Open file</Text>
           </Pressable>
         ) : null}
 
-        {/* TEXT MESSAGE */}
-
-        {/* CALL EVENT MESSAGE */}
-
         {renderCallEventMessage({ isCallEvent, callEvent, isMine })}
-
-        {/* NORMAL TEXT MESSAGE */}
 
         {m.content && !isCallEvent ? (
           <Text
@@ -298,47 +316,32 @@ export function renderMessageBubble({
             {m.content}
           </Text>
         ) : null}
-        {/* MESSAGE TIME + STATUS */}
 
-        <View
-          className={`flex-row justify-end items-center mt-0.5 gap-1 ${
-            hasMedia && !m.content ? "pr-2 pb-1" : ""
-          }`}
-        >
-          {m.is_edited ? (
-            <Text
-              style={{
-                color: COLORS.muted,
-                fontSize: 10,
-                marginRight: 3,
-              }}
-            >
-              Edited
-            </Text>
-          ) : null}
-          <Text
-            style={{
-              color: COLORS.muted,
-              fontSize: 10,
-            }}
+        {!photoOnly ? (
+          <View
+            className={`flex-row justify-end items-center mt-0.5 gap-1 ${
+              hasMedia && !m.content ? "pr-2 pb-1" : ""
+            }`}
           >
-            {hhmm(m.created_at)}
-          </Text>
-
-          {isMine && m.pending ? <Ionicons name="time-outline" size={12} color="#BBBBBB" /> : null}
-
-          {isMine && !m.pending ? (
-            <Ionicons
-              name={m.is_read || m.is_delivered ? "checkmark-done" : "checkmark"}
-              size={19}
-              color={m.is_read ? "#8FE1FF" : "#FFFFFF"}
-              style={{
-                marginLeft: 1,
-                ...textShadow(m.is_read ? "#53BDEB" : "#FFFFFF", 2),
-              }}
-            />
-          ) : null}
-        </View>
+            {m.is_edited ? (
+              <Text style={{ color: COLORS.muted, fontSize: 10, marginRight: 3 }}>Edited</Text>
+            ) : null}
+            <Text style={{ color: COLORS.muted, fontSize: 10 }}>
+              {hhmm(m.created_at)}
+            </Text>
+            {isMine && m.pending ? (
+              <Ionicons name="time-outline" size={12} color="#BBBBBB" />
+            ) : null}
+            {isMine && !m.pending ? (
+              <Ionicons
+                name={m.is_read || m.is_delivered ? "checkmark-done" : "checkmark"}
+                size={19}
+                color={m.is_read ? "#8FE1FF" : "#FFFFFF"}
+                style={{ marginLeft: 1, ...textShadow(m.is_read ? "#53BDEB" : "#FFFFFF", 2) }}
+              />
+            ) : null}
+          </View>
+        ) : null}
       </Pressable>
     </Animated.View>
   );
