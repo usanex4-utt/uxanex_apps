@@ -126,11 +126,11 @@ export default function HomeScreen({ navigation }) {
 
   const shown = useMemo(() => {
     const connections = Array.isArray(all) ? all : [];
-    // All is the complete feed. Family and Friends are focused feeds.
-    // A person moved to Family/Friends remains visible in All as well.
+    // All shows only uncategorized connections. Family and Friends
+    // are separate feeds; moving a card there removes it from All.
     const filtered =
       filter === "all"
-        ? connections
+        ? connections.filter((person) => !person.category)
         : connections.filter((person) => person.category === filter);
 
     const toTimestamp = (value) => {
@@ -191,7 +191,7 @@ export default function HomeScreen({ navigation }) {
 
   const countOf = useCallback(
     (key) => {
-      if (key === "all") return all.length;
+      if (key === "all") return all.filter((person) => !person.category).length;
 
       return counts?.[key] ?? all.filter((person) => person.category === key).length;
     },
