@@ -47,9 +47,13 @@ export function renderMessageBubble({
   isCallEvent,
   callEvent,
 }) {
-  const photoMessage = m.media_type === "image" && !!m.media_url;
+  const mediaType = String(m.media_type || "").toLowerCase();
+  const photoMessage = !!m.media_url && (mediaType === "image" || mediaType.startsWith("image/"));
+  const videoMessage = !!m.media_url && (mediaType === "video" || mediaType.startsWith("video/"));
+  const mediaOnlyMessage = !!m.media_url && !m.content;
   const isImageFilename = photoMessage && typeof m.content === "string" && /^\S+\.(jpe?g|png|webp|gif)$/i.test(m.content.trim());
-  const displayContent = isImageFilename ? "" : m.content;
+  const isVideoFilename = videoMessage && typeof m.content === "string" && /^\S+\.(mp4|mov|webm|m4v)$/i.test(m.content.trim());
+  const displayContent = isImageFilename || isVideoFilename ? "" : m.content;
 
   return (
     <Animated.View
@@ -87,7 +91,7 @@ export function renderMessageBubble({
             borderBottomLeftRadius: isMine ? 22 : (photoMessage ? 14 : 6),
             opacity: m.pending ? 0.65 : 1,
             overflow: "hidden",
-            ...(photoMessage ? { padding: 0, shadowOpacity: 0, shadowRadius: 0, elevation: 0 } : {}),
+            ...(mediaOnlyMessage ? { padding: 0, shadowOpacity: 0, shadowRadius: 0, elevation: 0 } : {}),
           },
           hasMedia && !m.content
             ? { padding: 0 }
@@ -270,19 +274,39 @@ export function renderMessageBubble({
           </>
         ) : null}
 
-        {m.media_url && m.media_type === "video" ? (
-          <Video
-            source={{ uri: url }}
-            useNativeControls
-            resizeMode={ResizeMode.CONTAIN}
-            style={{
-              width: 230,
-              height: 230,
-              borderRadius: 12,
-              marginBottom: 4,
-              backgroundColor: "#000",
-            }}
-          />
+        {videoMessage ? (
+          <View style={{ position: "relative", width: 230, height: 230, backgroundColor: "#000", borderRadius: 14, overflow: "hidden" }}>
+            <Video
+              source={{ uri: url }}
+              useNativeControls
+              resizeMode={ResizeMode.CONTAIN}
+              style={{ width: "100%", height: "100%", backgroundColor: "#000" }}
+            />
+            <View
+              pointerEvents="none"
+              style={{
+                position: "absolute",
+                right: 9,
+                bottom: 8,
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 4,
+                paddingHorizontal: 7,
+                paddingVertical: 3,
+                borderRadius: 12,
+                backgroundColor: "rgba(0,0,0,0.58)",
+              }}
+            >
+              <Text style={{ color: "#FFFFFF", fontSize: 11 }}>{hhmm(m.created_at)}</Text>
+              {isMine ? (
+                <Ionicons
+                  name={m.pending ? "time-outline" : m.is_read || m.is_delivered ? "checkmark-done" : "checkmark"}
+                  size={17}
+                  color={m.is_read ? "#8FE1FF" : "#FFFFFF"}
+                />
+              ) : null}
+            </View>
+          </View>
         ) : null}
 
         {m.media_url && m.media_type === "audio" ? <AudioPlayer uri={url} isMine={isMine} /> : null}
@@ -319,7 +343,7 @@ export function renderMessageBubble({
           </Text>
         ) : null}
 
-        {!photoMessage ? (
+        {!photoMessage && !videoMessage ? (
           <View
             className={`flex-row justify-end items-center mt-0.5 gap-1 ${
               hasMedia && !m.content ? "pr-2 pb-1" : ""
