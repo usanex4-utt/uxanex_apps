@@ -32,6 +32,7 @@ const Message = memo(
     onReactionPress,
     onReactionPickerOpen,
     onReactionPickerClose,
+    onRetryUpload,
     reactionPickerDismissSignal = 0,
   }) {
     const swipeX = useRef(new Animated.Value(0)).current;
@@ -213,6 +214,7 @@ const Message = memo(
       windowWidth,
       onPin,
       onDelete,
+      onRetryUpload,
     });
   },
   (prev, next) =>
@@ -229,6 +231,7 @@ const Message = memo(
     prev.onReactionPress === next.onReactionPress &&
     prev.onReactionPickerOpen === next.onReactionPickerOpen &&
     prev.onReactionPickerClose === next.onReactionPickerClose &&
+    prev.onRetryUpload === next.onRetryUpload &&
     prev.reactionPickerDismissSignal === next.reactionPickerDismissSignal &&
     prev.highlighted === next.highlighted &&
     prev.onSelect === next.onSelect &&
