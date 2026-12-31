@@ -60,15 +60,15 @@ export function Tabs() {
               left: 0,
               right: 0,
               bottom: isReelsScreen ? 0 : 10,
-              height: isReelsScreen ? 64 + insets.bottom : 62,
+              height: isReelsScreen ? 64 + insets.bottom : 54,
               flexDirection: "row",
               alignItems: "stretch",
               backgroundColor: isReelsScreen ? "#171A1F" : "#171a1f",
               borderTopWidth: isReelsScreen ? 1 : 0,
               borderTopColor: "#121923",
               borderRadius: isReelsScreen ? 0 : 48,
-              paddingTop: isReelsScreen ? 6 : 4,
-              paddingBottom: isReelsScreen ? Math.max(insets.bottom, 6) : 4,
+              paddingTop: isReelsScreen ? 6 : 2,
+              paddingBottom: isReelsScreen ? Math.max(insets.bottom, 6) : 2,
               boxShadow: isReelsScreen ? undefined : "0px 5px 10px rgba(0,0,0,0.3)",
               zIndex: 20,
               elevation: 12,
@@ -104,7 +104,7 @@ export function Tabs() {
                       ? {
                           flex: 1,
                           marginHorizontal: 4,
-                          marginVertical: 5,
+                          marginVertical: 3,
                           borderRadius: 40,
                           justifyContent: "center",
                           alignItems: "center",
@@ -118,7 +118,7 @@ export function Tabs() {
                   }
                 >
                   <View>
-                    <Ionicons name={iconName} size={22} color={color} />
+                    <Ionicons name={iconName} size={20} color={color} />
                   </View>
                 </Pressable>
               );
