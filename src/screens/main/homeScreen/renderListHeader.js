@@ -15,6 +15,7 @@ export function renderListHeader({
   title,
   shown,
   familySelectionMode = false,
+  bulkSelectionMode = false,
   selectedCount = 0,
   onStartFamilySelection,
   onMoveSelectedToFamily,
@@ -93,7 +94,7 @@ export function renderListHeader({
         </ScrollView>
       </HorizontalScrollGuard>
 
-      {(familySelectionMode || selectedCount > 0) && (
+      {bulkSelectionMode && (
         <View className="mx-4 mt-2 mb-1 px-3 py-2.5 rounded-2xl flex-row items-center" style={{ backgroundColor: "#17191E", borderWidth: 1, borderColor: "#343943" }}>
           <Text className="text-white text-[13px] font-semibold flex-1">{selectedCount} selected</Text>
           <Pressable onPress={onCancelSelection} className="px-3 py-2 mr-1">
