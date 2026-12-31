@@ -94,7 +94,6 @@ export default function HomeScreen({ navigation }) {
   const [refreshing, setRefreshing] = useState(false);
   const [reactionNotifications, setReactionNotifications] = useState([]);
   const [picked, setPicked] = useState(null);
-  const migratedFamilyIds = useRef(new Set());
   const {
     openReactionNotification,
     homeSwipeX,
@@ -121,30 +120,16 @@ export default function HomeScreen({ navigation }) {
     loadingMore,
   });
 
-  // Move every loaded Family connection back to the default All category.
-  // The ref prevents duplicate requests while optimistic updates are in flight.
-  useEffect(() => {
-    (Array.isArray(all) ? all : []).forEach((person) => {
-      if (person?.category !== "family") return;
-      const id = String(person.user_id ?? person.id ?? "");
-      if (!id || migratedFamilyIds.current.has(id)) return;
-      migratedFamilyIds.current.add(id);
-      dispatch(setConnectionCategory({ person, category: null }))
-        .unwrap()
-        .catch(() => migratedFamilyIds.current.delete(id));
-    });
-  }, [all, dispatch]);
-
   // ===================================================
   // FILTER
   // ===================================================
 
   const shown = useMemo(() => {
     const connections = Array.isArray(all) ? all : [];
-    // Family-assigned cards appear only in the Family section.
+    // All contains uncategorized connections; Friend and Family are separate groups.
     const filtered =
       filter === "all"
-        ? connections.filter((person) => person.category !== "family")
+        ? connections.filter((person) => !person.category)
         : connections.filter((person) => person.category === filter);
 
     const toTimestamp = (value) => {
@@ -276,7 +261,7 @@ export default function HomeScreen({ navigation }) {
         <Text className="text-muted text-[13px] text-center leading-5">
           {filter === "all"
             ? "Use Search to find people and send connection requests."
-            : "Long-press a connection to mark them as Friend or Family."}
+            : "Long-press a connection to move it to All, Friend, or Family."}
         </Text>
       </View>
     ),
