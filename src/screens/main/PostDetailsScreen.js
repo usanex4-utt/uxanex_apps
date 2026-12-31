@@ -30,6 +30,7 @@ export default function PostDetailsScreen({ route, navigation }) {
   const [editCaption, setEditCaption] = useState(String(post.title || post.caption || post.content || ""));
   const [savingEdit, setSavingEdit] = useState(false);
   const [deletingPost, setDeletingPost] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const detailsScrollRef = useRef(null);
   const graphOffset = useRef(0);
   const scrollRef = useRef(null);
@@ -147,25 +148,8 @@ export default function PostDetailsScreen({ route, navigation }) {
       } else if (label === "Full screen") {
         setShowFullScreen(true);
       } else if (label === "Delete") {
-        Alert.alert("Delete Post?", "Are you sure you want to permanently delete this post?", [
-          { text: "Cancel", style: "cancel" },
-          { text: "Delete", style: "destructive", onPress: async () => {
-            if (deletingPost) return;
-            setDeletingPost(true);
-            try {
-              if (!postId) throw new Error("Post ID is missing.");
-              const result = await api(EP.postDelete(postId), { method: "DELETE" });
-              if (result?.success !== true || result?.deleted !== true) {
-                throw new Error("Server did not confirm post deletion.");
-              }
-              navigation.goBack();
-            } catch (error) {
-              Alert.alert("Delete failed", error?.message || "Please try again.");
-            } finally {
-              setDeletingPost(false);
-            }
-          }},
-        ]);
+        if (!postId) throw new Error("Post ID is missing.");
+        setShowDeleteConfirm(true);
       }
     } catch (e) {
       Alert.alert("Post action failed", e?.message || "Please try again.");
@@ -254,6 +238,63 @@ export default function PostDetailsScreen({ route, navigation }) {
           </View>
         </View>
       </Modal>
+      <Modal
+        visible={showDeleteConfirm}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={() => !deletingPost && setShowDeleteConfirm(false)}
+      >
+        <View style={reelMenuStyles.deleteConfirmRoot}>
+          <Pressable
+            style={reelMenuStyles.deleteConfirmBackdrop}
+            disabled={deletingPost}
+            onPress={() => setShowDeleteConfirm(false)}
+          />
+          <View style={reelMenuStyles.deleteConfirmCard}>
+            <Text style={reelMenuStyles.deleteConfirmTitle}>Delete this Post?</Text>
+            <Text style={reelMenuStyles.deleteConfirmMessage}>
+              Are you sure you want to permanently delete this Post? This action cannot be undone.
+            </Text>
+            <View style={reelMenuStyles.deleteConfirmActions}>
+              <Pressable
+                disabled={deletingPost}
+                style={reelMenuStyles.deleteCancelButton}
+                onPress={() => setShowDeleteConfirm(false)}
+              >
+                <Text style={reelMenuStyles.deleteCancelText}>Cancel</Text>
+              </Pressable>
+              <Pressable
+                disabled={deletingPost}
+                style={reelMenuStyles.deleteConfirmButton}
+                onPress={async () => {
+                  if (deletingPost) return;
+                  setDeletingPost(true);
+                  try {
+                    const result = await api(EP.postDelete(postId), { method: "DELETE" });
+                    if (result?.success !== true || result?.deleted !== true) {
+                      throw new Error("Server did not confirm post deletion.");
+                    }
+                    setShowDeleteConfirm(false);
+                    navigation.goBack();
+                  } catch (error) {
+                    Alert.alert("Delete failed", error?.message || "Please try again.");
+                  } finally {
+                    setDeletingPost(false);
+                  }
+                }}
+              >
+                {deletingPost ? (
+                  <ActivityIndicator color="#fff" size="small" />
+                ) : (
+                  <Text style={reelMenuStyles.deleteConfirmButtonText}>Delete</Text>
+                )}
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
       <ScrollView ref={scrollRef} contentContainerStyle={styles.page}>
         <View style={styles.postCard}>
           {imageUri ? (
