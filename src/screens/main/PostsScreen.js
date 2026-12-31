@@ -1,7 +1,7 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { View, Text, Pressable, FlatList, ActivityIndicator, Alert } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { useFocusEffect } from "@react-navigation/native";
+import { useFocusEffect, useIsFocused } from "@react-navigation/native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { api } from "../../api/client";
@@ -21,6 +21,18 @@ export default function PostsScreen({ navigation }) {
   const [hasMore, setHasMore] = useState(true);
   const [nextOffset, setNextOffset] = useState(0);
   const [error, setError] = useState("");
+  const [visibleId, setVisibleId] = useState(); // undefined: the list has not reported yet
+  const focused = useIsFocused();
+
+  // The post that is mostly on screen plays its song. FlatList needs stable values here.
+  const viewabilityConfig = useRef({ itemVisiblePercentThreshold: 60, minimumViewTime: 200 }).current;
+  const onViewableItemsChanged = useRef(({ viewableItems }) => {
+    const first = viewableItems[0];
+    setVisibleId(first ? String(getPostId(first.item)) : null);
+  }).current;
+
+  // Web reports visible items only after a scroll, so start with the first post.
+  const activeId = visibleId === undefined ? String(getPostId(posts[0])) : visibleId;
 
   const updatePost = (id, changes) =>
     setPosts((current) =>
@@ -74,6 +86,7 @@ export default function PostsScreen({ navigation }) {
     if (feed === activeFeed) return;
     setActiveFeed(feed);
     setPosts([]);
+    setVisibleId(undefined);
     setNextOffset(0);
     setHasMore(true);
     setLoading(true);
@@ -190,6 +203,7 @@ export default function PostsScreen({ navigation }) {
         onReport={handlePostReport}
         liking={String(likingId) === String(getPostId(item))}
         interactionBusy={interactionBusy}
+        active={focused && activeId === String(getPostId(item))}
       />
     ),
     [
@@ -200,6 +214,8 @@ export default function PostsScreen({ navigation }) {
       handlePostReport,
       likingId,
       interactionBusy,
+      focused,
+      activeId,
     ],
   );
 
@@ -229,6 +245,8 @@ export default function PostsScreen({ navigation }) {
           data={posts}
           keyExtractor={(item, index) => String(getPostId(item) ?? index)}
           renderItem={renderPost}
+          viewabilityConfig={viewabilityConfig}
+          onViewableItemsChanged={onViewableItemsChanged}
           onEndReached={loadMorePosts}
           onEndReachedThreshold={0.5}
           showsVerticalScrollIndicator={false}

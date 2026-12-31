@@ -59,7 +59,7 @@ export function useContentMusic(kind, id) {
 export async function attachMusic(kind, id, track) {
   if (!track || id == null) return true;
   try {
-    await api(`${BASE}/${kind}/${id}`, { method: "PUT", body: { track_id: track.id } });
+    await api(`${BASE}/${kind}/${id}`, { method: "PUT", body: { track_id: track.id, start_seconds: track.start_seconds || 0 } });
     publish(`${kind}:${id}`, track);
     return true;
   } catch (error) {

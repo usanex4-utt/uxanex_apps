@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { View, Text, Image, Pressable, Share, Alert, Animated } from "react-native";
+import { useEffect, useState } from "react";
+import { View, Text, Image, Pressable, Share, Alert } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { api } from "../../../api/client";
 import { EP } from "../../../api/endpoints";
@@ -14,7 +14,9 @@ import {
   SheetRow,
   REPORT_REASONS,
 } from "./helpers";
-import MusicBadge from "../../../components/music/MusicBadge";
+import Marquee from "../../../components/music/Marquee";
+import MuteButton from "../../../components/music/MuteButton";
+import { usePostMusic } from "../../../components/music/usePostMusic";
 import { PostMedia } from "./PostMedia";
 import { PostActions } from "./PostActions";
 
@@ -29,6 +31,7 @@ export function PostCard({
   onReport,
   liking,
   interactionBusy,
+  active,
 }) {
   const author = getAuthor(post);
   const username = author.username || author.name || "UtaNexa User";
@@ -43,36 +46,17 @@ export function PostCard({
   const [followBusy, setFollowBusy] = useState(false);
   const [menuVisible, setMenuVisible] = useState(false);
   const [reportVisible, setReportVisible] = useState(false);
-  const ticker = useRef(new Animated.Value(0)).current;
+  const { track, muted, toggleMute } = usePostMusic(getPostId(post), active);
   const userIdLabel = String(author.user_id || author.id || "");
-  const tickerText = userIdLabel ? `@${userIdLabel}` : "";
-  const tickerWidth = Math.max(0, tickerText.length * 7);
+  const tickerText = track
+    ? `♫ ${track.title} · ${track.artist}`
+    : userIdLabel
+      ? `@${userIdLabel}`
+      : "";
 
   useEffect(() => {
     setFollowing(Boolean(author.is_following));
   }, [author.is_following]);
-  useEffect(() => {
-    if (tickerWidth <= 0) {
-      ticker.setValue(0);
-      return undefined;
-    }
-    ticker.setValue(130);
-    const animation = Animated.loop(
-      Animated.sequence([
-        Animated.delay(350),
-        Animated.timing(ticker, {
-          toValue: -tickerWidth,
-          duration: Math.max(3500, tickerWidth * 35),
-          useNativeDriver: true,
-        }),
-        Animated.delay(250),
-        Animated.timing(ticker, { toValue: 130, duration: 0, useNativeDriver: true }),
-      ]),
-    );
-    animation.start();
-    return () => animation.stop();
-  }, [ticker, tickerWidth]);
-
   const toggleFollow = async () => {
     if (!userId || isOwnPost || followBusy) return;
     const previous = following;
@@ -137,19 +121,9 @@ export function PostCard({
           <Text className="text-white font-bold text-[14px]" numberOfLines={1}>
             {username}
           </Text>
-          <View style={{ height: 16, overflow: "hidden", maxWidth: 130, justifyContent: "center" }}>
-            <Animated.Text
-              numberOfLines={1}
-              style={{
-                color: "#929BAA",
-                fontSize: 11,
-                transform: [{ translateX: ticker }],
-                width: tickerWidth > 120 ? tickerWidth : undefined,
-              }}
-            >
-              {tickerText}
-            </Animated.Text>
-          </View>
+          <Pressable onPress={track ? toggleMute : openProfile} style={{ height: 16 }}>
+            {!!tickerText && <Marquee text={tickerText} style={{ color: "#929BAA", fontSize: 11 }} />}
+          </Pressable>
         </View>
         {!isOwnPost && !!userId && (
           <Pressable
@@ -175,7 +149,18 @@ export function PostCard({
         </Pressable>
       </View>
 
-      <PostMedia media={getMedia(post)} />
+      <PostMedia
+        media={getMedia(post)}
+        overlay={
+          track ? (
+            <MuteButton
+              muted={muted}
+              onPress={toggleMute}
+              style={{ position: "absolute", right: 12, bottom: 12 }}
+            />
+          ) : null
+        }
+      />
       <PostActions
         post={post}
         onLike={onLike}
@@ -186,7 +171,6 @@ export function PostCard({
         liking={liking}
         interactionBusy={interactionBusy}
       />
-      <MusicBadge kind="post" id={getPostId(post)} className="mx-4 mt-2" />
       {!!caption && (
         <Text className="text-white text-[13px] px-4 mt-2" numberOfLines={1} ellipsizeMode="tail">
           {caption}

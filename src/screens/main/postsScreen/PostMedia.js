@@ -3,7 +3,7 @@ import { View, Text, Image, Pressable, FlatList, useWindowDimensions } from "rea
 import { Ionicons } from "@expo/vector-icons";
 import { MAX_WIDTH } from "./helpers";
 
-export function PostMedia({ media }) {
+export function PostMedia({ media, overlay }) {
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   // Fixed pixel size: "100%" height can collapse to 0 inside a horizontal list
   const width = Math.min(screenWidth, MAX_WIDTH) - 24;
@@ -86,6 +86,7 @@ export function PostMedia({ media }) {
           </View>
         </>
       )}
+      {overlay}
     </View>
   );
 }

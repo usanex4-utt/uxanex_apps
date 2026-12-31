@@ -232,7 +232,7 @@ export default function PostCreateScreen({ navigation }) {
           />
           <Text className="text-[#78818E] text-right text-[11px] mt-1">{caption.length}/5000</Text>
 
-          <MusicField value={track} onChange={setTrack} disabled={busy} />
+          <MusicField clip value={track} onChange={setTrack} disabled={busy} />
 
           <Text className="text-white font-semibold text-[15px] mt-5 mb-3">Post visibility</Text>
           <View className="flex-row gap-2">

@@ -3,6 +3,10 @@ import { View, Text, Image, Pressable, ScrollView, ActivityIndicator, Modal, Sha
 import * as Clipboard from "expo-clipboard";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+import { useIsFocused } from "@react-navigation/native";
+import Marquee from "../../components/music/Marquee";
+import MuteButton from "../../components/music/MuteButton";
+import { usePostMusic } from "../../components/music/usePostMusic";
 import { api, getSessionToken } from "../../api/client";
 import { EP } from "../../api/endpoints";
 import { CPP_API, ACTIONS, RANGES } from "./postDetailsScreen/helpers";
@@ -13,6 +17,8 @@ import { styles as reelMenuStyles } from "./reelDetailsScreen/styles";
 export default function PostDetailsScreen({ route, navigation }) {
   const post = route.params?.post || {};
   const postId = post.id;
+  const focused = useIsFocused();
+  const { track, muted, toggleMute } = usePostMusic(postId, focused);
   const [metric, setMetric] = useState("views");
   const [range, setRange] = useState("all");
   const [analytics, setAnalytics] = useState(null);
@@ -305,6 +311,14 @@ export default function PostDetailsScreen({ route, navigation }) {
             </View>
           )}
 
+          {track && (
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, marginTop: 10 }}>
+              <View style={{ flex: 1 }}>
+                <Marquee text={`♫ ${track.title} · ${track.artist}`} style={{ color: "#bfc2c8", fontSize: 12 }} />
+              </View>
+              <MuteButton muted={muted} onPress={toggleMute} />
+            </View>
+          )}
           <Text style={styles.caption}>{caption}</Text>
           <Text style={styles.uploaded}>
             Uploaded:{" "}
