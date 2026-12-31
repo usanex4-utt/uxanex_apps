@@ -137,6 +137,7 @@ export function useChatActions({
       setSending(true);
       setEmojiOpen(false);
 
+      let activeUploadId = null;
       try {
         if (file) {
           const formData = new FormData();
@@ -155,6 +156,7 @@ export function useChatActions({
           }
 
           const clientMessageId = `upload_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+          activeUploadId = clientMessageId;
           const mediaTypeGuess = String(file.type || "").toLowerCase().startsWith("video/") ? "video"
             : String(file.type || "").toLowerCase().startsWith("image/") ? "image"
             : String(file.type || "").toLowerCase().startsWith("audio/") ? "audio" : "document";
@@ -220,6 +222,7 @@ export function useChatActions({
           }),
         );
       } catch (e) {
+        if (activeUploadId) dispatch(chatUploadFailed({ client_message_id: activeUploadId, error: e?.message || "Upload failed" }));
         Alert.alert("Not sent", e.message || "Could not send");
       } finally {
         setSending(false);
