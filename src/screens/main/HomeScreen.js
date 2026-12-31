@@ -95,8 +95,9 @@ export default function HomeScreen({ navigation }) {
   const [reactionNotifications, setReactionNotifications] = useState([]);
   const [picked, setPicked] = useState(null);
   const [selectedConnectionIds, setSelectedConnectionIds] = useState([]);
-  const [bulkFamilySelection, setBulkFamilySelection] = useState(false);
-  const selectionMode = bulkFamilySelection || selectedConnectionIds.length > 0;
+  const [bulkSelectionTarget, setBulkSelectionTarget] = useState(null);
+  const bulkFamilySelection = bulkSelectionTarget === "family";
+  const selectionMode = !!bulkSelectionTarget || selectedConnectionIds.length > 0;
   const {
     openReactionNotification,
     homeSwipeX,
@@ -132,9 +133,11 @@ export default function HomeScreen({ navigation }) {
     const connections = Array.isArray(all) ? all : [];
     // Family-assigned cards appear only in the Family section.
     const filtered =
-      filter === "all"
-        ? connections.filter((person) => person.category !== "family")
-        : connections.filter((person) => person.category === filter);
+      bulkSelectionTarget === "all"
+        ? connections
+        : filter === "all"
+          ? connections.filter((person) => person.category !== "family")
+          : connections.filter((person) => person.category === filter);
 
     const toTimestamp = (value) => {
       if (!value) return 0;
@@ -188,36 +191,41 @@ export default function HomeScreen({ navigation }) {
           (Number(b.unread_count) || 0) - (Number(a.unread_count) || 0) ||
           a._originalIndex - b._originalIndex,
       );
-  }, [all, filter, reactionNotifications]);
+  }, [all, filter, reactionNotifications, bulkSelectionTarget]);
 
   const title = FILTERS.find((item) => item.key === filter)?.label || "All Connected";
 
   const startFamilySelection = useCallback(() => {
     setFilter("all");
     setSelectedConnectionIds([]);
-    setBulkFamilySelection(true);
+    setBulkSelectionTarget("family");
   }, []);
 
   const cancelConnectionSelection = useCallback(() => {
     setSelectedConnectionIds([]);
-    setBulkFamilySelection(false);
+    setBulkSelectionTarget(null);
   }, []);
 
-  const moveSelectedToFamily = useCallback(async () => {
+  const moveSelectedToCategory = useCallback(async (category) => {
     const selected = all.filter((person) =>
       selectedConnectionIds.includes(String(person.user_id ?? person.id ?? ""))
     );
     if (!selected.length) return;
     try {
       await Promise.all(selected.map((person) =>
-        dispatch(setConnectionCategory({ person, category: "family" })).unwrap()
+        dispatch(setConnectionCategory({ person, category })).unwrap()
       ));
       cancelConnectionSelection();
-      setFilter("family");
+      setFilter(category || "all");
     } catch (error) {
-      console.warn("Bulk family assignment failed:", error?.message);
+      console.warn("Bulk category assignment failed:", error?.message);
     }
   }, [all, selectedConnectionIds, dispatch, cancelConnectionSelection]);
+
+  const startAllSelection = useCallback(() => {
+    setSelectedConnectionIds([]);
+    setBulkSelectionTarget("all");
+  }, []);
 
   const countOf = useCallback(
     (key) => {
@@ -317,7 +325,9 @@ export default function HomeScreen({ navigation }) {
         familySelectionMode: bulkFamilySelection,
         selectedCount: selectedConnectionIds.length,
         onStartFamilySelection: startFamilySelection,
-        onMoveSelectedToFamily: moveSelectedToFamily,
+        onMoveSelectedToFamily: () => moveSelectedToCategory("family"),
+        onStartAllSelection: startAllSelection,
+        onMoveSelectedToAll: () => moveSelectedToCategory(null),
         onCancelSelection: cancelConnectionSelection,
       }),
     [
@@ -330,7 +340,8 @@ export default function HomeScreen({ navigation }) {
       bulkFamilySelection,
       selectedConnectionIds.length,
       startFamilySelection,
-      moveSelectedToFamily,
+      moveSelectedToCategory,
+      startAllSelection,
       cancelConnectionSelection,
       countOf,
       reactionNotifications,
