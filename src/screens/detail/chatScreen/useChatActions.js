@@ -81,7 +81,7 @@ export function useChatActions({
   // =====================================================
 
   const send = useCallback(
-    async (file) => {
+    async (file, retryMessage = null) => {
       const body = text.trim();
       if ((!body && !file) || sending) return;
 
@@ -140,6 +140,8 @@ export function useChatActions({
       let activeUploadId = null;
       try {
         if (file) {
+          const clientMessageId = retryMessage?.client_message_id || ('upload_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8));
+          activeUploadId = clientMessageId;
           const formData = new FormData();
 
           if (Platform.OS === "web") {
@@ -155,12 +157,10 @@ export function useChatActions({
             formData.append("file", file);
           }
 
-          const clientMessageId = `upload_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-          activeUploadId = clientMessageId;
           const mediaTypeGuess = String(file.type || "").toLowerCase().startsWith("video/") ? "video"
             : String(file.type || "").toLowerCase().startsWith("image/") ? "image"
             : String(file.type || "").toLowerCase().startsWith("audio/") ? "audio" : "document";
-          dispatch(chatUploadStarted({
+          if (!retryMessage) dispatch(chatUploadStarted({
             id: clientMessageId,
             client_message_id: clientMessageId,
             sender_id: currentDbId,
@@ -168,6 +168,7 @@ export function useChatActions({
             content: body,
             media_url: file.uri,
             media_type: mediaTypeGuess,
+            uploadFile: file,
             created_at: new Date().toISOString(),
             is_read: 0,
             is_delivered: 0,
@@ -195,10 +196,7 @@ export function useChatActions({
             replyToMessageId: replyId,
             clientMessageId,
           });
-          if (!sent?.success) {
-            dispatch(chatUploadFailed({ client_message_id: clientMessageId, error: sent?.error || "Message was not saved" }));
-            throw new Error(sent?.error || "Message was not saved");
-          }
+          if (!sent?.success) throw new Error(sent?.error || "Message was not saved");
         } else {
           const sent = await chatController.sendMessage({
             peerId: peerNumericId,
