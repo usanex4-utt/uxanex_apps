@@ -130,8 +130,11 @@ export default function HomeScreen({ navigation }) {
 
   const shown = useMemo(() => {
     const connections = Array.isArray(all) ? all : [];
+    // Family-assigned cards appear only in the Family section.
     const filtered =
-      filter === "all" ? connections : connections.filter((person) => person.category === filter);
+      filter === "all"
+        ? connections.filter((person) => person.category !== "family")
+        : connections.filter((person) => person.category === filter);
 
     const toTimestamp = (value) => {
       if (!value) return 0;
