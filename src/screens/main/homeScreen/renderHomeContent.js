@@ -283,14 +283,24 @@ export function renderHomeContent({
                     item={item}
                     user={user}
                     navigation={navigation}
+                    // First long-press starts selection and selects this card.
                     onLongPress={() => {
                       const id = String(item?.user_id ?? item?.id ?? "");
-                      setPicked((current) => current.some((person) => String(person?.user_id ?? person?.id ?? "") === id) ? current.filter((person) => String(person?.user_id ?? person?.id ?? "") !== id) : [...current, item]);
+                      setPicked((current) =>
+                        current.some((person) => String(person?.user_id ?? person?.id ?? "") === id)
+                          ? current
+                          : [...current, item],
+                      );
                     }}
                     selectionMode={picked.length > 0}
+                    // Once selection is active, every tap toggles that card.
                     onPressSelect={() => {
                       const id = String(item?.user_id ?? item?.id ?? "");
-                      setPicked((current) => current.some((person) => String(person?.user_id ?? person?.id ?? "") === id) ? current.filter((person) => String(person?.user_id ?? person?.id ?? "") !== id) : [...current, item]);
+                      setPicked((current) =>
+                        current.some((person) => String(person?.user_id ?? person?.id ?? "") === id)
+                          ? current.filter((person) => String(person?.user_id ?? person?.id ?? "") !== id)
+                          : [...current, item],
+                      );
                     }}
                     isSelected={picked.some((person) => String(person?.user_id ?? person?.id ?? "") === String(item?.user_id ?? item?.id ?? ""))}
                   />
