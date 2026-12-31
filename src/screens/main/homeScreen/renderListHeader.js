@@ -43,9 +43,8 @@ export function renderListHeader({
               <Pressable
                 key={item.key}
                 onPress={() => {
-                  if (picked) {
+                  if (picked.length > 0) {
                     setCategory(picked, item.key === "all" ? null : item.key);
-                    setPicked(null);
                     setFilter(item.key);
                   } else {
                     setFilter(item.key);
@@ -103,7 +102,7 @@ export function renderListHeader({
           </Text>
 
           <Text className="text-muted text-[12px] mt-0.5">
-            {picked ? "Selected — tap All, Family or Friends to move" : "Press and hold a person to select"}
+            {picked.length > 0 ? `${picked.length} selected — tap All, Family or Friends to move` : "Press and hold a person to select"}
           </Text>
 
         </View>
