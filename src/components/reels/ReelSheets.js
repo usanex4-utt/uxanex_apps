@@ -51,17 +51,15 @@ export const ReelCommentsSheet = ({
     <SheetShell
       visible={visible}
       onClose={onClose}
-      panelClassName="h-[78%] md:h-[80%] bg-[#0b1220]"
+      panelClassName="h-full w-full max-w-none self-center rounded-none border-0 bg-[#101010]"
     >
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         className="flex-1"
       >
-        <SheetHandle />
-
-        {/* Header */}
-        <View className="h-11 flex-row items-center justify-center border-b border-white/10">
-          <Text className="text-white font-bold text-[14px] sm:text-[15px]">Comments</Text>
+        {/* Full-screen Instagram-style comments header */}
+        <View className="h-14 flex-row items-center justify-center border-b border-white/10">
+          <Text className="text-white font-bold text-[16px] sm:text-[17px]">Comments</Text>
 
           {sheet?.reel?.comment_count ? (
             <View className="ml-2 px-2 py-0.5 rounded-full bg-white/10">
@@ -81,7 +79,7 @@ export const ReelCommentsSheet = ({
             data={comments.filter((c) => !c.parent_comment_id)}
             keyExtractor={(c) => String(c.id)}
             keyboardShouldPersistTaps="handled"
-            contentContainerClassName="px-3 py-3 gap-3 sm:px-4 sm:py-4 sm:gap-4"
+            contentContainerClassName="px-4 py-4 gap-4 sm:px-5 sm:py-5 sm:gap-5"
             ListEmptyComponent={
               <View className="items-center pt-10 px-6">
                 <Ionicons name="chatbubbles-outline" size={34} color="#5d6a80" />
@@ -112,7 +110,7 @@ export const ReelCommentsSheet = ({
                   <View className="flex-1 min-w-0 ml-2.5 sm:ml-3">
                     {/* Main comment */}
                     <View className="flex-row items-start">
-                      <View className="flex-1 min-w-0 self-start bg-[#121b2e] rounded-2xl rounded-tl-md px-3 py-2 sm:px-3.5 sm:py-2.5">
+                      <View className="flex-1 min-w-0 self-start px-0 py-1">
                         <View className="flex-row items-center flex-wrap gap-x-2 mb-0.5">
                           <Pressable
                             onPress={() => openUser?.(c.user?.user_id ?? c.user?.id)}
@@ -181,7 +179,7 @@ export const ReelCommentsSheet = ({
 
                           <View className="flex-1 min-w-0 ml-2">
                             <View className="flex-row items-start">
-                              <View className="flex-1 min-w-0 bg-[#121b2e] rounded-xl px-3 py-2">
+                              <View className="flex-1 min-w-0 px-0 py-1">
                                 <View className="flex-row items-center flex-wrap gap-x-2">
                                   <Pressable
                                     onPress={() =>
@@ -267,7 +265,7 @@ export const ReelCommentsSheet = ({
 
         {/* Comment input */}
         <View
-          className="flex-row items-center gap-2 sm:gap-2.5 px-3 sm:px-3.5 pt-2.5 border-t border-white/10 bg-[#0b1220]"
+          className="flex-row items-center gap-2 sm:gap-2.5 px-4 sm:px-5 pt-3 border-t border-white/10 bg-[#101010]"
           style={{ paddingBottom: Math.max(insets.bottom, 12) }}
         >
           <TextInput
@@ -276,7 +274,7 @@ export const ReelCommentsSheet = ({
             maxLength={2000}
             placeholder="Add a comment…"
             placeholderTextColor="#71809a"
-            className="flex-1 min-w-0 h-10 sm:h-11 px-4 rounded-full bg-[#121b2e] border border-white/10 text-white text-[14px]"
+            className="flex-1 min-w-0 h-11 sm:h-12 px-4 rounded-full bg-[#1A1A1A] border border-white/10 text-white text-[14px]"
             onSubmitEditing={sendComment}
             returnKeyType="send"
           />
