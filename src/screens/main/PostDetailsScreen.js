@@ -4,6 +4,7 @@ import * as Clipboard from "expo-clipboard";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { api, getSessionToken } from "../../api/client";
+import { EP } from "../../api/endpoints";
 import { CPP_API, ACTIONS, RANGES } from "./postDetailsScreen/helpers";
 import { BarGraph } from "./postDetailsScreen/BarGraph";
 import { styles } from "./postDetailsScreen/styles";
@@ -152,7 +153,11 @@ export default function PostDetailsScreen({ route, navigation }) {
             if (deletingPost) return;
             setDeletingPost(true);
             try {
-              await api(EP.postDelete(postId), { method: "DELETE" });
+              if (!postId) throw new Error("Post ID is missing.");
+              const result = await api(EP.postDelete(postId), { method: "DELETE" });
+              if (result?.success !== true || result?.deleted !== true) {
+                throw new Error("Server did not confirm post deletion.");
+              }
               navigation.goBack();
             } catch (error) {
               Alert.alert("Delete failed", error?.message || "Please try again.");
