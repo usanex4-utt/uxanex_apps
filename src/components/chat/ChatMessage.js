@@ -133,22 +133,23 @@ const Message = memo(
     const isCallEvent = !!callEvent;
     const url = m.media_url ? absUrl(m.media_url) : null;
     const normalizedMediaType = String(m.media_type || "").toLowerCase();
+    const mediaUrlPath = String(m.media_url || "").split("?")[0].split("#")[0];
+    const videoFileHint = /\.(mp4|mov|webm|m4v|3gp|mkv)$/i.test(mediaContent) || /\.(mp4|mov|webm|m4v|3gp|mkv)$/i.test(mediaUrlPath);
+    const imageFileHint = /\.(jpe?g|png|webp|gif)$/i.test(mediaContent) || /\.(jpe?g|png|webp|gif)$/i.test(mediaUrlPath);
+    const isVideoMessage = !!m.media_url && (normalizedMediaType === "video" || normalizedMediaType.startsWith("video/") || videoFileHint);
     const hasMedia = !!m.media_url && (
-      normalizedMediaType === "image" ||
-      normalizedMediaType.startsWith("image/") ||
-      normalizedMediaType === "video" ||
-      normalizedMediaType.startsWith("video/")
+      normalizedMediaType === "image" || normalizedMediaType.startsWith("image/") || imageFileHint || isVideoMessage
     );
     const isPhotoMessage = !!m.media_url && (
-      normalizedMediaType === "image" || normalizedMediaType.startsWith("image/")
+      normalizedMediaType === "image" || normalizedMediaType.startsWith("image/") || imageFileHint
     );
     const mediaContent = String(m.content || "").trim();
     const isMediaFilename = (
       (normalizedMediaType === "image" || normalizedMediaType.startsWith("image/")) &&
       /^\S+\.(jpe?g|png|webp|gif)$/i.test(mediaContent)
     ) || (
-      (normalizedMediaType === "video" || normalizedMediaType.startsWith("video/")) &&
-      /^\S+\.(mp4|mov|webm|m4v)$/i.test(mediaContent)
+      (normalizedMediaType === "video" || normalizedMediaType.startsWith("video/") || videoFileHint) &&
+      /^\S+\.(mp4|mov|webm|m4v|3gp|mkv)$/i.test(mediaContent)
     );
     const isMediaOnly = !!m.media_url && (!mediaContent || isMediaFilename);
 
