@@ -140,6 +140,27 @@ export default function PostDetailsScreen({ route, navigation }) {
       } else if (label === "Copy Link") {
         await Clipboard.setStringAsync(postLink);
         Alert.alert("Copied", "Post link copied.");
+      } else if (label === "Edit") {
+        setEditCaption(String(post.title || post.caption || post.content || ""));
+        setShowEdit(true);
+      } else if (label === "Full screen") {
+        setShowFullScreen(true);
+      } else if (label === "Delete") {
+        Alert.alert("Delete Post?", "Are you sure you want to permanently delete this post?", [
+          { text: "Cancel", style: "cancel" },
+          { text: "Delete", style: "destructive", onPress: async () => {
+            if (deletingPost) return;
+            setDeletingPost(true);
+            try {
+              await api(EP.postDelete(postId), { method: "DELETE" });
+              navigation.goBack();
+            } catch (error) {
+              Alert.alert("Delete failed", error?.message || "Please try again.");
+            } finally {
+              setDeletingPost(false);
+            }
+          }},
+        ]);
       }
     } catch (e) {
       Alert.alert("Post action failed", e?.message || "Please try again.");
