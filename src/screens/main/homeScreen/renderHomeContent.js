@@ -24,7 +24,6 @@ import CameraScreen from "../CameraScreen";
 
 import {
   FILTERS,
-  CATEGORY_OPTIONS,
   PAGE_FETCH_THRESHOLD,
   shortName,
 } from "./helpers";
@@ -285,6 +284,7 @@ export function renderHomeContent({
                     user={user}
                     navigation={navigation}
                     onLongPress={() => setPicked(item)}
+                    isSelected={String(picked?.user_id ?? picked?.id ?? "") === String(item?.user_id ?? item?.id ?? "")}
                   />
                 )}
                 ListEmptyComponent={EmptyComponent}
@@ -396,90 +396,6 @@ export function renderHomeContent({
               onClose={() => setCreate(false)}
               onPick={pick}
             />
-
-            {/* =====================================
-                CATEGORY MODAL
-            ===================================== */}
-
-            <Modal
-              visible={!!picked}
-              transparent
-              animationType="fade"
-              onRequestClose={() => setPicked(null)}
-            >
-              <Pressable
-                className="flex-1 bg-black/65 justify-center px-7"
-                onPress={() => setPicked(null)}
-              >
-                <Pressable
-                  className="bg-[#0b1424] border border-white/10 rounded-[28px] p-5"
-                  onPress={() => {}}
-                >
-                  <View className="items-center mb-4">
-                    <Avatar
-                      uri={picked?.profile_photo}
-                      name={picked?.name || picked?.username}
-                      size={56}
-                    />
-
-                    <Text
-                      className="text-white text-[17px] font-bold mt-2"
-                      numberOfLines={1}
-                      maxFontSizeMultiplier={1.3}
-                    >
-                      {shortName(picked?.name || picked?.username)}
-                    </Text>
-
-                    <Text className="text-muted text-[12px] mt-0.5">
-                      Organize this connection
-                    </Text>
-                  </View>
-
-                  {CATEGORY_OPTIONS.map(([key, label, icon]) => {
-                    const active = picked?.category === key;
-                    const isAll = key === null;
-
-                    return (
-                      <Pressable
-                        key={String(key)}
-                        onPress={() => setCategory(picked, key)}
-                        className={`py-3 flex-row items-center px-3 rounded-2xl mb-1.5 active:opacity-70 ${
-                          active
-                            ? "bg-[#102f4b] border border-brand/40"
-                            : "bg-white/4"
-                        }`}
-                      >
-                        <Ionicons
-                          name={icon}
-                          size={19}
-                          color={
-                            active
-                              ? "#6aa8ff"
-                              : "#bec8d5"
-                          }
-                        />
-
-                        <Text
-                          className={`flex-1 ml-3 text-[14px] font-medium ${
-                            "text-ink"
-                          }`}
-                        >
-                          {label}
-                        </Text>
-
-                        {active && (
-                          <Ionicons
-                            name="checkmark-circle"
-                            size={18}
-                            color="#4d94ff"
-                          />
-                        )}
-                      </Pressable>
-                    );
-                  })}
-                </Pressable>
-              </Pressable>
-            </Modal>
 
             {/* =====================================
                 LOGOUT CONFIRM
