@@ -15,6 +15,8 @@ import { styles } from "./styles";
 import LocationStats from "../../../components/reels/LocationStats";
 
 export function renderPostCard({
+  navigation,
+  postId,
   videoUri,
   setShowVideo,
   setVideoPlaying,
@@ -112,7 +114,7 @@ export function renderPostCard({
             style={styles.action}
             onPress={() => {
               if (key === "comments") {
-                setShowComments(true);
+                navigation.navigate("PostComments", { postId, type: "reel" });
                 return;
               }
               setShowComments(false);
