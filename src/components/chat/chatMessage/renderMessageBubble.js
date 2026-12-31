@@ -282,6 +282,35 @@ export function renderMessageBubble({
               resizeMode={ResizeMode.CONTAIN}
               style={{ width: "100%", height: "100%", backgroundColor: "#000" }}
             />
+            {m.status === "uploading" || m.status === "failed" ? (
+              <View
+                pointerEvents="none"
+                style={{
+                  position: "absolute",
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  bottom: 0,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  backgroundColor: "rgba(0,0,0,0.42)",
+                }}
+              >
+                <Ionicons
+                  name={m.status === "failed" ? "alert-circle-outline" : "cloud-upload-outline"}
+                  size={27}
+                  color="#FFFFFF"
+                />
+                <Text style={{ color: "#FFFFFF", fontSize: 13, fontWeight: "700", marginTop: 5 }}>
+                  {m.status === "failed" ? "Upload failed" : `${Math.round(m.uploadProgress || 0)}%`}
+                </Text>
+                {m.status === "uploading" ? (
+                  <View style={{ width: 145, height: 4, borderRadius: 4, backgroundColor: "#777777", marginTop: 8, overflow: "hidden" }}>
+                    <View style={{ width: `${Math.max(0, Math.min(100, Number(m.uploadProgress) || 0))}%`, height: 4, backgroundColor: "#FFFFFF" }} />
+                  </View>
+                ) : null}
+              </View>
+            ) : null}
             <View
               pointerEvents="none"
               style={{
