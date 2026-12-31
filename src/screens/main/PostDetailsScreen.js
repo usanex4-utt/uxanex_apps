@@ -174,7 +174,7 @@ export default function PostDetailsScreen({ route, navigation }) {
                 style={styles.action}
                 onPress={() => {
                   if (key === "comments") {
-                    setShowComments(true);
+                    navigation.navigate("PostComments", { postId, type: "post" });
                     return;
                   }
                   setShowComments(false);
