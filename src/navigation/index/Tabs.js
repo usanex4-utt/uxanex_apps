@@ -57,8 +57,9 @@ export function Tabs() {
           <View
             style={{
               position: "relative",
-              left: isReelsScreen ? 0 : 10,
-              right: isReelsScreen ? 0 : 10,
+              left: 0,
+              right: 0,
+              marginHorizontal: isReelsScreen ? 0 : 10,
               bottom: isReelsScreen ? 0 : 20,
               height: isReelsScreen ? 64 + insets.bottom : 48,
               flexDirection: "row",
