@@ -1,11 +1,11 @@
 import { useCallback, useMemo } from "react";
 import { Platform, Alert } from "react-native";
-import { api } from "../../../api/client";
+import { api, uploadMultipartWithProgress } from "../../../api/client";
 import { EP } from "../../../api/endpoints";
 import { bumpConnectionActivity } from "../../../store/slices/connectionsSlice";
 import { usePrivateChatMedia } from "../usePrivateChatMedia";
 import { chatController } from "../../../store/controllers/chatController";
-import { chatMessageDeleted } from "../../../store/slices/chatSlice";
+import { chatMessageDeleted, chatUploadStarted, chatUploadProgress, chatUploadFailed } from "../../../store/slices/chatSlice";
 import { sameId, formatDateLabel } from "./helpers";
 
 export function useChatActions({
@@ -154,9 +154,24 @@ export function useChatActions({
             formData.append("file", file);
           }
 
-          const upload = await api(EP.chatUpload, {
-            method: "POST",
-            form: formData,
+          const clientMessageId = `upload_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+          const mediaTypeGuess = String(file.type || "").toLowerCase().startsWith("video/") ? "video"
+            : String(file.type || "").toLowerCase().startsWith("image/") ? "image"
+            : String(file.type || "").toLowerCase().startsWith("audio/") ? "audio" : "document";
+          dispatch(chatUploadStarted({
+            id: clientMessageId,
+            client_message_id: clientMessageId,
+            sender_id: currentDbId,
+            receiver_id: peerNumericId,
+            content: body,
+            media_url: file.uri,
+            media_type: mediaTypeGuess,
+            created_at: new Date().toISOString(),
+            is_read: 0,
+            is_delivered: 0,
+          }));
+          const upload = await uploadMultipartWithProgress(EP.chatUpload, formData, (progress) => {
+            dispatch(chatUploadProgress({ client_message_id: clientMessageId, progress }));
           });
 
           if (!upload?.success || !upload?.media_url || !upload?.media_type) {
@@ -176,8 +191,10 @@ export function useChatActions({
               return upload.media_type || "document";
             })(),
             replyToMessageId: replyId,
+            clientMessageId,
           });
           if (!sent?.success) {
+            dispatch(chatUploadFailed({ client_message_id: clientMessageId, error: sent?.error || "Message was not saved" }));
             throw new Error(sent?.error || "Message was not saved");
           }
         } else {
