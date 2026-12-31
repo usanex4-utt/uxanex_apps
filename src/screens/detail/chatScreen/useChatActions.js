@@ -157,9 +157,11 @@ export function useChatActions({
             formData.append("file", file);
           }
 
-          const mediaTypeGuess = String(file.type || "").toLowerCase().startsWith("video/") ? "video"
-            : String(file.type || "").toLowerCase().startsWith("image/") ? "image"
-            : String(file.type || "").toLowerCase().startsWith("audio/") ? "audio" : "document";
+          const fileMime = String(file.type || "").toLowerCase();
+          const fileName = String(file.name || file.fileName || file.uri || "").split("?")[0].split("#")[0];
+          const mediaTypeGuess = fileMime.startsWith("video/") || /\.(mp4|mov|webm|m4v|3gp|mkv)$/i.test(fileName) ? "video"
+            : fileMime.startsWith("image/") || /\.(jpe?g|png|webp|gif)$/i.test(fileName) ? "image"
+            : fileMime.startsWith("audio/") || /\.(mp3|m4a|aac|wav|ogg|opus)$/i.test(fileName) ? "audio" : "document";
           if (!retryMessage) dispatch(chatUploadStarted({
             id: clientMessageId,
             client_message_id: clientMessageId,
