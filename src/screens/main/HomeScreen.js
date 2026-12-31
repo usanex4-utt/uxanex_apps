@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { View, Text, Animated, PanResponder, useWindowDimensions } from "react-native";
 
