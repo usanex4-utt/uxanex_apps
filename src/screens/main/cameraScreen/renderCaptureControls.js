@@ -31,6 +31,7 @@ export function renderCaptureControls({
   setSelectedMode,
   setMode,
   openPostGallery,
+  openGallery,
   selectedMode,
   recentGalleryPhoto,
 }) {
@@ -157,7 +158,7 @@ export function renderCaptureControls({
         </View>
 
         <AnimatedPressable
-          onPress={openPostGallery}
+          onPress={openGallery}
           className="items-center justify-center overflow-hidden rounded-xl border border-white/30 bg-white/10"
           style={{ width: sideBtn, height: sideBtn }}
         >

@@ -1,9 +1,11 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { View, Text, Pressable, Image } from "react-native";
 import { Video, ResizeMode } from "expo-av";
 import { Ionicons } from "@expo/vector-icons";
 import { absUrl } from "../../../api/client";
 import { ActionButton } from "./helpers";
+import Marquee from "../../../components/music/Marquee";
+import { useContentSound } from "../../../components/music/useContentSound";
 
 export function ProfileReelItem({
   item,
@@ -29,6 +31,8 @@ export function ProfileReelItem({
   onVideoEnd,
 }) {
   const [detailsExpanded, setDetailsExpanded] = useState(false);
+  const track = useContentSound("reel", item?.id, { active, muted, paused });
+  const video = useRef(null);
 
   const captionText = String(item?.caption || "").trim();
   const captionWords = captionText ? captionText.split(/\s+/) : [];
@@ -68,7 +72,11 @@ export function ProfileReelItem({
         ) : null
       ) : videoUrl ? (
         <Video
-          ref={videoRef}
+          ref={(ref) => {
+            video.current = ref;
+            if (typeof videoRef === "function") videoRef(ref);
+            else if (videoRef) videoRef.current = ref;
+          }}
           source={{ uri: videoUrl }}
           posterSource={thumbnailUrl ? { uri: thumbnailUrl } : undefined}
           usePoster={!!thumbnailUrl}
@@ -84,8 +92,11 @@ export function ProfileReelItem({
           resizeMode={ResizeMode.COVER}
           shouldPlay={active && !paused}
           isLooping={false}
-          isMuted={muted}
+          isMuted={muted || !!track}
+          volume={track ? 0 : 1}
           onPlaybackStatusUpdate={(status) => {
+            // Web ignores `volume`, so keep the video muted while an added song plays.
+            if (track && status.isLoaded && !status.isMuted) video.current?.setIsMutedAsync(true);
             if (active && status.didJustFinish && autoScroll) {
               onVideoEnd?.(item.id);
             }
@@ -140,7 +151,11 @@ export function ProfileReelItem({
                 @{username}
               </Text>
 
-              {!!userId && <Text className="text-white/65 text-[11px]">ID {userId}</Text>}
+              {track ? (
+                <Marquee text={`♫ ${track.title} · ${track.artist}`} style={{ color: "#fff", fontSize: 11 }} />
+              ) : (
+                !!userId && <Text className="text-white/65 text-[11px]">ID {userId}</Text>
+              )}
             </View>
           </View>
 

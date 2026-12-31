@@ -3,7 +3,7 @@ import ReposterAvatar from "../ReposterAvatar";
 import { Avatar } from "../../ui";
 import { textShadowStyle } from "./helpers";
 import { CaptionBlock } from "./CaptionBlock";
-import MusicBadge from "../../music/MusicBadge";
+import Marquee from "../../music/Marquee";
 
 export function renderReelCaption({
   captionBottom,
@@ -22,7 +22,7 @@ export function renderReelCaption({
   setExpandedCaptions,
   notInterested,
   setSheet,
-  isVisible,
+  track,
 }) {
   return (
     <View
@@ -52,8 +52,6 @@ export function renderReelCaption({
         </Pressable>
       ) : null}
 
-      <MusicBadge kind="reel" id={item?.id} active={isVisible} className="mb-2" />
-
       <View className="flex-row items-center mb-2">
         <Pressable
           onPress={() => openUser(c.user_id, item)}
@@ -72,7 +70,9 @@ export function renderReelCaption({
               @{username}
             </Text>
 
-            {c.user_id ? (
+            {track ? (
+              <Marquee text={`♫ ${track.title} · ${track.artist}`} style={{ color: "#fff", fontSize: 11 }} />
+            ) : c.user_id ? (
               <Text
                 className="text-white/55 text-[10px] sm:text-[11px] lg:text-[12px]"
                 numberOfLines={1}

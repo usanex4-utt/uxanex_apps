@@ -9,6 +9,7 @@ import { likeCount, RailBtn } from "./reelItem/helpers";
 import { ProgressBar } from "./reelItem/ProgressBar";
 import { renderReelCaption } from "./reelItem/renderReelCaption";
 import { renderReelMedia } from "./reelItem/renderReelMedia";
+import { useContentSound } from "../music/useContentSound";
 
 // ========================================
 // MAIN REEL ITEM
@@ -105,6 +106,9 @@ function ReelItem(props) {
   const isActive = index === active;
   const isVisible = isActive && focused;
 
+  // An added song replaces the video's own sound and follows the Reel's mute and pause.
+  const track = useContentSound("reel", item.id, { active: isVisible, muted, paused });
+
   // Keep only the active Reel and the immediate next Reel loaded.
   // Loading several full videos at once can saturate mobile bandwidth and
   // native decoders, delaying the currently playing Reel.
@@ -174,6 +178,7 @@ function ReelItem(props) {
         thumbnailUrl,
         isActive,
         muted,
+        hasMusic: !!track,
         isVisible,
         paused,
         progress,
@@ -268,7 +273,7 @@ function ReelItem(props) {
         setExpandedCaptions,
         notInterested,
         setSheet,
-        isVisible,
+        track,
       })}
 
       {/* ================================= */}

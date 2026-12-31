@@ -9,6 +9,7 @@ import { mediaUri } from "./momentUtils";
 import { EmojiSliderBody } from "./momentViewer/helpers";
 import { CountdownBody } from "./momentViewer/CountdownBody";
 import { renderVideoBody } from "./momentViewer/renderVideoBody";
+import { useContentSound } from "../music/useContentSound";
 import { renderViewerContent } from "./momentViewer/renderViewerContent";
 import { renderImageBody } from "./momentViewer/renderImageBody";
 import { renderTextBody } from "./momentViewer/renderTextBody";
@@ -199,6 +200,9 @@ export default function MomentViewer({
     setShareToast,
   });
 
+  // Must stay above the early return: hooks run on every render.
+  const track = useContentSound("moment", current?.id, { active: !!visible, muted, paused });
+
   if (!current) return null;
 
   const uri = mediaUri(current);
@@ -214,6 +218,7 @@ export default function MomentViewer({
         videoRef,
         uri,
         muted,
+        hasMusic: !!track,
         paused,
         visible,
         setProgress,
@@ -281,6 +286,7 @@ export default function MomentViewer({
         handleBurstPress,
         burstScale,
         muted,
+        track,
         activeQuickAction,
         setActiveQuickAction,
         setMuted,

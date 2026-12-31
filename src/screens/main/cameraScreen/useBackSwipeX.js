@@ -14,6 +14,7 @@ export function useBackSwipeX({
   onBackSwipeMove,
   onBackSwipeEnd,
   isActive,
+  track,
   contentWidth,
   padX,
   ITEM,
@@ -233,10 +234,13 @@ export function useBackSwipeX({
         (capturedType === "video" ? "utanexa-camera-video.mp4" : "utanexa-camera-photo.jpg"),
     };
     setCaptured(null);
-    if (destination === "reel") {
-      navigation.navigate("ReelUpload", { selectedAsset: asset });
+    if (destination === "post") {
+      navigation.navigate("PostCreate", { selectedAssets: [asset], track });
+    } else if (destination === "reel") {
+      navigation.navigate("ReelUpload", { selectedAsset: asset, track });
     } else {
       navigation.navigate("MomentCreate", {
+        track,
         initialType: capturedType === "video" ? "video" : "image",
         selectedAsset: asset,
       });

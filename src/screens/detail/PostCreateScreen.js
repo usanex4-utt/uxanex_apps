@@ -22,12 +22,13 @@ import { attachMusic } from "../../api/music";
 
 const MAX_MEDIA = 10;
 
-export default function PostCreateScreen({ navigation }) {
-  const [media, setMedia] = useState([]);
-  const [caption, setCaption] = useState("");
+export default function PostCreateScreen({ navigation, route }) {
+  // Photos, caption and song may arrive from the camera screen.
+  const [media, setMedia] = useState(() => (route?.params?.selectedAssets || []).slice(0, MAX_MEDIA));
+  const [caption, setCaption] = useState(route?.params?.caption || "");
   const [visibility, setVisibility] = useState("public");
   const [busy, setBusy] = useState(false);
-  const [track, setTrack] = useState(null);
+  const [track, setTrack] = useState(route?.params?.track || null);
 
   const pickMedia = async () => {
     if (busy || media.length >= MAX_MEDIA) return;

@@ -3,7 +3,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { Avatar } from "../../ui";
 import { when, timeLeft } from "../momentUtils";
 import { QuickStatusAction } from "./QuickStatusAction";
-import MusicBadge from "../../music/MusicBadge";
+import Marquee from "../../music/Marquee";
+import MuteButton from "../../music/MuteButton";
 
 export function renderViewerHeader({
   viewerTopInset,
@@ -19,6 +20,7 @@ export function renderViewerHeader({
   handleBurstPress,
   burstScale,
   muted,
+  track,
   activeQuickAction,
   setActiveQuickAction,
   setMuted,
@@ -55,7 +57,14 @@ export function renderViewerHeader({
           {when(current.created_at)}
           {current.expires_at ? `  ·  ${timeLeft(current.expires_at)}` : ""}
         </Text>
-        <MusicBadge kind="moment" id={current.id} className="mt-1" />
+        {track && (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+            <View style={{ flex: 1 }}>
+              <Marquee text={`♫ ${track.title} · ${track.artist}`} style={{ color: "#fff", fontSize: 11 }} />
+            </View>
+            <MuteButton muted={muted} onPress={() => setMuted((value) => !value)} />
+          </View>
+        )}
       </View>
 
       {canFollowOwner && (

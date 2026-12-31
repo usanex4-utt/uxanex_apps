@@ -2,6 +2,8 @@ import { useEffect, useRef, useCallback } from "react";
 import { Animated, Easing } from "react-native";
 import { MomentsAPI } from "../../../api/moments";
 import { IMAGE_DURATION, notify } from "./helpers";
+import { useContentMusic } from "../../../api/music";
+import { CLIP_SECONDS } from "../../music/clip";
 
 export function useNext({
   visible,
@@ -46,6 +48,13 @@ export function useNext({
   deleting,
   setDeleting,
 }) {
+  // A moment with a song stays on screen as long as the song part (up to 45s).
+  const track = useContentMusic("moment", current?.id);
+  const durationRef = useRef(IMAGE_DURATION);
+  durationRef.current = track
+    ? Math.min(CLIP_SECONDS, track.duration_seconds || CLIP_SECONDS) * 1000
+    : IMAGE_DURATION;
+
   // Reset viewer when opened.
 
   useEffect(() => {
@@ -129,7 +138,7 @@ export function useNext({
       lastTickRef.current = now;
       elapsedRef.current += delta;
 
-      const p = Math.min(1, elapsedRef.current / IMAGE_DURATION);
+      const p = Math.min(1, elapsedRef.current / durationRef.current);
 
       progressRef.current = p;
       setProgress(p);

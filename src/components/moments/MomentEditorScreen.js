@@ -348,6 +348,7 @@ export default function MomentEditorScreen({ navigation, route }) {
         </Pressable>
       )}
       <MusicPicker
+        clip
         visible={musicOpen}
         selected={musicTrack}
         onSelect={setMusicTrack}

@@ -11,6 +11,8 @@ export function useTrackPlayer({ followMute = false } = {}) {
   const navigation = useContext(NavigationContext);
   const sound = useRef(null);
   const request = useRef(0);
+  const mutedRef = useRef(false); // used when the screen has its own mute button
+  const pausedRef = useRef(false);
   const [playingId, setPlayingId] = useState(null);
 
   const stop = useRef(() => {
@@ -31,6 +33,18 @@ export function useTrackPlayer({ followMute = false } = {}) {
     });
   }, [followMute]);
 
+  const setSoundMuted = useCallback((value) => {
+    mutedRef.current = value;
+    sound.current?.setIsMutedAsync(value).catch(() => {});
+    if (!value && !pausedRef.current) sound.current?.playAsync().catch(() => {});
+  }, []);
+
+  const setSoundPaused = useCallback((value) => {
+    pausedRef.current = value;
+    const action = value ? sound.current?.pauseAsync() : sound.current?.playAsync();
+    action?.catch(() => {});
+  }, []);
+
   const play = useCallback(
     async (track) => {
       stopCurrent?.();
@@ -46,7 +60,7 @@ export function useTrackPlayer({ followMute = false } = {}) {
       let rewinding = false;
 
       const onStatus = (status) => {
-        if (!clip || !status.isLoaded || rewinding || mine !== request.current) return;
+        if (!clip || !status.isLoaded || rewinding || pausedRef.current || mine !== request.current) return;
         if (!status.didJustFinish && status.positionMillis < end) return;
         rewinding = true;
         created
@@ -72,15 +86,23 @@ export function useTrackPlayer({ followMute = false } = {}) {
         created = result.sound;
         if (mine !== request.current) return created.unloadAsync();
         sound.current = created;
-        if (followMute) await created.setIsMutedAsync(isMuted());
+        await created.setIsMutedAsync(followMute ? isMuted() : mutedRef.current);
+        if (pausedRef.current) return;
         try {
           await created.playAsync();
         } catch (error) {
-          // Browsers block sound before the first tap: play muted instead.
-          if (!followMute || error?.name !== "NotAllowedError") throw error;
-          setMuted(true);
-          await created.setIsMutedAsync(true);
-          await created.playAsync().catch(() => {}); // the unmute tap starts it
+          if (error?.name !== "NotAllowedError") throw error;
+          // Browsers block sound before the first tap.
+          if (followMute) {
+            setMuted(true); // play muted; the speaker button starts the sound
+            await created.setIsMutedAsync(true);
+            await created.playAsync().catch(() => {});
+          } else {
+            const resume = () => {
+              if (mine === request.current && !pausedRef.current) created.playAsync().catch(() => {});
+            };
+            window.addEventListener("pointerdown", resume, { once: true });
+          }
         }
       } catch (error) {
         console.warn("[Music] Playback failed:", error?.message);
@@ -92,5 +114,5 @@ export function useTrackPlayer({ followMute = false } = {}) {
 
   const toggle = (track) => (playingId === track.id ? stop() : play(track));
 
-  return { playingId, play, toggle, stop };
+  return { playingId, play, toggle, stop, setMuted: setSoundMuted, setPaused: setSoundPaused };
 }

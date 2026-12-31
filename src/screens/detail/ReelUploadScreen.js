@@ -44,7 +44,7 @@ export default function ReelUploadScreen({ navigation, route }) {
   const [language, setLanguage] = useState("");
   const [category, setCategory] = useState("reels");
   const [busy, setBusy] = useState(false);
-  const [track, setTrack] = useState(null);
+  const [track, setTrack] = useState(route?.params?.track || null);
 
   // ── Toast State ──
   const [toast, setToast] = useState(null);
@@ -223,7 +223,7 @@ export default function ReelUploadScreen({ navigation, route }) {
             />
           </Field>
 
-          <MusicField value={track} onChange={setTrack} disabled={busy} />
+          <MusicField clip value={track} onChange={setTrack} disabled={busy} />
 
           <Field label="Hashtags" hint="Add up to 12 tags">
             <TagField

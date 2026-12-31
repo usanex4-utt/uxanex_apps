@@ -29,6 +29,18 @@ export function renderCapturedActions({ fs, setCaptured, applyCapture, capturedT
           </Text>
         </AnimatedPressable>
 
+        {capturedType === "image" && (
+          <AnimatedPressable
+            className="flex-row items-center gap-1.5 rounded-full bg-[#168CFF] px-4 py-3"
+            onPress={() => applyCapture("post")}
+          >
+            <Ionicons name="image-outline" size={16} color="#fff" />
+            <Text className="font-extrabold text-white" style={{ fontSize: fs(13) }}>
+              Post
+            </Text>
+          </AnimatedPressable>
+        )}
+
         {capturedType === "video" && (
           <AnimatedPressable
             className="flex-row items-center gap-1.5 rounded-full bg-[#168CFF] px-4 py-3"

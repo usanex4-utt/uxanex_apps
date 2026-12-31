@@ -1,12 +1,15 @@
-import { View, Text, Animated, useWindowDimensions } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useState } from "react";
+import { View, Text, Animated, Pressable, Platform, useWindowDimensions } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import * as MediaLibrary from "expo-media-library";
+import MusicPicker from "../../components/music/MusicPicker";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { CameraView } from "expo-camera";
 import { Video } from "expo-av";
 import { cssInterop } from "nativewind";
 import { clamp } from "./cameraScreen/helpers";
 import { renderCameraView } from "./cameraScreen/renderCameraView";
 import { renderPostGallery } from "./cameraScreen/renderPostGallery";
-import { renderPostComposer } from "./cameraScreen/renderPostComposer";
 import { renderCaptureControls } from "./cameraScreen/renderCaptureControls";
 import { renderCapturedActions } from "./cameraScreen/renderCapturedActions";
 import { renderCameraPermission } from "./cameraScreen/renderCameraPermission";
@@ -24,6 +27,11 @@ export default function CameraScreen({
   onBackSwipeMove,
   onBackSwipeEnd,
 }) {
+  // Song chosen here goes along to Post, Moment or Reel.
+  const [track, setTrack] = useState(null);
+  const [musicOpen, setMusicOpen] = useState(false);
+  const insets = useSafeAreaInsets();
+
   // ─── Responsive metrics ────────────────────────────────────────────
   // useWindowDimensions updates on rotation, split-screen, foldables and web resize.
   const { width, height } = useWindowDimensions();
@@ -56,7 +64,6 @@ export default function CameraScreen({
     postGalleryOpen,
     setPostGalleryOpen,
     selectedPostAsset,
-    setPostEditorOpen,
     galleryLoading,
     setZoomPreview,
     setMultiSelect,
@@ -70,9 +77,6 @@ export default function CameraScreen({
     selectedPostAssets,
     togglePostAsset,
     zoomPreview,
-    postEditorOpen,
-    postCaption,
-    setPostCaption,
     selectedMode,
     mode,
     recording,
@@ -117,10 +121,27 @@ export default function CameraScreen({
     onBackSwipeMove,
     onBackSwipeEnd,
     isActive,
+    track,
     contentWidth,
     padX,
     ITEM,
   });
+
+  // Gallery "Next": publish the chosen photos from the Create Post screen.
+  const openPostCreate = async () => {
+    const chosen = selectedPostAssets.length ? selectedPostAssets : [selectedPostAsset];
+    const selectedAssets = await Promise.all(
+      chosen.filter(Boolean).map(async (asset) => {
+        let uri = asset.uri;
+        // iOS library photos need a real file path before they can be uploaded.
+        if (Platform.OS === "ios" && uri?.startsWith("ph://")) {
+          uri = (await MediaLibrary.getAssetInfoAsync(asset)).localUri || uri;
+        }
+        return { ...asset, uri, type: "image", fileName: asset.fileName || asset.filename };
+      }),
+    );
+    navigation.navigate("PostCreate", { selectedAssets, track });
+  };
 
   // ─── Permission screens ────────────────────────────────────────────
   if (!cameraPermission) {
@@ -149,7 +170,7 @@ export default function CameraScreen({
       setPostGalleryOpen,
       fs,
       selectedPostAsset,
-      setPostEditorOpen,
+      setPostEditorOpen: openPostCreate,
       isLandscape,
       height,
       contentWidth,
@@ -171,27 +192,6 @@ export default function CameraScreen({
     });
   }
 
-  // ─── Post Editor ───────────────────────────────────────────────────
-  if (postEditorOpen) {
-    const chosenAssets = selectedPostAssets.length
-      ? selectedPostAssets
-      : selectedPostAsset
-        ? [selectedPostAsset]
-        : [];
-
-    return renderPostComposer({
-      maxContent,
-      topBarH,
-      setPostEditorOpen,
-      setPostGalleryOpen,
-      fs,
-      isLandscape,
-      chosenAssets,
-      postCaption,
-      setPostCaption,
-    });
-  }
-
   // ─── Main Camera UI ────────────────────────────────────────────────
   const modeOrder =
     selectedMode === "moment"
@@ -199,6 +199,13 @@ export default function CameraScreen({
       : selectedMode === "post"
         ? ["moment", "post", "reel"]
         : ["post", "reel", "moment"];
+
+  const openGallery = () => {
+    if (selectedMode === "reel") navigation.navigate("ReelUpload", { track });
+    else if (selectedMode === "moment") {
+      navigation.navigate("MomentCreate", { initialType: "image", track });
+    } else openPostGallery();
+  };
 
   const isVideoShutter = mode === "video" || recording;
 
@@ -235,6 +242,7 @@ export default function CameraScreen({
           setSelectedMode,
           setMode,
           openPostGallery,
+          openGallery,
           selectedMode,
           recentGalleryPhoto,
         });
@@ -274,6 +282,25 @@ export default function CameraScreen({
         panelW,
         renderControls,
       })}
+      {!recording && (
+        <View
+          pointerEvents="box-none"
+          style={{ position: "absolute", left: 0, right: panelW, top: insets.top + topBarH + 20, alignItems: "center" }}
+        >
+          <Pressable
+            onPress={() => setMusicOpen(true)}
+            accessibilityRole="button"
+            className="flex-row items-center rounded-full bg-black/70 border border-white/20 px-4 py-2"
+            style={{ maxWidth: "70%" }}
+          >
+            <Ionicons name="musical-notes" size={15} color="#fff" />
+            <Text numberOfLines={1} className="text-white font-semibold ml-2 flex-shrink" style={{ fontSize: fs(12) }}>
+              {track ? track.title : "Add music"}
+            </Text>
+          </Pressable>
+        </View>
+      )}
+      <MusicPicker clip visible={musicOpen} selected={track} onSelect={setTrack} onClose={() => setMusicOpen(false)} />
     </Animated.View>
   );
 }

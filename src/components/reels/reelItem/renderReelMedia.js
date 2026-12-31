@@ -10,6 +10,7 @@ export function renderReelMedia({
   thumbnailUrl,
   isActive,
   muted,
+  hasMusic,
   isVisible,
   paused,
   progress,
@@ -61,11 +62,14 @@ export function renderReelMedia({
           // When Auto Scroll is on, finish the video once and advance to the next Reel.
           isLooping={!autoScroll}
           rate={playbackSpeed || 1}
-          isMuted={!isActive || muted}
+          isMuted={!isActive || muted || hasMusic}
+          volume={hasMusic ? 0 : 1}
           shouldPlay={isVisible && !paused}
           progressUpdateIntervalMillis={500}
           onPlaybackStatusUpdate={(status) => {
             if (!status.isLoaded) return;
+            // Web ignores `volume`, so keep the video muted while an added song plays.
+            if (hasMusic && !status.isMuted) videoRefs.current[item.id]?.setIsMutedAsync(true);
 
             if (!progress.current) {
               progress.current = {};

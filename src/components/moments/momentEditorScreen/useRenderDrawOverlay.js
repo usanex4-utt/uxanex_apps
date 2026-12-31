@@ -111,7 +111,7 @@ export function useRenderDrawOverlay({
   const [audienceOpen, setAudienceOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [audioAsset, setAudioAsset] = useState(null);
-  const [musicTrack, setMusicTrack] = useState(null);
+  const [musicTrack, setMusicTrack] = useState(route?.params?.track || null);
   const [musicOpen, setMusicOpen] = useState(false);
   const [audioPlaying, setAudioPlaying] = useState(false);
   const [videoPlaying, setVideoPlaying] = useState(true);

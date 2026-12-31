@@ -8,6 +8,7 @@ export function renderVideoBody({
   videoRef,
   uri,
   muted,
+  hasMusic,
   paused,
   visible,
   setProgress,
@@ -25,13 +26,16 @@ export function renderVideoBody({
           height: "100%",
         }}
         resizeMode={ResizeMode.COVER}
-        isMuted={muted}
+        isMuted={muted || hasMusic}
+        volume={hasMusic ? 0 : 1}
         shouldPlay={!paused && visible}
         isLooping={false}
         useNativeControls={false}
         progressUpdateIntervalMillis={250}
         onPlaybackStatusUpdate={(s) => {
           if (!s.isLoaded) return;
+          // Web ignores `volume`, so keep the video muted while an added song plays.
+          if (hasMusic && !s.isMuted) videoRef.current?.setIsMutedAsync(true);
 
           const d = s.durationMillis || 0;
 
