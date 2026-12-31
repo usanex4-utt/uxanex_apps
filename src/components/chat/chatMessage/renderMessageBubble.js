@@ -47,7 +47,7 @@ export function renderMessageBubble({
   isCallEvent,
   callEvent,
 }) {
-  const photoOnly = m.media_type === "image" && !!m.media_url && !m.content;
+  const photoMessage = m.media_type === "image" && !!m.media_url;\n  const isImageFilename = photoMessage && typeof m.content === "string" && /^[^\\s]+\\.(jpe?g|png|webp|gif)$/i.test(m.content.trim());
 
   return (
     <Animated.View
@@ -80,12 +80,12 @@ export function renderMessageBubble({
         style={[
           bubbleStyle,
           {
-            borderRadius: photoOnly ? 14 : 22,
-            borderBottomRightRadius: isMine ? (photoOnly ? 14 : 6) : 22,
-            borderBottomLeftRadius: isMine ? 22 : (photoOnly ? 14 : 6),
+            borderRadius: photoMessage ? 14 : 22,
+            borderBottomRightRadius: isMine ? (photoMessage ? 14 : 6) : 22,
+            borderBottomLeftRadius: isMine ? 22 : (photoMessage ? 14 : 6),
             opacity: m.pending ? 0.65 : 1,
             overflow: "hidden",
-            ...(photoOnly ? { padding: 0, shadowOpacity: 0, shadowRadius: 0, elevation: 0 } : {}),
+            ...(photoMessage ? { padding: 0, shadowOpacity: 0, shadowRadius: 0, elevation: 0 } : {}),
           },
           hasMedia && !m.content
             ? { padding: 0 }
@@ -135,12 +135,12 @@ export function renderMessageBubble({
                   style={{
                     width: 230,
                     height: 230,
-                    borderRadius: photoOnly ? 14 : 12,
+                    borderRadius: photoMessage ? 14 : 12,
                   }}
                   resizeMode="cover"
                 />
               </Pressable>
-              {photoOnly ? (
+              {photoMessage ? (
                 <View
                   pointerEvents="none"
                   style={{
@@ -305,7 +305,7 @@ export function renderMessageBubble({
 
         {renderCallEventMessage({ isCallEvent, callEvent, isMine })}
 
-        {m.content && !isCallEvent ? (
+        {m.content && !isCallEvent && !isImageFilename ? (
           <Text
             style={{
               color: COLORS.text,
@@ -317,7 +317,7 @@ export function renderMessageBubble({
           </Text>
         ) : null}
 
-        {!photoOnly ? (
+        {!photoMessage ? (
           <View
             className={`flex-row justify-end items-center mt-0.5 gap-1 ${
               hasMedia && !m.content ? "pr-2 pb-1" : ""
