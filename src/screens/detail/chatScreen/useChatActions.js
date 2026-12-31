@@ -193,9 +193,9 @@ export function useChatActions({
               // a generic backend label such as "document".
               const candidates = [file.type, upload.media_type, file.name]
                 .map((value) => String(value || "").toLowerCase());
-              if (candidates.some((value) => value === "video" || value.startsWith("video/") || /\\.(mp4|mov|webm|m4v|3gp|mkv)$/.test(value))) return "video";
-              if (candidates.some((value) => value === "image" || value.startsWith("image/") || /\\.(jpe?g|png|webp|gif)$/.test(value))) return "image";
-              if (candidates.some((value) => value === "audio" || value.startsWith("audio/") || /\\.(mp3|m4a|aac|wav|ogg|opus)$/.test(value))) return "audio";
+              if (candidates.some((value) => value === "video" || value.startsWith("video/") || /\.(mp4|mov|webm|m4v|3gp|mkv)$/.test(value))) return "video";
+              if (candidates.some((value) => value === "image" || value.startsWith("image/") || /\.(jpe?g|png|webp|gif)$/.test(value))) return "image";
+              if (candidates.some((value) => value === "audio" || value.startsWith("audio/") || /\.(mp3|m4a|aac|wav|ogg|opus)$/.test(value))) return "audio";
               return upload.media_type || "document";
             })(),
             replyToMessageId: replyId,
