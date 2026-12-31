@@ -190,7 +190,7 @@ export default function HomeScreen({ navigation }) {
 
   const countOf = useCallback(
     (key) => {
-      if (key === "all") return counts?.all ?? all.length;
+      if (key === "all") return all.filter((person) => !person.category).length;
 
       return counts?.[key] ?? all.filter((person) => person.category === key).length;
     },
