@@ -187,10 +187,13 @@ export function useChatActions({
             content: body,
             mediaUrl: upload.media_url,
             mediaType: (() => {
-              const mime = String(upload.media_type || file.type || "").toLowerCase();
-              if (mime === "image" || mime.startsWith("image/")) return "image";
-              if (mime === "video" || mime.startsWith("video/")) return "video";
-              if (mime === "audio" || mime.startsWith("audio/")) return "audio";
+              // Prefer a real MIME type or the selected filename extension over
+              // a generic backend label such as "document".
+              const candidates = [file.type, upload.media_type, file.name]
+                .map((value) => String(value || "").toLowerCase());
+              if (candidates.some((value) => value === "video" || value.startsWith("video/") || /\\.(mp4|mov|webm|m4v|3gp|mkv)$/.test(value))) return "video";
+              if (candidates.some((value) => value === "image" || value.startsWith("image/") || /\\.(jpe?g|png|webp|gif)$/.test(value))) return "image";
+              if (candidates.some((value) => value === "audio" || value.startsWith("audio/") || /\\.(mp3|m4a|aac|wav|ogg|opus)$/.test(value))) return "audio";
               return upload.media_type || "document";
             })(),
             replyToMessageId: replyId,
