@@ -12,10 +12,6 @@ import {
 import { EmojiPicker } from "./chatMessage/EmojiPicker";
 import { renderSwipeableBubble } from "./chatMessage/renderSwipeableBubble";
 
-// =====================================================
-// MESSAGE COMPONENT
-// =====================================================
-
 const Message = memo(
   function Message({
     message: m,
@@ -74,58 +70,26 @@ const Message = memo(
       }
     }, [reactionPickerDismissSignal]);
 
-    // -------------------------------------------------
-    // HIGHLIGHT ANIMATION
-    // -------------------------------------------------
-
     useEffect(() => {
       if (!highlighted) {
         highlightOpacity.setValue(0);
         return;
       }
-
       highlightX.setValue(0);
-
       const animation = Animated.parallel([
         Animated.sequence([
-          Animated.timing(highlightX, {
-            toValue: 5,
-            duration: 100,
-            useNativeDriver: Platform.OS !== "web",
-          }),
-          Animated.timing(highlightX, {
-            toValue: -5,
-            duration: 100,
-            useNativeDriver: Platform.OS !== "web",
-          }),
-          Animated.timing(highlightX, {
-            toValue: 0,
-            duration: 100,
-            useNativeDriver: Platform.OS !== "web",
-          }),
+          Animated.timing(highlightX, { toValue: 5, duration: 100, useNativeDriver: Platform.OS !== "web" }),
+          Animated.timing(highlightX, { toValue: -5, duration: 100, useNativeDriver: Platform.OS !== "web" }),
+          Animated.timing(highlightX, { toValue: 0, duration: 100, useNativeDriver: Platform.OS !== "web" }),
         ]),
         Animated.sequence([
-          Animated.timing(highlightOpacity, {
-            toValue: 1,
-            duration: 150,
-            useNativeDriver: false,
-          }),
-          Animated.timing(highlightOpacity, {
-            toValue: 0,
-            duration: 1200,
-            useNativeDriver: false,
-          }),
+          Animated.timing(highlightOpacity, { toValue: 1, duration: 150, useNativeDriver: false }),
+          Animated.timing(highlightOpacity, { toValue: 0, duration: 1200, useNativeDriver: false }),
         ]),
       ]);
-
       animation.start();
-
       return () => animation.stop();
     }, [highlighted, highlightX, highlightOpacity]);
-
-    // -------------------------------------------------
-    // RESET SWIPE
-    // -------------------------------------------------
 
     const resetSwipe = () => {
       Animated.spring(swipeX, {
@@ -136,15 +100,6 @@ const Message = memo(
       }).start();
     };
 
-    // -------------------------------------------------
-    // SWIPE TO REPLY
-    // -------------------------------------------------
-
-    // -------------------------------------------------
-    // SWIPE TO REPLY + EDIT
-    // -------------------------------------------------
-
-    // Call log entries are stored as text but must never be editable.
     const canEdit = isMine && !!m?.content && !m?.media_url && !m?.media_type && !getCallEvent(m?.content);
 
     const swipeResponder = React.useMemo(
@@ -152,91 +107,45 @@ const Message = memo(
         PanResponder.create({
           onMoveShouldSetPanResponderCapture: (_, gesture) => {
             const horizontal = Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.15;
-
-            const replySwipe = gesture.dx > 8;
-            const editSwipe =
-              gesture.dx < -8 && canEdit;
-
-            return horizontal && (replySwipe || editSwipe);
+            return horizontal && (gesture.dx > 8 || (gesture.dx < -8 && canEdit));
           },
-
           onMoveShouldSetPanResponder: (_, gesture) => {
             const horizontal = Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.15;
-
-            const replySwipe = gesture.dx > 8;
-            const editSwipe =
-              gesture.dx < -8 && canEdit;
-
-            return horizontal && (replySwipe || editSwipe);
+            return horizontal && (gesture.dx > 8 || (gesture.dx < -8 && canEdit));
           },
-
           onPanResponderTerminationRequest: () => false,
-
           onPanResponderMove: (_, gesture) => {
-            const minX = canEdit ? -80 : 0;
-
-            swipeX.setValue(Math.max(minX, Math.min(gesture.dx, 80)));
+            swipeX.setValue(Math.max(canEdit ? -80 : 0, Math.min(gesture.dx, 80)));
           },
-
           onPanResponderRelease: (_, gesture) => {
             const horizontal = Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.15;
-
-            if (horizontal && gesture.dx >= 45) {
-              onReply?.(m);
-            } else if (horizontal && gesture.dx <= -45 && canEdit) {
-              onEdit?.(m);
-            }
-
+            if (horizontal && gesture.dx >= 45) onReply?.(m);
+            else if (horizontal && gesture.dx <= -45 && canEdit) onEdit?.(m);
             resetSwipe();
           },
-
           onPanResponderTerminate: resetSwipe,
         }),
-      [m, isMine, onReply, onEdit, swipeX],
+      [m, isMine, onReply, onEdit, swipeX, canEdit],
     );
 
     const callEvent = getCallEvent(m?.content);
     const isCallEvent = !!callEvent;
-    // -------------------------------------------------
-    // MEDIA URL
-    // -------------------------------------------------
-
     const url = m.media_url ? absUrl(m.media_url) : null;
-
     const hasMedia = !!m.media_url && ["image", "video"].includes(m.media_type);
+    const isPhotoMessage = !!m.media_url && m.media_type === "image";
 
     const openMedia = () => {
       if (!url) return;
-
-      Linking.openURL(url).catch((error) => {
-        console.warn("Unable to open media:", error);
-      });
+      Linking.openURL(url).catch((error) => console.warn("Unable to open media:", error));
     };
 
-    // -------------------------------------------------
-    // BUBBLE STYLE
-    // -------------------------------------------------
-
     const bubbleStyle = {
-      backgroundColor: hasMedia && !m.content
-        ? "transparent"
-        : isMine
-          ? COLORS.outgoing
-          : COLORS.incoming,
-
-      // Photo/video-only messages should not have an outer four-sided frame.
-      borderWidth: hasMedia && !m.content ? 0 : 1,
-
-      borderColor: hasMedia && !m.content
-        ? "transparent"
-        : isMine
-          ? COLORS.outgoingBorder
-          : COLORS.incomingBorder,
-
+      backgroundColor: isPhotoMessage ? "transparent" : isMine ? COLORS.outgoing : COLORS.incoming,
+      borderWidth: isPhotoMessage ? 0 : 1,
+      borderColor: isPhotoMessage ? "transparent" : isMine ? COLORS.outgoingBorder : COLORS.incomingBorder,
       alignSelf: isMine ? "flex-end" : "flex-start",
-
       maxWidth: "80%",
-      ...(isMine
+      ...(isMine && !isPhotoMessage
         ? {
             shadowColor: "#4C9AFF",
             shadowOffset: { width: 0, height: 1 },
@@ -289,11 +198,6 @@ const Message = memo(
       onDelete,
     });
   },
-
-  // ===================================================
-  // MEMO COMPARISON
-  // ===================================================
-
   (prev, next) =>
     prev.message === next.message &&
     prev.isMine === next.isMine &&
@@ -314,10 +218,6 @@ const Message = memo(
     prev.isSelected === next.isSelected &&
     prev.isSelectionMode === next.isSelectionMode,
 );
-
-// =====================================================
-// ATTACHED COMPONENTS
-// =====================================================
 
 Message.Header = Header;
 Message.DateSeparator = DateSeparator;
