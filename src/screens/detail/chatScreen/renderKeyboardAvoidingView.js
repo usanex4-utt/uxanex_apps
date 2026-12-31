@@ -78,6 +78,7 @@ export function renderKeyboardAvoidingView({
   setAttachOpen,
   setPrivateCameraOpen,
   media,
+  onRetryUpload,
 }) {
   return (
     <KeyboardAvoidingView
@@ -179,6 +180,7 @@ export function renderKeyboardAvoidingView({
                   onJumpToMessage={onRowJump}
                   highlighted={String(message.id) === highlightedMessageId}
                   onDelete={del}
+                  onRetryUpload={onRetryUpload}
                   onPin={togglePinMessage}
                   onReply={onRowReply}
                   onEdit={onRowEdit}
