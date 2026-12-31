@@ -141,7 +141,15 @@ const Message = memo(
     const isPhotoMessage = !!m.media_url && (
       normalizedMediaType === "image" || normalizedMediaType.startsWith("image/")
     );
-    const isMediaOnly = !!m.media_url && !m.content;
+    const mediaContent = String(m.content || "").trim();
+    const isMediaFilename = (
+      (normalizedMediaType === "image" || normalizedMediaType.startsWith("image/")) &&
+      /^\S+\.(jpe?g|png|webp|gif)$/i.test(mediaContent)
+    ) || (
+      (normalizedMediaType === "video" || normalizedMediaType.startsWith("video/")) &&
+      /^\S+\.(mp4|mov|webm|m4v)$/i.test(mediaContent)
+    );
+    const isMediaOnly = !!m.media_url && (!mediaContent || isMediaFilename);
 
     const openMedia = () => {
       if (!url) return;
