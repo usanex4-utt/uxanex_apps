@@ -284,7 +284,7 @@ export function renderMessageBubble({
             />
             {m.status === "uploading" || m.status === "failed" ? (
               <View
-                pointerEvents="none"
+                pointerEvents="box-none"
                 style={{
                   position: "absolute",
                   left: 0,
@@ -296,11 +296,12 @@ export function renderMessageBubble({
                   backgroundColor: "rgba(0,0,0,0.42)",
                 }}
               >
-                <Ionicons
-                  name={m.status === "failed" ? "alert-circle-outline" : "cloud-upload-outline"}
-                  size={27}
-                  color="#FFFFFF"
-                />
+                {m.status === "failed" ? (
+                  <Pressable onPress={() => onRetryUpload?.(m)} style={{ alignItems: "center", justifyContent: "center", paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12, backgroundColor: "rgba(20,20,20,0.92)" }}>
+                    <Ionicons name="refresh-circle-outline" size={27} color="#FFFFFF" />
+                    <Text style={{ color: "#FFFFFF", fontSize: 13, fontWeight: "700", marginTop: 4 }}>Tap to retry</Text>
+                  </Pressable>
+                ) : <Ionicons name="cloud-upload-outline" size={27} color="#FFFFFF" />}
                 <Text style={{ color: "#FFFFFF", fontSize: 13, fontWeight: "700", marginTop: 5 }}>
                   {m.status === "failed" ? "Upload failed" : `${Math.round(m.uploadProgress || 0)}%`}
                 </Text>
