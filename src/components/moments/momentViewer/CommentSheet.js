@@ -99,7 +99,7 @@ export const CommentSheet = ({ visible, moment, viewerId, onClose, onMutated }) 
       statusBarTranslucent
       onRequestClose={onClose}
     >
-      <View style={{ flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.68)" }}>
+      <View style={{ flex: 1, justifyContent: "flex-start", backgroundColor: "#101010" }}>
         <Pressable
           onPress={onClose}
           style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
@@ -111,27 +111,20 @@ export const CommentSheet = ({ visible, moment, viewerId, onClose, onMutated }) 
         >
           <View
             style={{
-              height: "88%",
-              maxHeight: 760,
+              height: "100%",
+              maxHeight: "100%",
               minHeight: 360,
-              backgroundColor: "#171a1f",
-              borderTopLeftRadius: 25,
-              borderTopRightRadius: 25,
-              borderTopWidth: 1,
-              borderColor: "rgba(255,255,255,0.12)",
+              backgroundColor: "#101010",
+              borderTopLeftRadius: 0,
+              borderTopRightRadius: 0,
+              borderTopWidth: 0,
+              borderColor: "transparent",
               overflow: "hidden",
               paddingBottom: Math.max(insets.bottom, 10),
             }}
           >
             <View style={{ alignItems: "center", paddingTop: 10, paddingBottom: 7 }}>
-              <View
-                style={{
-                  width: 38,
-                  height: 4,
-                  borderRadius: 4,
-                  backgroundColor: "rgba(255,255,255,0.28)",
-                }}
-              />
+
             </View>
 
             <View
@@ -312,7 +305,7 @@ export const CommentSheet = ({ visible, moment, viewerId, onClose, onMutated }) 
                 paddingBottom: 9,
                 borderTopWidth: 1,
                 borderTopColor: "rgba(255,255,255,0.10)",
-                backgroundColor: "#171a1f",
+                backgroundColor: "#101010",
               }}
             >
               <View
@@ -325,7 +318,7 @@ export const CommentSheet = ({ visible, moment, viewerId, onClose, onMutated }) 
                   borderRadius: 23,
                   borderWidth: 1,
                   borderColor: "rgba(255,255,255,0.14)",
-                  backgroundColor: "#17263B",
+                  backgroundColor: "#1A1A1A",
                   paddingLeft: 15,
                   paddingRight: 5,
                 }}
