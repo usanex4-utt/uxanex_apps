@@ -131,8 +131,17 @@ const Message = memo(
     const callEvent = getCallEvent(m?.content);
     const isCallEvent = !!callEvent;
     const url = m.media_url ? absUrl(m.media_url) : null;
-    const hasMedia = !!m.media_url && ["image", "video"].includes(m.media_type);
-    const isPhotoMessage = !!m.media_url && m.media_type === "image";
+    const normalizedMediaType = String(m.media_type || "").toLowerCase();
+    const hasMedia = !!m.media_url && (
+      normalizedMediaType === "image" ||
+      normalizedMediaType.startsWith("image/") ||
+      normalizedMediaType === "video" ||
+      normalizedMediaType.startsWith("video/")
+    );
+    const isPhotoMessage = !!m.media_url && (
+      normalizedMediaType === "image" || normalizedMediaType.startsWith("image/")
+    );
+    const isMediaOnly = !!m.media_url && !m.content;
 
     const openMedia = () => {
       if (!url) return;
@@ -140,9 +149,9 @@ const Message = memo(
     };
 
     const bubbleStyle = {
-      backgroundColor: isPhotoMessage ? "transparent" : isMine ? COLORS.outgoing : COLORS.incoming,
-      borderWidth: isPhotoMessage ? 0 : 1,
-      borderColor: isPhotoMessage ? "transparent" : isMine ? COLORS.outgoingBorder : COLORS.incomingBorder,
+      backgroundColor: isMediaOnly ? "transparent" : isMine ? COLORS.outgoing : COLORS.incoming,
+      borderWidth: isMediaOnly ? 0 : 1,
+      borderColor: isMediaOnly ? "transparent" : isMine ? COLORS.outgoingBorder : COLORS.incomingBorder,
       alignSelf: isMine ? "flex-end" : "flex-start",
       maxWidth: "80%",
       ...(isMine && !isPhotoMessage
