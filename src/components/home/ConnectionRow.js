@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState } from "react";
+import { memo, useRef, useState } from "react";
 import { View, Text, Pressable, Image, useWindowDimensions } from "react-native";
 import { Avatar } from "../ui";
 import { api } from "../../api/client";
@@ -56,7 +56,6 @@ const ConnectionRow = ({
 }) => {
   const [isFollowing, setIsFollowing] = useState(false);
   const [followLoading, setFollowLoading] = useState(false);
-  const longPressTimerRef = useRef(null);
   const longPressTriggeredRef = useRef(false);
 
   // Responsive sizes
@@ -67,30 +66,19 @@ const ConnectionRow = ({
   const aiSize = isNarrow ? 30 : 36;
   const aiIconSize = isNarrow ? 24 : 29;
 
-  const startCardLongPress = () => {
+  // Use React Native Pressable's native long-press recognizer. It works
+  // across touch devices and React Native Web; the context-menu fallback
+  // covers desktop/mobile browsers that emit a native contextmenu event.
+  const handleCardLongPress = () => {
     if (selectionMode || !onLongPress) return;
-    if (longPressTimerRef.current) clearTimeout(longPressTimerRef.current);
-    longPressTriggeredRef.current = false;
-    longPressTimerRef.current = setTimeout(() => {
-      longPressTriggeredRef.current = true;
-      onLongPress();
-      longPressTimerRef.current = null;
-    }, 600);
+    longPressTriggeredRef.current = true;
+    onLongPress();
   };
 
-  const endCardLongPress = () => {
-    if (longPressTimerRef.current) {
-      clearTimeout(longPressTimerRef.current);
-      longPressTimerRef.current = null;
-    }
+  const handleContextMenu = (event) => {
+    event?.preventDefault?.();
+    handleCardLongPress();
   };
-
-  useEffect(
-    () => () => {
-      if (longPressTimerRef.current) clearTimeout(longPressTimerRef.current);
-    },
-    [],
-  );
 
   // Long press ke baad wala tap ignore karo
   const handlePress = (action) => () => {
@@ -187,8 +175,9 @@ const ConnectionRow = ({
   return (
     <Pressable
       onPress={handlePress(openChat)}
-      onPressIn={startCardLongPress}
-      onPressOut={endCardLongPress}
+      onLongPress={handleCardLongPress}
+      delayLongPress={600}
+      onContextMenu={handleContextMenu}
       className={`flex-row items-center mb-0.5 py-3.5 rounded-3xl ${
         isNarrow ? "px-3" : "px-5"
       } ${isSelected ? "bg-blue-500/15" : "active:bg-white/5"}`}
@@ -204,8 +193,6 @@ const ConnectionRow = ({
       {/* Avatar */}
       <Pressable
         onPress={handlePress(openProfile)}
-        onPressIn={startCardLongPress}
-        onPressOut={endCardLongPress}
         className="active:opacity-80"
         hitSlop={5}
       >
@@ -227,8 +214,6 @@ const ConnectionRow = ({
           {!!item.ai_spirit_available && (
             <Pressable
               onPress={handlePress(openAiSpirit)}
-              onPressIn={startCardLongPress}
-              onPressOut={endCardLongPress}
               hitSlop={10}
               className="ml-2 rounded-full items-center justify-center"
               style={{
@@ -351,8 +336,6 @@ const ConnectionRow = ({
         {!isOwnProfile && !!targetUserId && (
           <Pressable
             onPress={handlePress(handleFollowToggle)}
-            onPressIn={startCardLongPress}
-            onPressOut={endCardLongPress}
             disabled={followLoading}
             className={`h-9 rounded-[12px] items-center justify-center self-end active:opacity-80 ${
               isNarrow ? "px-2" : "px-3"
