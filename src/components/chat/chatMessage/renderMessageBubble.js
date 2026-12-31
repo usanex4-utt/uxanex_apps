@@ -49,8 +49,11 @@ export function renderMessageBubble({
   onRetryUpload,
 }) {
   const mediaType = String(m.media_type || "").toLowerCase();
-  const photoMessage = !!m.media_url && (mediaType === "image" || mediaType.startsWith("image/"));
-  const videoMessage = !!m.media_url && (mediaType === "video" || mediaType.startsWith("video/"));
+  const mediaUrlPath = String(m.media_url || "").split("?")[0].split("#")[0];
+  const videoFileHint = /\.(mp4|mov|webm|m4v|3gp|mkv)$/i.test(String(m.content || "")) || /\.(mp4|mov|webm|m4v|3gp|mkv)$/i.test(mediaUrlPath);
+  const imageFileHint = /\.(jpe?g|png|webp|gif)$/i.test(String(m.content || "")) || /\.(jpe?g|png|webp|gif)$/i.test(mediaUrlPath);
+  const photoMessage = !!m.media_url && (mediaType === "image" || mediaType.startsWith("image/") || imageFileHint);
+  const videoMessage = !!m.media_url && (mediaType === "video" || mediaType.startsWith("video/") || videoFileHint);
   const mediaOnlyMessage = !!m.media_url && !m.content;
   const isImageFilename = photoMessage && typeof m.content === "string" && /^\S+\.(jpe?g|png|webp|gif)$/i.test(m.content.trim());
   const isVideoFilename = videoMessage && typeof m.content === "string" && /^\S+\.(mp4|mov|webm|m4v)$/i.test(m.content.trim());
@@ -128,7 +131,7 @@ export function renderMessageBubble({
           </Pressable>
         ) : null}
 
-        {m.media_url && m.media_type === "image" ? (
+        {photoMessage ? (
           <>
             <View style={{ position: "relative" }}>
               <Pressable
@@ -340,9 +343,9 @@ export function renderMessageBubble({
           </View>
         ) : null}
 
-        {m.media_url && m.media_type === "audio" ? <AudioPlayer uri={url} isMine={isMine} /> : null}
+        {m.media_url && (mediaType === "audio" || mediaType.startsWith("audio/")) ? <AudioPlayer uri={url} isMine={isMine} /> : null}
 
-        {m.media_url && m.media_type === "document" ? (
+        {m.media_url && !photoMessage && !videoMessage && mediaType === "document" ? (
           <Pressable
             onPress={openMedia}
             className="flex-row items-center mb-1.5 pr-3 py-2 pl-2 rounded-xl active:opacity-70"
