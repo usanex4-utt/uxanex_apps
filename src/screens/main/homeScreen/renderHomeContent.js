@@ -317,7 +317,7 @@ export function renderHomeContent({
             <View
               className="absolute right-4"
               style={{
-                bottom: 35,
+                bottom: 84,
                 zIndex: 50,
               }}
             >
