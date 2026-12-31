@@ -14,7 +14,7 @@ export function renderListHeader({
   countOf,
   title,
   shown,
-  selectionMode = false,
+  familySelectionMode = false,
   selectedCount = 0,
   onStartFamilySelection,
   onMoveSelectedToFamily,
@@ -44,7 +44,10 @@ export function renderListHeader({
             return (
               <Pressable
                 key={item.key}
-                onPress={() => setFilter(item.key)}
+                onPress={() => {
+                  if (item.key === "family" && filter === "all" && familySelectionMode) return;
+                  setFilter(item.key);
+                }}
                 onLongPress={item.key === "family" && filter === "all" ? onStartFamilySelection : undefined}
                 delayLongPress={500}
                 className={`flex-row items-center h-10 pl-3.5 pr-3 rounded-full border active:opacity-80 ${
@@ -88,7 +91,7 @@ export function renderListHeader({
         </ScrollView>
       </HorizontalScrollGuard>
 
-      {selectionMode && (
+      {familySelectionMode && (
         <View className="mx-4 mt-2 mb-1 px-3 py-2.5 rounded-2xl flex-row items-center" style={{ backgroundColor: "#17191E", borderWidth: 1, borderColor: "#343943" }}>
           <Text className="text-white text-[13px] font-semibold flex-1">{selectedCount} selected</Text>
           <Pressable onPress={onCancelSelection} className="px-3 py-2 mr-1">
