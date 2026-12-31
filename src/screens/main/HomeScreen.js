@@ -94,6 +94,7 @@ export default function HomeScreen({ navigation }) {
   const [refreshing, setRefreshing] = useState(false);
   const [reactionNotifications, setReactionNotifications] = useState([]);
   const [picked, setPicked] = useState(null);
+  const migratedFamilyIds = useRef(new Set());
   const {
     openReactionNotification,
     homeSwipeX,
@@ -119,6 +120,20 @@ export default function HomeScreen({ navigation }) {
     hasMore,
     loadingMore,
   });
+
+  // Move every loaded Family connection back to the default All category.
+  // The ref prevents duplicate requests while optimistic updates are in flight.
+  useEffect(() => {
+    (Array.isArray(all) ? all : []).forEach((person) => {
+      if (person?.category !== "family") return;
+      const id = String(person.user_id ?? person.id ?? "");
+      if (!id || migratedFamilyIds.current.has(id)) return;
+      migratedFamilyIds.current.add(id);
+      dispatch(setConnectionCategory({ person, category: null }))
+        .unwrap()
+        .catch(() => migratedFamilyIds.current.delete(id));
+    });
+  }, [all, dispatch]);
 
   // ===================================================
   // FILTER
