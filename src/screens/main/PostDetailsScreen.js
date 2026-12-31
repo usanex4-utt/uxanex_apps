@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { View, Text, Image, Pressable, ScrollView, ActivityIndicator } from "react-native";
+import { View, Text, Image, Pressable, ScrollView, ActivityIndicator, Modal, Share, Alert } from "react-native";
+import * as Clipboard from "expo-clipboard";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { api, getSessionToken } from "../../api/client";
 import { CPP_API, ACTIONS, RANGES } from "./postDetailsScreen/helpers";
 import { BarGraph } from "./postDetailsScreen/BarGraph";
 import { styles } from "./postDetailsScreen/styles";
+import { styles as reelMenuStyles } from "./reelDetailsScreen/styles";
 
 export default function PostDetailsScreen({ route, navigation }) {
   const post = route.params?.post || {};
@@ -21,6 +23,7 @@ export default function PostDetailsScreen({ route, navigation }) {
   const [commentsLoading, setCommentsLoading] = useState(false);
   const [error, setError] = useState("");
   const [showComments, setShowComments] = useState(false);
+  const [showMenu, setShowMenu] = useState(false);
   const detailsScrollRef = useRef(null);
   const graphOffset = useRef(0);
   const scrollRef = useRef(null);
@@ -120,6 +123,23 @@ export default function PostDetailsScreen({ route, navigation }) {
         0,
     ).toLocaleString("en-IN");
   const totalViews = Number(viewsCount).toLocaleString("en-IN");
+  const postLink =
+    post.share_url ||
+    post.url ||
+    `https://uxanexapps.vercel.app/posts/${encodeURIComponent(String(postId || ""))}`;
+  const handlePostMenuAction = async (label) => {
+    setShowMenu(false);
+    try {
+      if (label === "Share Post") {
+        await Share.share({ message: `Check out this post on UtaNexa: ${postLink}` });
+      } else if (label === "Copy Link") {
+        await Clipboard.setStringAsync(postLink);
+        Alert.alert("Copied", "Post link copied.");
+      }
+    } catch (e) {
+      Alert.alert("Post action failed", e?.message || "Please try again.");
+    }
+  };
 
   return (
     <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
@@ -128,7 +148,7 @@ export default function PostDetailsScreen({ route, navigation }) {
           <Ionicons name="arrow-back" size={23} color="#fff" />
         </Pressable>
         <Text style={styles.headerTitle}>Post Details</Text>
-        <Pressable onPress={() => {}} hitSlop={10} style={styles.headerSide}>
+        <Pressable onPress={() => setShowMenu(true)} hitSlop={14} style={styles.headerSide}>
           <View style={styles.menuLines}>
             <View style={styles.menuLineLong} />
             <View style={styles.menuLineMedium} />
@@ -136,6 +156,36 @@ export default function PostDetailsScreen({ route, navigation }) {
           </View>
         </Pressable>
       </View>
+
+
+      <Modal
+        visible={showMenu}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={() => setShowMenu(false)}
+      >
+        <View style={reelMenuStyles.menuModalRoot}>
+          <Pressable style={reelMenuStyles.menuBackdrop} onPress={() => setShowMenu(false)} />
+          <View style={reelMenuStyles.menuPanel}>
+            <ScrollView showsVerticalScrollIndicator={false}>
+              {[
+                ["share-outline", "Share Post"],
+                ["link-outline", "Copy Link"],
+              ].map(([icon, label]) => (
+                <Pressable
+                  key={label}
+                  style={reelMenuStyles.menuOption}
+                  onPress={() => handlePostMenuAction(label)}
+                >
+                  <Ionicons name={icon} size={23} color="#eee" />
+                  <Text style={reelMenuStyles.menuOptionText}>{label}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
 
       <ScrollView ref={scrollRef} contentContainerStyle={styles.page}>
         <View style={styles.postCard}>
