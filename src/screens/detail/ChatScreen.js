@@ -180,6 +180,10 @@ export default function ChatScreen({ navigation, route }) {
   jumpRef.current = jumpToMessage;
   const onRowJump = useCallback((target) => jumpRef.current(target), []);
 
+  const onRetryUpload = useCallback((message) => {
+    if (message?.uploadFile) send(message.uploadFile, message);
+  }, [send]);
+
   const onRowReply = useCallback((replyMessage) => {
     setReplyingTo(replyMessage);
     setEmojiOpen(false);
@@ -325,5 +329,6 @@ export default function ChatScreen({ navigation, route }) {
     confirmDeleteMe,
     confirmDeleteEveryone,
     mediaOpen,
+    onRetryUpload,
   });
 }
