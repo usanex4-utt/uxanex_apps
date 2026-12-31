@@ -75,7 +75,7 @@ const ConnectionRow = ({
       longPressTriggeredRef.current = true;
       onLongPress();
       longPressTimerRef.current = null;
-    }, 2000);
+    }, 600);
   };
 
   const endCardLongPress = () => {
