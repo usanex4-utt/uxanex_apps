@@ -45,7 +45,12 @@ const slice = createSlice({
     chatUploadProgress(state, action) {
       const { client_message_id, progress } = action.payload || {};
       const message = Object.values(state.entities).find((item) => item.client_message_id === client_message_id);
-      if (message) message.uploadProgress = Math.max(0, Math.min(100, Number(progress) || 0));
+      if (message) {
+        message.uploadProgress = Math.max(0, Math.min(100, Number(progress) || 0));
+        message.status = "uploading";
+        message.pending = true;
+        delete message.uploadError;
+      }
     },
 
     chatUploadFailed(state, action) {
