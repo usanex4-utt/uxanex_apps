@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { View, Text, Image, Pressable, ScrollView, ActivityIndicator, Modal, Share, Alert } from "react-native";
+import { View, Text, Image, Pressable, ScrollView, ActivityIndicator, Modal, Share, Alert, TextInput } from "react-native";
 import * as Clipboard from "expo-clipboard";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -24,6 +24,11 @@ export default function PostDetailsScreen({ route, navigation }) {
   const [error, setError] = useState("");
   const [showComments, setShowComments] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
+  const [showFullScreen, setShowFullScreen] = useState(false);
+  const [showEdit, setShowEdit] = useState(false);
+  const [editCaption, setEditCaption] = useState(String(post.title || post.caption || post.content || ""));
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [deletingPost, setDeletingPost] = useState(false);
   const detailsScrollRef = useRef(null);
   const graphOffset = useRef(0);
   const scrollRef = useRef(null);
@@ -170,16 +175,19 @@ export default function PostDetailsScreen({ route, navigation }) {
           <View style={reelMenuStyles.menuPanel}>
             <ScrollView showsVerticalScrollIndicator={false}>
               {[
+                ["create-outline", "Edit"],
+                ["expand-outline", "Full screen"],
                 ["share-outline", "Share Post"],
                 ["link-outline", "Copy Link"],
+                ["trash-outline", "Delete"],
               ].map(([icon, label]) => (
                 <Pressable
                   key={label}
                   style={reelMenuStyles.menuOption}
                   onPress={() => handlePostMenuAction(label)}
                 >
-                  <Ionicons name={icon} size={23} color="#eee" />
-                  <Text style={reelMenuStyles.menuOptionText}>{label}</Text>
+                  <Ionicons name={icon} size={23} color={label === "Delete" ? "#ef6666" : "#eee"} />
+                  <Text style={[reelMenuStyles.menuOptionText, label === "Delete" && reelMenuStyles.deleteOptionText]}>{label}</Text>
                 </Pressable>
               ))}
             </ScrollView>
