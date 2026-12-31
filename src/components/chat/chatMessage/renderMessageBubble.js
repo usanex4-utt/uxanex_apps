@@ -46,6 +46,7 @@ export function renderMessageBubble({
   openMedia,
   isCallEvent,
   callEvent,
+  onRetryUpload,
 }) {
   const mediaType = String(m.media_type || "").toLowerCase();
   const photoMessage = !!m.media_url && (mediaType === "image" || mediaType.startsWith("image/"));
