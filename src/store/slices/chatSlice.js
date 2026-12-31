@@ -33,6 +33,22 @@ const slice = createSlice({
       state.notifyConnected = !!action.payload;
     },
 
+    chatUploadProgress(state, action) {
+      const { client_message_id, progress } = action.payload || {};
+      const message = Object.values(state.entities).find((item) => item.client_message_id === client_message_id);
+      if (message) message.uploadProgress = Math.max(0, Math.min(100, Number(progress) || 0));
+    },
+
+    chatUploadFailed(state, action) {
+      const { client_message_id, error } = action.payload || {};
+      const message = Object.values(state.entities).find((item) => item.client_message_id === client_message_id);
+      if (message) {
+        message.pending = false;
+        message.status = "failed";
+        message.uploadError = error || "Upload failed";
+      }
+    },
+
     chatMessageReceived(state, action) {
       const m = action.payload;
       const id = String(m.id ?? m.client_message_id);
@@ -267,6 +283,8 @@ export const {
   setChatConnected,
   setNotifyConnected,
   chatMessageReceived,
+  chatUploadProgress,
+  chatUploadFailed,
   chatMessageEdited,
   chatReactionUpdated,
   chatReactionDeleted,
