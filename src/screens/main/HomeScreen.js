@@ -93,7 +93,7 @@ export default function HomeScreen({ navigation }) {
   ).current;
   const [refreshing, setRefreshing] = useState(false);
   const [reactionNotifications, setReactionNotifications] = useState([]);
-  const [picked, setPicked] = useState(null);
+  const [picked, setPicked] = useState([]);
   const {
     openReactionNotification,
     homeSwipeX,
@@ -223,14 +223,14 @@ export default function HomeScreen({ navigation }) {
   );
 
   const setCategory = useCallback(
-    async (person, category) => {
-      if (!person) return;
-
-      setPicked(null);
-
-      try {
-        await dispatch(setConnectionCategory({ person, category })).unwrap();
-      } catch (e) { }
+    async (people, category) => {
+      if (!Array.isArray(people) || people.length === 0) return;
+      setPicked([]);
+      await Promise.all(
+        people.map((person) =>
+          dispatch(setConnectionCategory({ person, category })).unwrap().catch(() => null),
+        ),
+      );
     },
     [dispatch],
   );
