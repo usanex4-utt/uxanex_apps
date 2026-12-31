@@ -1,5 +1,5 @@
-import { useRef, useState } from "react";
-import { Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { Platform, ScrollView, Text, View } from "react-native";
 import { CLIP_SECONDS, formatTime } from "./clip";
 
 const BAR_SECONDS = 1.5;
@@ -15,17 +15,43 @@ export default function ClipTrimmer({ duration, start, onChange }) {
   const last = Math.max(0, Math.floor(duration - CLIP_SECONDS));
   const clamp = (value) => Math.min(last, Math.max(0, Math.round(value)));
 
-  const moveTo = (value) => {
-    const next = clamp(value);
-    scroll.current?.scrollTo({ x: next * pxPerSecond, animated: false });
-    onChange(next);
-  };
+  // Browsers scroll on touch by themselves; add mouse drag and mouse wheel.
+  const ready = width > 0;
+  useEffect(() => {
+    if (Platform.OS !== "web" || !ready) return undefined;
+    const node = scroll.current?.getScrollableNode();
+    if (!node) return undefined;
+    let from = null;
 
-  const chip = (label, value) => (
-    <Pressable key={label} onPress={() => moveTo(value)} className="px-3 py-2 rounded-full bg-[#202530]">
-      <Text className="text-white text-[12px] font-semibold">{label}</Text>
-    </Pressable>
-  );
+    const down = (e) => {
+      e.preventDefault();
+      from = e.clientX + node.scrollLeft;
+      node.style.cursor = "grabbing";
+    };
+    const move = (e) => {
+      if (from !== null) node.scrollLeft = from - e.clientX;
+    };
+    const up = () => {
+      from = null;
+      node.style.cursor = "grab";
+    };
+    const wheel = (e) => {
+      e.preventDefault();
+      node.scrollLeft += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    };
+
+    node.style.cursor = "grab";
+    node.addEventListener("mousedown", down);
+    node.addEventListener("wheel", wheel, { passive: false });
+    window.addEventListener("mousemove", move);
+    window.addEventListener("mouseup", up);
+    return () => {
+      node.removeEventListener("mousedown", down);
+      node.removeEventListener("wheel", wheel);
+      window.removeEventListener("mousemove", move);
+      window.removeEventListener("mouseup", up);
+    };
+  }, [ready]);
 
   return (
     <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
@@ -38,8 +64,7 @@ export default function ClipTrimmer({ duration, start, onChange }) {
           <ScrollView
             ref={scroll}
             horizontal
-            // Mouse users can drag the scrollbar.
-            showsHorizontalScrollIndicator={Platform.OS === "web"}
+            showsHorizontalScrollIndicator={false}
             scrollEventThrottle={32}
             contentContainerStyle={{ paddingHorizontal: side, alignItems: "center" }}
             onContentSizeChange={() => {
@@ -67,13 +92,9 @@ export default function ClipTrimmer({ duration, start, onChange }) {
           />
         </View>
       )}
-      <View className="flex-row justify-center flex-wrap gap-2 mt-3">
-        {chip("−5s", start - 5)}
-        {chip("Start", 0)}
-        {chip("Middle", last / 2)}
-        {chip("End", last)}
-        {chip("+5s", start + 5)}
-      </View>
+      <Text className="text-[#858B98] text-center text-[12px] mt-3">
+        Scroll to choose your 45 seconds
+      </Text>
     </View>
   );
 }
