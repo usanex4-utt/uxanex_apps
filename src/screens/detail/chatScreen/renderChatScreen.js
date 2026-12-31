@@ -92,6 +92,7 @@ export function renderChatScreen({
   confirmDeleteMe,
   confirmDeleteEveryone,
   mediaOpen,
+  onRetryUpload,
 }) {
   return (
     <SafeAreaView className="flex-1 bg-[#000000]">
@@ -229,6 +230,7 @@ export function renderChatScreen({
         setAttachOpen,
         setPrivateCameraOpen,
         media,
+        onRetryUpload,
       })}
 
       <PrivateChatCamera
