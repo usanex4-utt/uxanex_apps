@@ -216,6 +216,39 @@ export default function PostDetailsScreen({ route, navigation }) {
         </View>
       </Modal>
 
+      <Modal visible={showFullScreen} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setShowFullScreen(false)}>
+        <View style={{ flex: 1, backgroundColor: "#000", justifyContent: "center" }}>
+          {imageUri ? <Image source={{ uri: imageUri }} style={{ width: "100%", height: "100%" }} resizeMode="contain" /> : <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#aaa" }}>Photo unavailable</Text></View>}
+          <Pressable onPress={() => setShowFullScreen(false)} style={{ position: "absolute", top: 44, right: 18, width: 42, height: 42, borderRadius: 21, backgroundColor: "rgba(30,30,30,0.8)", alignItems: "center", justifyContent: "center" }}>
+            <Ionicons name="close" size={26} color="#fff" />
+          </Pressable>
+        </View>
+      </Modal>
+      <Modal visible={showEdit} transparent animationType="fade" statusBarTranslucent onRequestClose={() => !savingEdit && setShowEdit(false)}>
+        <View style={{ flex: 1, justifyContent: "center", paddingHorizontal: 24, backgroundColor: "rgba(0,0,0,0.65)" }}>
+          <View style={{ backgroundColor: "#1b1b1b", borderRadius: 18, padding: 18 }}>
+            <Text style={{ color: "#fff", fontSize: 18, fontWeight: "700", marginBottom: 12 }}>Edit Post</Text>
+            <TextInput value={editCaption} onChangeText={setEditCaption} editable={!savingEdit} multiline maxLength={5000} placeholder="Write a caption…" placeholderTextColor="#888" textAlignVertical="top" style={{ minHeight: 120, color: "#fff", backgroundColor: "#282828", borderRadius: 12, padding: 12 }} />
+            <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: 12, marginTop: 16 }}>
+              <Pressable disabled={savingEdit} onPress={() => setShowEdit(false)} style={{ paddingHorizontal: 16, paddingVertical: 11 }}><Text style={{ color: "#ccc", fontWeight: "600" }}>Cancel</Text></Pressable>
+              <Pressable disabled={savingEdit} onPress={async () => {
+                setSavingEdit(true);
+                try {
+                  await api(EP.postDelete(postId), { method: "PATCH", body: { caption: editCaption.trim() } });
+                  setShowEdit(false);
+                  Alert.alert("Saved", "Post caption updated.");
+                } catch (error) {
+                  Alert.alert("Update failed", error?.message || "Please try again.");
+                } finally {
+                  setSavingEdit(false);
+                }
+              }} style={{ paddingHorizontal: 18, paddingVertical: 11, borderRadius: 10, backgroundColor: "#247dfe" }}>
+                {savingEdit ? <ActivityIndicator color="#fff" size="small" /> : <Text style={{ color: "#fff", fontWeight: "700" }}>Save</Text>}
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
       <ScrollView ref={scrollRef} contentContainerStyle={styles.page}>
         <View style={styles.postCard}>
           {imageUri ? (
