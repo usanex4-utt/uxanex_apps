@@ -43,6 +43,7 @@ export function renderSwipeableBubble({
   windowWidth,
   onPin,
   onDelete,
+  onRetryUpload,
 }) {
   return (
     <View
@@ -139,6 +140,7 @@ export function renderSwipeableBubble({
         openMedia,
         isCallEvent,
         callEvent,
+        onRetryUpload,
       })}
 
       {Array.isArray(m.reactions) && m.reactions.length > 0 ? (
