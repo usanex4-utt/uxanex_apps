@@ -83,7 +83,7 @@ async function captureCookie(response) {
 export function absUrl(path) {
   if (!path) return null;
 
-  if (/^https?:\/\//i.test(path)) return path;
+  if (/^(https?:|file:|content:|blob:|data:)/i.test(path)) return path;
 
   const base = String(API_BASE_URL || "").replace(/\/+$/, "");
   const cleanPath = path.startsWith("/") ? path : `/${path}`;
@@ -234,4 +234,43 @@ export async function api(
   }
 
   return data;
+}
+
+export function uploadMultipartWithProgress(path, form, onProgress) {
+  return new Promise(async (resolve, reject) => {
+    try {
+      if (!sessionLoaded) await loadSession();
+      const url = absUrl(path);
+      if (!url) throw new Error("Invalid API URL.");
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", url, true);
+      xhr.withCredentials = isWeb;
+      xhr.setRequestHeader("Accept", "application/json");
+      const cookie = cookieHeader();
+      if (cookie && !isWeb) xhr.setRequestHeader("Cookie", cookie);
+      if (session) xhr.setRequestHeader("Authorization", `Bearer ${session}`);
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable && typeof onProgress === "function") {
+          onProgress(Math.max(0, Math.min(100, Math.round((event.loaded / event.total) * 100))));
+        }
+      };
+      xhr.onload = () => {
+        const data = parseResponseText(xhr.responseText);
+        if (xhr.status >= 200 && xhr.status < 300) {
+          onProgress?.(100);
+          resolve(data);
+        } else {
+          const error = new Error(errorText(data, xhr.status));
+          error.status = xhr.status;
+          error.data = data;
+          reject(error);
+        }
+      };
+      xhr.onerror = () => reject(new Error("Upload network error. Please retry."));
+      xhr.onabort = () => reject(new Error("Upload cancelled."));
+      xhr.send(form);
+    } catch (error) {
+      reject(error);
+    }
+  });
 }
