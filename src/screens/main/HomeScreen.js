@@ -227,11 +227,6 @@ export default function HomeScreen({ navigation }) {
     setBulkSelectionTarget("all");
   }, []);
 
-  const startAllSelection = useCallback(() => {
-    setSelectedConnectionIds([]);
-    setBulkSelectionTarget("all");
-  }, []);
-
   const countOf = useCallback(
     (key) => {
       if (key === "all") return counts?.all ?? all.length;
