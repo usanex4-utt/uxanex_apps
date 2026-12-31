@@ -47,7 +47,8 @@ export function renderMessageBubble({
   isCallEvent,
   callEvent,
 }) {
-  const photoMessage = m.media_type === "image" && !!m.media_url;\n  const isImageFilename = photoMessage && typeof m.content === "string" && /^[^\\s]+\\.(jpe?g|png|webp|gif)$/i.test(m.content.trim());
+  const photoMessage = m.media_type === "image" && !!m.media_url;
+  const isImageFilename = photoMessage && typeof m.content === "string" && /^[^\\s]+\\.(jpe?g|png|webp|gif)$/i.test(m.content.trim());
 
   return (
     <Animated.View
