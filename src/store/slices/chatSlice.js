@@ -33,6 +33,15 @@ const slice = createSlice({
       state.notifyConnected = !!action.payload;
     },
 
+    chatUploadStarted(state, action) {
+      const message = action.payload;
+      const id = String(message.client_message_id);
+      adapter.upsertOne(state, { ...message, id, pending: true, status: "uploading", uploadProgress: 0 });
+      const peerId = String(message.receiver_id);
+      state.byPeer[peerId] = state.byPeer[peerId] || { order: [], loading: false, loadedAt: 0 };
+      if (!state.byPeer[peerId].order.includes(id)) state.byPeer[peerId].order.push(id);
+    },
+
     chatUploadProgress(state, action) {
       const { client_message_id, progress } = action.payload || {};
       const message = Object.values(state.entities).find((item) => item.client_message_id === client_message_id);
@@ -283,6 +292,7 @@ export const {
   setChatConnected,
   setNotifyConnected,
   chatMessageReceived,
+  chatUploadStarted,
   chatUploadProgress,
   chatUploadFailed,
   chatMessageEdited,
