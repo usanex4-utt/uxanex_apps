@@ -180,12 +180,12 @@ const ConnectionRow = ({
       onContextMenu={handleContextMenu}
       className={`flex-row items-center mb-0.5 py-3.5 rounded-3xl ${
         isNarrow ? "px-3" : "px-5"
-      } ${isSelected ? "bg-blue-500/15" : "active:bg-white/5"}`}
+      } active:bg-white/5` }
       style={
         isSelected
           ? {
               borderWidth: 1,
-              borderColor: "rgba(36,125,254,0.75)",
+              borderColor: "rgba(36,125,254,0.35)",
             }
           : undefined
       }
