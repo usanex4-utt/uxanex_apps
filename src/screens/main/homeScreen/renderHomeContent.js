@@ -284,6 +284,7 @@ export function renderHomeContent({
                     item={item}
                     user={user}
                     navigation={navigation}
+                    onLongPress={() => setPicked(item)}
                   />
                 )}
                 ListEmptyComponent={EmptyComponent}
