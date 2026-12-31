@@ -95,7 +95,8 @@ export default function HomeScreen({ navigation }) {
   const [reactionNotifications, setReactionNotifications] = useState([]);
   const [picked, setPicked] = useState(null);
   const [selectedConnectionIds, setSelectedConnectionIds] = useState([]);
-  const selectionMode = selectedConnectionIds.length > 0;
+  const [bulkFamilySelection, setBulkFamilySelection] = useState(false);
+  const selectionMode = bulkFamilySelection || selectedConnectionIds.length > 0;
   const {
     openReactionNotification,
     homeSwipeX,
@@ -187,6 +188,33 @@ export default function HomeScreen({ navigation }) {
   }, [all, filter, reactionNotifications]);
 
   const title = FILTERS.find((item) => item.key === filter)?.label || "All Connected";
+
+  const startFamilySelection = useCallback(() => {
+    setFilter("all");
+    setSelectedConnectionIds([]);
+    setBulkFamilySelection(true);
+  }, []);
+
+  const cancelConnectionSelection = useCallback(() => {
+    setSelectedConnectionIds([]);
+    setBulkFamilySelection(false);
+  }, []);
+
+  const moveSelectedToFamily = useCallback(async () => {
+    const selected = all.filter((person) =>
+      selectedConnectionIds.includes(String(person.user_id ?? person.id ?? ""))
+    );
+    if (!selected.length) return;
+    try {
+      await Promise.all(selected.map((person) =>
+        dispatch(setConnectionCategory({ person, category: "family" })).unwrap()
+      ));
+      cancelConnectionSelection();
+      setFilter("family");
+    } catch (error) {
+      console.warn("Bulk family assignment failed:", error?.message);
+    }
+  }, [all, selectedConnectionIds, dispatch, cancelConnectionSelection]);
 
   const countOf = useCallback(
     (key) => {
@@ -283,6 +311,11 @@ export default function HomeScreen({ navigation }) {
         error,
         title,
         shown,
+        selectionMode,
+        selectedCount: selectedConnectionIds.length,
+        onStartFamilySelection: startFamilySelection,
+        onMoveSelectedToFamily: moveSelectedToFamily,
+        onCancelSelection: cancelConnectionSelection,
       }),
     [
       refreshing,
@@ -291,6 +324,11 @@ export default function HomeScreen({ navigation }) {
       error,
       title,
       shown.length,
+      selectionMode,
+      selectedConnectionIds.length,
+      startFamilySelection,
+      moveSelectedToFamily,
+      cancelConnectionSelection,
       countOf,
       reactionNotifications,
       openReactionNotification,
