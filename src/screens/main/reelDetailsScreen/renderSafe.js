@@ -179,6 +179,8 @@ export function renderSafe({
 
       <ScrollView ref={scrollRef} contentContainerStyle={styles.page}>
         {renderPostCard({
+          navigation,
+          postId,
           videoUri,
           setShowVideo,
           setVideoPlaying,
