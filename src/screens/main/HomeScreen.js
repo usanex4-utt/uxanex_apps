@@ -242,7 +242,20 @@ export default function HomeScreen({ navigation }) {
     [dispatch],
   );
 
-  const toggleArchive = useCallback(\n    async (person) => {\n      if (!person?.user_id) return;\n      const archived = !(person.is_archived || person.archived);\n      try {\n        await dispatch(setConnectionArchived({ person, archived })).unwrap();\n      } catch (error) {\n        console.warn("Archive action failed:", error?.message);\n      }\n    },\n    [dispatch],\n  );\n\n  const onRefresh = useCallback(async () => {
+  const toggleArchive = useCallback(
+    async (person) => {
+      if (!person?.user_id) return;
+      const archived = !(person.is_archived || person.archived);
+      try {
+        await dispatch(setConnectionArchived({ person, archived })).unwrap();
+      } catch (error) {
+        console.warn("Archive action failed:", error?.message);
+      }
+    },
+    [dispatch],
+  );
+
+  const onRefresh = useCallback(async () => {
     setRefreshing(true);
 
     try {
@@ -385,6 +398,7 @@ export default function HomeScreen({ navigation }) {
     picked,
     setPicked,
     setCategory,
+    onToggleArchive: toggleArchive,
     logoutConfirmOpen,
     setLogoutConfirmOpen,
     signOut,
