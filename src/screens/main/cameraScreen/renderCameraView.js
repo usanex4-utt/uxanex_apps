@@ -133,7 +133,7 @@ export function renderCameraView({
                 <CameraView
                   key={`utanexa-camera-${facing}-${mode}`}
                   ref={cameraRef}
-                  style={StyleSheet.absoluteFill}
+                  style={{ width: "100%", height: "100%" }}
                   facing={facing}
                   mode={mode === "video" ? "video" : "picture"}
                   enableTorch={flashOn && facing === "back"}

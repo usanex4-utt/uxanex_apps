@@ -64,6 +64,9 @@ export default function CameraScreen({
   const {
     cameraPermission,
     requestCameraPermission,
+    webCameraError,
+    setWebCameraPermission,
+    setWebCameraError,
     closeScreen,
     postGalleryOpen,
     setPostGalleryOpen,
@@ -216,7 +219,7 @@ export default function CameraScreen({
   }
 
   if (!cameraPermission.granted) {
-    return renderCameraPermission({ isLandscape, fs, requestCameraPermission, closeScreen });
+    return renderCameraPermission({ isLandscape, fs, requestCameraPermission, closeScreen, errorMessage: webCameraError });
   }
 
   // ─── Post Gallery ──────────────────────────────────────────────────
