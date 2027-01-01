@@ -17,6 +17,8 @@ export function useOnFilterScroll({
   flashOn,
   facing,
   cameraPermission,
+  setWebCameraPermission,
+  setWebCameraError,
   cameraOn,
   webVideoRef,
   setSelectedPostAsset,
@@ -181,12 +183,9 @@ export function useOnFilterScroll({
         }
       } catch (error) {
         if (!cancelled) {
-          console.error("[UtaNexa Camera]", error);
-
-          Alert.alert(
-            "Camera unavailable",
-            "Please allow camera access and check your browser camera settings."
-          );
+          console.error("[UtaNexa Camera] Browser camera initialization failed:", error);
+          setWebCameraError?.(error?.message || "Could not start the camera.");
+          setWebCameraPermission?.({ granted: false, canAskAgain: true });
         }
       }
     };
