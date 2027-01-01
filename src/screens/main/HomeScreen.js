@@ -8,6 +8,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { useAuth } from "../../context/AuthContext";
 
 import ConnectionSkeleton from "../../components/home/ConnectionSkeleton";
+import { writeHomeCache } from "../../services/homeCache";
 
 import {
   fetchConnections,
@@ -116,6 +117,14 @@ export default function HomeScreen({ navigation }) {
             onPress: () => {
               picked.forEach((person) => {
                 dispatch(hideConnectionFromHome({ userId: String(person.user_id) }));
+              });
+              const selectedIds = new Set(picked.map((person) => String(person.user_id)));
+              writeHomeCache(user?.user_id, "connections", {
+                list: all.map((person) => ({
+                  ...person,
+                  hidden_from_home: !!person.hidden_from_home || selectedIds.has(String(person.user_id)),
+                })),
+                fetchedAt: Date.now(),
               });
               setPicked([]);
             },
