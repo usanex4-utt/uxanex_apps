@@ -1,5 +1,14 @@
+
 import React from "react";
-import { View, Text, Pressable, Image, Alert, Platform, StyleSheet } from "react-native";
+import {
+  View,
+  Text,
+  Pressable,
+  Image,
+  Alert,
+  Platform,
+  StyleSheet,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { CameraView } from "expo-camera";
@@ -35,26 +44,43 @@ export function renderCameraView({
   setFlashOn,
   panelW,
   renderControls,
+  previewTools,
   hasMusic,
 }) {
   return (
     <SafeAreaView
       className="flex-1 items-center bg-black"
+      style={{ width: "100%" }}
       edges={["top", "bottom", "left", "right"]}
     >
-      <View style={{ width: "100%", maxWidth: maxContent, flex: 1 }}>
-        {/* Top bar */}
-        <View className="flex-row items-center justify-between" style={{ height: topBarH, paddingHorizontal: padX }}>
+      <View
+        style={{
+          width: "100%",
+          maxWidth: maxContent,
+          flex: 1,
+          backgroundColor: "#000",
+        }}
+      >
+        {/* Instagram-style top bar */}
+        <View
+          className="flex-row items-center justify-between"
+          style={{
+            height: topBarH,
+            paddingHorizontal: padX + 2,
+          }}
+        >
           <AnimatedPressable
             onPress={closeScreen}
-            className="h-10 w-10 items-center justify-center rounded-full bg-white/10"
+            accessibilityLabel="Close camera"
+            className="items-center justify-center rounded-full bg-[#191919]"
+            style={{ width: 48, height: 48 }}
           >
-            <Ionicons name="close" size={22} color="#fff" />
+            <Ionicons name="close" size={25} color="#fff" />
           </AnimatedPressable>
 
           <Text
             className="font-extrabold tracking-tight"
-            style={{ fontSize: fs(20), margin: 0, padding: 0 }}
+            style={{ fontSize: fs(21) }}
           >
             <Text className="text-[#168CFF]">UTA</Text>
             <Text className="text-white">NEXA</Text>
@@ -62,49 +88,75 @@ export function renderCameraView({
 
           <AnimatedPressable
             onPress={() => navigation.navigate("CameraSettings")}
-            className="h-10 w-10 items-center justify-center rounded-full bg-white/10"
+            accessibilityLabel="Camera settings"
+            className="items-center justify-center rounded-full bg-[#191919]"
+            style={{ width: 48, height: 48 }}
           >
-            <Ionicons name="settings-outline" size={19} color="#fff" />
+            <Ionicons name="settings-outline" size={22} color="#fff" />
           </AnimatedPressable>
         </View>
 
-        {/* Body: stacked in portrait, side-by-side in landscape */}
-        <View style={{ flex: 1, flexDirection: isLandscape ? "row" : "column" }}>
-          {/* Camera frame area */}
+        {/* Camera body */}
+        <View
+          style={{
+            flex: 1,
+            flexDirection: isLandscape ? "row" : "column",
+            minHeight: 0,
+          }}
+        >
+          {/* Main camera preview */}
           <View
             style={{
               flex: 1,
+              minHeight: 0,
               alignItems: "center",
               justifyContent: "center",
             }}
             onLayout={(e) => {
               const { width: w, height: h } = e.nativeEvent.layout;
+
               setFrameArea((cur) =>
-                Math.abs(cur.w - w) < 1 && Math.abs(cur.h - h) < 1 ? cur : { w, h },
+                Math.abs(cur.w - w) < 1 &&
+                Math.abs(cur.h - h) < 1
+                  ? cur
+                  : { w, h }
               );
             }}
           >
             <View
-              className="overflow-hidden border border-white/15 bg-neutral-950 shadow-2xl shadow-white/5"
-              style={{ width: "100%", height: "100%", borderRadius: 22 }}
+              className="overflow-hidden border border-white/15 bg-neutral-950"
+              style={{
+                width: "100%",
+                height: "100%",
+                borderRadius: 24,
+              }}
             >
               {!cameraOn ? (
-                <View style={StyleSheet.absoluteFill} className="bg-neutral-950" />
+                <View
+                  style={StyleSheet.absoluteFill}
+                  className="bg-neutral-950"
+                />
               ) : captured ? (
                 capturedType === "video" ? (
                   <Video
                     source={{ uri: captured.uri }}
-                    className="absolute top-0 right-0 bottom-0 left-0 bg-black"
+                    style={StyleSheet.absoluteFill}
                     resizeMode={ResizeMode.CONTAIN}
                     shouldPlay
                     isLooping
                     isMuted={hasMusic}
                   />
                 ) : (
-                  <View className="absolute top-0 right-0 bottom-0 left-0 items-center justify-center bg-black">
+                  <View
+                    style={StyleSheet.absoluteFill}
+                    className="items-center justify-center bg-black"
+                  >
                     <Image
                       source={{ uri: captured.uri }}
-                      className="h-full w-full"
+                      style={{
+                        width: "100%",
+                        height: "100%",
+                      }}
                       resizeMode="contain"
                     />
                   </View>
@@ -117,7 +169,10 @@ export function renderCameraView({
                   playsInline: true,
                   onLoadedMetadata: (event) => {
                     event.currentTarget.play?.().catch((error) => {
-                      console.warn("[UtaNexa Camera] Browser preview play failed:", error);
+                      console.warn(
+                        "[UtaNexa Camera] Browser preview play failed:",
+                        error
+                      );
                     });
                   },
                   style: {
@@ -133,21 +188,32 @@ export function renderCameraView({
                 <CameraView
                   key={`utanexa-camera-${facing}-${mode}`}
                   ref={cameraRef}
-                  style={{ width: "100%", height: "100%" }}
+                  style={{
+                    width: "100%",
+                    height: "100%",
+                  }}
                   facing={facing}
                   mode={mode === "video" ? "video" : "picture"}
                   enableTorch={flashOn && facing === "back"}
-                  onCameraReady={() =>
-                    console.info("[UtaNexa Camera] Native camera preview ready", { facing, mode })
-                  }
-                  onMountError={(e) =>
-                    Alert.alert("Camera unavailable", e?.message || "Please try again.")
-                  }
+                  onCameraReady={() => {
+                    console.info(
+                      "[UtaNexa Camera] Native camera preview ready",
+                      { facing, mode }
+                    );
+                  }}
+                  onMountError={(e) => {
+                    Alert.alert(
+                      "Camera unavailable",
+                      e?.message || "Please try again."
+                    );
+                  }}
                 />
               )}
 
-              {/* Filter overlay (native) */}
-              {cameraOn && Platform.OS !== "web" && activeFilter.overlay ? (
+              {/* Native filter overlay */}
+              {cameraOn &&
+              Platform.OS !== "web" &&
+              activeFilter.overlay ? (
                 <View
                   pointerEvents="none"
                   className={`absolute top-0 right-0 bottom-0 left-0 ${activeFilter.overlay}`}
@@ -160,28 +226,45 @@ export function renderCameraView({
                   pointerEvents="none"
                   className="absolute bottom-3 self-center rounded-full bg-black/50 px-3 py-1"
                 >
-                  <Text className="font-semibold text-white" style={{ fontSize: fs(12) }}>
+                  <Text
+                    className="font-semibold text-white"
+                    style={{ fontSize: fs(12) }}
+                  >
                     {activeFilter.name}
                   </Text>
                 </View>
               )}
 
-              {/* REC indicator */}
+              {/* Recording indicator */}
               {recording && (
-                <View className="absolute left-3 top-3 flex-row items-center gap-1.5 rounded-full bg-black/55 px-3 py-1.5">
+                <View className="absolute left-3 top-3 flex-row items-center gap-2 rounded-full bg-black/60 px-3 py-2">
                   <View className="h-2 w-2 rounded-full bg-[#ff4057]" />
-                  <Text className="text-xs font-bold text-white">REC</Text>
+                  <Text className="text-xs font-bold text-white">
+                    REC
+                  </Text>
                 </View>
               )}
+
+              {/* Flash, timer and Add audio */}
+              {previewTools}
             </View>
           </View>
 
-          {/* Bottom controls (portrait) / side panel (landscape) */}
+          {/* Bottom controls */}
           <View
             style={
               isLandscape
-                ? { width: panelW, justifyContent: "center", paddingLeft: 8, paddingBottom: 8 }
-                : { paddingTop: 12, paddingBottom: 16 }
+                ? {
+                    width: panelW,
+                    justifyContent: "center",
+                    paddingLeft: 10,
+                    paddingRight: 8,
+                    paddingBottom: 8,
+                  }
+                : {
+                    paddingTop: 10,
+                    paddingBottom: 12,
+                  }
             }
           >
             {renderControls()}

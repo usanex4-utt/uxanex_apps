@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Animated, PanResponder } from "react-native";
+import { Animated, PanResponder, Platform } from "react-native";
 import { useCameraPermissions, useMicrophonePermissions } from "expo-camera";
 import { clamp, FILTERS } from "./helpers";
 import { useOnFilterScroll } from "./useOnFilterScroll";

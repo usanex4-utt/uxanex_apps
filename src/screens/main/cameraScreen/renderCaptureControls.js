@@ -1,4 +1,11 @@
-import { View, Text, Pressable, Image, ScrollView } from "react-native";
+
+import {
+  View,
+  Text,
+  Pressable,
+  Image,
+  ScrollView,
+} from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { FILTERS } from "./helpers";
 import { AnimatedPressable } from "./AnimatedPressable";
@@ -36,12 +43,17 @@ export function renderCaptureControls({
 }) {
   return (
     <>
-      {/* Filter carousel + shutter */}
+      {/* Shutter and filter carousel */}
       <View
         className="w-full items-center justify-center"
-        style={{ height: ITEM + 6 }}
-        onLayout={(e) => setCarouselWidth(e.nativeEvent.layout.width)}
+        style={{
+          height: ITEM + 12,
+        }}
+        onLayout={(e) => {
+          setCarouselWidth(e.nativeEvent.layout.width);
+        }}
       >
+        {/* Filter carousel */}
         <ScrollView
           ref={filterScrollRef}
           horizontal
@@ -54,28 +66,49 @@ export function renderCaptureControls({
           onScroll={onFilterScroll}
           onScrollEndDrag={snapFilterScroll}
           onMomentumScrollEnd={snapFilterScroll}
-          contentContainerStyle={{ paddingHorizontal: sidePad, alignItems: "center" }}
-          style={{ width: "100%", height: ITEM + 6 }}
+          contentContainerStyle={{
+            paddingHorizontal: sidePad,
+            alignItems: "center",
+          }}
+          style={{
+            width: "100%",
+            height: ITEM + 12,
+          }}
         >
           {FILTERS.map((item, index) => {
             const isCenter = index === activeIndex;
+
             return (
               <Pressable
                 key={item.id}
-                style={{ width: ITEM, height: ITEM }}
+                style={{
+                  width: ITEM,
+                  height: ITEM,
+                }}
                 className="items-center justify-center"
-                onPress={() => (isCenter ? handleShutter() : scrollToFilter(index))}
+                onPress={() =>
+                  isCenter
+                    ? handleShutter()
+                    : scrollToFilter(index)
+                }
                 disabled={!cameraOn}
+                accessibilityLabel={`Filter ${item.name}`}
               >
                 <View
-                  className={`items-center justify-center rounded-full border-2 border-white/30 ${
+                  className={`items-center justify-center rounded-full border-2 border-white/40 ${
                     isCenter ? "opacity-0" : "opacity-100"
                   }`}
-                  style={{ width: ringSize, height: ringSize }}
+                  style={{
+                    width: ringSize,
+                    height: ringSize,
+                  }}
                 >
                   <View
                     className={`rounded-full ${item.swatch}`}
-                    style={{ width: swatchSize, height: swatchSize }}
+                    style={{
+                      width: swatchSize,
+                      height: swatchSize,
+                    }}
                   />
                 </View>
               </Pressable>
@@ -83,82 +116,164 @@ export function renderCaptureControls({
           })}
         </ScrollView>
 
-        {/* Fixed shutter */}
-        <View
-          pointerEvents="none"
-          className={`absolute items-center justify-center rounded-full ${
-            recording ? "border-[#ff4057]" : "border-white"
-          }`}
-          style={{ width: ITEM, height: ITEM, borderWidth: shutterBorder }}
+        {/* Fixed central shutter */}
+        <Pressable
+          onPress={handleShutter}
+          disabled={!cameraOn}
+          accessibilityLabel={
+            recording ? "Stop recording" : "Capture"
+          }
+          className="absolute items-center justify-center rounded-full bg-transparent"
+          style={{
+            width: ITEM,
+            height: ITEM,
+            borderWidth: shutterBorder,
+            borderColor: recording ? "#ff4057" : "#fff",
+          }}
         >
           <View
             className={
-              isVideoShutter ? "rounded-xl bg-[#ff4057]" : `rounded-full ${activeFilter.inner}`
+              isVideoShutter
+                ? "rounded-xl bg-[#ff4057]"
+                : `rounded-full ${activeFilter.inner}`
             }
             style={
               isVideoShutter
-                ? { width: stopSize, height: stopSize }
-                : { width: shutterInner, height: shutterInner }
+                ? {
+                    width: stopSize,
+                    height: stopSize,
+                  }
+                : {
+                    width: shutterInner,
+                    height: shutterInner,
+                  }
             }
           />
-        </View>
+        </Pressable>
       </View>
 
-      {/* Bottom plate: gallery · modes · flip */}
-      <View className="mt-4 mb-1 px-4 flex-row items-center justify-between">
+      {/* Gallery, modes and camera flip */}
+      <View
+        className="flex-row items-center justify-between"
+        style={{
+          marginTop: 14,
+          marginBottom: 4,
+          paddingHorizontal: 16,
+        }}
+      >
+        {/* Gallery */}
         <AnimatedPressable
           onPress={openGallery}
-          className="items-center justify-center overflow-hidden rounded-xl border-2 border-white/70 bg-white/10"
-          style={{ width: sideBtn, height: sideBtn }}
+          accessibilityLabel="Open gallery"
+          className="items-center justify-center overflow-hidden rounded-xl border border-white/70 bg-[#191919]"
+          style={{
+            width: sideBtn + 4,
+            height: sideBtn + 4,
+          }}
         >
           {recentGalleryPhoto ? (
-            <Image source={{ uri: recentGalleryPhoto }} className="h-full w-full" resizeMode="cover" />
+            <Image
+              source={{ uri: recentGalleryPhoto }}
+              className="h-full w-full"
+              resizeMode="cover"
+            />
           ) : (
-            <Ionicons name="images-outline" size={isTablet ? 21 : 19} color="#fff" />
+            <Ionicons
+              name="images-outline"
+              size={isTablet ? 23 : 21}
+              color="#fff"
+            />
           )}
         </AnimatedPressable>
 
-        <View className="flex-row items-center rounded-full bg-[#171A1F] px-2">
-          {["post", "moment", "reel"].map((item) => (
-            <Pressable
-              key={item}
-              disabled={recording}
-              className="px-3 py-2.5"
-              onPress={() => {
-                setSelectedMode(item);
-                if (item === "moment") setMode("photo");
-                if (item === "reel") setMode("video");
-                if (item === "post") openPostGallery();
-              }}
-            >
-              <Text
-                className={`font-extrabold tracking-widest ${selectedMode === item ? "text-white" : "text-white/45"}`}
-                style={{ fontSize: fs(12) }}
+        {/* Mode selector */}
+        <View
+          className="flex-1 flex-row items-center justify-around rounded-full bg-[#191B20]"
+          style={{
+            marginHorizontal: 10,
+            minHeight: sideBtn + 2,
+            paddingHorizontal: 3,
+          }}
+        >
+          {["post", "moment", "reel"].map((item) => {
+            const selected = selectedMode === item;
+
+            return (
+              <Pressable
+                key={item}
+                disabled={recording}
+                onPress={() => {
+                  setSelectedMode(item);
+
+                  if (item === "moment") {
+                    setMode("photo");
+                  }
+
+                  if (item === "reel") {
+                    setMode("video");
+                  }
+
+                  if (item === "post") {
+                    openPostGallery();
+                  }
+                }}
+                className="flex-1 items-center justify-center rounded-full"
+                style={{
+                  minHeight: sideBtn,
+                  backgroundColor: selected
+                    ? "#252932"
+                    : "transparent",
+                }}
               >
-                {item.toUpperCase()}
-              </Text>
-            </Pressable>
-          ))}
+                <Text
+                  className={`font-extrabold tracking-wider ${
+                    selected ? "text-white" : "text-white/45"
+                  }`}
+                  style={{
+                    fontSize: fs(11),
+                  }}
+                >
+                  {item.toUpperCase()}
+                </Text>
+              </Pressable>
+            );
+          })}
         </View>
 
+        {/* Flip camera */}
         <AnimatedPressable
           onPress={() => {
             setFlashOn(false);
-            setFacing((c) => (c === "back" ? "front" : "back"));
+            setFacing((current) =>
+              current === "back" ? "front" : "back"
+            );
           }}
-          className="items-center justify-center rounded-full bg-white/10"
-          style={{ width: sideBtn, height: sideBtn }}
+          accessibilityLabel="Switch camera"
+          className="items-center justify-center rounded-full bg-[#191919]"
+          style={{
+            width: sideBtn + 4,
+            height: sideBtn + 4,
+          }}
         >
-          <Ionicons name="sync-outline" size={isTablet ? 26 : 24} color="#fff" />
+          <Ionicons
+            name="sync-outline"
+            size={isTablet ? 27 : 25}
+            color="#fff"
+          />
         </AnimatedPressable>
       </View>
 
+      {/* Recording instruction */}
       {recording && (
-        <Text className="mt-2 text-center text-[#c7c7c7]" style={{ fontSize: fs(11) }}>
+        <Text
+          className="mt-2 text-center text-[#c7c7c7]"
+          style={{
+            fontSize: fs(11),
+          }}
+        >
           Tap the red button to stop recording
         </Text>
       )}
-
     </>
   );
 }
