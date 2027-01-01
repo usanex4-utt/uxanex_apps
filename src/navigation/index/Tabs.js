@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
-import { View, Pressable, Keyboard } from "react-native";
+import { View, Text, Pressable, Keyboard, Alert } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import { Text, Alert } from "react-native";
 import { useDispatch } from "react-redux";
 import { fetchNotifications } from "../../store/slices/notificationsSlice";
 import HomeScreen from "../../screens/main/HomeScreen";
