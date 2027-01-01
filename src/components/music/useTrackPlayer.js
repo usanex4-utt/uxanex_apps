@@ -105,6 +105,8 @@ export function useTrackPlayer({ followMute = false } = {}) {
           }
         }
       } catch (error) {
+        // Not a failure: the song was paused or changed before the browser could start it.
+        if (error?.name === "AbortError" || /interrupted by/i.test(error?.message || "")) return;
         console.warn("[Music] Playback failed:", error?.message);
         if (mine === request.current) setPlayingId(null);
       }
