@@ -276,11 +276,8 @@ export default function ProfileScreen({ navigation, route }) {
 
   const handleCreatePick = (type) => {
     setCreateSheetVisible(false);
-    if (type === "reel") navigation.navigate("ReelUpload");
-    else if (type === "post")
-      navigation.navigate("MomentCreate", { initialType: "image", publishAs: "post" });
-    else if (type === "moment") navigation.navigate("MomentCreate", { initialType: "image" });
-    else if (type === "edit-profile") openEdit();
+    // Reel, Post and Moment each open the camera in its own mode.
+    navigation.navigate("CreateCamera", { mode: type });
   };
 
   const tabs = isMe ? ["reels", "reposts", "saved", "posts"] : ["reels", "reposts", "posts"];

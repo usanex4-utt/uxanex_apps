@@ -26,14 +26,6 @@ const OPTIONS = [
     color: "#A78BFA",
     tile: "#30234F",
   },
-  {
-    type: "edit-profile",
-    label: "Edit Profile",
-    subtitle: "Update your profile",
-    icon: "person-circle-outline",
-    color: "#34D399",
-    tile: "#174B3D",
-  },
 ];
 
 export default function CreateSheet({ visible, onClose, onPick }) {
@@ -67,7 +59,7 @@ export default function CreateSheet({ visible, onClose, onPick }) {
               <Pressable
                 key={o.type}
                 onPress={() => onPick(o.type)}
-                className="w-[48.5%] h-[106px] mb-3 rounded-[20px] bg-[#20222D] border border-[#343746] px-3 py-3 justify-between"
+                className="w-[31.5%] h-[120px] mb-3 rounded-[20px] bg-[#20222D] border border-[#343746] px-3 py-3 justify-between"
               >
                 <View
                   className="w-10 h-10 rounded-[13px] items-center justify-center"
@@ -77,7 +69,7 @@ export default function CreateSheet({ visible, onClose, onPick }) {
                 </View>
                 <View>
                   <Text className="text-white text-[15px] font-bold">{o.label}</Text>
-                  <Text className="text-[#9296A3] text-[10px] mt-0.5" numberOfLines={1}>
+                  <Text className="text-[#9296A3] text-[10px] mt-0.5" numberOfLines={2}>
                     {o.subtitle}
                   </Text>
                 </View>
