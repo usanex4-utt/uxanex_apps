@@ -46,13 +46,14 @@ export function renderListHeader({
                 onPress={async () => {
                   if (picked.length > 0) {
                     if (item.key === "archived") {
-                      const completed = await setArchived(picked, true);
-                      if (completed) setFilter(item.key);
+                      // Switch immediately; archive requests run without blocking the tab UI.
+                      setFilter("archived");
+                      void setArchived([...picked], true);
                       return;
                     }
                     if (item.key === "all" && filter === "archived") {
-                      const completed = await setArchived(picked, false);
-                      if (completed) setFilter(item.key);
+                      setFilter("all");
+                      void setArchived([...picked], false);
                       return;
                     }
                     if (["all", "family", "friend"].includes(item.key)) {
