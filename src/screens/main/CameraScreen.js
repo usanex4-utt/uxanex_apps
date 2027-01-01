@@ -140,6 +140,14 @@ export default function CameraScreen({
     return stop;
   }, [musicOn, track, play, stop]);
 
+  // Reel length: recording stops by itself at 15, 30 or 60 seconds.
+  const [length, setLength] = useState(15);
+  useEffect(() => {
+    if (!recording || selectedMode !== "reel") return undefined;
+    const id = setTimeout(() => shutterRef.current(), length * 1000);
+    return () => clearTimeout(id);
+  }, [recording, selectedMode, length]);
+
   // 3 second self timer
   const [timerOn, setTimerOn] = useState(false);
   const [count, setCount] = useState(0);
@@ -173,6 +181,8 @@ export default function CameraScreen({
       setMode(openRequest.mode === "reel" ? "video" : "photo");
       setCaptured(null);
       setPostGalleryOpen(false);
+      // Browsers only open the file picker after a tap, so this is for the app.
+      if (openRequest.mode === "post" && Platform.OS !== "web") openPostGallery();
     }
     setCameraOn(true);
   }, [isActive, openRequest]);
@@ -333,23 +343,49 @@ export default function CameraScreen({
         renderControls,
         hasMusic: !!track,
       })}
-      {/* Left tool rail */}
-      {!recording && (
-        <View style={{ position: "absolute", left: padX + 16, top: insets.top + topBarH + 24, gap: 14 }}>
-          {[
-            { icon: "musical-notes", label: "Music", on: !!track, press: () => setMusicOpen(true) },
-            { icon: "timer-outline", label: "Timer 3s", on: timerOn, press: () => setTimerOn((v) => !v) },
-          ].map((b) => (
-            <Pressable key={b.label} onPress={b.press} accessibilityRole="button" className="flex-row items-center">
-              <View className={`w-11 h-11 rounded-full items-center justify-center ${b.on ? "bg-white" : "bg-black/50"}`}>
-                <Ionicons name={b.icon} size={20} color={b.on ? "#000" : "#fff"} />
-              </View>
-              <Text numberOfLines={1} className="text-white font-semibold ml-2 max-w-[160px]" style={{ fontSize: fs(12) }}>
-                {b.label === "Music" && track ? track.title : b.label}
+      {/* Top tools, "Add audio" and the left rail */}
+      {!recording && !captured && (
+        <>
+          <View style={{ position: "absolute", left: 0, right: panelW, top: insets.top + topBarH + 12, alignItems: "center", gap: 10, pointerEvents: "box-none" }}>
+            <View className="flex-row gap-2">
+              <Pressable
+                onPress={() => setFlashOn((v) => !v)}
+                disabled={facing !== "back"}
+                accessibilityLabel="Flash"
+                className={`w-11 h-11 rounded-full items-center justify-center ${flashOn ? "bg-white" : "bg-black/50"}`}
+              >
+                <Ionicons name={flashOn ? "flash" : "flash-off"} size={19} color={flashOn ? "#000" : facing === "back" ? "#fff" : "#777"} />
+              </Pressable>
+              <Pressable
+                onPress={() => setTimerOn((v) => !v)}
+                accessibilityLabel="3 second timer"
+                className={`w-11 h-11 rounded-full items-center justify-center ${timerOn ? "bg-white" : "bg-black/50"}`}
+              >
+                <Ionicons name="timer-outline" size={21} color={timerOn ? "#000" : "#fff"} />
+              </Pressable>
+            </View>
+            <Pressable onPress={() => setMusicOpen(true)} className="flex-row items-center rounded-full bg-black/60 px-4 py-2 max-w-[70%]">
+              <Ionicons name="musical-notes" size={15} color="#fff" />
+              <Text numberOfLines={1} className="text-white font-semibold ml-2 flex-shrink" style={{ fontSize: fs(12) }}>
+                {track ? track.title : "Add audio"}
               </Text>
             </Pressable>
-          ))}
-        </View>
+          </View>
+          <View style={{ position: "absolute", left: 14, top: "42%", gap: 16 }}>
+            <Pressable onPress={() => setMusicOpen(true)} accessibilityLabel="Music" className="w-11 h-11 rounded-full bg-black/40 items-center justify-center">
+              <Ionicons name="musical-notes-outline" size={23} color="#fff" />
+            </Pressable>
+            {selectedMode === "reel" && (
+              <Pressable
+                onPress={() => setLength((v) => (v === 15 ? 30 : v === 30 ? 60 : 15))}
+                accessibilityLabel="Reel length"
+                className="w-11 h-11 rounded-full bg-black/40 border border-white items-center justify-center"
+              >
+                <Text className="text-white font-bold text-[13px]">{length}</Text>
+              </Pressable>
+            )}
+          </View>
+        </>
       )}
       {!!count && (
         <View style={{ position: "absolute", left: 0, right: panelW, top: "35%", alignItems: "center", pointerEvents: "none" }}>

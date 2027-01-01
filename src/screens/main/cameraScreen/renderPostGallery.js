@@ -175,6 +175,25 @@ export function renderPostGallery({
             />
           </View>
         </View>
+        {/* Bottom plate */}
+        <View className="absolute bottom-4 self-center flex-row items-center rounded-full bg-[#171A1F] px-2">
+          {["post", "moment", "reel"].map((item) => (
+            <Pressable
+              key={item}
+              className="px-3 py-2.5"
+              onPress={() => {
+                if (item === "post") return;
+                setSelectedMode(item);
+                setMode(item === "reel" ? "video" : "photo");
+                setPostGalleryOpen(false);
+              }}
+            >
+              <Text className={`text-[12px] font-extrabold tracking-widest ${item === "post" ? "text-white" : "text-white/45"}`}>
+                {item.toUpperCase()}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
       </SafeAreaView>
 
       {zoomPreview && (

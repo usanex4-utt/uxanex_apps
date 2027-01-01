@@ -27,7 +27,6 @@ export function renderCaptureControls({
   setFacing,
   sideBtn,
   isTablet,
-  modeOrder,
   setSelectedMode,
   setMode,
   openPostGallery,
@@ -105,37 +104,26 @@ export function renderCaptureControls({
         </View>
       </View>
 
-      <Text
-        className="mb-2 mt-1 text-center font-bold tracking-wide text-white/70"
-        style={{ fontSize: fs(11) }}
-      >
-        {activeFilter.name}
-      </Text>
-
-      {/* Bottom row */}
-      <View className="mb-2 flex-row items-center justify-between">
+      {/* Bottom plate: gallery · modes · flip */}
+      <View className="mt-4 mb-1 px-4 flex-row items-center justify-between">
         <AnimatedPressable
-          onPress={() => {
-            setFlashOn(false);
-            setFacing((c) => (c === "back" ? "front" : "back"));
-          }}
-          className="items-center justify-center rounded-full border border-white/30 bg-white/10"
+          onPress={openGallery}
+          className="items-center justify-center overflow-hidden rounded-xl border-2 border-white/70 bg-white/10"
           style={{ width: sideBtn, height: sideBtn }}
-          disabled={!cameraOn}
         >
-          <Ionicons
-            name="camera-reverse-outline"
-            size={isTablet ? 22 : 20}
-            color={cameraOn ? "#fff" : "#555"}
-          />
+          {recentGalleryPhoto ? (
+            <Image source={{ uri: recentGalleryPhoto }} className="h-full w-full" resizeMode="cover" />
+          ) : (
+            <Ionicons name="images-outline" size={isTablet ? 21 : 19} color="#fff" />
+          )}
         </AnimatedPressable>
 
-        <View className="flex-1 flex-row items-center justify-center">
-          {modeOrder.map((item) => (
-            <AnimatedPressable
+        <View className="flex-row items-center rounded-full bg-[#171A1F] px-2">
+          {["post", "moment", "reel"].map((item) => (
+            <Pressable
               key={item}
-              wrapperClassName="flex-1"
-              className="items-center justify-center"
+              disabled={recording}
+              className="px-3 py-2.5"
               onPress={() => {
                 setSelectedMode(item);
                 if (item === "moment") setMode("photo");
@@ -144,33 +132,24 @@ export function renderCaptureControls({
               }}
             >
               <Text
-                numberOfLines={1}
-                adjustsFontSizeToFit // "MOMENT" was cut off on narrow phones
-                className={`px-0.5 py-2 font-extrabold tracking-wide ${
-                  selectedMode === item ? "text-white" : "text-[#b9b9b9]"
-                }`}
-                style={{ fontSize: selectedMode === item ? fs(14) : fs(12) }}
+                className={`font-extrabold tracking-widest ${selectedMode === item ? "text-white" : "text-white/45"}`}
+                style={{ fontSize: fs(12) }}
               >
                 {item.toUpperCase()}
               </Text>
-            </AnimatedPressable>
+            </Pressable>
           ))}
         </View>
 
         <AnimatedPressable
-          onPress={openGallery}
-          className="items-center justify-center overflow-hidden rounded-xl border border-white/30 bg-white/10"
+          onPress={() => {
+            setFlashOn(false);
+            setFacing((c) => (c === "back" ? "front" : "back"));
+          }}
+          className="items-center justify-center rounded-full bg-white/10"
           style={{ width: sideBtn, height: sideBtn }}
         >
-          {recentGalleryPhoto ? (
-            <Image
-              source={{ uri: recentGalleryPhoto }}
-              className="h-full w-full"
-              resizeMode="cover"
-            />
-          ) : (
-            <Ionicons name="images-outline" size={isTablet ? 21 : 19} color="#fff" />
-          )}
+          <Ionicons name="sync-outline" size={isTablet ? 26 : 24} color="#fff" />
         </AnimatedPressable>
       </View>
 

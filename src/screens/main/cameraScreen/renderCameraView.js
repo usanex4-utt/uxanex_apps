@@ -41,9 +41,9 @@ export function renderCameraView({
       className="flex-1 items-center bg-black"
       edges={["top", "bottom", "left", "right"]}
     >
-      <View style={{ width: "100%", maxWidth: maxContent, flex: 1, paddingHorizontal: padX }}>
+      <View style={{ width: "100%", maxWidth: maxContent, flex: 1 }}>
         {/* Top bar */}
-        <View className="flex-row items-center justify-between" style={{ height: topBarH }}>
+        <View className="flex-row items-center justify-between" style={{ height: topBarH, paddingHorizontal: padX }}>
           <AnimatedPressable
             onPress={closeScreen}
             className="h-10 w-10 items-center justify-center rounded-full bg-white/10"
@@ -75,7 +75,6 @@ export function renderCameraView({
               flex: 1,
               alignItems: "center",
               justifyContent: "center",
-              padding: FRAME_PAD,
             }}
             onLayout={(e) => {
               const { width: w, height: h } = e.nativeEvent.layout;
@@ -86,11 +85,7 @@ export function renderCameraView({
           >
             <View
               className="overflow-hidden border border-white/15 bg-neutral-950 shadow-2xl shadow-white/5"
-              style={
-                frameReady
-                  ? { width: frameW, height: frameH, borderRadius: frameRadius }
-                  : { width: "90%", aspectRatio: 3 / 4, borderRadius: frameRadius }
-              }
+              style={{ width: "100%", height: "100%", borderRadius: 22 }}
             >
               {!cameraOn ? (
                 <View style={StyleSheet.absoluteFill} className="bg-neutral-950" />
@@ -158,32 +153,6 @@ export function renderCameraView({
                   <Text className="font-semibold text-white" style={{ fontSize: fs(12) }}>
                     {activeFilter.name}
                   </Text>
-                </View>
-              )}
-
-              {/* Flash */}
-              {cameraOn && !captured && (
-                <View className="absolute right-3 top-3">
-                  <AnimatedPressable
-                    onPress={() => setFlashOn((v) => !v)}
-                    className="h-10 w-10 items-center justify-center rounded-full bg-black/45"
-                    disabled={facing !== "back"}
-                  >
-                    <View className="h-7 w-7 items-center justify-center">
-                      <Ionicons
-                        name="flash"
-                        size={19}
-                        color={facing === "back" ? "#fff" : "#777"}
-                      />
-                      {!flashOn && (
-                        <View
-                          className={`absolute h-0.5 w-[27px] -rotate-45 rounded-sm ${
-                            facing === "back" ? "bg-white" : "bg-[#777]"
-                          }`}
-                        />
-                      )}
-                    </View>
-                  </AnimatedPressable>
                 </View>
               )}
 
