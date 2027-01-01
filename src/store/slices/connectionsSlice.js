@@ -281,6 +281,7 @@ const slice = createSlice({
       state.lastFetchedAt = 0;
       state.status = "idle";
       state.error = null;
+      state.hiddenFromHomeIds = [];
     },
   },
 
