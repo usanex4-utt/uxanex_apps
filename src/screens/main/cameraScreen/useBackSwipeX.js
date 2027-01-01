@@ -129,7 +129,35 @@ export function useBackSwipeX({
   const webChunksRef = useRef([]);
   const filterScrollRef = useRef(null);
 
-  const [cameraPermission, requestCameraPermission] = useCameraPermissions();
+  const [nativeCameraPermission, requestNativeCameraPermission] = useCameraPermissions();
+  // Browser camera access is controlled by getUserMedia, not Expo's native
+  // permission module.
+  const [webCameraPermission, setWebCameraPermission] = useState(
+    Platform.OS === "web" ? { granted: true, canAskAgain: true } : null,
+  );
+  const [webCameraError, setWebCameraError] = useState("");
+  const cameraPermission =
+    Platform.OS === "web" ? webCameraPermission : nativeCameraPermission;
+  const requestCameraPermission = useCallback(async () => {
+    if (Platform.OS !== "web") return requestNativeCameraPermission();
+    try {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        throw new Error("Camera access requires HTTPS and a browser that supports getUserMedia.");
+      }
+      const probe = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: facing === "front" ? "user" : "environment" } },
+        audio: false,
+      });
+      probe.getTracks().forEach((track) => track.stop());
+      setWebCameraError("");
+      setWebCameraPermission({ granted: true, canAskAgain: true });
+      return { granted: true };
+    } catch (error) {
+      setWebCameraError(error?.message || "The browser could not access your camera.");
+      setWebCameraPermission({ granted: false, canAskAgain: true });
+      return { granted: false, canAskAgain: true };
+    }
+  }, [facing, requestNativeCameraPermission]);
   const [micPermission, requestMicPermission] = useMicrophonePermissions();
 
   const [facing, setFacing] = useState("back");
@@ -259,6 +287,9 @@ export function useBackSwipeX({
   return {
     cameraPermission,
     requestCameraPermission,
+    webCameraError,
+    setWebCameraPermission,
+    setWebCameraError,
     closeScreen,
     postGalleryOpen,
     setPostGalleryOpen,
