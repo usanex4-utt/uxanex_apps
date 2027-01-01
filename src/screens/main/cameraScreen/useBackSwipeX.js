@@ -37,7 +37,7 @@ export function useBackSwipeX({
   propsRef.current = { onBackSwipeMove, onBackSwipeEnd };
 
   // Camera ON / OFF state
-  const [cameraOn, setCameraOn] = useState(false);
+  const [cameraOn, setCameraOn] = useState(isActive !== false);
 
   // FIX: PanResponder is created only once, so it kept seeing the very first
   // value of cameraOn (false) forever. Read the latest value from a ref instead.
@@ -47,12 +47,12 @@ export function useBackSwipeX({
 
   // On Home this screen stays mounted while hidden.
   useEffect(() => {
-    if (isActive === false) setCameraOn(false);
+    // Like Instagram: the camera is on whenever this screen is showing.
+    setCameraOn(isActive !== false);
   }, [isActive]);
 
   // ─── Swipe gestures ────────────────────────────────────────────────
-  // Left → Right  = Camera ON
-  // Right → Left  = Camera OFF, and when already off, close
+  // Right → Left  = close the camera
   // Gestures that start over the controls area are ignored so the filter
   // carousel can scroll horizontally.
   const snapBack = () => {
@@ -77,21 +77,16 @@ export function useBackSwipeX({
 
       onPanResponderMove: (_, g) => {
         // The screen only follows the finger when the swipe would close it.
-        if (cameraOnRef.current || g.dx > 0) return;
+        if (g.dx > 0) return;
         backSwipeX.setValue(g.dx);
         propsRef.current.onBackSwipeMove?.(g.dx);
       },
 
       onPanResponderRelease: (_, g) => {
         const w = layoutRef.current.width;
-        const right = g.dx > w * 0.12 || (g.dx > 20 && g.vx > 0.3);
         const left = g.dx < -w * 0.12 || (g.dx < -20 && g.vx < -0.3);
 
-        if (right && !cameraOnRef.current) {
-          setCameraOn(true);
-        } else if (left && cameraOnRef.current) {
-          setCameraOn(false);
-        } else if (left) {
+        if (left) {
           const { onBackSwipeEnd } = propsRef.current;
           if (onBackSwipeEnd) onBackSwipeEnd(true);
           Animated.spring(backSwipeX, {

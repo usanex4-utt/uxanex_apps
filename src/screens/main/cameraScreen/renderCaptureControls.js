@@ -180,11 +180,6 @@ export function renderCaptureControls({
         </Text>
       )}
 
-      {!cameraOn && (
-        <Text className="mt-2 text-center text-white/30" style={{ fontSize: fs(11) }}>
-          Swipe right: camera on • Swipe left: close
-        </Text>
-      )}
     </>
   );
 }

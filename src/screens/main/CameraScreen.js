@@ -3,6 +3,8 @@ import { View, Text, Animated, Pressable, Platform, useWindowDimensions } from "
 import { Ionicons } from "@expo/vector-icons";
 import * as MediaLibrary from "expo-media-library";
 import MusicPicker from "../../components/music/MusicPicker";
+import { useTrackPlayer } from "../../components/music/useTrackPlayer";
+import { CLIP_SECONDS } from "../../components/music/clip";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { CameraView } from "expo-camera";
 import { Video } from "expo-av";
@@ -129,6 +131,37 @@ export default function CameraScreen({
     ITEM,
   });
 
+  // The chosen song plays while recording and on the preview, like Instagram.
+  const { play, stop } = useTrackPlayer();
+  const musicOn = !!track && !musicOpen && isActive !== false && (recording || !!captured);
+  useEffect(() => {
+    if (!musicOn) return undefined;
+    play({ ...track, clip_seconds: CLIP_SECONDS });
+    return stop;
+  }, [musicOn, track, play, stop]);
+
+  // 3 second self timer
+  const [timerOn, setTimerOn] = useState(false);
+  const [count, setCount] = useState(0);
+  const shutterRef = useRef(handleShutter);
+  shutterRef.current = handleShutter;
+  useEffect(() => {
+    if (!count) return undefined;
+    const id = setTimeout(() => {
+      if (count === 1) shutterRef.current();
+      setCount(count - 1);
+    }, 1000);
+    return () => clearTimeout(id);
+  }, [count]);
+  useEffect(() => {
+    if (isActive === false) setCount(0);
+  }, [isActive]);
+  const pressShutter = () => {
+    if (count) setCount(0);
+    else if (timerOn && !recording) setCount(3);
+    else handleShutter();
+  };
+
   // Opened from a "+" button: pick its mode and turn the camera on.
   // The mode is applied once per request, so coming back keeps the user's choice.
   const appliedRequest = useRef(null);
@@ -241,7 +274,7 @@ export default function CameraScreen({
           snapFilterScroll,
           sidePad,
           activeIndex,
-          handleShutter,
+          handleShutter: pressShutter,
           scrollToFilter,
           ringSize,
           swatchSize,
@@ -298,23 +331,29 @@ export default function CameraScreen({
         setFlashOn,
         panelW,
         renderControls,
+        hasMusic: !!track,
       })}
+      {/* Left tool rail */}
       {!recording && (
-        <View
-          pointerEvents="box-none"
-          style={{ position: "absolute", left: 0, right: panelW, top: insets.top + topBarH + 20, alignItems: "center" }}
-        >
-          <Pressable
-            onPress={() => setMusicOpen(true)}
-            accessibilityRole="button"
-            className="flex-row items-center rounded-full bg-black/70 border border-white/20 px-4 py-2"
-            style={{ maxWidth: "70%" }}
-          >
-            <Ionicons name="musical-notes" size={15} color="#fff" />
-            <Text numberOfLines={1} className="text-white font-semibold ml-2 flex-shrink" style={{ fontSize: fs(12) }}>
-              {track ? track.title : "Add music"}
-            </Text>
-          </Pressable>
+        <View style={{ position: "absolute", left: padX + 16, top: insets.top + topBarH + 24, gap: 14 }}>
+          {[
+            { icon: "musical-notes", label: "Music", on: !!track, press: () => setMusicOpen(true) },
+            { icon: "timer-outline", label: "Timer 3s", on: timerOn, press: () => setTimerOn((v) => !v) },
+          ].map((b) => (
+            <Pressable key={b.label} onPress={b.press} accessibilityRole="button" className="flex-row items-center">
+              <View className={`w-11 h-11 rounded-full items-center justify-center ${b.on ? "bg-white" : "bg-black/50"}`}>
+                <Ionicons name={b.icon} size={20} color={b.on ? "#000" : "#fff"} />
+              </View>
+              <Text numberOfLines={1} className="text-white font-semibold ml-2 max-w-[160px]" style={{ fontSize: fs(12) }}>
+                {b.label === "Music" && track ? track.title : b.label}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
+      {!!count && (
+        <View style={{ position: "absolute", left: 0, right: panelW, top: "35%", alignItems: "center", pointerEvents: "none" }}>
+          <Text className="text-white font-extrabold text-[96px]">{count}</Text>
         </View>
       )}
       <MusicPicker clip visible={musicOpen} selected={track} onSelect={setTrack} onClose={() => setMusicOpen(false)} />

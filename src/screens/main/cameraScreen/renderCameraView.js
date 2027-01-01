@@ -34,6 +34,7 @@ export function renderCameraView({
   setFlashOn,
   panelW,
   renderControls,
+  hasMusic,
 }) {
   return (
     <SafeAreaView
@@ -91,36 +92,17 @@ export function renderCameraView({
                   : { width: "90%", aspectRatio: 3 / 4, borderRadius: frameRadius }
               }
             >
-              {/* Camera OFF state */}
               {!cameraOn ? (
-                <View
-                  style={StyleSheet.absoluteFill}
-                  className="items-center justify-center bg-neutral-950"
-                >
-                  {/* Tap works too, in case a swipe is not picked up. */}
-                  <Pressable
-                    onPress={() => setCameraOn(true)}
-                    accessibilityRole="button"
-                    accessibilityLabel="Turn camera on"
-                    className="h-20 w-20 items-center justify-center rounded-full border border-white/10 bg-white/5 active:opacity-60"
-                  >
-                    <Ionicons name="camera-outline" size={36} color="#aaa" />
-                  </Pressable>
-                  <Text className="mt-4 font-medium text-white/40" style={{ fontSize: fs(14) }}>
-                    Camera is off
-                  </Text>
-                  <Text className="mt-1 text-white/25" style={{ fontSize: fs(12) }}>
-                    Swipe right or tap the icon
-                  </Text>
-                </View>
+                <View style={StyleSheet.absoluteFill} className="bg-neutral-950" />
               ) : captured ? (
                 capturedType === "video" ? (
                   <Video
                     source={{ uri: captured.uri }}
                     className="absolute top-0 right-0 bottom-0 left-0 bg-black"
                     resizeMode={ResizeMode.CONTAIN}
-                    useNativeControls
                     shouldPlay
+                    isLooping
+                    isMuted={hasMusic}
                   />
                 ) : (
                   <View className="absolute top-0 right-0 bottom-0 left-0 items-center justify-center bg-black">
@@ -176,18 +158,6 @@ export function renderCameraView({
                   <Text className="font-semibold text-white" style={{ fontSize: fs(12) }}>
                     {activeFilter.name}
                   </Text>
-                </View>
-              )}
-
-              {/* Camera off (tap alternative to swiping left) */}
-              {cameraOn && !captured && !recording && (
-                <View className="absolute left-3 top-3">
-                  <AnimatedPressable
-                    onPress={() => setCameraOn(false)}
-                    className="h-10 w-10 items-center justify-center rounded-full bg-black/45"
-                  >
-                    <Ionicons name="power" size={19} color="#fff" />
-                  </AnimatedPressable>
                 </View>
               )}
 
