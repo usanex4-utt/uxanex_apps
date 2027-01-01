@@ -78,6 +78,7 @@ export function renderHomeContent({
   picked,
   setPicked,
   setCategory,
+  onToggleArchive,
 
   logoutConfirmOpen,
   setLogoutConfirmOpen,
@@ -303,6 +304,7 @@ export function renderHomeContent({
                       );
                     }}
                     isSelected={picked.some((person) => String(person?.user_id ?? person?.id ?? "") === String(item?.user_id ?? item?.id ?? ""))}
+                    onToggleArchive={onToggleArchive}
                   />
                 )}
                 ListEmptyComponent={EmptyComponent}
