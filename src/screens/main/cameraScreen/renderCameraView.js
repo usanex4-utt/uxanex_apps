@@ -25,6 +25,7 @@ export function renderCameraView({
   captured,
   capturedType,
   webVideoRef,
+  attachWebVideo,
   activeFilter,
   facing,
   cameraRef,
@@ -110,10 +111,15 @@ export function renderCameraView({
                 )
               ) : Platform.OS === "web" ? (
                 React.createElement("video", {
-                  ref: webVideoRef,
+                  ref: attachWebVideo || webVideoRef,
                   autoPlay: true,
                   muted: true,
                   playsInline: true,
+                  onLoadedMetadata: (event) => {
+                    event.currentTarget.play?.().catch((error) => {
+                      console.warn("[UtaNexa Camera] Browser preview play failed:", error);
+                    });
+                  },
                   style: {
                     position: "absolute",
                     inset: 0,
@@ -125,11 +131,15 @@ export function renderCameraView({
                 })
               ) : (
                 <CameraView
+                  key={`utanexa-camera-${facing}-${mode}`}
                   ref={cameraRef}
                   style={StyleSheet.absoluteFill}
                   facing={facing}
                   mode={mode === "video" ? "video" : "picture"}
                   enableTorch={flashOn && facing === "back"}
+                  onCameraReady={() =>
+                    console.info("[UtaNexa Camera] Native camera preview ready", { facing, mode })
+                  }
                   onMountError={(e) =>
                     Alert.alert("Camera unavailable", e?.message || "Please try again.")
                   }

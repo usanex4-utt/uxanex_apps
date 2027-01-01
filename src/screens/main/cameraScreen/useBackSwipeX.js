@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Animated, PanResponder } from "react-native";
 import { useCameraPermissions, useMicrophonePermissions } from "expo-camera";
 import { clamp, FILTERS } from "./helpers";
@@ -111,6 +111,20 @@ export function useBackSwipeX({
   const cameraRef = useRef(null);
   const webVideoRef = useRef(null);
   const webStreamRef = useRef(null);
+
+  // The web video node can mount after getUserMedia resolves (and can be
+  // recreated by the capture UI). Always attach the current stream on ref.
+  const attachWebVideo = useCallback((node) => {
+    webVideoRef.current = node;
+    if (!node) return;
+    const stream = webStreamRef.current;
+    if (stream && node.srcObject !== stream) {
+      node.srcObject = stream;
+      node.play?.().catch((error) => {
+        console.warn("[UtaNexa Camera] Video preview could not start:", error);
+      });
+    }
+  }, []);
   const webRecorderRef = useRef(null);
   const webChunksRef = useRef([]);
   const filterScrollRef = useRef(null);
@@ -297,6 +311,7 @@ export function useBackSwipeX({
     frameRadius,
     setCameraOn,
     webVideoRef,
+    attachWebVideo,
     facing,
     cameraRef,
     flashOn,
