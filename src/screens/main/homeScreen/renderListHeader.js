@@ -43,13 +43,19 @@ export function renderListHeader({
             return (
               <Pressable
                 key={item.key}
-                onPress={() => {
+                onPress={async () => {
                   if (picked.length > 0) {
                     if (item.key === "archived") {
-                      setArchived(picked, true);
-                    } else if (item.key === "all" && filter === "archived") {
-                      setArchived(picked, false);
-                    } else if (["all", "family", "friend"].includes(item.key)) {
+                      const completed = await setArchived(picked, true);
+                      if (completed) setFilter(item.key);
+                      return;
+                    }
+                    if (item.key === "all" && filter === "archived") {
+                      const completed = await setArchived(picked, false);
+                      if (completed) setFilter(item.key);
+                      return;
+                    }
+                    if (["all", "family", "friend"].includes(item.key)) {
                       setCategory(picked, item.key === "all" ? null : item.key);
                     }
                   }
