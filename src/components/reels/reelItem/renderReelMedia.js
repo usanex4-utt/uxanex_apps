@@ -88,7 +88,7 @@ export function renderReelMedia({
               lastAutoAdvanceId.current = null;
             }
 
-            if (activeRef.current?.id === item.id && duration && !scrubbingRef.current) {
+            if (duration && !scrubbingRef.current) {
               progressAnim.setValue(Math.min(1, position / duration));
             }
 

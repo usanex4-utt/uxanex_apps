@@ -31,7 +31,6 @@ function ReelItem(props) {
     followStates,
     expandedCaptions,
     setExpandedCaptions,
-    progressAnim,
     pauseAnim,
     pauseIcon,
     heartScale,
@@ -113,6 +112,14 @@ function ReelItem(props) {
   // Loading several full videos at once can saturate mobile bandwidth and
   // native decoders, delaying the currently playing Reel.
   const shouldLoadVideo = index >= active && index <= active + 1;
+
+  // Every Reel owns its progress value, so the next Reel's bar fills on its own
+  // instead of depending on one animation value shared by the whole list.
+  const progressAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (!shouldLoadVideo) progressAnim.setValue(0);
+  }, [shouldLoadVideo, progressAnim]);
 
   // CONTAINER HEIGHT
   const containerHeight = h > 0 ? h : 546;

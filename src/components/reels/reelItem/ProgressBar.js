@@ -160,15 +160,13 @@ export const ProgressBar = memo(function ProgressBar({
             overflow: "hidden",
           }}
         >
-          {isActive ? (
-            <Animated.View
-              style={{
-                width: fillWidth,
-                height: "100%",
-                backgroundColor: "#fff",
-              }}
-            />
-          ) : null}
+          <Animated.View
+            style={{
+              width: fillWidth,
+              height: "100%",
+              backgroundColor: "#fff",
+            }}
+          />
         </View>
 
         {/* THUMB */}

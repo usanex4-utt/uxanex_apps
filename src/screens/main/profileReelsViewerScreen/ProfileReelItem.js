@@ -1,11 +1,12 @@
-import { useRef, useState } from "react";
-import { View, Text, Pressable, Image } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { View, Text, Pressable, Image, Animated } from "react-native";
 import { Video, ResizeMode } from "expo-av";
 import { Ionicons } from "@expo/vector-icons";
 import { absUrl } from "../../../api/client";
 import { ActionButton } from "./helpers";
 import Marquee from "../../../components/music/Marquee";
 import { useContentSound } from "../../../components/music/useContentSound";
+import { ProgressBar } from "../../../components/reels/reelItem/ProgressBar";
 
 export function ProfileReelItem({
   item,
@@ -33,6 +34,16 @@ export function ProfileReelItem({
   const [detailsExpanded, setDetailsExpanded] = useState(false);
   const track = useContentSound("reel", item?.id, { active, muted, paused });
   const video = useRef(null);
+
+  // Seek bar state for this Reel only
+  const progressAnim = useRef(new Animated.Value(0)).current;
+  const progress = useRef({});
+  const barVideoRefs = useRef({});
+  const scrubbingRef = useRef(false);
+
+  useEffect(() => {
+    if (!near) progressAnim.setValue(0);
+  }, [near, progressAnim]);
 
   const captionText = String(item?.caption || "").trim();
   const captionWords = captionText ? captionText.split(/\s+/) : [];
@@ -74,6 +85,7 @@ export function ProfileReelItem({
         <Video
           ref={(ref) => {
             video.current = ref;
+            barVideoRefs.current[item.id] = ref;
             if (typeof videoRef === "function") videoRef(ref);
             else if (videoRef) videoRef.current = ref;
           }}
@@ -94,7 +106,16 @@ export function ProfileReelItem({
           isLooping={false}
           isMuted={muted || !!track}
           volume={track ? 0 : 1}
+          progressUpdateIntervalMillis={250}
           onPlaybackStatusUpdate={(status) => {
+            if (status.isLoaded && status.durationMillis && !scrubbingRef.current) {
+              const pos = status.positionMillis || 0;
+              const dur = status.durationMillis;
+
+              progress.current[item.id] = { pos, dur };
+              progressAnim.setValue(Math.min(1, pos / dur));
+            }
+
             // Web ignores `volume`, so keep the video muted while an added song plays.
             if (track && status.isLoaded && !status.isMuted) video.current?.setIsMutedAsync(true);
             if (active && status.didJustFinish && autoScroll) {
@@ -236,6 +257,18 @@ export function ProfileReelItem({
 
           <Ionicons name="paper-plane-outline" size={23} color="#79ABFF" />
         </Pressable>
+      )}
+
+      {/* Seekable progress bar */}
+      {!!videoUrl && (
+        <ProgressBar
+          isActive={active}
+          itemId={item.id}
+          progressAnim={progressAnim}
+          progress={progress}
+          videoRefs={barVideoRefs}
+          scrubbingRef={scrubbingRef}
+        />
       )}
 
       {/* Pause indicator */}
