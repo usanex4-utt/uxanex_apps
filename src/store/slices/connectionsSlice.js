@@ -168,6 +168,7 @@ const slice = createSlice({
     cursor: null,
     hasMore: true,
     loadingMore: false,
+    hiddenFromHomeIds: [],
   }),
 
   reducers: {
@@ -200,8 +201,12 @@ const slice = createSlice({
         id: person.user_id,
         changes: {
           last_message_at: lastMessageAt,
+          hidden_from_home: false,
         },
       });
+      state.hiddenFromHomeIds = (state.hiddenFromHomeIds || []).filter(
+        (id) => String(id) !== String(person.user_id),
+      );
     },
 
     incrementUnreadCount(state, action) {
@@ -226,6 +231,13 @@ const slice = createSlice({
       if (!person) return;
 
       person.unread_count = 0;
+    },
+
+    hideConnectionFromHome(state, action) {
+      const userId = String(action.payload?.userId ?? "");
+      if (!userId || !state.entities[userId]) return;
+      adapter.updateOne(state, { id: userId, changes: { hidden_from_home: true } });
+      if (!state.hiddenFromHomeIds.includes(userId)) state.hiddenFromHomeIds.push(userId);
     },
 
     optimisticArchived(state, action) {
@@ -280,10 +292,14 @@ const slice = createSlice({
         return;
       }
 
+      const visibleList = list.map((person) => ({
+        ...person,
+        hidden_from_home: (state.hiddenFromHomeIds || []).includes(String(person.user_id)),
+      }));
       if (reset) {
-        adapter.setAll(state, list);
-      } else if (list.length) {
-        adapter.upsertMany(state, list);
+        adapter.setAll(state, visibleList);
+      } else if (visibleList.length) {
+        adapter.upsertMany(state, visibleList);
       }
 
       state.cursor = cursor;
@@ -310,6 +326,7 @@ export const {
   incrementUnreadCount,
   clearUnreadCount,
   optimisticCategory,
+  hideConnectionFromHome,
   invalidateConnections,
 } = slice.actions;
 
