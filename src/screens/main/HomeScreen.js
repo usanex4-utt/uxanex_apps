@@ -241,7 +241,7 @@ export default function HomeScreen({ navigation }) {
     [dispatch],
   );
 
-  const onRefresh = useCallback(async () => {
+  const toggleArchive = useCallback(\n    async (person) => {\n      if (!person?.user_id) return;\n      const archived = !(person.is_archived || person.archived);\n      try {\n        await dispatch(setConnectionArchived({ person, archived })).unwrap();\n      } catch (error) {\n        console.warn("Archive action failed:", error?.message);\n      }\n    },\n    [dispatch],\n  );\n\n  const onRefresh = useCallback(async () => {
     setRefreshing(true);
 
     try {
