@@ -327,6 +327,7 @@ export default function HomeScreen({ navigation }) {
       picked,
       setPicked,
       setCategory,
+      setArchived,
       countOf,
       reactionNotifications,
       openReactionNotification,
