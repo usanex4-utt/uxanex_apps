@@ -3,7 +3,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { AnimatedPressable } from "./AnimatedPressable";
 
-export function renderCameraPermission({ isLandscape, fs, requestCameraPermission, closeScreen }) {
+export function renderCameraPermission({ isLandscape, fs, requestCameraPermission, closeScreen, errorMessage }) {
   return (
     <SafeAreaView className="flex-1 items-center justify-center bg-black px-8">
       <View
@@ -16,7 +16,7 @@ export function renderCameraPermission({ isLandscape, fs, requestCameraPermissio
         className="mt-5 text-center text-white/90"
         style={{ fontSize: fs(15), lineHeight: fs(24), maxWidth: 320 }}
       >
-        Allow camera access to use UtaNexa Camera.
+        {errorMessage || "Allow camera access to use UtaNexa Camera."}
       </Text>
       <AnimatedPressable
         className="mt-6 rounded-full bg-[#168CFF] px-8 py-3.5"
