@@ -145,7 +145,7 @@ export function useBackSwipeX({
         throw new Error("Camera access requires HTTPS and a browser that supports getUserMedia.");
       }
       const probe = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: facing === "front" ? "user" : "environment" } },
+        video: { facingMode: { ideal: "environment" } },
         audio: false,
       });
       probe.getTracks().forEach((track) => track.stop());
@@ -157,7 +157,7 @@ export function useBackSwipeX({
       setWebCameraPermission({ granted: false, canAskAgain: true });
       return { granted: false, canAskAgain: true };
     }
-  }, [facing, requestNativeCameraPermission]);
+  }, [requestNativeCameraPermission]);
   const [micPermission, requestMicPermission] = useMicrophonePermissions();
 
   const [facing, setFacing] = useState("back");
