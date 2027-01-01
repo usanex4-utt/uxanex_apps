@@ -229,9 +229,24 @@ const slice = createSlice({
     },
 
     optimisticArchived(state, action) {
+      const targetId = String(action.payload?.userId ?? "");
+      if (!targetId) return;
+
+      // Entity IDs can arrive as numbers or strings from different API paths.
+      // Resolve the actual adapter key before updating the cached connection.
+      const entityKey = Object.keys(state.entities).find(
+        (key) => String(key) === targetId ||
+          String(state.entities[key]?.user_id ?? "") === targetId ||
+          String(state.entities[key]?.id ?? "") === targetId,
+      );
+      if (!entityKey) return;
+
       adapter.updateOne(state, {
-        id: action.payload.userId,
-        changes: { is_archived: action.payload.archived },
+        id: entityKey,
+        changes: {
+          is_archived: !!action.payload.archived,
+          archived: !!action.payload.archived,
+        },
       });
     },
 
