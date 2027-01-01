@@ -1,14 +1,35 @@
 import { View, Text, Pressable, ScrollView } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { SheetShell, REPORT_REASONS, MenuRow } from "./helpers";
+import { SheetShell, SheetHandle, REPORT_REASONS, MenuRow } from "./helpers";
 
+const Card = ({ children }) => (
+  <View className="rounded-2xl bg-white/[0.05] border border-white/[0.07] px-3 mb-2.5">
+    {children}
+  </View>
+);
 
-const ReelOptionRow = ({ icon, label, onPress, danger = false }) => (
-  <Pressable onPress={onPress} className="flex-row items-center h-[58px] active:opacity-60">
-    <Ionicons name={icon} size={29} color={danger ? "#F06464" : "#F5F5F5"} />
-    <Text className={danger ? "ml-4 text-[20px] font-normal text-[#F06464]" : "ml-4 text-[20px] font-normal text-white"}>{label}</Text>
+const OptionRow = ({ icon, label, onPress, danger = false, children }) => (
+  <Pressable onPress={onPress} className="flex-row items-center h-12 active:opacity-60">
+    <View
+      className={`w-8 h-8 rounded-full items-center justify-center ${danger ? "bg-[#F06464]/15" : "bg-white/[0.08]"}`}
+    >
+      <Ionicons name={icon} size={17} color={danger ? "#F06464" : "#E6E9EF"} />
+    </View>
+    <Text
+      numberOfLines={1}
+      className={`flex-1 ml-3 text-[14.5px] font-medium ${danger ? "text-[#F06464]" : "text-white"}`}
+    >
+      {label}
+    </Text>
+    {children}
   </Pressable>
+);
+
+const Toggle = ({ on }) => (
+  <View className={`w-10 h-[22px] rounded-full justify-center px-[3px] ${on ? "bg-[#247DFE]" : "bg-white/20"}`}>
+    <View className={`w-4 h-4 rounded-full bg-white ${on ? "self-end" : "self-start"}`} />
+  </View>
 );
 
 // ============================================
@@ -55,11 +76,10 @@ export const ReelMenuSheet = ({
       visible={visible}
       onClose={onClose}
       backdropClassName="bg-black/30"
-      panelClassName="bg-[#161A1E] px-4 sm:px-5 max-h-[96%] border-0 rounded-t-[24px] sm:rounded-t-[28px]"
+      panelClassName="bg-[#161A1E] px-3 sm:px-4 max-h-[90%] border-0 rounded-t-[24px] sm:rounded-t-[28px]"
     >
-      <View style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
-
-
+      <SheetHandle />
+      <View className="shrink mt-1" style={{ paddingBottom: Math.max(insets.bottom, 10) }}>
         {sheet?.type === "report" ? (
           <>
             <View className="flex-row items-center pt-3 pb-2">
@@ -88,40 +108,69 @@ export const ReelMenuSheet = ({
             </ScrollView>
           </>
         ) : (
-          <View className="pt-1 px-1">
-            <Pressable onPress={onClose} className="flex-row items-center h-[58px] active:opacity-60">
-              <Ionicons name="expand-outline" size={28} color="#F5F5F5" />
-              <Text className="ml-4 text-[20px] font-normal text-white">View Fullscreen</Text>
-            </Pressable>
-            {typeof download === "function" && !reel?.disable_download && <ReelOptionRow icon="download-outline" label="Download" onPress={() => runAndClose(download)} />}
-            {typeof openUser === "function" && !!creatorId && <ReelOptionRow icon="person-outline" label="Visit Profile" onPress={() => { onClose?.(); openUser(creatorId, reel); }} />}
-            {typeof interested === "function" && <ReelOptionRow icon="heart-outline" label="Interested" onPress={() => runAndClose(interested)} />}
-            {typeof notInterested === "function" && <ReelOptionRow icon="heart-dislike-outline" label="Not Interested" onPress={() => runAndClose(notInterested)} />}
-            {!isOwner && typeof report === "function" && <ReelOptionRow icon="flag-outline" label="Report" onPress={() => setSheet({ type: "report", reel })} />}
-            {isOwner && typeof remove === "function" && <ReelOptionRow icon="trash-outline" label="Delete Reel" danger onPress={() => runAndClose(remove)} />}
-            <View className="flex-row items-center h-[64px] mt-4">
-              <Ionicons name="speedometer-outline" size={27} color="#F5F5F5" />
-              <Text className="ml-3 text-[20px] font-normal text-white">Speed</Text>
-              <View className="flex-1" />
-              {[0.5, 1, 1.5, 2].map((rate) => (
-                <Pressable key={rate} onPress={() => setPlaybackSpeed?.(rate)} className={`h-[46px] min-w-[48px] px-2 rounded-xl items-center justify-center ml-1.5 ${playbackSpeed === rate ? "bg-white" : "bg-[#292E34]"}`}>
-                  <Text className={`text-[18px] font-semibold ${playbackSpeed === rate ? "text-[#111318]" : "text-white"}`}>{rate === 0.5 ? ".5x" : `${rate}x`}</Text>
-                </Pressable>
-              ))}
-            </View>
-            <Pressable onPress={() => setAutoScroll?.(!autoScroll)} className="flex-row items-center h-[58px] active:opacity-60">
-              <Ionicons name="swap-vertical-outline" size={27} color="#F5F5F5" />
-              <Text className="ml-4 text-[20px] font-normal text-white">Auto Scroll</Text>
-              <View className="flex-1" />
-              <Text className="text-[19px] text-[#A8ADB5]">{autoScroll ? "On" : "Off"}</Text>
-            </Pressable>
-            <Pressable onPress={() => setCaptionsEnabled?.(!captionsEnabled)} className="flex-row items-center h-[58px] active:opacity-60">
-              <Ionicons name="closed-captioning-outline" size={27} color="#F5F5F5" />
-              <Text className="ml-4 text-[20px] font-normal text-white">Closed Captions</Text>
-              <View className="flex-1" />
-              <Text className="text-[19px] text-[#A8ADB5]">{captionsEnabled ? "On" : "Off"}</Text>
-            </Pressable>
-          </View>
+          <ScrollView showsVerticalScrollIndicator={false} className="grow-0">
+            <Card>
+              <OptionRow icon="expand-outline" label="View Fullscreen" onPress={onClose} />
+              {typeof download === "function" && !reel?.disable_download && (
+                <OptionRow icon="download-outline" label="Download" onPress={() => runAndClose(download)} />
+              )}
+              {typeof openUser === "function" && !!creatorId && (
+                <OptionRow
+                  icon="person-outline"
+                  label="Visit Profile"
+                  onPress={() => {
+                    onClose?.();
+                    openUser(creatorId, reel);
+                  }}
+                />
+              )}
+            </Card>
+
+            <Card>
+              {typeof interested === "function" && (
+                <OptionRow icon="heart-outline" label="Interested" onPress={() => runAndClose(interested)} />
+              )}
+              {typeof notInterested === "function" && (
+                <OptionRow icon="heart-dislike-outline" label="Not Interested" onPress={() => runAndClose(notInterested)} />
+              )}
+              {!isOwner && typeof report === "function" && (
+                <OptionRow icon="flag-outline" label="Report" danger onPress={() => setSheet({ type: "report", reel })} />
+              )}
+              {isOwner && typeof remove === "function" && (
+                <OptionRow icon="trash-outline" label="Delete Reel" danger onPress={() => runAndClose(remove)} />
+              )}
+            </Card>
+
+            <Card>
+              <View className="flex-row items-center h-14">
+                <View className="w-8 h-8 rounded-full bg-white/[0.08] items-center justify-center">
+                  <Ionicons name="speedometer-outline" size={17} color="#E6E9EF" />
+                </View>
+                <Text className="flex-1 ml-3 text-[14.5px] font-medium text-white">Speed</Text>
+                <View className="flex-row rounded-full bg-black/40 p-1">
+                  {[0.5, 1, 1.5, 2].map((rate) => (
+                    <Pressable
+                      key={rate}
+                      onPress={() => setPlaybackSpeed?.(rate)}
+                      className={`h-7 w-11 rounded-full items-center justify-center ${playbackSpeed === rate ? "bg-white" : ""}`}
+                    >
+                      <Text
+                        className={`text-[12px] font-semibold ${playbackSpeed === rate ? "text-[#111318]" : "text-white/70"}`}
+                      >
+                        {rate === 0.5 ? ".5x" : `${rate}x`}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </View>
+              <OptionRow icon="swap-vertical-outline" label="Auto Scroll" onPress={() => setAutoScroll?.(!autoScroll)}>
+                <Toggle on={autoScroll} />
+              </OptionRow>
+              <OptionRow icon="text-outline" label="Closed Captions" onPress={() => setCaptionsEnabled?.(!captionsEnabled)}>
+                <Toggle on={captionsEnabled} />
+              </OptionRow>
+            </Card>
+          </ScrollView>
         )}
       </View>
     </SheetShell>

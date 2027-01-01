@@ -11,6 +11,12 @@ import ConfirmDialog from "../../../components/moments/ConfirmDialog";
 import CreateSheet from "../../../components/CreateSheet";
 import MomentViewer from "../../../components/moments/MomentViewer";
 
+// Header name: show 14 characters, then "..."
+const shortTitle = (text = "") => {
+  const chars = Array.from(String(text));
+  return chars.length > 14 ? `${chars.slice(0, 14).join("")}...` : String(text);
+};
+
 export function renderProfile({
   isMe,
   setCreateSheetVisible,
@@ -94,7 +100,7 @@ export function renderProfile({
           className="flex-1 text-center text-white text-[17px] font-extrabold"
           numberOfLines={1}
         >
-          {u ? (u.username ? `@${u.username}` : u.name) : "Profile"}
+          {shortTitle(u ? (u.username ? `@${u.username}` : u.name) : "Profile")}
         </Text>
 
         <Pressable
