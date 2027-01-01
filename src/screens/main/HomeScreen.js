@@ -276,6 +276,12 @@ export default function HomeScreen({ navigation }) {
       }
 
       setPicked([]);
+      Alert.alert(
+        archived ? "Archived" : "Unarchived",
+        succeeded === 1
+          ? "1 conversation updated successfully."
+          : `${succeeded} conversations updated successfully.`,
+      );
       return true;
     },
     [dispatch],
