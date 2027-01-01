@@ -1,5 +1,5 @@
 // Env values win; the fallbacks keep the app from crashing when none are set.
-const API_FALLBACK = "https://usanex-backendapps.onrender.com";
+const API_FALLBACK = "https://usanex-backendapps-vlty.onrender.com";
 const WS_FALLBACK = "https://node-chat-service-65rs.onrender.com";
 
 export const API_BASE_URL =
