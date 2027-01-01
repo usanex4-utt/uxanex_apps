@@ -242,15 +242,19 @@ export default function HomeScreen({ navigation }) {
     [dispatch],
   );
 
-  const toggleArchive = useCallback(
-    async (person) => {
-      if (!person?.user_id) return;
-      const archived = !(person.is_archived || person.archived);
-      try {
-        await dispatch(setConnectionArchived({ person, archived })).unwrap();
-      } catch (error) {
-        console.warn("Archive action failed:", error?.message);
-      }
+  const setArchived = useCallback(
+    async (people, archived) => {
+      if (!Array.isArray(people) || people.length === 0) return;
+      setPicked([]);
+      await Promise.all(
+        people.map((person) =>
+          dispatch(setConnectionArchived({ person, archived })).unwrap().catch((error) => {
+            console.warn("Archive action failed:", error?.message);
+            return null;
+          }),
+        ),
+      );
+      dispatch(fetchConnections({ reset: true }));
     },
     [dispatch],
   );
@@ -308,6 +312,7 @@ export default function HomeScreen({ navigation }) {
         picked,
         setPicked,
         setCategory,
+        setArchived,
         error,
         title,
         shown,
@@ -398,7 +403,7 @@ export default function HomeScreen({ navigation }) {
     picked,
     setPicked,
     setCategory,
-    onToggleArchive: toggleArchive,
+    onToggleArchive: setArchived,
     logoutConfirmOpen,
     setLogoutConfirmOpen,
     signOut,
