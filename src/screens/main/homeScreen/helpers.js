@@ -5,6 +5,8 @@ export const FILTERS = [
   { key: "all", label: "All Connected", chip: "All", icon: "people-outline" },
   { key: "family", label: "Family", chip: "Family", icon: "heart-outline" },
   { key: "friend", label: "Friends", chip: "Friends", icon: "person-outline" },
+  { key: "unread", label: "Unread", chip: "Unread", icon: "mail-unread-outline" },
+  { key: "archived", label: "Archived", chip: "Archived", icon: "archive-outline" },
 ];
 
 export const CATEGORY_OPTIONS = [
