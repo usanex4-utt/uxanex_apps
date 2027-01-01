@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { View, Text, Animated, PanResponder, useWindowDimensions } from "react-native";
+import { View, Text, Animated, PanResponder, useWindowDimensions, Alert } from "react-native";
 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useDispatch, useSelector } from "react-redux";
@@ -244,17 +244,39 @@ export default function HomeScreen({ navigation }) {
 
   const setArchived = useCallback(
     async (people, archived) => {
-      if (!Array.isArray(people) || people.length === 0) return;
-      setPicked([]);
-      await Promise.all(
+      if (!Array.isArray(people) || people.length === 0) return false;
+
+      const results = await Promise.allSettled(
         people.map((person) =>
-          dispatch(setConnectionArchived({ person, archived })).unwrap().catch((error) => {
-            console.warn("Archive action failed:", error?.message);
-            return null;
-          }),
+          dispatch(setConnectionArchived({ person, archived })).unwrap(),
         ),
       );
-      dispatch(fetchConnections({ reset: true }));
+      const succeeded = results.filter((result) => result.status === "fulfilled").length;
+      const failed = results.length - succeeded;
+
+      if (succeeded > 0) {
+        await dispatch(fetchConnections({ reset: true })).unwrap().catch(() => null);
+      }
+
+      if (failed > 0) {
+        const firstError = results.find((result) => result.status === "rejected")?.reason;
+        const message =
+          firstError?.response?.data?.detail ||
+          firstError?.data?.detail ||
+          firstError?.message ||
+          "Archive request failed. Please try again.";
+        Alert.alert(
+          "Archive not completed",
+          failed === results.length
+            ? String(message)
+            : `${succeeded} saved, ${failed} failed. ${String(message)}`,
+        );
+        if (succeeded > 0) setPicked([]);
+        return false;
+      }
+
+      setPicked([]);
+      return true;
     },
     [dispatch],
   );
