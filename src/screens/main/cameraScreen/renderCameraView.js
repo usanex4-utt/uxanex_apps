@@ -131,11 +131,15 @@ export function renderCameraView({
                 })
               ) : (
                 <CameraView
+                  key={`utanexa-camera-${facing}-${mode}`}
                   ref={cameraRef}
                   style={StyleSheet.absoluteFill}
                   facing={facing}
                   mode={mode === "video" ? "video" : "picture"}
                   enableTorch={flashOn && facing === "back"}
+                  onCameraReady={() =>
+                    console.info("[UtaNexa Camera] Native camera preview ready", { facing, mode })
+                  }
                   onMountError={(e) =>
                     Alert.alert("Camera unavailable", e?.message || "Please try again.")
                   }
