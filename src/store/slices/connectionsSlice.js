@@ -86,11 +86,19 @@ export const fetchConnections = createAsyncThunk(
 
 export const setConnectionArchived = createAsyncThunk(
   "connections/setArchived",
-  async ({ person, archived }, { dispatch }) => {
+  async ({ person, archived }, { dispatch, getState }) => {
     const userId = person.user_id;
     dispatch(optimisticArchived({ userId, archived }));
     try {
       await api(EP.connectionArchive(userId), { method: archived ? "POST" : "DELETE" });
+      const state = getState();
+      const currentUserId = state.auth?.user?.user_id;
+      if (currentUserId) {
+        writeHomeCache(currentUserId, "connections", {
+          list: Object.values(state.connections.entities || {}),
+          fetchedAt: Date.now(),
+        });
+      }
       return { userId, archived };
     } catch (error) {
       dispatch(optimisticArchived({ userId, archived: !archived }));
@@ -101,7 +109,7 @@ export const setConnectionArchived = createAsyncThunk(
 
 export const setConnectionCategory = createAsyncThunk(
   "connections/setCategory",
-  async ({ person, category }, { dispatch }) => {
+  async ({ person, category }, { dispatch, getState }) => {
     dispatch(
       optimisticCategory({
         userId: person.user_id,
@@ -121,6 +129,15 @@ export const setConnectionCategory = createAsyncThunk(
       } else {
         await api(EP.connectionCategoryRemove(person.user_id), {
           method: "DELETE",
+        });
+      }
+
+      const state = getState();
+      const currentUserId = state.auth?.user?.user_id;
+      if (currentUserId) {
+        writeHomeCache(currentUserId, "connections", {
+          list: Object.values(state.connections.entities || {}),
+          fetchedAt: Date.now(),
         });
       }
 
