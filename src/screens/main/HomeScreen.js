@@ -14,6 +14,7 @@ import {
   setConnectionCategory,
   setConnectionArchived,
   invalidateConnections,
+  hideConnectionFromHome,
 } from "../../store/slices/connectionsSlice";
 
 import {
@@ -95,6 +96,38 @@ export default function HomeScreen({ navigation }) {
   const [refreshing, setRefreshing] = useState(false);
   const [reactionNotifications, setReactionNotifications] = useState([]);
   const [picked, setPicked] = useState([]);
+
+  useEffect(() => {
+    navigation.setParams({ homeSelectedCount: picked.length });
+  }, [navigation, picked.length]);
+
+  useEffect(() => {
+    const clearSelection = navigation.addListener("homeSelectionClear", () => setPicked([]));
+    const deleteSelection = navigation.addListener("homeSelectionDelete", () => {
+      if (!picked.length) return;
+      Alert.alert(
+        "Remove from Home?",
+        "These conversations will be hidden from your Home list. Your connection and chat history will stay. A new message from that person will bring the card back.",
+        [
+          { text: "Cancel", style: "cancel" },
+          {
+            text: "Delete",
+            style: "destructive",
+            onPress: () => {
+              picked.forEach((person) => {
+                dispatch(hideConnectionFromHome({ userId: String(person.user_id) }));
+              });
+              setPicked([]);
+            },
+          },
+        ],
+      );
+    });
+    return () => {
+      clearSelection();
+      deleteSelection();
+    };
+  }, [navigation, picked, dispatch]);
   const {
     openReactionNotification,
     homeSwipeX,
@@ -126,7 +159,7 @@ export default function HomeScreen({ navigation }) {
   // ===================================================
 
   const shown = useMemo(() => {
-    const connections = Array.isArray(all) ? all : [];
+    const connections = Array.isArray(all) ? all.filter((person) => !person.hidden_from_home) : [];
     // All shows only uncategorized connections. Family and Friends
     // are separate feeds; moving a card there removes it from All.
     const filtered =
@@ -196,11 +229,11 @@ export default function HomeScreen({ navigation }) {
 
   const countOf = useCallback(
     (key) => {
-      if (key === "all") return all.filter((person) => !person.category && !person.is_archived && !person.archived).length;
-      if (key === "unread") return all.filter((person) => (Number(person.unread_count) || 0) > 0).length;
-      if (key === "archived") return all.filter((person) => !!(person.is_archived || person.archived)).length;
+      if (key === "all") return all.filter((person) => !person.hidden_from_home && !person.category && !person.is_archived && !person.archived).length;
+      if (key === "unread") return all.filter((person) => !person.hidden_from_home && (Number(person.unread_count) || 0) > 0).length;
+      if (key === "archived") return all.filter((person) => !person.hidden_from_home && !!(person.is_archived || person.archived)).length;
 
-      return counts?.[key] ?? all.filter((person) => person.category === key && !person.is_archived && !person.archived).length;
+      return counts?.[key] ?? all.filter((person) => !person.hidden_from_home && person.category === key && !person.is_archived && !person.archived).length;
     },
     [counts, all],
   );
