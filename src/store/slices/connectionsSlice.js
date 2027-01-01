@@ -62,7 +62,12 @@ export const fetchConnections = createAsyncThunk(
     }
 
     const d = await api(`${EP.connections}?${params.toString()}`);
-    const list = d.connections || d.users || [];
+    const serverList = d.connections || d.users || [];
+    const hiddenIds = getState().connections.hiddenFromHomeIds || [];
+    const list = serverList.map((person) => ({
+      ...person,
+      hidden_from_home: hiddenIds.includes(String(person.user_id)),
+    }));
     if (!cursor) {
       const userId = getState().auth?.user?.user_id;
 
@@ -177,6 +182,13 @@ const slice = createSlice({
 
       if (!Array.isArray(list)) return;
 
+      const hiddenIds = list
+        .filter((person) => person?.hidden_from_home)
+        .map((person) => String(person.user_id));
+      state.hiddenFromHomeIds = Array.from(new Set([
+        ...(state.hiddenFromHomeIds || []),
+        ...hiddenIds,
+      ]));
       adapter.setAll(state, list);
       state.lastFetchedAt = Number(fetchedAt) || 0;
       state.cursor = null;
