@@ -228,6 +228,8 @@ export function useBackSwipeX({
     flashOn,
     facing,
     cameraPermission,
+    setWebCameraPermission,
+    setWebCameraError,
     cameraOn,
     webVideoRef,
     setSelectedPostAsset,
