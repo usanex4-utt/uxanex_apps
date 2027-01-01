@@ -25,7 +25,7 @@ import { useReelsComments } from "./reels/useReelsComments";
 import { useReelsMenu } from "./reels/useReelsMenu";
 import ReelsTopBar from "./reels/ReelsTopBar";
 import useResponsive from "../../hooks/useResponsive";
-import { TAB_BAR_SMALL, TAB_BAR_DEFAULT, TAB_BAR_LARGE } from "./reelsScreen/helpers";
+import { REELS_TAB_BAR_HEIGHT } from "./reelsScreen/helpers";
 import { renderFlatList } from "./reelsScreen/renderFlatList";
 
 export default function ReelsScreen({ navigation }) {
@@ -41,9 +41,8 @@ export default function ReelsScreen({ navigation }) {
   const [expandedCaptions, setExpandedCaptions] = useState({});
   const [captionsEnabled, setCaptionsEnabled] = useState(false);
 
-  const tabBarBase = isSmall ? TAB_BAR_SMALL : isLarge ? TAB_BAR_LARGE : TAB_BAR_DEFAULT;
-
-  const bottomInset = tabBarBase + insets.bottom;
+  // The navbar floats over the screen, so the Reel area has to end above it.
+  const bottomInset = REELS_TAB_BAR_HEIGHT + insets.bottom;
   const topOffset = insets.top + (isSmall ? 6 : isLarge ? 12 : 8);
 
   // HOOKS
@@ -261,6 +260,7 @@ export default function ReelsScreen({ navigation }) {
           style={{
             flex: 1,
             minHeight: 0,
+            marginBottom: bottomInset,
             width: "100%",
             position: "relative",
             overflow: "hidden",

@@ -10,6 +10,7 @@ import SearchScreen from "../../screens/main/SearchScreen";
 import PostsScreen from "../../screens/main/PostsScreen";
 import ProfileScreen from "../../screens/main/ProfileScreen";
 import { Tab, ICONS } from "./helpers";
+import { REELS_TAB_BAR_HEIGHT } from "../../screens/main/reelsScreen/helpers";
 
 // =====================================================
 // BOTTOM TABS + FINGER-FOLLOWING SWIPE PAGER
@@ -63,7 +64,7 @@ export function Tabs() {
               left: isReelsScreen ? 0 : 10,
               right: isReelsScreen ? 0 : 10,
               bottom: isReelsScreen ? 0 : 20,
-              height: isReelsScreen ? 64 + insets.bottom : 48,
+              height: isReelsScreen ? REELS_TAB_BAR_HEIGHT + insets.bottom : 48,
               flexDirection: "row",
               alignItems: "stretch",
               backgroundColor: isReelsScreen ? "#171A1F" : "#171a1f",
