@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { View, Pressable, Keyboard } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+import { Text, Alert } from "react-native";
 import { useDispatch } from "react-redux";
 import { fetchNotifications } from "../../store/slices/notificationsSlice";
 import HomeScreen from "../../screens/main/HomeScreen";
@@ -52,6 +53,9 @@ export function Tabs() {
         const activeRoute = state.routes[state.index];
         if (activeRoute?.name === "Home" && activeRoute?.params?.cameraOpen) return null;
         const isReelsScreen = activeRoute?.name === "Reels";
+        const selectedCount = activeRoute?.name === "Home"
+          ? Number(activeRoute?.params?.homeSelectedCount || 0)
+          : 0;
 
         return (
           <View
@@ -74,7 +78,41 @@ export function Tabs() {
               elevation: 12,
             }}
           >
-            {state.routes.map((route, index) => {
+            {selectedCount > 0 && activeRoute?.name === "Home" ? (
+              <>
+                <View style={{ flex: 1, justifyContent: "center", paddingLeft: 18 }}>
+                  <Text style={{ color: "#FFFFFF", fontSize: 15, fontWeight: "800" }}>
+                    {selectedCount} selected
+                  </Text>
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Delete selected conversations from Home"
+                  onPress={() => navigation.emit({ type: "homeSelectionDelete", target: activeRoute.key })}
+                  style={{ flex: 1, alignItems: "center", justifyContent: "center" }}
+                >
+                  <Ionicons name="trash-outline" size={21} color="#FFFFFF" />
+                  <Text style={{ color: "#FFFFFF", fontSize: 10, marginTop: 1 }}>Delete</Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Block selected users"
+                  onPress={() => Alert.alert("Block", "Block option is coming soon.")}
+                  style={{ flex: 1, alignItems: "center", justifyContent: "center" }}
+                >
+                  <Ionicons name="ban-outline" size={21} color="#FFFFFF" />
+                  <Text style={{ color: "#FFFFFF", fontSize: 10, marginTop: 1 }}>Block</Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Cancel selection"
+                  onPress={() => navigation.emit({ type: "homeSelectionClear", target: activeRoute.key })}
+                  style={{ width: 48, alignItems: "center", justifyContent: "center" }}
+                >
+                  <Ionicons name="close" size={23} color="#FFFFFF" />
+                </Pressable>
+              </>
+            ) : state.routes.map((route, index) => {
               const focused = state.index === index;
               const icons = ICONS[route.name] || ICONS.Home;
               const iconName = icons[focused ? 0 : 1];
