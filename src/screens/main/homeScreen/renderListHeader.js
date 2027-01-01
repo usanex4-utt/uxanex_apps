@@ -17,6 +17,7 @@ export function renderListHeader({
   picked,
   setPicked,
   setCategory,
+  setArchived,
 }) {
   return (
     <View className="pt-1">
@@ -43,8 +44,14 @@ export function renderListHeader({
               <Pressable
                 key={item.key}
                 onPress={() => {
-                  if (picked.length > 0 && ["all", "family", "friend"].includes(item.key)) {
-                    setCategory(picked, item.key === "all" ? null : item.key);
+                  if (picked.length > 0) {
+                    if (item.key === "archived") {
+                      setArchived(picked, true);
+                    } else if (item.key === "all" && filter === "archived") {
+                      setArchived(picked, false);
+                    } else if (["all", "family", "friend"].includes(item.key)) {
+                      setCategory(picked, item.key === "all" ? null : item.key);
+                    }
                   }
                   setFilter(item.key);
                 }}
