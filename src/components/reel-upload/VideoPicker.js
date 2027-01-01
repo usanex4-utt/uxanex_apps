@@ -1,4 +1,12 @@
-import { View, Text, Pressable, Alert, Platform } from "react-native";
+
+import React from "react";
+import {
+  View,
+  Text,
+  Pressable,
+  Alert,
+  Platform,
+} from "react-native";
 
 import { Video, ResizeMode } from "expo-av";
 import { Ionicons } from "@expo/vector-icons";
@@ -9,10 +17,6 @@ const MAX_VIDEO_DURATION_S = 300;
 
 const FORMATS = ["MP4", "MOV", "WebM", "MKV"];
 
-/* =========================================================
-   FORMAT DURATION
-========================================================= */
-
 const fmt = (ms) => {
   const seconds = Math.round((ms || 0) / 1000);
   const minutes = Math.floor(seconds / 60);
@@ -21,30 +25,26 @@ const fmt = (ms) => {
   return `${minutes}:${String(remainingSeconds).padStart(2, "0")}`;
 };
 
-/* =========================================================
-   VIDEO PICKER
-========================================================= */
-
 export default function VideoPicker({ video, setVideo, busy }) {
-  /* =======================================================
-     PICK VIDEO
-  ======================================================= */
 
+  // Pick video
   const pick = async () => {
     try {
       if (busy) return;
 
-      // Request permission on native platforms
       if (Platform.OS !== "web") {
-        const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        const permission =
+          await ImagePicker.requestMediaLibraryPermissionsAsync();
 
         if (!permission.granted) {
-          Alert.alert("Permission needed", "Allow photo library access to choose a video.");
+          Alert.alert(
+            "Permission needed",
+            "Allow photo library access to choose a video."
+          );
           return;
         }
       }
 
-      // Open video library
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Videos,
         quality: 1,
@@ -57,33 +57,37 @@ export default function VideoPicker({ video, setVideo, busy }) {
 
       if (!asset?.uri) return;
 
-      // Validate video size
-      if (typeof asset.fileSize === "number" && asset.fileSize > MAX_VIDEO_BYTES) {
+      if (
+        typeof asset.fileSize === "number" &&
+        asset.fileSize > MAX_VIDEO_BYTES
+      ) {
         Alert.alert(
           "Video too large",
-          "Maximum allowed size is 2 GB. Please trim the clip and try again.",
+          "Maximum allowed size is 2 GB. Please trim the clip and try again."
         );
         return;
       }
 
-      // Validate video duration
-      if (typeof asset.duration === "number" && asset.duration > MAX_VIDEO_DURATION_S * 1000) {
-        Alert.alert("Video too long", "Maximum video duration is 5 minutes.");
+      if (
+        typeof asset.duration === "number" &&
+        asset.duration > MAX_VIDEO_DURATION_S * 1000
+      ) {
+        Alert.alert(
+          "Video too long",
+          "Maximum video duration is 5 minutes."
+        );
         return;
       }
 
       setVideo(asset);
+
     } catch (error) {
       Alert.alert(
         "Could not pick video",
-        error?.message || "Something went wrong. Please try again.",
+        error?.message || "Something went wrong. Please try again."
       );
     }
   };
-
-  /* =======================================================
-     VIDEO INFORMATION
-  ======================================================= */
 
   const durationText = video ? fmt(video.duration) : null;
 
@@ -92,119 +96,393 @@ export default function VideoPicker({ video, setVideo, busy }) {
       ? `${(video.fileSize / (1024 * 1024)).toFixed(1)} MB`
       : null;
 
-  /* =======================================================
-     EMPTY STATE
-  ======================================================= */
-
+  // EMPTY STATE
   if (!video) {
     return (
       <Pressable
         onPress={pick}
         disabled={busy}
-        className="min-h-[300px] items-center justify-center px-6 py-8 rounded-[28px] border border-dashed border-[#168cff]/40 bg-[#0d1d2d]/70 active:opacity-80"
         style={{
+          minHeight: 310,
+          borderRadius: 26,
+          borderWidth: 1,
+          borderColor: "rgba(22,140,255,0.35)",
+          borderStyle: "dashed",
+          backgroundColor: "#101720",
+          alignItems: "center",
+          justifyContent: "center",
+          padding: 25,
           opacity: busy ? 0.6 : 1,
         }}
       >
-        {/* Video icon */}
-        <View className="w-24 h-24 rounded-full bg-[#168cff]/10 items-center justify-center">
-          <View className="w-16 h-16 rounded-full bg-[#168cff]/20 border border-[#168cff]/40 items-center justify-center">
-            <Ionicons name="videocam" size={30} color="#4aa8ff" />
-          </View>
+        <View
+          style={{
+            width: 88,
+            height: 88,
+            borderRadius: 44,
+            backgroundColor: "rgba(22,140,255,0.12)",
+            alignItems: "center",
+            justifyContent: "center",
+            borderWidth: 1,
+            borderColor: "rgba(22,140,255,0.25)",
+          }}
+        >
+          <Ionicons name="videocam" size={38} color="#329AFF" />
         </View>
 
-        {/* Heading */}
-        <Text className="text-white text-[22px] font-extrabold mt-5">Choose a video</Text>
-
-        <Text className="text-[#91a5b8] text-[13px] text-center mt-1.5 mb-5">
-          Pick a clip from your library to share with everyone.
+        <Text
+          style={{
+            color: "#FFFFFF",
+            fontSize: 21,
+            fontWeight: "800",
+            marginTop: 22,
+          }}
+        >
+          Create your next Reel
         </Text>
 
-        {/* Supported formats */}
-        <View className="flex-row gap-2">
+        <Text
+          style={{
+            color: "#929EAC",
+            fontSize: 13,
+            textAlign: "center",
+            marginTop: 8,
+            lineHeight: 20,
+          }}
+        >
+          Choose a video and share your moment
+          {"\n"}with the UtaNexa community.
+        </Text>
+
+        <View
+          style={{
+            flexDirection: "row",
+            flexWrap: "wrap",
+            justifyContent: "center",
+            gap: 8,
+            marginTop: 20,
+          }}
+        >
           {FORMATS.map((format) => (
-            <View key={format} className="px-3 py-1 rounded-full bg-white/8 border border-white/10">
-              <Text className="text-[#9eafc0] text-[11px] font-semibold">{format}</Text>
+            <View
+              key={format}
+              style={{
+                paddingHorizontal: 12,
+                paddingVertical: 6,
+                borderRadius: 20,
+                backgroundColor: "#1A2633",
+                borderWidth: 1,
+                borderColor: "#29394A",
+              }}
+            >
+              <Text
+                style={{
+                  color: "#AFC5DC",
+                  fontSize: 11,
+                  fontWeight: "700",
+                }}
+              >
+                {format}
+              </Text>
             </View>
           ))}
         </View>
 
-        {/* Open library button */}
-        <View className="mt-6 h-12 px-6 rounded-full bg-[#168cff] flex-row items-center">
-          <Ionicons name="images-outline" size={18} color="#fff" />
+        <View
+          style={{
+            marginTop: 24,
+            height: 46,
+            paddingHorizontal: 23,
+            borderRadius: 24,
+            backgroundColor: "#168CFF",
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <Ionicons name="images-outline" size={18} color="#FFFFFF" />
 
-          <Text className="text-white font-bold ml-2">Open library</Text>
+          <Text
+            style={{
+              color: "#FFFFFF",
+              fontSize: 13,
+              fontWeight: "800",
+              marginLeft: 9,
+            }}
+          >
+            Choose video
+          </Text>
         </View>
       </Pressable>
     );
   }
 
-  /* =======================================================
-     SELECTED VIDEO
-  ======================================================= */
-
+  // SELECTED VIDEO
   return (
-    <View>
-      {/* Video preview */}
-      <View className="rounded-[28px] overflow-hidden border border-white/10 bg-black">
-        <Video
-          source={{
-            uri: video.uri,
-          }}
-          useNativeControls
-          resizeMode={ResizeMode.CONTAIN}
-          shouldPlay={false}
-          isLooping={false}
-          isMuted={false}
+    <View style={{ width: "100%" }}>
+
+      {/* Preview heading */}
+      <View
+        style={{
+          flexDirection: "row",
+          justifyContent: "space-between",
+          alignItems: "center",
+          marginBottom: 12,
+        }}
+      >
+        <View>
+          <Text
+            style={{
+              color: "#FFFFFF",
+              fontSize: 15,
+              fontWeight: "800",
+            }}
+          >
+            Video preview
+          </Text>
+
+          <Text
+            style={{
+              color: "#778392",
+              fontSize: 11,
+              marginTop: 3,
+            }}
+          >
+            Your Reel on UtaNexa
+          </Text>
+        </View>
+
+        <View
           style={{
-            width: "100%",
-            height: 420,
-            backgroundColor: "#000",
+            flexDirection: "row",
+            alignItems: "center",
+            paddingHorizontal: 11,
+            paddingVertical: 7,
+            borderRadius: 20,
+            backgroundColor: "rgba(22,140,255,0.12)",
+            borderWidth: 1,
+            borderColor: "rgba(22,140,255,0.25)",
           }}
-        />
+        >
+          <Ionicons name="videocam" size={13} color="#329AFF" />
+
+          <Text
+            style={{
+              color: "#70B9FF",
+              fontSize: 10,
+              fontWeight: "800",
+              marginLeft: 5,
+              letterSpacing: 0.5,
+            }}
+          >
+            REEL 9:16
+          </Text>
+        </View>
+      </View>
+
+      {/* FULL VERTICAL 9:16 VIDEO PREVIEW */}
+      <View
+        style={{
+          width: "100%",
+          maxWidth: 440,
+
+          // Exact vertical Reel ratio
+          aspectRatio: 9 / 16,
+
+          alignSelf: "center",
+          position: "relative",
+          overflow: "hidden",
+
+          borderRadius: 24,
+          backgroundColor: "#000000",
+          borderWidth: 1,
+          borderColor: "rgba(255,255,255,0.13)",
+        }}
+      >
+
+        {/* Web video */}
+        {Platform.OS === "web" ? (
+          React.createElement("video", {
+            key: video.uri,
+            src: video.uri,
+            controls: true,
+            playsInline: true,
+            preload: "metadata",
+
+            style: {
+              position: "absolute",
+              top: 0,
+              left: 0,
+              width: "100%",
+              height: "100%",
+              display: "block",
+              objectFit: "cover",
+              objectPosition: "center center",
+              backgroundColor: "#000000",
+              border: "none",
+              outline: "none",
+            },
+          })
+        ) : (
+
+          /* Android / iOS video */
+          <Video
+            source={{ uri: video.uri }}
+            useNativeControls
+            resizeMode={ResizeMode.COVER}
+            shouldPlay={false}
+            isLooping={false}
+            isMuted={false}
+            style={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              width: "100%",
+              height: "100%",
+              backgroundColor: "#000000",
+            }}
+          />
+        )}
 
         {/* Duration badge */}
         {durationText ? (
           <View
+            pointerEvents="none"
             style={{
-              pointerEvents: "none",
+              position: "absolute",
+              top: 13,
+              left: 13,
+              flexDirection: "row",
+              alignItems: "center",
+              backgroundColor: "rgba(0,0,0,0.68)",
+              borderWidth: 1,
+              borderColor: "rgba(255,255,255,0.15)",
+              borderRadius: 20,
+              paddingHorizontal: 11,
+              paddingVertical: 7,
             }}
-            className="absolute top-3 left-3 flex-row items-center px-2.5 py-1 rounded-full bg-black/55 border border-white/15"
           >
-            <Ionicons name="time-outline" size={13} color="#fff" />
+            <Ionicons
+              name="time-outline"
+              size={14}
+              color="#FFFFFF"
+            />
 
-            <Text className="text-white text-[12px] font-semibold ml-1">{durationText}</Text>
+            <Text
+              style={{
+                color: "#FFFFFF",
+                fontSize: 11,
+                fontWeight: "700",
+                marginLeft: 6,
+              }}
+            >
+              {durationText}
+            </Text>
           </View>
         ) : null}
 
         {/* File size badge */}
         {sizeText ? (
           <View
+            pointerEvents="none"
             style={{
-              pointerEvents: "none",
+              position: "absolute",
+              top: 13,
+              right: 13,
+              flexDirection: "row",
+              alignItems: "center",
+              backgroundColor: "rgba(0,0,0,0.68)",
+              borderWidth: 1,
+              borderColor: "rgba(255,255,255,0.15)",
+              borderRadius: 20,
+              paddingHorizontal: 10,
+              paddingVertical: 7,
             }}
-            className="absolute top-3 right-3 flex-row items-center px-2.5 py-1 rounded-full bg-black/55 border border-white/15"
           >
-            <Ionicons name="cloud-outline" size={13} color="#fff" />
+            <Ionicons
+              name="cloud-outline"
+              size={13}
+              color="#FFFFFF"
+            />
 
-            <Text className="text-white text-[12px] font-semibold ml-1">{sizeText}</Text>
+            <Text
+              style={{
+                color: "#FFFFFF",
+                fontSize: 11,
+                fontWeight: "700",
+                marginLeft: 5,
+              }}
+            >
+              {sizeText}
+            </Text>
           </View>
         ) : null}
+
       </View>
 
-      {/* Replace video */}
+      {/* Video information */}
+      <View
+        style={{
+          flexDirection: "row",
+          justifyContent: "center",
+          alignItems: "center",
+          marginTop: 12,
+        }}
+      >
+        <Ionicons
+          name="shield-checkmark-outline"
+          size={14}
+          color="#778392"
+        />
+
+        <Text
+          style={{
+            color: "#778392",
+            fontSize: 11,
+            marginLeft: 6,
+          }}
+        >
+          Original video quality preserved for upload
+        </Text>
+      </View>
+
+      {/* Replace video button */}
       <Pressable
         onPress={pick}
         disabled={busy}
-        className="self-center mt-3 h-10 px-5 rounded-full bg-white/8 border border-white/10 flex-row items-center active:opacity-70"
         style={{
+          alignSelf: "center",
+          marginTop: 16,
+          height: 45,
+          paddingHorizontal: 22,
+          borderRadius: 24,
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: "#141A22",
+          borderWidth: 1,
+          borderColor: "rgba(255,255,255,0.12)",
           opacity: busy ? 0.5 : 1,
         }}
       >
-        <Ionicons name="swap-horizontal" size={16} color="#8fb4ff" />
+        <Ionicons
+          name="swap-horizontal"
+          size={17}
+          color="#58A9FF"
+        />
 
-        <Text className="text-brandLight text-[13px] font-semibold ml-2">Replace video</Text>
+        <Text
+          style={{
+            color: "#DCEBFF",
+            fontSize: 13,
+            fontWeight: "700",
+            marginLeft: 9,
+          }}
+        >
+          Replace video
+        </Text>
       </Pressable>
+
     </View>
   );
 }

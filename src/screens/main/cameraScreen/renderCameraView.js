@@ -61,7 +61,7 @@ export function renderCameraView({
           backgroundColor: "#000",
         }}
       >
-        {/* Instagram-style top bar */}
+        {/* Top navigation bar */}
         <View
           className="flex-row items-center justify-between"
           style={{
@@ -92,7 +92,11 @@ export function renderCameraView({
             className="items-center justify-center rounded-full bg-[#191919]"
             style={{ width: 48, height: 48 }}
           >
-            <Ionicons name="settings-outline" size={22} color="#fff" />
+            <Ionicons
+              name="settings-outline"
+              size={22}
+              color="#fff"
+            />
           </AnimatedPressable>
         </View>
 
@@ -104,16 +108,17 @@ export function renderCameraView({
             minHeight: 0,
           }}
         >
-          {/* Main camera preview */}
+          {/* Main preview */}
           <View
             style={{
               flex: 1,
               minHeight: 0,
-              alignItems: "center",
-              justifyContent: "center",
+              alignItems: "stretch",
+              justifyContent: "stretch",
             }}
             onLayout={(e) => {
-              const { width: w, height: h } = e.nativeEvent.layout;
+              const { width: w, height: h } =
+                e.nativeEvent.layout;
 
               setFrameArea((cur) =>
                 Math.abs(cur.w - w) < 1 &&
@@ -123,12 +128,15 @@ export function renderCameraView({
               );
             }}
           >
+            {/* Full-size preview container */}
             <View
-              className="overflow-hidden border border-white/15 bg-neutral-950"
+              className="overflow-hidden border border-white/15 bg-black"
               style={{
+                position: "relative",
                 width: "100%",
                 height: "100%",
-                borderRadius: 24,
+                flex: 1,
+                borderRadius: 0,
               }}
             >
               {!cameraOn ? (
@@ -137,36 +145,95 @@ export function renderCameraView({
                   className="bg-neutral-950"
                 />
               ) : captured ? (
+
+                /* Captured video / photo */
                 capturedType === "video" ? (
-                  <Video
-                    source={{ uri: captured.uri }}
-                    style={StyleSheet.absoluteFill}
-                    resizeMode={ResizeMode.CONTAIN}
-                    shouldPlay
-                    isLooping
-                    isMuted={hasMusic}
-                  />
-                ) : (
-                  <View
-                    style={StyleSheet.absoluteFill}
-                    className="items-center justify-center bg-black"
-                  >
-                    <Image
+
+                  Platform.OS === "web" ? (
+
+                    /* Web full-screen video preview */
+                    React.createElement("video", {
+                      key: captured.uri,
+                      src: captured.uri,
+                      autoPlay: true,
+                      muted: !!hasMusic,
+                      loop: true,
+                      playsInline: true,
+                      controls: false,
+                      preload: "auto",
+
+                      onLoadedMetadata: (event) => {
+                        const video = event.currentTarget;
+
+                        video.play?.().catch((error) => {
+                          console.warn(
+                            "[UtaNexa] Captured video playback failed:",
+                            error
+                          );
+                        });
+                      },
+
+                      style: {
+                        position: "absolute",
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+
+                        display: "block",
+                        width: "100%",
+                        height: "100%",
+
+                        objectFit: "cover",
+                        objectPosition: "center center",
+
+                        backgroundColor: "#000",
+                        border: "none",
+                        outline: "none",
+                      },
+                    })
+
+                  ) : (
+
+                    /* Native Android / iOS video preview */
+                    <Video
                       source={{ uri: captured.uri }}
                       style={{
+                        ...StyleSheet.absoluteFillObject,
                         width: "100%",
                         height: "100%",
                       }}
-                      resizeMode="contain"
+                      resizeMode={ResizeMode.COVER}
+                      shouldPlay
+                      isLooping
+                      isMuted={!!hasMusic}
                     />
-                  </View>
+
+                  )
+                ) : (
+
+                  /* Captured image preview */
+                  <Image
+                    source={{ uri: captured.uri }}
+                    style={{
+                      ...StyleSheet.absoluteFillObject,
+                      width: "100%",
+                      height: "100%",
+                    }}
+                    resizeMode="cover"
+                  />
+
                 )
+
               ) : Platform.OS === "web" ? (
+
+                /* Live Web camera */
                 React.createElement("video", {
                   ref: attachWebVideo || webVideoRef,
                   autoPlay: true,
                   muted: true,
                   playsInline: true,
+
                   onLoadedMetadata: (event) => {
                     event.currentTarget.play?.().catch((error) => {
                       console.warn(
@@ -175,22 +242,29 @@ export function renderCameraView({
                       );
                     });
                   },
+
                   style: {
                     position: "absolute",
-                    inset: 0,
+                    top: 0,
+                    left: 0,
                     width: "100%",
                     height: "100%",
                     objectFit: "cover",
+                    objectPosition: "center",
                     filter: activeFilter.css,
                   },
                 })
+
               ) : (
+
+                /* Native Android / iOS camera */
                 <CameraView
                   key={`utanexa-camera-${facing}-${mode}`}
                   ref={cameraRef}
                   style={{
                     width: "100%",
                     height: "100%",
+                    flex: 1,
                   }}
                   facing={facing}
                   mode={mode === "video" ? "video" : "picture"}
@@ -208,17 +282,18 @@ export function renderCameraView({
                     );
                   }}
                 />
+
               )}
 
-              {/* Native filter overlay */}
+              {/* Native filters */}
               {cameraOn &&
-              Platform.OS !== "web" &&
-              activeFilter.overlay ? (
-                <View
-                  pointerEvents="none"
-                  className={`absolute top-0 right-0 bottom-0 left-0 ${activeFilter.overlay}`}
-                />
-              ) : null}
+                Platform.OS !== "web" &&
+                activeFilter.overlay && (
+                  <View
+                    pointerEvents="none"
+                    className={`absolute top-0 right-0 bottom-0 left-0 ${activeFilter.overlay}`}
+                  />
+                )}
 
               {/* Filter name */}
               {cameraOn && activeFilter.id !== "normal" && (
@@ -239,18 +314,19 @@ export function renderCameraView({
               {recording && (
                 <View className="absolute left-3 top-3 flex-row items-center gap-2 rounded-full bg-black/60 px-3 py-2">
                   <View className="h-2 w-2 rounded-full bg-[#ff4057]" />
+
                   <Text className="text-xs font-bold text-white">
                     REC
                   </Text>
                 </View>
               )}
 
-              {/* Flash, timer and Add audio */}
+              {/* Camera tools */}
               {previewTools}
             </View>
           </View>
 
-          {/* Bottom controls */}
+          {/* Bottom camera controls */}
           <View
             style={
               isLandscape
