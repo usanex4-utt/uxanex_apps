@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef, useState } from "react";
-import { View, Text, Pressable, Image, useWindowDimensions, Alert } from "react-native";
+import { View, Text, Pressable, Image, useWindowDimensions } from "react-native";
 import { Avatar } from "../ui";
 import { api } from "../../api/client";
 import { EP } from "../../api/endpoints";
@@ -289,7 +289,7 @@ const ConnectionRow = ({
         </View>
       </View>
 
-      {/* Right Side: Time, Unread Count, Archive Menu & Follow */}
+      {/* Right Side: Time, Unread Count & Follow */}
       <View className="items-end ml-2 shrink-0">
         <View className="flex-row items-center mb-2">
           {!!item.last_message_at && (
@@ -332,23 +332,6 @@ const ConnectionRow = ({
             </View>
           )}
         </View>
-
-        {!isOwnProfile && !!targetUserId && (
-          <Pressable
-            onPress={handlePress(() => Alert.alert(
-              item.is_archived ? "Unarchive conversation?" : "Archive conversation?",
-              item.is_archived ? "This conversation will return to your connection list." : "This conversation will move to Archived.",
-              [
-                { text: "Cancel", style: "cancel" },
-                { text: item.is_archived ? "Unarchive" : "Archive", onPress: () => onToggleArchive?.(item) },
-              ],
-            ))}
-            hitSlop={8}
-            className="mb-2 p-1"
-          >
-            <Text style={{ color: "#9AA7BB", fontSize: 18, fontWeight: "700" }}>⋮</Text>
-          </Pressable>
-        )}
 
         {!isOwnProfile && !!targetUserId && (
           <Pressable
