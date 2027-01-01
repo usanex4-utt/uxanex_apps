@@ -219,7 +219,7 @@ export default function PostsScreen({ navigation }) {
     ],
   );
 
-  const createPost = () => navigation.navigate("PostCreate");
+  const createPost = () => navigation.navigate("CreateCamera", { mode: "post" });
 
   return (
     <SafeAreaView

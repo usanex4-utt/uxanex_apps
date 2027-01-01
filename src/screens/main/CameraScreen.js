@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { View, Text, Animated, Pressable, Platform, useWindowDimensions } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import * as MediaLibrary from "expo-media-library";
@@ -26,6 +26,8 @@ export default function CameraScreen({
   onClose,
   onBackSwipeMove,
   onBackSwipeEnd,
+  // Set by a "+" button: { mode: "moment" | "post" | "reel" }
+  openRequest,
 }) {
   // Song chosen here goes along to Post, Moment or Reel.
   const [track, setTrack] = useState(null);
@@ -126,6 +128,21 @@ export default function CameraScreen({
     padX,
     ITEM,
   });
+
+  // Opened from a "+" button: pick its mode and turn the camera on.
+  // The mode is applied once per request, so coming back keeps the user's choice.
+  const appliedRequest = useRef(null);
+  useEffect(() => {
+    if (!isActive || !openRequest) return;
+    if (appliedRequest.current !== openRequest) {
+      appliedRequest.current = openRequest;
+      setSelectedMode(openRequest.mode);
+      setMode(openRequest.mode === "reel" ? "video" : "photo");
+      setCaptured(null);
+      setPostGalleryOpen(false);
+    }
+    setCameraOn(true);
+  }, [isActive, openRequest]);
 
   // Gallery "Next": publish the chosen photos from the Create Post screen.
   const openPostCreate = async () => {

@@ -15,7 +15,6 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 
-import CreateSheet from "../../../components/CreateSheet";
 import { Avatar } from "../../../components/ui";
 import HomeDrawer from "../../../components/home/HomeDrawer";
 import ConnectionRow from "../../../components/home/ConnectionRow";
@@ -39,7 +38,7 @@ export function renderHomeContent({
   setMenu,
   navigation,
   unreadCount,
-  setCreate,
+  onCreate,
 
   loading,
   error,
@@ -72,9 +71,6 @@ export function renderHomeContent({
   cardMinHeight,
   gridGap,
 
-  create,
-  pick,
-
   picked,
   setPicked,
   setCategory,
@@ -89,6 +85,7 @@ export function renderHomeContent({
   setFilter,
 
   cameraVisible,
+  cameraRequest,
   cameraSwipeX,
   closeCamera,
   handleCameraBackMove,
@@ -127,7 +124,7 @@ export function renderHomeContent({
               setMenu,
               navigation,
               unreadCount,
-              setCreate,
+              onCreate,
             })}
 
             {/* =====================================
@@ -409,14 +406,6 @@ export function renderHomeContent({
               gridGap,
             })}
 
-            {/* CREATE SHEET */}
-
-            <CreateSheet
-              visible={create}
-              onClose={() => setCreate(false)}
-              onPick={pick}
-            />
-
             {/* =====================================
                 LOGOUT CONFIRM
             ===================================== */}
@@ -524,6 +513,7 @@ export function renderHomeContent({
         <CameraScreen
           navigation={navigation}
           isActive={cameraVisible}
+          openRequest={cameraRequest}
           onClose={closeCamera}
           onBackSwipeMove={handleCameraBackMove}
           onBackSwipeEnd={handleCameraBackEnd}

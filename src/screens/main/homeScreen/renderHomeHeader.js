@@ -1,7 +1,7 @@
 import { View, Text, Pressable } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
-export function renderHomeHeader({ isNarrow, setMenu, navigation, unreadCount, setCreate }) {
+export function renderHomeHeader({ isNarrow, setMenu, navigation, unreadCount, onCreate }) {
   return (
     <View className={`h-16 flex-row items-center justify-between ${isNarrow ? "px-3" : "px-4"}`}>
       <Pressable
@@ -84,7 +84,7 @@ export function renderHomeHeader({ isNarrow, setMenu, navigation, unreadCount, s
 
         {/* CREATE BUTTON */}
         <Pressable
-          onPress={() => setCreate(true)}
+          onPress={onCreate}
           className="w-10 h-10 rounded-full bg-brand items-center justify-center active:opacity-80"
         >
           <Ionicons name="add" size={24} color="#fff" />

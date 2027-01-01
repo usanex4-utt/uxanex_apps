@@ -64,7 +64,7 @@ export default function HomeScreen({ navigation }) {
   const [filter, setFilter] = useState("all");
   const [menu, setMenu] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
-  const [create, setCreate] = useState(false);
+  const [cameraRequest, setCameraRequest] = useState(null);
   const [momentCreateOpen, setMomentCreateOpen] = useState(false);
   const momentSheetY = useRef(new Animated.Value(0)).current;
   const momentSheetPan = useRef(
@@ -149,6 +149,7 @@ export default function HomeScreen({ navigation }) {
     cameraVisible,
     cameraSwipeX,
     closeCamera,
+    openCamera,
     handleCameraBackMove,
     handleCameraBackEnd,
   } = useCameraVisible({
@@ -162,6 +163,16 @@ export default function HomeScreen({ navigation }) {
     hasMore,
     loadingMore,
   });
+
+  const onCreate = useCallback(() => {
+    setCameraRequest({ mode: "moment" });
+    openCamera();
+  }, [openCamera]);
+
+  // Once closed, a later swipe must behave as before (camera starts off).
+  useEffect(() => {
+    if (!cameraVisible) setCameraRequest(null);
+  }, [cameraVisible]);
 
   // ===================================================
   // FILTER
@@ -248,28 +259,8 @@ export default function HomeScreen({ navigation }) {
   );
 
   // ===================================================
-  // CREATE / CATEGORY / REFRESH
+  // CATEGORY / REFRESH
   // ===================================================
-
-  const pick = useCallback(
-    (type) => {
-      setCreate(false);
-
-      if (type === "reel") {
-        navigation.navigate("ReelUpload");
-      } else if (type === "post") {
-        navigation.navigate("MomentCreate", {
-          initialType: "image",
-          publishAs: "post",
-        });
-      } else if (type === "moment") {
-        navigation.navigate("MomentCreate", { initialType: "image" });
-      } else if (type === "edit-profile") {
-        navigation.navigate("Profile", { me: true, edit: Date.now() });
-      }
-    },
-    [navigation],
-  );
 
   const setCategory = useCallback(
     async (people, category) => {
@@ -445,7 +436,7 @@ export default function HomeScreen({ navigation }) {
     setMenu,
     navigation,
     unreadCount,
-    setCreate,
+    onCreate,
     loading,
     all,
     HeaderComponent,
@@ -469,8 +460,6 @@ export default function HomeScreen({ navigation }) {
     cardWidth,
     cardMinHeight,
     gridGap,
-    create,
-    pick,
     picked,
     setPicked,
     setCategory,
@@ -482,6 +471,7 @@ export default function HomeScreen({ navigation }) {
     filter,
     setFilter,
     cameraVisible,
+    cameraRequest,
     cameraSwipeX,
     closeCamera,
     handleCameraBackMove,

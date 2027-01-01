@@ -66,6 +66,16 @@ export function useCameraVisible({
     });
   }, [cameraSwipeProgress]);
 
+  // Home "+" button: same camera and same slide-in as the right swipe.
+  const openCamera = useCallback(() => {
+    cameraOpenRef.current = true;
+    setCameraVisible(true);
+    Animated.spring(cameraSwipeProgress, {
+      toValue: cameraWidthRef.current,
+      ...FAST_SPRING,
+    }).start();
+  }, [cameraSwipeProgress]);
+
   const handleCameraBackMove = useCallback(
     (dx) => {
       cameraSwipeProgress.setValue(Math.max(0, Math.min(cameraWidth, cameraWidth + dx)));
@@ -325,6 +335,7 @@ export function useCameraVisible({
     cameraVisible,
     cameraSwipeX,
     closeCamera,
+    openCamera,
     handleCameraBackMove,
     handleCameraBackEnd,
   };

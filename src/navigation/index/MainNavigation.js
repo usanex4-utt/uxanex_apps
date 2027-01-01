@@ -1,4 +1,5 @@
 import CameraScreen from "../../screens/main/CameraScreen";
+import CreateCameraScreen from "../../screens/main/CreateCameraScreen";
 import CameraSettingsScreen from "../../screens/main/CameraSettingsScreen";
 import NotificationsScreen from "../../screens/main/NotificationsScreen";
 import ProfileScreen from "../../screens/main/ProfileScreen";
@@ -61,6 +62,12 @@ export function MainNavigation() {
       />
       <MainStack.Screen name="ChatSettings" component={ChatSettingsScreen} />
       <MainStack.Screen name="Followers" component={FollowersScreen} />
+
+      <MainStack.Screen
+        name="CreateCamera"
+        component={CreateCameraScreen}
+        options={{ animation: "slide_from_left" }}
+      />
 
       <MainStack.Screen
         name="ReelUpload"
