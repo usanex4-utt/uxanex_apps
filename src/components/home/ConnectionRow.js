@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef, useState } from "react";
-import { View, Text, Pressable, Image, useWindowDimensions } from "react-native";
+import { View, Text, Pressable, Image, useWindowDimensions, Alert } from "react-native";
 import { Avatar } from "../ui";
 import { api } from "../../api/client";
 import { EP } from "../../api/endpoints";
@@ -289,7 +289,7 @@ const ConnectionRow = ({
         </View>
       </View>
 
-      {/* Right Side: Time, Unread Count & Follow */}
+      {/* Right Side: Time, Unread Count, Archive Menu & Follow */}
       <View className="items-end ml-2 shrink-0">
         <View className="flex-row items-center mb-2">
           {!!item.last_message_at && (
@@ -333,7 +333,7 @@ const ConnectionRow = ({
           )}
         </View>
 
-        {!isOwnProfile && !!targetUserId && (
+        {!isOwnProfile && !!targetUserId && (\n          <Pressable\n            onPress={handlePress(() => Alert.alert(\n              item.is_archived ? "Unarchive conversation?" : "Archive conversation?",\n              item.is_archived ? "This conversation will return to your connection list." : "This conversation will move to Archived.",\n              [\n                { text: "Cancel", style: "cancel" },\n                { text: item.is_archived ? "Unarchive" : "Archive", onPress: () => onToggleArchive?.(item) },\n              ],\n            ))}\n            hitSlop={8}\n            className="mb-2 p-1"\n          >\n            <Text style={{ color: "#9AA7BB", fontSize: 18, fontWeight: "700" }}>⋮</Text>\n          </Pressable>\n        )}\n\n        {!isOwnProfile && !!targetUserId && (
           <Pressable
             onPress={handlePress(handleFollowToggle)}
             disabled={followLoading}
@@ -365,5 +365,5 @@ export default memo(
     prev.user === next.user &&
     prev.navigation === next.navigation &&
     prev.isSelected === next.isSelected &&
-    prev.selectionMode === next.selectionMode,
+    prev.selectionMode === next.selectionMode &&\n    prev.onToggleArchive === next.onToggleArchive,
 );
