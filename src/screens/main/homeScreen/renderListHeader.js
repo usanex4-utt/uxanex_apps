@@ -43,12 +43,10 @@ export function renderListHeader({
               <Pressable
                 key={item.key}
                 onPress={() => {
-                  if (picked.length > 0) {
+                  if (picked.length > 0 && ["all", "family", "friend"].includes(item.key)) {
                     setCategory(picked, item.key === "all" ? null : item.key);
-                    setFilter(item.key);
-                  } else {
-                    setFilter(item.key);
                   }
+                  setFilter(item.key);
                 }}
                 className={`flex-row items-center h-10 pl-3.5 pr-3 rounded-full border active:opacity-80 ${
                   active
