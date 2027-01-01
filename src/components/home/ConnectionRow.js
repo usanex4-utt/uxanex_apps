@@ -184,20 +184,45 @@ const ConnectionRow = ({
       style={
         isSelected
           ? {
-              borderWidth: 1,
-              borderColor: "rgba(36,125,254,0.35)",
+              backgroundColor: "#202426",
             }
           : undefined
       }
     >
       {/* Avatar */}
-      <Pressable
-        onPress={handlePress(openProfile)}
-        className="active:opacity-80"
-        hitSlop={5}
-      >
-        <Avatar uri={item.profile_photo} name={fullName} size={avatarSize} />
-      </Pressable>
+      <View style={{ width: avatarSize, height: avatarSize, position: "relative" }}>
+        <Pressable
+          onPress={handlePress(openProfile)}
+          className="active:opacity-80"
+          hitSlop={5}
+        >
+          <Avatar uri={item.profile_photo} name={fullName} size={avatarSize} />
+        </Pressable>
+        {isSelected && (
+          <View
+            pointerEvents="none"
+            style={{
+              position: "absolute",
+              right: -2,
+              bottom: -2,
+              width: 25,
+              height: 25,
+              borderRadius: 13,
+              backgroundColor: "#FFFFFF",
+              borderWidth: 1.5,
+              borderColor: "#202426",
+              alignItems: "center",
+              justifyContent: "center",
+              zIndex: 5,
+              elevation: 5,
+            }}
+          >
+            <Text style={{ color: "#111111", fontSize: 17, fontWeight: "900", lineHeight: 20 }}>
+              ✓
+            </Text>
+          </View>
+        )}
+      </View>
 
       {/* User Information */}
       <View className={`flex-1 min-w-0 ${isNarrow ? "ml-2.5" : "ml-3.5"}`}>
