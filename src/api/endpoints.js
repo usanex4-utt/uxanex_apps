@@ -32,7 +32,8 @@ export const EP = {
   connectionNotificationRead: "/api/connections/notifications/read",
   connectionCategory: "/api/connections/category",
 
-  connectionCategoryRemove: (id) => `/api/connections/category/${id}`,\n  connectionArchive: (id) => `/api/connections/archive/${encodeURIComponent(String(id))}`,
+  connectionCategoryRemove: (id) => `/api/connections/category/${id}`,
+  connectionArchive: (id) => `/api/connections/archive/${encodeURIComponent(String(id))}`,
 
   follow: "/api/connections/follow",
   unfollow: "/api/connections/unfollow",
