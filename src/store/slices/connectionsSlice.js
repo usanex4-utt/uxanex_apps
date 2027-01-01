@@ -84,7 +84,7 @@ export const fetchConnections = createAsyncThunk(
   },
 );
 
-export const setConnectionCategory = createAsyncThunk(
+export const setConnectionArchived = createAsyncThunk(\n  "connections/setArchived",\n  async ({ person, archived }, { dispatch }) => {\n    const userId = person.user_id;\n    dispatch(optimisticArchived({ userId, archived }));\n    try {\n      await api(EP.connectionArchive(userId), { method: archived ? "POST" : "DELETE" });\n      return { userId, archived };\n    } catch (error) {\n      dispatch(optimisticArchived({ userId, archived: !archived }));\n      throw error;\n    }\n  },\n);\n\nexport const setConnectionCategory = createAsyncThunk(
   "connections/setCategory",
   async ({ person, category }, { dispatch }) => {
     dispatch(
@@ -196,7 +196,7 @@ const slice = createSlice({
       person.unread_count = 0;
     },
 
-    optimisticCategory(state, action) {
+    optimisticArchived(state, action) {\n      adapter.updateOne(state, {\n        id: action.payload.userId,\n        changes: { is_archived: action.payload.archived },\n      });\n    },\n\n    optimisticCategory(state, action) {
       adapter.updateOne(state, {
         id: action.payload.userId,
         changes: {
