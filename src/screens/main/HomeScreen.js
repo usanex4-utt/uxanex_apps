@@ -12,6 +12,7 @@ import ConnectionSkeleton from "../../components/home/ConnectionSkeleton";
 import {
   fetchConnections,
   setConnectionCategory,
+  setConnectionArchived,
   invalidateConnections,
 } from "../../store/slices/connectionsSlice";
 
