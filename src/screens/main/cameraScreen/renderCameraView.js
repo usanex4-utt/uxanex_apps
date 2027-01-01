@@ -25,6 +25,7 @@ export function renderCameraView({
   captured,
   capturedType,
   webVideoRef,
+  attachWebVideo,
   activeFilter,
   facing,
   cameraRef,
@@ -110,10 +111,15 @@ export function renderCameraView({
                 )
               ) : Platform.OS === "web" ? (
                 React.createElement("video", {
-                  ref: webVideoRef,
+                  ref: attachWebVideo || webVideoRef,
                   autoPlay: true,
                   muted: true,
                   playsInline: true,
+                  onLoadedMetadata: (event) => {
+                    event.currentTarget.play?.().catch((error) => {
+                      console.warn("[UtaNexa Camera] Browser preview play failed:", error);
+                    });
+                  },
                   style: {
                     position: "absolute",
                     inset: 0,
