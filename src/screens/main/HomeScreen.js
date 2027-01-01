@@ -130,8 +130,12 @@ export default function HomeScreen({ navigation }) {
     // are separate feeds; moving a card there removes it from All.
     const filtered =
       filter === "all"
-        ? connections.filter((person) => !person.category)
-        : connections.filter((person) => person.category === filter);
+        ? connections.filter((person) => !person.category && !person.is_archived && !person.archived)
+        : filter === "unread"
+          ? connections.filter((person) => (Number(person.unread_count) || 0) > 0)
+          : filter === "archived"
+            ? connections.filter((person) => !!(person.is_archived || person.archived))
+            : connections.filter((person) => person.category === filter && !person.is_archived && !person.archived);
 
     const toTimestamp = (value) => {
       if (!value) return 0;
@@ -191,9 +195,11 @@ export default function HomeScreen({ navigation }) {
 
   const countOf = useCallback(
     (key) => {
-      if (key === "all") return all.filter((person) => !person.category).length;
+      if (key === "all") return all.filter((person) => !person.category && !person.is_archived && !person.archived).length;
+      if (key === "unread") return all.filter((person) => (Number(person.unread_count) || 0) > 0).length;
+      if (key === "archived") return all.filter((person) => !!(person.is_archived || person.archived)).length;
 
-      return counts?.[key] ?? all.filter((person) => person.category === key).length;
+      return counts?.[key] ?? all.filter((person) => person.category === key && !person.is_archived && !person.archived).length;
     },
     [counts, all],
   );
@@ -256,13 +262,17 @@ export default function HomeScreen({ navigation }) {
     () => (
       <View className="items-center pt-16 px-10">
         <Text className="text-ink text-[17px] font-bold mb-1.5">
-          {filter === "all" ? "No connections yet" : "Nobody here yet"}
+          {filter === "all" ? "No connections yet" : filter === "unread" ? "No unread chats" : filter === "archived" ? "No archived chats" : "Nobody here yet"}
         </Text>
 
         <Text className="text-muted text-[13px] text-center leading-5">
           {filter === "all"
             ? "Use Search to find people and send connection requests."
-            : "Long-press a connection to move it to All, Friend, or Family."}
+            : filter === "unread"
+              ? "New messages will appear here until you read them."
+              : filter === "archived"
+                ? "Archived conversations will appear here."
+                : "Long-press a connection to move it to All, Friend, or Family."}
         </Text>
       </View>
     ),
