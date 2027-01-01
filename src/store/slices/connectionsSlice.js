@@ -198,7 +198,7 @@ const slice = createSlice({
     },
     bumpConnectionActivity(state, action) {
       const userId = String(action.payload?.userId ?? "");
-      const { lastMessageAt } = action.payload || {};
+      const { lastMessageAt, unhide = false } = action.payload || {};
 
       if (!userId) return;
 
@@ -213,12 +213,14 @@ const slice = createSlice({
         id: person.user_id,
         changes: {
           last_message_at: lastMessageAt,
-          hidden_from_home: false,
+          ...(unhide ? { hidden_from_home: false } : {}),
         },
       });
-      state.hiddenFromHomeIds = (state.hiddenFromHomeIds || []).filter(
-        (id) => String(id) !== String(person.user_id),
-      );
+      if (unhide) {
+        state.hiddenFromHomeIds = (state.hiddenFromHomeIds || []).filter(
+          (id) => String(id) !== String(person.user_id),
+        );
+      }
     },
 
     incrementUnreadCount(state, action) {
