@@ -333,7 +333,24 @@ const ConnectionRow = ({
           )}
         </View>
 
-        {!isOwnProfile && !!targetUserId && (\n          <Pressable\n            onPress={handlePress(() => Alert.alert(\n              item.is_archived ? "Unarchive conversation?" : "Archive conversation?",\n              item.is_archived ? "This conversation will return to your connection list." : "This conversation will move to Archived.",\n              [\n                { text: "Cancel", style: "cancel" },\n                { text: item.is_archived ? "Unarchive" : "Archive", onPress: () => onToggleArchive?.(item) },\n              ],\n            ))}\n            hitSlop={8}\n            className="mb-2 p-1"\n          >\n            <Text style={{ color: "#9AA7BB", fontSize: 18, fontWeight: "700" }}>⋮</Text>\n          </Pressable>\n        )}\n\n        {!isOwnProfile && !!targetUserId && (
+        {!isOwnProfile && !!targetUserId && (
+          <Pressable
+            onPress={handlePress(() => Alert.alert(
+              item.is_archived ? "Unarchive conversation?" : "Archive conversation?",
+              item.is_archived ? "This conversation will return to your connection list." : "This conversation will move to Archived.",
+              [
+                { text: "Cancel", style: "cancel" },
+                { text: item.is_archived ? "Unarchive" : "Archive", onPress: () => onToggleArchive?.(item) },
+              ],
+            ))}
+            hitSlop={8}
+            className="mb-2 p-1"
+          >
+            <Text style={{ color: "#9AA7BB", fontSize: 18, fontWeight: "700" }}>⋮</Text>
+          </Pressable>
+        )}
+
+        {!isOwnProfile && !!targetUserId && (
           <Pressable
             onPress={handlePress(handleFollowToggle)}
             disabled={followLoading}
@@ -365,5 +382,6 @@ export default memo(
     prev.user === next.user &&
     prev.navigation === next.navigation &&
     prev.isSelected === next.isSelected &&
-    prev.selectionMode === next.selectionMode &&\n    prev.onToggleArchive === next.onToggleArchive,
+    prev.selectionMode === next.selectionMode &&
+    prev.onToggleArchive === next.onToggleArchive,
 );
