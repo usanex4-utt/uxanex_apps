@@ -66,6 +66,9 @@ export const socketBindings = {
         bumpConnectionActivity({
           userId: peerId,
           lastMessageAt: message.created_at,
+          unhide:
+            Number(message.receiver_id) === Number(me) &&
+            Number(message.sender_id) !== Number(me),
         }),
       );
 
