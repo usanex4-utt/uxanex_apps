@@ -54,7 +54,9 @@ export default function SettingsScreen({ navigation }) {
 
   const handleItemPress = (item) => {
     if (item.route) {
-      navigation.navigate(item.route);
+      // Push the selected settings screen onto the current MainStack.
+      // This avoids reusing an existing route instance and keeps Settings in history.
+      navigation.push(item.route);
       return;
     }
     if (item.action === "notifications") handleEnableNotifications();
