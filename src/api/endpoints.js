@@ -123,6 +123,7 @@ export const EP = {
   postsCreate: "/api/posts",
   postsFeed: "/api/posts/feed",
   postsMine: "/api/posts/mine",
+  postsSaved: "/api/posts/me/saved",
   postsUser: (id) => `/api/posts/user/${encodeURIComponent(String(id))}`,
   postLike: (id) => `/api/posts/${id}/like`,
   postInteraction: (id, action) =>
