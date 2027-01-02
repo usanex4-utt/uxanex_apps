@@ -227,7 +227,15 @@ export function renderProfile({
             className="w-[66%] max-w-[320px] max-h-[72%] self-start mt-[58px] mr-3 bg-[#1f1f1f]/[0.97] rounded-[18px] border border-white/10 px-[13px] pt-[6px] pb-[6px]"
             onPress={() => {}}
           >
-            {[
+            {isMe ? [
+              { icon: "bookmark-outline", label: "Saved", action: () => setMenu(false) },
+              { icon: "heart-outline", label: "Like", action: () => setMenu(false) },
+              { icon: "chatbubble-outline", label: "Comment", action: () => setMenu(false) },
+              { icon: "repeat-outline", label: "Repost", action: () => setMenu(false) },
+              { icon: "pricetag-outline", label: "Tags", action: () => setMenu(false) },
+              { icon: "star-outline", label: "Reviews", action: () => setMenu(false) },
+              { icon: "time-outline", label: "Watch history", action: () => setMenu(false) },
+            ] : [
               { icon: "information-circle-outline", label: "About this profile", action: () => {
                 setMenu(false);
                 Alert.alert("About this profile", u?.username ? `@${u.username}` : (u?.name || "UtaNexa profile"));
@@ -239,16 +247,15 @@ export function renderProfile({
                 sharePro();
               }},
               { icon: "qr-code-outline", label: "QR code", action: () => setMenu(false) },
-              ...(!isMe ? [
-                { icon: "ban-outline", label: "Block", danger: true, action: () => {
-                  setMenu(false);
-                  Alert.alert("Block", "Block action will be connected to the account controls.");
-                }},
-                { icon: "flag-outline", label: "Report", danger: true, action: () => {
-                  setMenu(false);
-                  Alert.alert("Report", "Report action will be connected to the reporting flow.");
-                }},
-              ] : []),
+              { icon: "ban-outline", label: "Block", danger: true, action: () => {
+                setMenu(false);
+                Alert.alert("Block", "Block action will be connected to the account controls.");
+              }},
+              { icon: "flag-outline", label: "Report", danger: true, action: () => {
+                setMenu(false);
+                Alert.alert("Report", "Report action will be connected to the reporting flow.");
+              }},
+            ]
             ].map((item, index, items) => (
               <View key={item.label}>
                 <Pressable
