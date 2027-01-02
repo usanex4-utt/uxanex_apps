@@ -72,63 +72,10 @@ export default function CoupleHeader({
   return (
     <>
       <View
-        className="relative z-20 w-full h-[76px] flex-row items-center px-3"
-        style={{ backgroundColor: "#241522", overflow: "hidden" }}
+        className="absolute top-0 left-0 right-0 z-30 w-full h-[76px] flex-row items-center px-3"
+        style={{ backgroundColor: "transparent", overflow: "visible" }}
       >
-        {/* Soft pink, green and yellow smoke layers behind the header controls */}
-        <View
-          pointerEvents="none"
-          style={{
-            position: "absolute",
-            width: 190,
-            height: 130,
-            borderRadius: 100,
-            left: -55,
-            top: -48,
-            backgroundColor: "#ff69b4",
-            opacity: 0.42,
-          }}
-        />
-        <View
-          pointerEvents="none"
-          style={{
-            position: "absolute",
-            width: 190,
-            height: 130,
-            borderRadius: 100,
-            right: -48,
-            top: -42,
-            backgroundColor: "#ffd34f",
-            opacity: 0.38,
-          }}
-        />
-        <View
-          pointerEvents="none"
-          style={{
-            position: "absolute",
-            width: 160,
-            height: 105,
-            borderRadius: 90,
-            left: "35%",
-            top: -42,
-            backgroundColor: "#62d69a",
-            opacity: 0.25,
-          }}
-        />
-        <View
-          pointerEvents="none"
-          style={{
-            position: "absolute",
-            width: 150,
-            height: 90,
-            borderRadius: 80,
-            left: "38%",
-            bottom: -62,
-            backgroundColor: "#ff9bca",
-            opacity: 0.2,
-          }}
-        />
-
+        {/* Header floats over the chat background; no separate colour strip. */}
         <View className="mr-2">
           <HeaderButton icon="chevron-back" onPress={onBack} />
         </View>
