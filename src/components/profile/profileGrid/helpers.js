@@ -1,5 +1,5 @@
 import { View, Text } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 // expo-av, not expo-video: expo-video 1.1 posts an Android media notification per player.
 import { Video, ResizeMode } from "expo-av";
 import { absUrl } from "../../../api/client";
@@ -17,8 +17,8 @@ export const TABS = {
 
   reels: {
     label: "Reels",
-    icon: "film-outline",
-    active: "film",
+    icon: "play-box-outline",
+    active: "play-box",
     empty: "Short videos will appear here.",
   },
 
@@ -125,7 +125,11 @@ export function EmptyState({ tab, minHeight }) {
   return (
     <View style={{ minHeight }} className="w-full items-center justify-center px-8 py-8">
       <View className="h-20 w-20 items-center justify-center rounded-full border-2 border-white">
-        <Ionicons name={config.icon} size={36} color="#fff" />
+        {tab === "reels" ? (
+          <MaterialCommunityIcons name="play-box-outline" size={36} color="#fff" />
+        ) : (
+          <Ionicons name={config.icon} size={36} color="#fff" />
+        )}
       </View>
 
       <Text className="mt-4 text-2xl font-extrabold text-white">
