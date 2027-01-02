@@ -57,8 +57,23 @@ export default function PostCommentsScreen({ route, navigation }) {
     );
   };
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#101010" }} edges={["top", "left", "right"]}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.52)", justifyContent: "flex-end" }} edges={["top", "left", "right"]}>
+      <Pressable
+        onPress={() => navigation.goBack()}
+        style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0 }}
+        accessibilityLabel="Close comments"
+      />
+      <KeyboardAvoidingView
+        style={{
+          height: "82%",
+          backgroundColor: "#101010",
+          borderTopLeftRadius: 22,
+          borderTopRightRadius: 22,
+          overflow: "hidden",
+        }}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
+        <View style={{ alignSelf: "center", width: 38, height: 4, borderRadius: 2, backgroundColor: "#555555", marginTop: 9, marginBottom: 2 }} />
         <View style={{ height: 54, flexDirection: "row", alignItems: "center", justifyContent: "center", borderBottomWidth: 1, borderBottomColor: "#292929" }}>
           <Pressable onPress={() => navigation.goBack()} hitSlop={12} style={{ position: "absolute", left: 16, padding: 5 }}><Ionicons name="arrow-back" size={23} color="#FFFFFF" /></Pressable>
           <Text style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "700" }}>Comments</Text>
