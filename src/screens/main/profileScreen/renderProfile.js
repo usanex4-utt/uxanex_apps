@@ -229,7 +229,7 @@ export function renderProfile({
           >
             {(isMe ? [
               { icon: "bookmark-outline", label: "Saved", action: () => { setMenu(false); navigation.navigate("Saved"); } },
-              { icon: "heart-outline", label: "Like", action: () => setMenu(false) },
+              { icon: "heart-outline", label: "Like", action: () => { setMenu(false); navigation.navigate("Liked"); } },
               { icon: "chatbubble-outline", label: "Comment", action: () => setMenu(false) },
               { icon: "repeat-outline", label: "Repost", action: () => setMenu(false) },
               { icon: "pricetag-outline", label: "Tags", action: () => setMenu(false) },
