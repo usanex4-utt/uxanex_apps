@@ -7,8 +7,8 @@ import { api } from "./client";
 // CONFIGURATION
 // =========================================================
 
-const FEED_BASE_URL = (FEED_URL || "").replace(/\\/+$/, "");
-const API_BASE = (API_BASE_URL || "").replace(/\\/+$/, "");
+const FEED_BASE_URL = (FEED_URL || "").replace(/\/+$/, "");
+const API_BASE = (API_BASE_URL || "").replace(/\/+$/, "");
 
 const isConfigured = Boolean(FEED_BASE_URL);
 
