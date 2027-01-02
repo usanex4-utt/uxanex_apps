@@ -158,7 +158,9 @@ export default function SettingsScreen({ navigation }) {
                   onPress={
                     item.route === "ChatSettings"
                       ? () => navigation.navigate("ChatSettings")
-                      : item.label === "Notifications"
+                      : item.label === "Account settings"
+                        ? () => navigation.navigate("AccountSettings")
+                        : item.label === "Notifications"
                         ? handleEnableNotifications
                         : undefined
                   }
