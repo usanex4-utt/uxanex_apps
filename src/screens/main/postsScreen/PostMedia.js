@@ -47,7 +47,7 @@ export function PostMedia({ media, overlay }) {
 
   return (
     <View
-      className="self-center rounded-[22px] overflow-hidden bg-[#111827]"
+      className="self-center overflow-hidden bg-[#111827]"
       style={{ width, height }}
     >
       {media.length ? (
