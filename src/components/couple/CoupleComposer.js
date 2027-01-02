@@ -25,7 +25,7 @@ export default function CoupleComposer({
 }) {
   return (
     <View
-      className="px-3 pt-2.5 pb-3 overflow-hidden"
+      className="px-3 pt-1.5 pb-2 overflow-hidden"
       style={{
         backgroundColor: "transparent",
         borderTopWidth: 0,
@@ -35,18 +35,18 @@ export default function CoupleComposer({
         <View className="flex-row items-center gap-2">
           <Pressable
             onPress={() => onStopRec(false)}
-            className="w-11 h-11 rounded-full bg-black/70 items-center justify-center active:opacity-70"
+            className="w-10 h-10 rounded-full bg-black/70 items-center justify-center active:opacity-70"
           >
             <Ionicons name="trash-outline" size={20} color="#ffffff" />
           </Pressable>
-          <View className="flex-1 h-12 rounded-[24px] bg-[#151B25]/55 border border-white/10 flex-row items-center px-4">
+          <View className="flex-1 h-10 rounded-[21px] bg-[#151B25]/85 border border-white/20 flex-row items-center px-4">
             <View className="w-2.5 h-2.5 rounded-full bg-red-500 mr-3" />
             <Text className="text-[#F2F4F8] text-[15px] font-medium">{mmss(recMs)}</Text>
             <Text className="text-[#A5ADBA] text-[12px] ml-3">Recording…</Text>
           </View>
           <Pressable
             onPress={() => onStopRec(true)}
-            className="w-12 h-12 rounded-2xl items-center justify-center active:opacity-80"
+            className="w-10 h-10 rounded-xl items-center justify-center active:opacity-80"
             style={{ backgroundColor: accent }}
           >
             <Ionicons name="arrow-up" size={22} color="#fff" />
@@ -54,11 +54,11 @@ export default function CoupleComposer({
         </View>
       ) : (
         <View className="flex-row items-center gap-2">
-          <View className="flex-1 flex-row items-center rounded-[24px] bg-[#151B25]/55 border border-white/10 pl-2 pr-1 min-h-[48px]">
+          <View className="flex-1 flex-row items-center rounded-[22px] bg-[#151B25]/85 border border-white/20 pl-2 pr-1 min-h-[44px]">
             <Pressable
               onPress={onToggleEmoji}
               hitSlop={6}
-              className="w-9 h-9 items-center justify-center active:opacity-70"
+              className="w-8 h-8 items-center justify-center active:opacity-70"
             >
               <Ionicons
                 name={emojiOpen ? "keypad-outline" : "happy-outline"}
@@ -73,7 +73,7 @@ export default function CoupleComposer({
               maxLength={4000}
               placeholder="Message…"
               placeholderTextColor="#8792A2"
-              className="flex-1 max-h-[120px] px-2 py-3 text-[#F2F4F8] text-[15px]"
+              className="flex-1 max-h-[100px] px-2 py-2 text-[#FFFFFF] text-[15px]"
             />
             <Pressable
               onPress={onCamera}
@@ -105,7 +105,7 @@ export default function CoupleComposer({
           <Pressable
             onPress={onSend}
             disabled={!canSend}
-            className="w-12 h-12 rounded-2xl items-center justify-center"
+            className="w-10 h-10 rounded-xl items-center justify-center"
             style={{ backgroundColor: canSend ? accent : `${accent}55` }}
           >
             {uploading ? (
