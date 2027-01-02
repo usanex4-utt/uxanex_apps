@@ -7,8 +7,8 @@ import { api } from "./client";
 // CONFIGURATION
 // =========================================================
 
-const FEED_BASE_URL = (FEED_URL || "").replace(/\/+$/, "");
-const API_BASE = (API_BASE_URL || "").replace(/\/+$/, "");
+const FEED_BASE_URL = (FEED_URL || "").replace(/\\/+$/, "");
+const API_BASE = (API_BASE_URL || "").replace(/\\/+$/, "");
 
 const isConfigured = Boolean(FEED_BASE_URL);
 
@@ -123,8 +123,9 @@ export const feedApi = {
       return fastapi("/api/reels/me/list");
     }
 
-    // Other user's profile.
-    return fastapi(`/api/reels/user/${userId}/reposts`);
+    // Other user's profile: load their published, public reels.
+    // Do not call the repost endpoint here; reposts have a separate tab.
+    return fastapi(`/api/reels/user/${userId}/list`);
   },
 
   // -------------------------------------------------------
@@ -171,8 +172,6 @@ export const feedApi = {
     return fastapi(`/api/reels/user/${userId}/reposts`);
   },
 };
-
-// src/api/feedClient.js — existing ke saath
 
 // =========================================================
 // DEFAULT EXPORT
