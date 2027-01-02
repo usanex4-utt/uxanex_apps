@@ -227,7 +227,7 @@ export function renderProfile({
             className="w-[66%] max-w-[320px] max-h-[72%] self-start mt-[58px] mr-3 bg-[#1f1f1f]/[0.97] rounded-[18px] border border-white/10 px-[13px] pt-[6px] pb-[6px]"
             onPress={() => {}}
           >
-            {isMe ? [
+            {(isMe ? [
               { icon: "bookmark-outline", label: "Saved", action: () => setMenu(false) },
               { icon: "heart-outline", label: "Like", action: () => setMenu(false) },
               { icon: "chatbubble-outline", label: "Comment", action: () => setMenu(false) },
@@ -255,7 +255,7 @@ export function renderProfile({
                 setMenu(false);
                 Alert.alert("Report", "Report action will be connected to the reporting flow.");
               }},
-            ].map((item, index, items) => (
+            ]).map((item, index, items) => (
               <View key={item.label}>
                 <Pressable
                   onPress={item.action}
