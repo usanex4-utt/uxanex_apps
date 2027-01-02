@@ -122,9 +122,8 @@ export default function SavedScreen({ navigation }) {
                     )}
                     {tab === "reels" && (
                       <>
-                        <View className="absolute bottom-2 left-2 flex-row items-center rounded-md bg-black/65 px-2 py-1">
-                          <Ionicons name="eye-outline" size={13} color="#fff" />
-                          <Text className="text-white text-[11px] font-semibold ml-1">
+                        <View className="absolute bottom-2 left-2 rounded-md bg-black/65 px-2 py-1">
+                          <Text className="text-white text-[11px] font-semibold">
                             {Number(item.views_count ?? item.view_count ?? item.views ?? 0).toLocaleString()}
                           </Text>
                         </View>
