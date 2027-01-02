@@ -14,6 +14,7 @@ export const EP = {
   // SEARCH
   // =====================================================
   searchPeople: "/api/search/people",
+  discoverPeople: "/api/search/discover",
 
   // =====================================================
   // CONNECTIONS
