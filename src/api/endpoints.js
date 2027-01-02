@@ -65,6 +65,7 @@ export const EP = {
   reelsFeedReposts: "/api/reels/feed/reposts",
   reelsMine: "/api/reels/me/list",
   reelsSaved: "/api/reels/me/saved",
+  reelsLiked: "/api/reels/me/liked",
 
   reelsOfUser: (id) => `/api/reels/user/${id}/list`,
 
@@ -124,6 +125,7 @@ export const EP = {
   postsFeed: "/api/posts/feed",
   postsMine: "/api/posts/mine",
   postsSaved: "/api/posts/me/saved",
+  postsLiked: "/api/posts/me/liked",
   postsUser: (id) => `/api/posts/user/${encodeURIComponent(String(id))}`,
   postLike: (id) => `/api/posts/${id}/like`,
   postInteraction: (id, action) =>
