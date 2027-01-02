@@ -39,7 +39,16 @@ export default function TwoFactorSettingsScreen({ navigation }) {
 
   useEffect(() => { loadStatus(); }, [loadStatus]);
 
-  const generateTestOtp = async () => {\n    setBusy(true); setError(""); setTestOtp("");\n    try {\n      const data = await api(EP.twoFactorTestOtp, { method: "POST", body: { channel: testChannel, identifier: testIdentifier.trim() } });\n      setTestOtp(data.development_otp || "");\n    } catch (e) { setError(e?.message || "Could not generate testing OTP. Check development mode."); }\n    finally { setBusy(false); }\n  };\n\n  const startSetup = async () => {
+  const generateTestOtp = async () => {
+    setBusy(true); setError(""); setTestOtp("");
+    try {
+      const data = await api(EP.twoFactorTestOtp, { method: "POST", body: { channel: testChannel, identifier: testIdentifier.trim() } });
+      setTestOtp(data.development_otp || "");
+    } catch (e) { setError(e?.message || "Could not generate testing OTP. Check development mode."); }
+    finally { setBusy(false); }
+  };
+
+  const startSetup = async () => {
     setBusy(true); setError("");
     try {
       const data = await api(EP.twoFactorSetup, { method: "POST" });
@@ -119,7 +128,9 @@ export default function TwoFactorSettingsScreen({ navigation }) {
           <View className="mt-3"><ActionButton title={busy ? "Please wait..." : "Generate Testing OTP"} onPress={generateTestOtp} disabled={busy || !testIdentifier.trim()} /></View>
           {testOtp ? <View className="mt-3 rounded-xl bg-[#101010] p-4"><Text className="text-[#A0A0A0] text-xs">YOUR TEST OTP</Text><Text selectable className="text-white text-3xl font-bold tracking-[8px] mt-2">{testOtp}</Text><Text className="text-[#A0A0A0] text-xs mt-2">Expires in 10 minutes</Text></View> : null}
         </View>
-        ) : null}\n\n        {setup ? (
+        ) : null}
+
+        {setup ? (
           <View className="rounded-2xl p-4 bg-[#1B1B1B] mt-4 items-center">
             <Text className="text-white text-base font-bold">Scan this QR code</Text>
             {setup.qr_code ? <Image source={{ uri: setup.qr_code }} resizeMode="contain" style={{ width: 190, height: 190, marginTop: 15, backgroundColor: "#FFFFFF", borderRadius: 10 }} /> : null}
