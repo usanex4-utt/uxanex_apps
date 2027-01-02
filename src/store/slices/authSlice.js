@@ -43,14 +43,34 @@ export const signInThunk = createAsyncThunk(
         body: { identifier, password },
       });
 
+      if (data?.requires_2fa && data?.challenge_token) {
+        return { requires_2fa: true, challenge_token: data.challenge_token, message: data.message };
+      }
+
       if (!data?.user) {
         return rejectWithValue(data?.message || "Login response did not include a user.");
       }
 
       // api() automatically saves the session_token returned by the backend.
-      return data.user;
+      return { user: data.user };
     } catch (error) {
       return rejectWithValue(error?.message || "Login failed. Please try again.");
+    }
+  },
+);
+
+export const completeTwoFactorLoginThunk = createAsyncThunk(
+  "auth/completeTwoFactorLogin",
+  async ({ challengeToken, code }, { rejectWithValue }) => {
+    try {
+      const data = await api(EP.twoFactorLoginVerify, {
+        method: "POST",
+        body: { challenge_token: challengeToken, code },
+      });
+      if (!data?.user) return rejectWithValue(data?.message || "Verification failed.");
+      return data.user;
+    } catch (error) {
+      return rejectWithValue(error?.message || "Verification failed. Please try again.");
     }
   },
 );
@@ -169,7 +189,13 @@ const slice = createSlice({
 
     builder.addCase(signInThunk.fulfilled, (state, action) => {
       state.status = "idle";
-      state.user = action.payload;
+      if (action.payload?.requires_2fa) {
+        state.user = null;
+        state.justLoggedIn = false;
+        state.error = null;
+        return;
+      }
+      state.user = action.payload?.user || null;
       state.justLoggedIn = true;
       state.bootError = false;
       state.booting = false;
