@@ -58,6 +58,22 @@ export default function LoginScreen({ navigation }) {
     }
   };
 
+  const verifyTwoFactor = async () => {
+    if (!challengeToken || !twoFactorCode.trim()) {
+      setMsg("Enter your authenticator or backup code.");
+      return;
+    }
+    setLoading(true);
+    setMsg("");
+    try {
+      await completeTwoFactorLogin(challengeToken, twoFactorCode.trim());
+    } catch (error) {
+      setMsg(error?.message || "Verification failed. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   // =====================================================
   // UI
   // =====================================================
@@ -154,7 +170,25 @@ export default function LoginScreen({ navigation }) {
 
               {/* LOGIN BUTTON */}
 
-              <PrimaryButton title="Login" onPress={submit} loading={loading} />
+              {!challengeToken ? (
+                <PrimaryButton title="Login" onPress={submit} loading={loading} />
+              ) : (
+                <View className="gap-3">
+                  <Field
+                    label="Authenticator / Backup Code"
+                    icon="shield-checkmark-outline"
+                    placeholder="6-digit code or backup code"
+                    value={twoFactorCode}
+                    onChangeText={setTwoFactorCode}
+                    autoCapitalize="characters"
+                    autoCorrect={false}
+                  />
+                  <PrimaryButton title="Verify and Login" onPress={verifyTwoFactor} loading={loading} />
+                  <Pressable onPress={() => { setChallengeToken(""); setTwoFactorCode(""); setMsg(""); }}>
+                    <Text className="text-center text-brandLight text-xs font-semibold">Back to login</Text>
+                  </Pressable>
+                </View>
+              )}
             </View>
 
             {/* DIVIDER */}
