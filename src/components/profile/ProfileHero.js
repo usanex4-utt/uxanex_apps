@@ -334,6 +334,13 @@ export const ProfileHero = ({
             <Ionicons name="stats-chart-outline" size={16} color="#fff" />
             <Text className="text-white text-[10px] font-bold ml-1.5">Analysis</Text>
           </Pressable>
+          <Pressable
+            onPress={onDiscoverPeople}
+            accessibilityLabel="Discover People"
+            className="w-11 h-11 rounded-[15px] bg-[#191C24] border border-[#414651] items-center justify-center active:opacity-75"
+          >
+            <Ionicons name="person-add-outline" size={19} color="#fff" />
+          </Pressable>
         </View>
       ) : (
         <View className="flex-row gap-2.5 mt-3 w-full">
