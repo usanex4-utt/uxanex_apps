@@ -51,13 +51,17 @@ export const ReelCommentsSheet = ({
     <SheetShell
       visible={visible}
       onClose={onClose}
-      panelClassName="h-full w-full max-w-none self-center rounded-none border-0 bg-[#101010]"
+      panelClassName="h-[82%] w-full max-w-none self-center rounded-t-[22px] border-0 bg-[#101010]"
     >
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         className="flex-1"
       >
-        {/* Full-screen Instagram-style comments header */}
+        <View className="items-center pt-2.5 pb-1">
+          <View className="w-10 h-1 rounded-full bg-white/25" />
+        </View>
+
+        {/* Bottom-sheet comments header */}
         <View className="h-14 flex-row items-center justify-center border-b border-white/10">
           <Text className="text-white font-bold text-[16px] sm:text-[17px]">Comments</Text>
 
