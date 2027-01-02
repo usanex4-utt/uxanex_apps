@@ -17,13 +17,15 @@ import { Brand, Field, Banner, PrimaryButton } from "../../components/ui";
 import Logo from "../../../assets/logo.jpeg";
 
 export default function LoginScreen({ navigation }) {
-  const { signIn } = useAuth();
+  const { signIn, completeTwoFactorLogin } = useAuth();
 
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [remember, setRemember] = useState(false);
   const [msg, setMsg] = useState("");
   const [loading, setLoading] = useState(false);
+  const [challengeToken, setChallengeToken] = useState("");
+  const [twoFactorCode, setTwoFactorCode] = useState("");
 
   // =====================================================
   // LOGIN SUBMIT
@@ -44,7 +46,11 @@ export default function LoginScreen({ navigation }) {
     setMsg("");
 
     try {
-      await signIn(identifier.trim(), password, remember);
+      const result = await signIn(identifier.trim(), password, remember);
+      if (result?.requires_2fa) {
+        setChallengeToken(result.challenge_token);
+        setMsg("Two-step verification is enabled. Enter your authenticator code or backup code.");
+      }
     } catch (e) {
       setMsg(e?.message || "Login failed. Please try again.");
     } finally {
