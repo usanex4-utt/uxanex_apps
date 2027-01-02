@@ -74,7 +74,7 @@ export default function LikedScreen({ navigation }) {
               return (
                 <Pressable key={String(item.id ?? index)} onPress={() => openItem(item)} className="w-1/3 p-[1px]">
                   <View className="aspect-[0.78] bg-[#171a20] items-center justify-center">
-                    {uri ? <Image source={{ uri }} className="w-full h-full" resizeMode="cover" /> : <Ionicons name={tab === "reels" ? "play-square-outline" : "image-outline"} size={32} color="#7f8793" />}
+                    {uri ? <Image source={{ uri }} className="w-full h-full" resizeMode="cover" /> : null}
                     {tab === "reels" && <View className="absolute bottom-2 right-2"><Ionicons name="play" size={17} color="#fff" /></View>}
                   </View>
                 </Pressable>
