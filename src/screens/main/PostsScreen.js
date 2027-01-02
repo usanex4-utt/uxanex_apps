@@ -125,17 +125,41 @@ export default function PostsScreen({ navigation }) {
       if (!id || interactionBusy) return;
       const field = action === "save" ? "is_saved" : "is_reposted";
       const previous = Boolean(post?.[field]);
+      const countField = action === "save" ? "save_count" : "repost_count";
+      const previousCount = Number(
+        action === "save"
+          ? post?.save_count ?? post?.saved_count ?? 0
+          : post?.repost_count ?? 0,
+      );
       setInteractionBusy(`${action}-${id}`);
-      if (action !== "share") updatePost(id, () => ({ [field]: !previous }));
+      if (action !== "share") {
+        updatePost(id, () => ({
+          [field]: !previous,
+          [countField]: Math.max(0, previousCount + (previous ? -1 : 1)),
+          ...(action === "save" ? { saved_count: Math.max(0, previousCount + (previous ? -1 : 1)) } : {}),
+        }));
+      }
       try {
         const result = await api(EP.postInteraction(id, action), { method: "POST" });
         if (action !== "share") {
-          updatePost(id, () => ({ [field]: Boolean(result?.active) }));
+          const active = Boolean(result?.active);
+          const count = Math.max(0, previousCount + (active === previous ? 0 : active ? 1 : -1));
+          updatePost(id, () => ({
+            [field]: active,
+            [countField]: result?.[countField] ?? count,
+            ...(action === "save" ? { saved_count: result?.save_count ?? count } : {}),
+          }));
         } else if (result?.created) {
           updatePost(id, (item) => ({ share_count: Number(item?.share_count ?? 0) + 1 }));
         }
       } catch (err) {
-        if (action !== "share") updatePost(id, () => ({ [field]: previous }));
+        if (action !== "share") {
+          updatePost(id, () => ({
+            [field]: previous,
+            [countField]: previousCount,
+            ...(action === "save" ? { saved_count: previousCount } : {}),
+          }));
+        }
         Alert.alert("Post action failed", err?.message || "Please try again.");
       } finally {
         setInteractionBusy(null);
