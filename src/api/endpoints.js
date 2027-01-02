@@ -11,6 +11,7 @@ export const EP = {
   twoFactorDisable: "/api/auth/two-factor/disable",
   twoFactorBackupCodes: "/api/auth/two-factor/backup-codes",
   twoFactorLoginVerify: "/api/auth/two-factor/login/verify",
+  twoFactorTestOtp: "/api/auth/two-factor/test-otp",
   registerSendOtp: "/api/auth/register/send-otp",
   registerVerify: "/api/auth/register/verify",
   forgotSendOtp: "/api/auth/forgot-password/send-otp",
