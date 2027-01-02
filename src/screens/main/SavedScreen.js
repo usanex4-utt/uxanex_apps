@@ -63,8 +63,8 @@ export default function SavedScreen({ navigation }) {
           <Ionicons name="arrow-back" size={25} color="#fff" />
         </Pressable>
         <Text className="flex-1 text-center text-white text-[18px] font-bold">Saved</Text>
-        <Pressable onPress={load} className="w-10 h-10 items-end justify-center">
-          <Ionicons name="refresh" size={21} color="#fff" />
+        <Pressable onPress={() => navigation.navigate("CreatePost")} className="w-10 h-10 items-end justify-center">
+          <Ionicons name="add" size={28} color="#fff" />
         </Pressable>
       </View>
 
