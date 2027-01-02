@@ -24,6 +24,9 @@ export default function TwoFactorSettingsScreen({ navigation }) {
   const [backupCodes, setBackupCodes] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [testChannel, setTestChannel] = useState("email");
+  const [testIdentifier, setTestIdentifier] = useState("");
+  const [testOtp, setTestOtp] = useState("");
 
   const loadStatus = useCallback(async () => {
     try {
@@ -36,7 +39,7 @@ export default function TwoFactorSettingsScreen({ navigation }) {
 
   useEffect(() => { loadStatus(); }, [loadStatus]);
 
-  const startSetup = async () => {
+  const generateTestOtp = async () => {\n    setBusy(true); setError(""); setTestOtp("");\n    try {\n      const data = await api(EP.twoFactorTestOtp, { method: "POST", body: { channel: testChannel, identifier: testIdentifier.trim() } });\n      setTestOtp(data.development_otp || "");\n    } catch (e) { setError(e?.message || "Could not generate testing OTP. Check development mode."); }\n    finally { setBusy(false); }\n  };\n\n  const startSetup = async () => {
     setBusy(true); setError("");
     try {
       const data = await api(EP.twoFactorSetup, { method: "POST" });
@@ -104,7 +107,7 @@ export default function TwoFactorSettingsScreen({ navigation }) {
           ) : null}
         </View>
 
-        {setup ? (
+        <View className="rounded-2xl p-4 bg-[#1B1B1B] mt-4">\n          <Text className="text-white font-bold text-base">Email / Mobile OTP (Testing)</Text>\n          <Text className="text-[#A0A0A0] text-xs leading-5 mt-2">Development testing only. The generated OTP appears here on this same page; no email or SMS is sent.</Text>\n          <View className="flex-row mt-3 rounded-xl bg-[#101010] p-1">\n            <Pressable onPress={() => { setTestChannel("email"); setTestOtp(""); }} className={`flex-1 py-3 rounded-lg ${testChannel === "email" ? "bg-white" : ""}`}><Text className={`text-center text-sm font-bold ${testChannel === "email" ? "text-black" : "text-[#A0A0A0]"}`}>Email OTP</Text></Pressable>\n            <Pressable onPress={() => { setTestChannel("mobile"); setTestOtp(""); }} className={`flex-1 py-3 rounded-lg ${testChannel === "mobile" ? "bg-white" : ""}`}><Text className={`text-center text-sm font-bold ${testChannel === "mobile" ? "text-black" : "text-[#A0A0A0]"}`}>Mobile OTP</Text></Pressable>\n          </View>\n          <TextInput value={testIdentifier} onChangeText={setTestIdentifier} autoCapitalize="none" keyboardType={testChannel === "email" ? "email-address" : "phone-pad"} placeholder={testChannel === "email" ? "Enter test email address" : "Enter test mobile number"} placeholderTextColor="#777777" className="mt-3 rounded-xl bg-[#101010] text-white px-4 py-3" />\n          <View className="mt-3"><ActionButton title={busy ? "Please wait..." : "Generate Testing OTP"} onPress={generateTestOtp} disabled={busy || !testIdentifier.trim()} /></View>\n          {testOtp ? <View className="mt-3 rounded-xl bg-[#101010] p-4"><Text className="text-[#A0A0A0] text-xs">YOUR TEST OTP</Text><Text selectable className="text-white text-3xl font-bold tracking-[8px] mt-2">{testOtp}</Text><Text className="text-[#A0A0A0] text-xs mt-2">Expires in 10 minutes</Text></View> : null}\n        </View>\n\n        {setup ? (
           <View className="rounded-2xl p-4 bg-[#1B1B1B] mt-4 items-center">
             <Text className="text-white text-base font-bold">Scan this QR code</Text>
             {setup.qr_code ? <Image source={{ uri: setup.qr_code }} resizeMode="contain" style={{ width: 190, height: 190, marginTop: 15, backgroundColor: "#FFFFFF", borderRadius: 10 }} /> : null}
