@@ -31,7 +31,7 @@ export const Stat = ({ n, l, last, onPress }) => (
   <Pressable onPress={onPress} className="flex-1 items-center py-2 active:opacity-60">
     <Text className="text-white text-[19px] font-extrabold tracking-tight">{fmt(n)}</Text>
 
-    <Text className="text-[#71809a] text-[11px] mt-0.5">{l}</Text>
+    <Text className="text-white text-[11px] mt-0.5">{l}</Text>
   </Pressable>
 );
 
