@@ -10,7 +10,7 @@ import {
   useWindowDimensions,
 } from "react-native";
 
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 
 import {
   DEFAULT_TABS,
@@ -212,11 +212,19 @@ export default function ProfileGrid({
               accessibilityState={{ selected }}
               className="h-12 flex-1 flex-row items-center justify-center active:opacity-60"
             >
-              <Ionicons
-                name={selected ? config.active : config.icon}
-                size={24}
-                color={selected ? "#fff" : "#737373"}
-              />
+              {t === "reels" ? (
+                <MaterialCommunityIcons
+                  name={selected ? "play-box" : "play-box-outline"}
+                  size={24}
+                  color={selected ? "#fff" : "#737373"}
+                />
+              ) : (
+                <Ionicons
+                  name={selected ? config.active : config.icon}
+                  size={24}
+                  color={selected ? "#fff" : "#737373"}
+                />
+              )}
 
               {width >= 600 && (
                 <Text
