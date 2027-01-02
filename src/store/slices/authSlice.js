@@ -75,22 +75,6 @@ export const completeTwoFactorLoginThunk = createAsyncThunk(
   },
 );
 
-export const completeTwoFactorLoginThunk = createAsyncThunk(
-  "auth/completeTwoFactorLogin",
-  async ({ challengeToken, code }, { rejectWithValue }) => {
-    try {
-      const data = await api(EP.twoFactorLoginVerify, {
-        method: "POST",
-        body: { challenge_token: challengeToken, code },
-      });
-      if (!data?.user) return rejectWithValue(data?.message || "Verification failed.");
-      return data.user;
-    } catch (error) {
-      return rejectWithValue(error?.message || "Verification failed. Please try again.");
-    }
-  },
-);
-
 export const signOutThunk = createAsyncThunk("auth/signOut", async (_, { getState }) => {
   const userId = getState().auth?.user?.user_id;
 
