@@ -121,9 +121,17 @@ export default function SavedScreen({ navigation }) {
                       <Ionicons name={tab === "reels" ? "play-square-outline" : "image-outline"} size={32} color="#7f8793" />
                     )}
                     {tab === "reels" && (
-                      <View className="absolute bottom-2 right-2">
-                        <Ionicons name="play" size={17} color="#fff" />
-                      </View>
+                      <>
+                        <View className="absolute bottom-2 left-2 flex-row items-center rounded-md bg-black/65 px-2 py-1">
+                          <Ionicons name="eye-outline" size={13} color="#fff" />
+                          <Text className="text-white text-[11px] font-semibold ml-1">
+                            {Number(item.views_count ?? item.view_count ?? item.views ?? 0).toLocaleString()}
+                          </Text>
+                        </View>
+                        <View className="absolute bottom-2 right-2">
+                          <Ionicons name="play" size={17} color="#fff" />
+                        </View>
+                      </>
                     )}
                   </View>
                 </Pressable>
