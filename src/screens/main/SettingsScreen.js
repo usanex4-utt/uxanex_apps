@@ -54,7 +54,7 @@ export default function SettingsScreen({ navigation }) {
 
   const handleItemPress = (item) => {
     if (item.route) {
-      navigation.push(item.route);
+      navigation.navigate(item.route);
       return;
     }
     if (item.action === "notifications") handleEnableNotifications();
