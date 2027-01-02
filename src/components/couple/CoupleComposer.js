@@ -27,9 +27,9 @@ export default function CoupleComposer({
     <View
       className="px-3 pt-2.5 pb-3 overflow-hidden"
       style={{
-        backgroundColor: "#090D13",
+        backgroundColor: "rgba(9,13,19,0.24)",
         borderTopWidth: 1,
-        borderTopColor: "rgba(255,255,255,0.09)",
+        borderTopColor: "rgba(255,255,255,0.02)",
       }}
     >
       {recording ? (
@@ -40,7 +40,7 @@ export default function CoupleComposer({
           >
             <Ionicons name="trash-outline" size={20} color="#ffffff" />
           </Pressable>
-          <View className="flex-1 h-12 rounded-[24px] bg-[#151B25] border border-white/10 flex-row items-center px-4">
+          <View className="flex-1 h-12 rounded-[24px] bg-[#151B25]/55 border border-white/10 flex-row items-center px-4">
             <View className="w-2.5 h-2.5 rounded-full bg-red-500 mr-3" />
             <Text className="text-[#F2F4F8] text-[15px] font-medium">{mmss(recMs)}</Text>
             <Text className="text-[#A5ADBA] text-[12px] ml-3">Recording…</Text>
@@ -55,7 +55,7 @@ export default function CoupleComposer({
         </View>
       ) : (
         <View className="flex-row items-center gap-2">
-          <View className="flex-1 flex-row items-center rounded-[24px] bg-[#151B25] border border-white/10 pl-2 pr-1 min-h-[48px]">
+          <View className="flex-1 flex-row items-center rounded-[24px] bg-[#151B25]/55 border border-white/10 pl-2 pr-1 min-h-[48px]">
             <Pressable
               onPress={onToggleEmoji}
               hitSlop={6}
