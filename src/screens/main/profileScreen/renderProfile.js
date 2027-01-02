@@ -222,45 +222,47 @@ export function renderProfile({
 
       {/* Profile options popup */}
       <Modal visible={menu} transparent animationType="fade" onRequestClose={() => setMenu(false)}>
-        <Pressable className="flex-1 bg-black/65 justify-end" onPress={() => setMenu(false)}>
+        <Pressable className="flex-1 bg-black/65 items-center justify-center px-5" onPress={() => setMenu(false)}>
           <Pressable
-            className="bg-[#1a1a1a] rounded-t-[26px] px-4 pt-4 pb-8 border-t border-white/10"
+            className="w-full max-w-[420px] bg-[#1f1f1f] rounded-[30px] border border-[#383838] px-5 py-2"
             onPress={() => {}}
           >
-            <View className="w-10 h-1 rounded-full bg-white/25 self-center mb-4" />
-            <View className="flex-row items-center justify-between mb-3">
-              <Text className="text-white text-lg font-extrabold">Profile options</Text>
-              <Pressable
-                onPress={() => setMenu(false)}
-                className="w-9 h-9 rounded-full bg-white/10 items-center justify-center"
-              >
-                <Ionicons name="close" size={20} color="#fff" />
-              </Pressable>
-            </View>
-            <MenuItem icon="information-circle-outline" label="About this profile" onPress={() => {
-              setMenu(false);
-              Alert.alert("About this profile", u?.username ? `@${u.username}` : (u?.name || "UtaNexa profile"));
-            }} />
-            <MenuItem icon="eye-off-outline" label="Hide your story" onPress={() => setMenu(false)} />
-            <MenuItem icon="copy-outline" label="Copy profile URL" onPress={() => setMenu(false)} />
-            <MenuItem icon="share-social-outline" label="Share this profile" onPress={() => {
-              setMenu(false);
-              sharePro();
-            }} />
-            <MenuItem icon="qr-code-outline" label="QR code" onPress={() => setMenu(false)} />
-            {!isMe && (
-              <>
-                <View className="h-px bg-white/10 mx-2 my-2" />
-                <MenuItem icon="ban-outline" label="Block" danger onPress={() => {
+            {[
+              { icon: "information-circle-outline", label: "About this profile", action: () => {
+                setMenu(false);
+                Alert.alert("About this profile", u?.username ? `@${u.username}` : (u?.name || "UtaNexa profile"));
+              }},
+              { icon: "eye-off-outline", label: "Hide your story", action: () => setMenu(false) },
+              { icon: "copy-outline", label: "Copy profile URL", action: () => setMenu(false) },
+              { icon: "share-social-outline", label: "Share this profile", action: () => {
+                setMenu(false);
+                sharePro();
+              }},
+              { icon: "qr-code-outline", label: "QR code", action: () => setMenu(false) },
+              ...(!isMe ? [
+                { icon: "ban-outline", label: "Block", danger: true, action: () => {
                   setMenu(false);
                   Alert.alert("Block", "Block action will be connected to the account controls.");
-                }} />
-                <MenuItem icon="flag-outline" label="Report" danger onPress={() => {
+                }},
+                { icon: "flag-outline", label: "Report", danger: true, action: () => {
                   setMenu(false);
                   Alert.alert("Report", "Report action will be connected to the reporting flow.");
-                }} />
-              </>
-            )}
+                }},
+              ] : []),
+            ].map((item, index, items) => (
+              <View key={item.label}>
+                <Pressable
+                  onPress={item.action}
+                  className="min-h-[68px] flex-row items-center px-2 active:opacity-60"
+                >
+                  <Ionicons name={item.icon} size={27} color={item.danger ? "#ef777d" : "#f5f5f5"} />
+                  <Text className={`ml-5 text-[18px] font-medium ${item.danger ? "text-[#ef777d]" : "text-white"}`}>
+                    {item.label}
+                  </Text>
+                </Pressable>
+                {index < items.length - 1 && <View className="h-px bg-[#3b3b3b] mx-1" />}
+              </View>
+            ))}
           </Pressable>
         </Pressable>
       </Modal>
