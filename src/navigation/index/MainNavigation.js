@@ -7,6 +7,8 @@ import SavedScreen from "../../screens/main/SavedScreen";
 import LikedScreen from "../../screens/main/LikedScreen";
 import SettingsScreen from "../../screens/main/SettingsScreen";
 import AccountInformationScreen from "../../screens/main/AccountInformationScreen";
+import AccountSettingsScreen from "../../screens/main/AccountSettingsScreen";
+import TwoFactorSettingsScreen from "../../screens/main/TwoFactorSettingsScreen";
 import ChatSettingsScreen from "../../screens/main/ChatSettingsScreen";
 import FollowersScreen from "../../screens/main/FollowersScreen";
 import DiscoverPeopleScreen from "../../screens/main/DiscoverPeopleScreen";
@@ -63,6 +65,8 @@ export function MainNavigation() {
       <MainStack.Screen name="ReelDetails" component={ReelDetailsScreen} />
       <MainStack.Screen name="Settings" component={SettingsScreen} />
       <MainStack.Screen name="AccountInformation" component={AccountInformationScreen} />
+      <MainStack.Screen name="AccountSettings" component={AccountSettingsScreen} />
+      <MainStack.Screen name="TwoFactorSettings" component={TwoFactorSettingsScreen} />
       <MainStack.Screen
         name="Camera"
         component={CameraScreen}
