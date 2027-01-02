@@ -345,12 +345,8 @@ export const ProfileHero = ({
               borderColor: following ? "#414651" : "#1685FF",
             }}
           >
-            <Ionicons
-              name={following ? "checkmark" : "person-add-outline"}
-              size={15}
-              color="#fff"
-            />
-            <Text className="text-white text-[12px] font-bold ml-1.5">{followLabel}</Text>
+            {!following ? <Ionicons name="person-add-outline" size={15} color="#fff" /> : null}
+            <Text className={"text-white text-[12px] font-bold " + (following ? "" : "ml-1.5")}>{followLabel}</Text>
           </Pressable>
 
           {connectionStatus === "connected" ? (
@@ -359,8 +355,7 @@ export const ProfileHero = ({
               accessibilityLabel="Message"
               className="flex-1 h-11 rounded-[15px] bg-[#191C24] border border-[#414651] flex-row items-center justify-center active:opacity-75"
             >
-              <Ionicons name="chatbubble-outline" size={15} color="#fff" />
-              <Text className="text-white text-[12px] font-bold ml-1.5">Message</Text>
+              <Text className="text-white text-[12px] font-bold">Message</Text>
             </Pressable>
           ) : (
             <Pressable
