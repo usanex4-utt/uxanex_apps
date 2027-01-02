@@ -105,7 +105,7 @@ export function renderProfile({
 
         <View className="flex-row items-center gap-1">
         <Pressable
-          onPress={() => navigation.navigate("Settings")}
+          onPress={() => setMenu(true)}
           hitSlop={10}
           className="w-10 h-10 items-center justify-center active:opacity-70"
         >
@@ -220,14 +220,15 @@ export function renderProfile({
         </ScrollView>
       )}
 
-      {/* Three-dot menu */}
-      <Modal visible={menu} transparent animationType="slide" onRequestClose={() => setMenu(false)}>
+      {/* Profile options popup */}
+      <Modal visible={menu} transparent animationType="fade" onRequestClose={() => setMenu(false)}>
         <Pressable className="flex-1 bg-black/65 justify-end" onPress={() => setMenu(false)}>
           <Pressable
-            className="bg-[#0b1424] rounded-t-3xl p-4 pb-8 border-t border-white/10"
+            className="bg-[#1a1a1a] rounded-t-[26px] px-4 pt-4 pb-8 border-t border-white/10"
             onPress={() => {}}
           >
-            <View className="flex-row items-center justify-between mb-4">
+            <View className="w-10 h-1 rounded-full bg-white/25 self-center mb-4" />
+            <View className="flex-row items-center justify-between mb-3">
               <Text className="text-white text-lg font-extrabold">Profile options</Text>
               <Pressable
                 onPress={() => setMenu(false)}
@@ -236,66 +237,28 @@ export function renderProfile({
                 <Ionicons name="close" size={20} color="#fff" />
               </Pressable>
             </View>
-
-            {isMe && (
-              <MenuItem
-                icon={isPrivate ? "globe-outline" : "lock-closed-outline"}
-                label={
-                  privacyUpdating
-                    ? "Updating privacy..."
-                    : isPrivate
-                      ? "Make profile public"
-                      : "Make profile private"
-                }
-                onPress={togglePrivacy}
-              />
-            )}
-
-            {isMe && (
-              <View className="flex-row items-center px-3 py-2 mb-2">
-                <Ionicons
-                  name={isPrivate ? "lock-closed" : "globe-outline"}
-                  size={15}
-                  color={isPrivate ? "#fbbf24" : "#22c55e"}
-                />
-                <Text className="text-[#9baac0] text-xs ml-2">
-                  Profile is currently {isPrivate ? "Private" : "Public"}
-                </Text>
-              </View>
-            )}
-
-            {isMe && (
-              <MenuItem
-                icon="create-outline"
-                label="Edit profile"
-                onPress={() => {
-                  setMenu(false);
-                  openEdit();
-                }}
-              />
-            )}
-
-            <MenuItem
-              icon="share-outline"
-              label="Share"
-              onPress={() => {
-                setMenu(false);
-                sharePro();
-              }}
-            />
-
-            {isMe && (
+            <MenuItem icon="information-circle-outline" label="About this profile" onPress={() => {
+              setMenu(false);
+              Alert.alert("About this profile", u?.username ? `@${u.username}` : (u?.name || "UtaNexa profile"));
+            }} />
+            <MenuItem icon="eye-off-outline" label="Hide your story" onPress={() => setMenu(false)} />
+            <MenuItem icon="copy-outline" label="Copy profile URL" onPress={() => setMenu(false)} />
+            <MenuItem icon="share-social-outline" label="Share this profile" onPress={() => {
+              setMenu(false);
+              sharePro();
+            }} />
+            <MenuItem icon="qr-code-outline" label="QR code" onPress={() => setMenu(false)} />
+            {!isMe && (
               <>
-                <View className="h-px bg-white/8 mx-2 my-2" />
-                <MenuItem
-                  icon="log-out-outline"
-                  label="Logout"
-                  danger
-                  onPress={() => {
-                    setMenu(false);
-                    signOut?.();
-                  }}
-                />
+                <View className="h-px bg-white/10 mx-2 my-2" />
+                <MenuItem icon="ban-outline" label="Block" danger onPress={() => {
+                  setMenu(false);
+                  Alert.alert("Block", "Block action will be connected to the account controls.");
+                }} />
+                <MenuItem icon="flag-outline" label="Report" danger onPress={() => {
+                  setMenu(false);
+                  Alert.alert("Report", "Report action will be connected to the reporting flow.");
+                }} />
               </>
             )}
           </Pressable>
