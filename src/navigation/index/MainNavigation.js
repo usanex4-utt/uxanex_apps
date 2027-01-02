@@ -7,6 +7,7 @@ import SettingsScreen from "../../screens/main/SettingsScreen";
 import AccountInformationScreen from "../../screens/main/AccountInformationScreen";
 import ChatSettingsScreen from "../../screens/main/ChatSettingsScreen";
 import FollowersScreen from "../../screens/main/FollowersScreen";
+import DiscoverPeopleScreen from "../../screens/main/DiscoverPeopleScreen";
 import ProfileReelsViewerScreen from "../../screens/main/ProfileReelsViewerScreen";
 import MyReelEditorScreen from "../../screens/main/MyReelEditorScreen";
 import ReelAnalysisScreen from "../../screens/main/ReelAnalysisScreen";
@@ -70,6 +71,7 @@ export function MainNavigation() {
       />
       <MainStack.Screen name="ChatSettings" component={ChatSettingsScreen} />
       <MainStack.Screen name="Followers" component={FollowersScreen} />
+      <MainStack.Screen name="DiscoverPeople" component={DiscoverPeopleScreen} />
 
       <MainStack.Screen
         name="CreateCamera"
