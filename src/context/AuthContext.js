@@ -9,6 +9,7 @@ import { setUnauthorizedHandler, clearSession } from "../api/client";
 import {
   bootstrapAuth,
   signInThunk,
+  completeTwoFactorLoginThunk,
   signOutThunk,
   patchUser as patchUserAction,
   clearUser,
@@ -113,6 +114,19 @@ export function AuthProvider({ children }) {
     [dispatch],
   );
 
+  const completeTwoFactorLogin = useCallback(
+    async (challengeToken, code) => {
+      const result = await dispatch(
+        completeTwoFactorLoginThunk({ challengeToken, code }),
+      );
+      if (result.meta.requestStatus === "rejected") {
+        throw new Error(result.payload || "Verification failed.");
+      }
+      return result.payload;
+    },
+    [dispatch],
+  );
+
   // â”€â”€ Update current user information â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const patchUser = useCallback(
     (patch) => {
@@ -163,6 +177,7 @@ export function AuthProvider({ children }) {
         user: normalizedUser,
         booting,
         signIn,
+        completeTwoFactorLogin,
         signOut,
         patchUser,
       }}
