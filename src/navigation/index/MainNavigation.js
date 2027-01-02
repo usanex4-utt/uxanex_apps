@@ -4,6 +4,7 @@ import CameraSettingsScreen from "../../screens/main/CameraSettingsScreen";
 import NotificationsScreen from "../../screens/main/NotificationsScreen";
 import ProfileScreen from "../../screens/main/ProfileScreen";
 import SavedScreen from "../../screens/main/SavedScreen";
+import LikedScreen from "../../screens/main/LikedScreen";
 import SettingsScreen from "../../screens/main/SettingsScreen";
 import AccountInformationScreen from "../../screens/main/AccountInformationScreen";
 import ChatSettingsScreen from "../../screens/main/ChatSettingsScreen";
@@ -45,6 +46,7 @@ export function MainNavigation() {
       <MainStack.Screen name="Notifications" component={NotificationsScreen} />
       <MainStack.Screen name="UserProfile" component={ProfileScreen} />
       <MainStack.Screen name="Saved" component={SavedScreen} />
+      <MainStack.Screen name="Liked" component={LikedScreen} />
       <MainStack.Screen name="ProfileReelsViewer" component={ProfileReelsViewerScreen} />
       <MainStack.Screen name="MyReelEditor" component={MyReelEditorScreen} />
       <MainStack.Screen name="ReelAnalysis" component={ReelAnalysisScreen} />
