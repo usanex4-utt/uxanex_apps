@@ -105,13 +105,6 @@ export function renderProfile({
 
         <View className="flex-row items-center gap-1">
         <Pressable
-          onPress={() => navigation.navigate("DiscoverPeople")}
-          hitSlop={10}
-          className="w-10 h-10 rounded-full items-center justify-center active:opacity-70"
-        >
-          <Ionicons name="person-add-outline" size={21} color="#fff" />
-        </Pressable>
-        <Pressable
           onPress={() => navigation.navigate("Settings")}
           hitSlop={10}
           className="w-10 h-10 rounded-full bg-white/6 border border-white/10 items-center justify-center active:opacity-70"
@@ -180,6 +173,7 @@ export function renderProfile({
             onChangePhoto={changePhoto}
             onTakePhoto={takePhoto}
             onDeletePhoto={deletePhoto}
+            onDiscoverPeople={() => navigation.navigate("DiscoverPeople")}
             onMessage={() => {
               if (isMe) return;
               if (!isConnected) {
