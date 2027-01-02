@@ -15,7 +15,7 @@ export default function AccountSettingsScreen({ navigation }) {
         <Text style={{ color: "#9B9B9B", fontSize: 12, fontWeight: "700", letterSpacing: 1.5, marginBottom: 12 }}>SECURITY</Text>
         <Pressable
           accessibilityRole="button"
-          onPress={() => navigation.push("TwoFactorSettings")}
+          onPress={() => navigation.navigate("TwoFactorSettings")}
           style={({ pressed }) => ({
             minHeight: 72, flexDirection: "row", alignItems: "center",
             borderRadius: 16, backgroundColor: "#202020", paddingHorizontal: 16,
