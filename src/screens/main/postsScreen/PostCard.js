@@ -49,7 +49,7 @@ export function PostCard({
   const { track, muted, toggleMute } = usePostMusic(getPostId(post), active);
   const userIdLabel = String(author.user_id || author.id || "");
   const tickerText = track
-    ? `♫ ${track.title} · ${track.artist}`
+    ? `${track.title} · ${track.artist}`
     : userIdLabel
       ? `@${userIdLabel}`
       : "";
@@ -122,7 +122,11 @@ export function PostCard({
             {username}
           </Text>
           <Pressable onPress={track ? toggleMute : openProfile} style={{ height: 16, marginRight: 10 }}>
-            {!!tickerText && <Marquee text={tickerText} style={{ color: "#929BAA", fontSize: 11 }} />}
+            {!!tickerText && <Marquee
+              text={tickerText}
+              leadingIcon={track ? "♫" : undefined}
+              style={{ color: track ? "#FFFFFF" : "#929BAA", fontSize: 11 }}
+            />}
           </Pressable>
         </View>
         {!isOwnPost && !!userId && (
