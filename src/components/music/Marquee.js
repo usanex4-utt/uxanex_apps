@@ -5,7 +5,7 @@ const GAP = 32;
 const SPEED = 30; // pixels per second
 
 // One line of text that keeps scrolling from right to left without a break.
-export default function Marquee({ text, style }) {
+export default function Marquee({ text, style, leadingIcon }) {
   const x = useRef(new Animated.Value(0)).current;
   const [textWidth, setTextWidth] = useState(0);
   const [width, setWidth] = useState(0);
@@ -39,7 +39,12 @@ export default function Marquee({ text, style }) {
               style={[style, { marginRight: GAP }]}
               onLayout={index ? undefined : (e) => setTextWidth(e.nativeEvent.layout.width)}
             >
-              {text}
+              {leadingIcon ? (
+                <>
+                  <Text style={[style, { fontSize: (style?.fontSize || 11) + 2 }]}>{leadingIcon} </Text>
+                  {text}
+                </>
+              ) : text}
             </Text>
           ))}
         </Animated.View>
