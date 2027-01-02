@@ -109,7 +109,11 @@ export function renderProfile({
           hitSlop={10}
           className="w-10 h-10 rounded-full bg-white/6 border border-white/10 items-center justify-center active:opacity-70"
         >
-          <Ionicons name="ellipsis-vertical" size={20} color="#fff" />
+          <View className="items-start justify-center gap-[3px]">
+            <View className="h-[2.5px] w-[18px] rounded-full bg-white" />
+            <View className="h-[2.5px] w-[12px] rounded-full bg-white" />
+            <View className="h-[2.5px] w-[6px] rounded-full bg-white" />
+          </View>
         </Pressable>
         </View>
       </View>
