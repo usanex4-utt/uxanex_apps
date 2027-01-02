@@ -46,7 +46,15 @@ export function MainNavigation() {
       <MainStack.Screen name="MyReelEditor" component={MyReelEditorScreen} />
       <MainStack.Screen name="ReelAnalysis" component={ReelAnalysisScreen} />
       <MainStack.Screen name="PostDetails" component={PostDetailsScreen} />
-      <MainStack.Screen name="PostComments" component={PostCommentsScreen} />
+      <MainStack.Screen
+        name="PostComments"
+        component={PostCommentsScreen}
+        options={{
+          presentation: "transparentModal",
+          animation: "slide_from_bottom",
+          contentStyle: { backgroundColor: "transparent" },
+        }}
+      />
       <MainStack.Screen name="ReelDetails" component={ReelDetailsScreen} />
       <MainStack.Screen name="Settings" component={SettingsScreen} />
       <MainStack.Screen name="AccountInformation" component={AccountInformationScreen} />
