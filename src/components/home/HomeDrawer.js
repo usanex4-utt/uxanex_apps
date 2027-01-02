@@ -21,7 +21,7 @@ const SECTIONS = [
     title: "ACCOUNT",
     items: [
       { icon: "person-circle-outline", label: "Profile Settings", route: "Profile" },
-      { icon: "settings-outline", label: "Account Settings" },
+      { icon: "settings-outline", label: "Account Settings", route: "AccountSettings" },
       { icon: "shield-checkmark-outline", label: "Privacy & Security" },
       { icon: "person-remove-outline", label: "Blocked Users" },
       { icon: "checkmark-done-circle-outline", label: "Account Verification" },
