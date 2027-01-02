@@ -211,6 +211,24 @@ const slice = createSlice({
     // SIGN OUT
     // ======================================
 
+    builder.addCase(completeTwoFactorLoginThunk.pending, (state) => {
+      state.status = "loading";
+      state.error = null;
+    });
+
+    builder.addCase(completeTwoFactorLoginThunk.fulfilled, (state, action) => {
+      state.user = action.payload;
+      state.status = "idle";
+      state.justLoggedIn = true;
+      state.booting = false;
+      state.error = null;
+    });
+
+    builder.addCase(completeTwoFactorLoginThunk.rejected, (state, action) => {
+      state.status = "idle";
+      state.error = action.payload || "Verification failed.";
+    });
+
     builder.addCase(signOutThunk.fulfilled, (state) => {
       state.user = null;
       state.booting = false;
