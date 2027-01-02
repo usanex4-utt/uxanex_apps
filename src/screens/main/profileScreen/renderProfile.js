@@ -228,7 +228,7 @@ export function renderProfile({
             onPress={() => {}}
           >
             {(isMe ? [
-              { icon: "bookmark-outline", label: "Saved", action: () => setMenu(false) },
+              { icon: "bookmark-outline", label: "Saved", action: () => { setMenu(false); navigation.navigate("Saved"); } },
               { icon: "heart-outline", label: "Like", action: () => setMenu(false) },
               { icon: "chatbubble-outline", label: "Comment", action: () => setMenu(false) },
               { icon: "repeat-outline", label: "Repost", action: () => setMenu(false) },
