@@ -92,7 +92,7 @@ export function renderProfile({
             onPress={() => navigation.goBack()}
             className="w-10 h-10 rounded-full bg-white/6 border border-white/10 items-center justify-center active:opacity-70"
           >
-            <Ionicons name="chevron-back" size={22} color="#fff" />
+            <Ionicons name="arrow-back" size={24} color="#fff" />
           </Pressable>
         )}
 
