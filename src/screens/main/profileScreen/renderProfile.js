@@ -110,9 +110,9 @@ export function renderProfile({
           className="w-10 h-10 items-center justify-center active:opacity-70"
         >
           <View className="items-end justify-center gap-[3px]">
-            <View className="h-[2.5px] w-[6px] rounded-full bg-white" />
-            <View className="h-[2.5px] w-[12px] rounded-full bg-white" />
             <View className="h-[2.5px] w-[18px] rounded-full bg-white" />
+            <View className="h-[2.5px] w-[12px] rounded-full bg-white" />
+            <View className="h-[2.5px] w-[6px] rounded-full bg-white" />
           </View>
         </Pressable>
         </View>
