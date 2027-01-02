@@ -103,6 +103,14 @@ export function renderProfile({
           {shortTitle(u ? (u.username ? `@${u.username}` : u.name) : "Profile")}
         </Text>
 
+        <View className="flex-row items-center gap-1">
+        <Pressable
+          onPress={() => navigation.navigate("DiscoverPeople")}
+          hitSlop={10}
+          className="w-10 h-10 rounded-full items-center justify-center active:opacity-70"
+        >
+          <Ionicons name="person-add-outline" size={21} color="#fff" />
+        </Pressable>
         <Pressable
           onPress={() => navigation.navigate("Settings")}
           hitSlop={10}
@@ -110,6 +118,7 @@ export function renderProfile({
         >
           <Ionicons name="ellipsis-vertical" size={20} color="#fff" />
         </Pressable>
+        </View>
       </View>
 
       {loading ? (
