@@ -29,37 +29,20 @@ function buildUrl(base, path) {
 // =========================================================
 
 async function tryFeed(path) {
-  if (!isConfigured) {
-    return null;
-  }
+  if (!isConfigured) return null;
 
   try {
     const response = await fetch(buildUrl(FEED_BASE_URL, path), {
       method: "GET",
-      headers: {
-        Accept: "application/json",
-      },
+      headers: { Accept: "application/json" },
     });
 
-    // Cache miss or service error:
-    // Fallback to FastAPI.
-    if (!response.ok) {
-      return null;
-    }
+    if (!response.ok) return null;
 
     const data = await response.json();
-
-    // Invalid or empty response.
-    if (data == null) {
-      return null;
-    }
-
-    return data;
+    return data == null ? null : data;
   } catch (error) {
-    // C++ service unavailable.
-    // FastAPI fallback will handle the request.
     console.warn("[FeedClient] Feed service unavailable:", error?.message || error);
-
     return null;
   }
 }
@@ -74,9 +57,7 @@ async function fastapi(path) {
   }
 
   try {
-    return await api(path, {
-      method: "GET",
-    });
+    return await api(path, { method: "GET" });
   } catch (error) {
     throw new Error(`[FeedClient] FastAPI request failed: ${error?.message || path}`);
   }
@@ -87,94 +68,41 @@ async function fastapi(path) {
 // =========================================================
 
 export const feedApi = {
-  // -------------------------------------------------------
-  // HOME FEED
-  // -------------------------------------------------------
-
   home: async (uid, cursor = 0) => {
     const userId = encode(uid);
-
     const cached = await tryFeed(`/feed/home/${userId}?cursor=${encode(cursor)}`);
-
-    if (cached !== null) {
-      return cached;
-    }
-
+    if (cached !== null) return cached;
     return fastapi(`/api/reels/user/${userId}/list`);
   },
 
-  // -------------------------------------------------------
-  // PROFILE FEED
-  // -------------------------------------------------------
-
-  profile: async (uid, { isMe = false, fresh = false } = {}) => {
+  // Profile tabs use the authoritative FastAPI endpoints directly.
+  // This avoids stale or incomplete C++ profile-cache responses.
+  profile: async (uid, { isMe = false } = {}) => {
     const userId = encode(uid);
-
-    if (!fresh) {
-      const cached = await tryFeed(`/feed/profile/${userId}`);
-
-      if (cached !== null) {
-        return cached;
-      }
-    }
-
-    // Own profile.
-    if (isMe) {
-      return fastapi("/api/reels/me/list");
-    }
-
-    // Other user's profile: load their published, public reels.
-    // Do not call the repost endpoint here; reposts have a separate tab.
-    return fastapi(`/api/reels/user/${userId}/list`);
+    return isMe
+      ? fastapi("/api/reels/me/list")
+      : fastapi(`/api/reels/user/${userId}/list`);
   },
-
-  // -------------------------------------------------------
-  // SEARCH FEED
-  // -------------------------------------------------------
 
   search: async (uid, q) => {
     const userId = encode(uid);
     const query = String(q || "").trim();
 
-    // Empty search: API request mat bhejo
     if (!query) {
-      return {
-        reels: [],
-        count: 0,
-        cached: false,
-      };
+      return { reels: [], count: 0, cached: false };
     }
 
     const encodedQuery = encode(query);
-
     const cached = await tryFeed(`/feed/search/${userId}?q=${encodedQuery}`);
-
-    if (cached !== null) {
-      return cached;
-    }
-
+    if (cached !== null) return cached;
     return fastapi(`/api/reels/search?q=${encodedQuery}`);
   },
 
-  // -------------------------------------------------------
-  // REPOSTS
-  // -------------------------------------------------------
-
+  // Reposts also come directly from FastAPI for consistent profile privacy.
   reposts: async (uid) => {
     const userId = encode(uid);
-
-    const cached = await tryFeed(`/feed/reposts/${userId}`);
-
-    if (cached !== null) {
-      return cached;
-    }
-
     return fastapi(`/api/reels/user/${userId}/reposts`);
   },
 };
-
-// =========================================================
-// DEFAULT EXPORT
-// =========================================================
 
 export default feedApi;
