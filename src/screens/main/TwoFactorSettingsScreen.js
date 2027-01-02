@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { View, Text, Pressable, ScrollView, TextInput, Image, Alert } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+import * as Clipboard from "expo-clipboard";
 import { api } from "../../api/client";
 import { EP } from "../../api/endpoints";
 
@@ -116,26 +117,32 @@ export default function TwoFactorSettingsScreen({ navigation }) {
           ) : null}
         </View>
 
-        {status?.development_otp_enabled ? (
         <View className="rounded-2xl p-4 bg-[#1B1B1B] mt-4">
           <Text className="text-white font-bold text-base">Email / Mobile OTP (Testing)</Text>
           <Text className="text-[#A0A0A0] text-xs leading-5 mt-2">Development testing only. The generated OTP appears here on this same page; no email or SMS is sent.</Text>
+          {!status?.development_otp_enabled ? <Text className="text-[#E7B96A] text-xs leading-5 mt-2">Testing is currently disabled. Enable UTANEXA_2FA_DEV_OTP=true in the backend environment to generate test codes.</Text> : null}
           <View className="flex-row mt-3 rounded-xl bg-[#101010] p-1">
             <Pressable onPress={() => { setTestChannel("email"); setTestOtp(""); }} className={`flex-1 py-3 rounded-lg ${testChannel === "email" ? "bg-white" : ""}`}><Text className={`text-center text-sm font-bold ${testChannel === "email" ? "text-black" : "text-[#A0A0A0]"}`}>Email OTP</Text></Pressable>
             <Pressable onPress={() => { setTestChannel("mobile"); setTestOtp(""); }} className={`flex-1 py-3 rounded-lg ${testChannel === "mobile" ? "bg-white" : ""}`}><Text className={`text-center text-sm font-bold ${testChannel === "mobile" ? "text-black" : "text-[#A0A0A0]"}`}>Mobile OTP</Text></Pressable>
           </View>
           <TextInput value={testIdentifier} onChangeText={setTestIdentifier} autoCapitalize="none" keyboardType={testChannel === "email" ? "email-address" : "phone-pad"} placeholder={testChannel === "email" ? "Enter test email address" : "Enter test mobile number"} placeholderTextColor="#777777" className="mt-3 rounded-xl bg-[#101010] text-white px-4 py-3" />
-          <View className="mt-3"><ActionButton title={busy ? "Please wait..." : "Generate Testing OTP"} onPress={generateTestOtp} disabled={busy || !testIdentifier.trim()} /></View>
+          <View className="mt-3"><ActionButton title={busy ? "Please wait..." : "Generate Testing OTP"} onPress={generateTestOtp} disabled={busy || !testIdentifier.trim() || !status?.development_otp_enabled} /></View>
           {testOtp ? <View className="mt-3 rounded-xl bg-[#101010] p-4"><Text className="text-[#A0A0A0] text-xs">YOUR TEST OTP</Text><Text selectable className="text-white text-3xl font-bold tracking-[8px] mt-2">{testOtp}</Text><Text className="text-[#A0A0A0] text-xs mt-2">Expires in 10 minutes</Text></View> : null}
         </View>
-        ) : null}
 
         {setup ? (
           <View className="rounded-2xl p-4 bg-[#1B1B1B] mt-4 items-center">
             <Text className="text-white text-base font-bold">Scan this QR code</Text>
             {setup.qr_code ? <Image source={{ uri: setup.qr_code }} resizeMode="contain" style={{ width: 190, height: 190, marginTop: 15, backgroundColor: "#FFFFFF", borderRadius: 10 }} /> : null}
-            <Text className="text-[#A0A0A0] text-xs mt-4">Or enter this setup key manually:</Text>
-            <Text selectable className="text-white font-bold text-sm mt-2 tracking-widest text-center">{setup.secret}</Text>
+            <Text className="text-[#A0A0A0] text-xs mt-4 self-start">Or enter this setup key manually:</Text>
+            <View className="w-full mt-2 rounded-xl bg-[#101010] p-3">
+              <Text selectable className="text-white font-bold text-sm text-center leading-6" style={{ letterSpacing: 1.5, flexWrap: "wrap" }}>{setup.secret}</Text>
+              <Pressable onPress={async () => { await Clipboard.setStringAsync(setup.secret || ""); Alert.alert("Setup key copied", "Keep this key private. Anyone with it may be able to generate your authenticator codes."); }} className="self-center mt-3 px-4 py-2 rounded-lg bg-[#292929] flex-row items-center">
+                <Ionicons name="copy-outline" size={16} color="#FFFFFF" />
+                <Text className="text-white text-xs font-bold ml-2">Copy setup key</Text>
+              </Pressable>
+            </View>
+            <Text className="text-[#E7B96A] text-xs leading-5 mt-3 self-start">Keep this key private. Do not share screenshots of this setup screen.</Text>
             <Text className="text-[#A0A0A0] text-xs mt-4 self-start">Enter the 6-digit code shown in your authenticator app.</Text>
             <TextInput value={code} onChangeText={setCode} keyboardType="number-pad" maxLength={6} placeholder="000000" placeholderTextColor="#777777" className="w-full mt-2 rounded-xl bg-[#101010] text-white text-center text-xl tracking-[6px] px-4 py-3" />
             <View className="w-full mt-3"><ActionButton title="Confirm and Enable" onPress={confirmSetup} disabled={busy} /></View>
