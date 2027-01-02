@@ -67,7 +67,7 @@ export function renderCoupleChat({
         accent={accent}
       />
 
-      <View className="flex-row items-center mx-3.5 mt-2.5 mb-1.5 gap-2">
+      <View className="flex-row items-center mx-3.5 mt-[86px] mb-1.5 gap-2">
         <Pressable
           onPress={() => setAiModal(true)}
           style={{
