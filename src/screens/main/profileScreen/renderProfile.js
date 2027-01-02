@@ -255,7 +255,6 @@ export function renderProfile({
                 setMenu(false);
                 Alert.alert("Report", "Report action will be connected to the reporting flow.");
               }},
-            ]
             ].map((item, index, items) => (
               <View key={item.label}>
                 <Pressable
