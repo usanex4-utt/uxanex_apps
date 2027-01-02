@@ -24,21 +24,50 @@ export function useToggleSave({
       const id = String(reel.id);
       const next = !saved[id];
 
+      const previousCount = Number(reel.save_count || 0);
+      const nextCount = Math.max(0, previousCount + (next ? 1 : -1));
+
       setSaved((previous) => ({
         ...previous,
         [id]: next,
       }));
+      setReels((previous) =>
+        previous.map((item) =>
+          String(item.id) === id
+            ? { ...item, is_saved: next, save_count: nextCount }
+            : item,
+        ),
+      );
 
       try {
-        await api(next ? EP.reelSave(reel.id) : EP.reelUnsave(reel.id), {
+        const result = await api(next ? EP.reelSave(reel.id) : EP.reelUnsave(reel.id), {
           method: next ? "POST" : "DELETE",
         });
+        setReels((previous) =>
+          previous.map((item) =>
+            String(item.id) === id
+              ? {
+                  ...item,
+                  is_saved: next,
+                  save_count: Number.isFinite(Number(result?.save_count))
+                    ? Number(result.save_count)
+                    : nextCount,
+                }
+              : item,
+          ),
+        );
       } catch (error) {
         setSaved((previous) => ({
           ...previous,
           [id]: !next,
         }));
-
+        setReels((previous) =>
+          previous.map((item) =>
+            String(item.id) === id
+              ? { ...item, is_saved: !next, save_count: previousCount }
+              : item,
+          ),
+        );
         Alert.alert("Save update failed", error.message || "Try again.");
       }
     },
