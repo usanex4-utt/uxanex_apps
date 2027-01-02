@@ -222,9 +222,9 @@ export function renderProfile({
 
       {/* Profile options popup */}
       <Modal visible={menu} transparent animationType="fade" onRequestClose={() => setMenu(false)}>
-        <Pressable className="flex-1 bg-black/65 items-center justify-center px-5" onPress={() => setMenu(false)}>
+        <Pressable className="flex-1 flex-row justify-end" onPress={() => setMenu(false)}>
           <Pressable
-            className="w-full max-w-[420px] bg-[#1f1f1f] rounded-[30px] border border-[#383838] px-5 py-2"
+            className="w-[66%] max-w-[320px] max-h-[72%] self-start mt-[58px] mr-3 bg-[#1f1f1f]/[0.97] rounded-[18px] border border-white/10 px-[13px] pt-[6px] pb-[6px]"
             onPress={() => {}}
           >
             {[
@@ -253,14 +253,14 @@ export function renderProfile({
               <View key={item.label}>
                 <Pressable
                   onPress={item.action}
-                  className="min-h-[68px] flex-row items-center px-2 active:opacity-60"
+                  className="min-h-[52px] flex-row items-center px-0.5 active:opacity-60"
                 >
-                  <Ionicons name={item.icon} size={27} color={item.danger ? "#ef777d" : "#f5f5f5"} />
-                  <Text className={`ml-5 text-[18px] font-medium ${item.danger ? "text-[#ef777d]" : "text-white"}`}>
+                  <Ionicons name={item.icon} size={23} color={item.danger ? "#ef777d" : "#f5f5f5"} />
+                  <Text className={`ml-[11px] flex-1 text-[15px] font-medium ${item.danger ? "text-[#ef777d]" : "text-white"}`}>
                     {item.label}
                   </Text>
                 </Pressable>
-                {index < items.length - 1 && <View className="h-px bg-[#3b3b3b] mx-1" />}
+                {index < items.length - 1 && <View className="h-px bg-white/10 mx-0.5" />}
               </View>
             ))}
           </Pressable>
