@@ -27,9 +27,8 @@ export default function CoupleComposer({
     <View
       className="px-3 pt-2.5 pb-3 overflow-hidden"
       style={{
-        backgroundColor: "rgba(9,13,19,0.24)",
-        borderTopWidth: 1,
-        borderTopColor: "rgba(255,255,255,0.02)",
+        backgroundColor: "transparent",
+        borderTopWidth: 0,
       }}
     >
       {recording ? (
