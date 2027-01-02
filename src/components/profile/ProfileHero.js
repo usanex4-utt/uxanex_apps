@@ -34,6 +34,7 @@ export const ProfileHero = ({
   onTakePhoto,
   onDeletePhoto,
   onMessage,
+  onDiscoverPeople,
   connectionStatus = "none",
   onConnect,
   onCancel,
@@ -372,6 +373,13 @@ export const ProfileHero = ({
               </Text>
             </Pressable>
           )}
+          <Pressable
+            onPress={onDiscoverPeople}
+            accessibilityLabel="Discover People"
+            className="w-11 h-11 rounded-[15px] bg-[#191C24] border border-[#414651] items-center justify-center active:opacity-75"
+          >
+            <Ionicons name="person-add-outline" size={19} color="#fff" />
+          </Pressable>
         </View>
       )}
     </View>
