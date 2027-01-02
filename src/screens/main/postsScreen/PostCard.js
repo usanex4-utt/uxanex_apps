@@ -121,7 +121,7 @@ export function PostCard({
           <Text className="text-white font-bold text-[14px]" numberOfLines={1}>
             {username}
           </Text>
-          <Pressable onPress={track ? toggleMute : openProfile} style={{ height: 16 }}>
+          <Pressable onPress={track ? toggleMute : openProfile} style={{ height: 16, marginRight: 10 }}>
             {!!tickerText && <Marquee text={tickerText} style={{ color: "#929BAA", fontSize: 11 }} />}
           </Pressable>
         </View>
